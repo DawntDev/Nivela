@@ -5,6 +5,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.os.PowerManager
 import androidx.annotation.VisibleForTesting
+import androidx.core.content.edit
 import androidx.core.content.getSystemService
 import dev.dawnt.nivela.alarm.AlarmPlayer
 import dev.dawnt.nivela.alarm.DeviceAlarmOutput
@@ -20,9 +21,18 @@ import dev.dawnt.nivela.data.NivelaServer
 import dev.dawnt.nivela.data.Origin
 import dev.dawnt.nivela.data.RustEmbeddedServer
 import dev.dawnt.nivela.data.SettingsStore
+import dev.dawnt.nivela.domain.ConnectionLog
+import dev.dawnt.nivela.domain.LinkEvent
+import dev.dawnt.nivela.domain.SensorInfo
+import dev.dawnt.nivela.domain.familyOf
+import dev.dawnt.nivela.domain.sensorEndNotice
+import dev.dawnt.nivela.widget.Widgets
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -55,6 +65,36 @@ class NivelaGraph(
 
     val alarms = NivelaAlarmEngine(context, settings.settings, DeviceAlarmOutput(context, player, notifications) { visibleScreens > 0 })
 
+    val widgets = Widgets(context, scope, hub.snapshots, settings.settings)
+
+    private val log = ConnectionLog()
+    private val links = MutableStateFlow<List<LinkEvent>>(emptyList())
+
+    /** Conexiones, cortes y lecturas de los sensores de este teléfono, del más antiguo al más reciente. */
+    val connectionLog: StateFlow<List<LinkEvent>> = links.asStateFlow()
+    private val notices = context.getSharedPreferences("nivela.sensor", Context.MODE_PRIVATE)
+
+    /** Los sensores del motor. De paso apunta lo que cambió y avisa si a uno le queda poco. Hilo principal. */
+    fun checkSensors(): List<SensorInfo> {
+        val sensors = NivelaBridge.sensors().map {
+            SensorInfo(it.name, familyOf(it.generation), it.startMs, it.endMs, it.rssi, it.lastReadingMs, it.connectedMs, it.lostMs)
+        }
+        links.value = log.observe(sensors)
+        warnSensorEnd(sensors, System.currentTimeMillis())
+        return sensors
+    }
+
+    /** Con dos sensores puestos solo importa el que dura más: el otro ya tiene relevo. */
+    @VisibleForTesting
+    fun warnSensorEnd(sensors: List<SensorInfo>, nowMs: Long) {
+        if (!settings.settings.value.run { alarms.sensorEnd && monitor }) return
+        val sensor = sensors.maxByOrNull { it.endMs } ?: return
+        val given = notices.getInt("hours", 0).takeIf { notices.getString("sensor", null) == sensor.name }
+        val hours = sensorEndNotice(sensor.endMs, nowMs, given) ?: return
+        notices.edit { putString("sensor", sensor.name).putInt("hours", hours) }
+        notifications.showSensorEnd(hours, sensor.endMs)
+    }
+
     init {
         // Al volver del hilo de Bluetooth el teléfono puede dormirse antes de evaluar la lectura
         val lock = context.getSystemService<PowerManager>()?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Nivela:reading")
@@ -62,6 +102,7 @@ class NivelaGraph(
         NivelaBridge.onReading {
             lock?.acquire(5_000)
             repository.refresh()
+            scope.launch { checkSensors() }
         }
         if (embeddedServer !== MissingEmbeddedServer) scope.launch { runEmbeddedServer() }
     }

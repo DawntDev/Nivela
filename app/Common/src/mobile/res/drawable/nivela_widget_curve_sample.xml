@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Curva de muestra para la vista previa del widget. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="260dp" android:height="70dp" android:viewportWidth="260" android:viewportHeight="70">
+    <path android:pathData="M0 18h260v34h-260z" android:fillColor="#17FFFFFF" />
+    <path android:pathData="M4 40C30 44 44 30 70 26S120 40 146 38S196 22 214 28S240 34 250 32" android:strokeColor="#FFFFFF" android:strokeWidth="3.5" android:strokeLineCap="round" />
+    <path android:pathData="M244.500 32a5.500 5.500 0 1 0 11 0a5.500 5.500 0 1 0 -11 0" android:fillColor="#FFFFFF" />
+</vector>

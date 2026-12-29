@@ -23,6 +23,7 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -51,6 +52,8 @@ import dev.dawnt.nivela.domain.DiaryEvent
 import dev.dawnt.nivela.domain.EventKind
 import dev.dawnt.nivela.domain.GlucoseReading
 import dev.dawnt.nivela.domain.GlucoseUnit
+import dev.dawnt.nivela.domain.LinkEvent
+import dev.dawnt.nivela.domain.LinkKind
 import dev.dawnt.nivela.domain.SensorFamily
 import dev.dawnt.nivela.domain.SensorInfo
 import dev.dawnt.nivela.domain.TargetRange
@@ -64,7 +67,9 @@ import dev.dawnt.nivela.ui.NivelaTheme
 import dev.dawnt.nivela.ui.NivelaUi
 import dev.dawnt.nivela.ui.Sheet
 import dev.dawnt.nivela.ui.Tab
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.OutputStream
 import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.sin
@@ -153,7 +158,9 @@ class NivelaScreenTest {
             return PairResult(true, null)
         }
         override fun shareText(text: String) { shared += text }
-        override fun shareFile(name: String, content: () -> String) { shared += "$name\n${content()}" }
+        override fun shareFile(name: String, type: String, write: (OutputStream) -> Unit) {
+            shared += "$name\n${ByteArrayOutputStream().also(write).toString("UTF-8")}"
+        }
     }
     private val pairs = mutableListOf<PairCode>()
     private val shared = mutableListOf<String>()
@@ -457,7 +464,7 @@ class NivelaScreenTest {
         day(4).performClick()
         settle()
         rule.onNodeWithText(text(R.string.nivela_joined_days, 3)).assertExists()
-        for (id in listOf(R.string.nivela_agp_median, R.string.nivela_pattern, R.string.nivela_time_in_range, R.string.nivela_time_with_sensor)) rule.onNodeWithText(text(id)).assertExists()
+        for (id in listOf(R.string.nivela_agp_median, R.string.nivela_pattern, R.string.nivela_time_in_range, R.string.nivela_time_with_sensor)) rule.onAllNodesWithText(text(id)).onFirst().assertExists()
         rule.onNodeWithText(text(R.string.nivela_parts_day)).assertDoesNotExist()
         shoot("history-joined")
         tap(R.string.nivela_join_days)
@@ -581,7 +588,8 @@ class NivelaScreenTest {
         }
         openSettings()
         shoot("large-settings")
-        rule.onNodeWithText(text(R.string.nivela_test_alarm)).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.nivela_test_alarm)).performScrollTo().assertIsDisplayed()
+        shoot("large-settings-2")
     }
 
     @Test
@@ -605,6 +613,106 @@ class NivelaScreenTest {
         openSettings()
         shoot("wide-settings")
         rule.onNodeWithText(text(R.string.nivela_alarms)).assertIsDisplayed()
+    }
+
+    @Test
+    fun `tres dias usan el historial y una hora ensena la prediccion`() {
+        month()
+        show()
+        rule.onNodeWithContentDescription("en 30 min", substring = true).assertExists()
+        rule.onNodeWithText(text(R.string.nivela_days_short, 3)).performClick()
+        settle()
+        assertEquals(72, nav.hours)
+        rule.onNodeWithContentDescription("en 30 min", substring = true).assertDoesNotExist()
+        chart.performTouchInput { click(centerLeft.copy(x = width * 0.3f)) }
+        settle()
+        hint.assertDoesNotExist()
+        shoot("chart-3d")
+        ui = ui.copy(snapshot = GlucoseSnapshot(day(142.0), 1.2f), history = day(142.0))
+        rule.onNodeWithText(text(R.string.nivela_hours, 1)).performClick()
+        settle()
+        shoot("chart-1h")
+        actions.update { it.copy(forecast = false) }
+        settle()
+        rule.onNodeWithContentDescription("en 30 min", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun `lo activo solo se ve si queda algo, y las ultimas lecturas se despliegan`() {
+        show()
+        rule.onNodeWithContentDescription("Insulina activa", substring = true).assertDoesNotExist()
+        ui = ui.copy(events = listOf(DiaryEvent("i", NOW - 60 * MIN, EventKind.Insulin, 4.0), DiaryEvent("c", NOW - 45 * MIN, EventKind.Carbs, 40.0)))
+        settle()
+        rule.onNodeWithContentDescription("Insulina activa", substring = true).assertIsDisplayed()
+        rule.onNodeWithContentDescription("30 gramos", substring = true).assertIsDisplayed()
+        shoot("today-active")
+        rule.onAllNodesWithContentDescription("142 mg/dL, ", substring = true).assertCountEquals(0)
+        scrollAndTap(R.string.nivela_recent)
+        rule.onAllNodesWithContentDescription("142 mg/dL, ", substring = true).onFirst().performScrollTo().assertIsDisplayed()
+        shoot("recent")
+    }
+
+    @Test
+    fun `Sensor ensena su vida, su ultima lectura y el registro`() {
+        nav.tab = Tab.Sensor
+        ui = ui.copy(
+            sensors = listOf(libre.copy(connectedMs = NOW - 50 * MIN, lostMs = NOW - 55 * MIN)),
+            links = listOf(
+                LinkEvent(LinkKind.Connected, "3MH00ABCDEF", NOW - 180 * MIN), LinkEvent(LinkKind.Reading, "3MH00ABCDEF", NOW - 60 * MIN, NOW - 179 * MIN, 24),
+                LinkEvent(LinkKind.Lost, "3MH00ABCDEF", NOW - 55 * MIN), LinkEvent(LinkKind.Connected, "3MH00ABCDEF", NOW - 50 * MIN),
+                LinkEvent(LinkKind.Reading, "3MH00ABCDEF", NOW - 2 * MIN, NOW - 49 * MIN, 10),
+            ),
+        )
+        show()
+        rule.onNodeWithText("Lleva 5 d 0 h").assertIsDisplayed()
+        rule.onNodeWithText("Le quedan 9 d 0 h").assertIsDisplayed()
+        rule.onNodeWithText("conectado desde", substring = true).assertExists()
+        rule.onNodeWithText("24 lecturas").assertDoesNotExist()
+        shoot("sensor")
+        scrollAndTap(R.string.nivela_connection_log)
+        rule.onNodeWithText("24 lecturas").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.nivela_connection_lost)).assertExists()
+        shoot("sensor-log")
+    }
+
+    @Test
+    fun `el buscador de Ajustes filtra al instante y encuentra lo plegado`() {
+        show()
+        openSettings()
+        shoot("settings")
+        val field = rule.onNodeWithContentDescription(text(R.string.nivela_search))
+        field.performTextInput("vibrar")
+        settle()
+        rule.onNodeWithText(text(R.string.nivela_vibrate_first)).assertIsDisplayed().performClick()
+        settle()
+        assertEquals(true, ui.settings.vibrateFirst)
+        rule.onNodeWithText(text(R.string.nivela_alarm_urgent)).assertDoesNotExist()
+        rule.onNodeWithText(text(R.string.nivela_units)).assertDoesNotExist()
+        shoot("settings-search")
+        field.performTextReplacement("creditos")
+        settle()
+        rule.onNodeWithText(text(R.string.nivela_credits)).assertIsDisplayed()
+        field.performTextReplacement("zzz")
+        settle()
+        rule.onNodeWithText(text(R.string.nivela_search_none, "zzz")).assertIsDisplayed()
+        shoot("settings-none")
+        rule.onNodeWithContentDescription(text(R.string.nivela_search_clear)).performClick()
+        settle()
+        rule.onNodeWithText(text(R.string.nivela_units)).assertExists()
+        scrollAndTap(R.string.nivela_alarm_forecast)
+        scrollAndTap(R.string.nivela_alarm_rate)
+        assertEquals(true to true, ui.settings.alarms.forecast to ui.settings.alarms.rate)
+        shoot("settings-alarms")
+    }
+
+    @Test
+    @Config(shadows = [PdfShadow::class])
+    fun `exporta el PDF de lo elegido`() {
+        month()
+        nav.tab = Tab.History
+        show()
+        scrollAndTap(R.string.nivela_share_pdf)
+        assertTrue(shared.single().take(60), Regex("nivela-\\d{4}-\\d{2}-\\d{2}\\.pdf\n%PDF-").containsMatchIn(shared.single()))
     }
 
     @Test

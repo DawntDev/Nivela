@@ -67,6 +67,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
+import java.io.OutputStream
 import tk.glucodata.NivelaBridge
 import tk.glucodata.NivelaBridge.Screen
 import tk.glucodata.R
@@ -232,17 +233,17 @@ class NivelaDashboardActivity : ComponentActivity(), NivelaActions {
 
     override fun shareText(text: String) = share(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text))
 
-    override fun shareFile(name: String, content: () -> String) {
+    override fun shareFile(name: String, type: String, write: (OutputStream) -> Unit) {
         lifecycleScope.launch {
             val uri = try {
-                withContext(Dispatchers.IO) { writeReport(this@NivelaDashboardActivity, name, content()) }
+                withContext(Dispatchers.IO) { writeReport(this@NivelaDashboardActivity, name, write) }
             } catch (e: IOException) {
                 Log.e("Nivela", "report not written", e)
                 Toast.makeText(this@NivelaDashboardActivity, R.string.nivela_report_failed, Toast.LENGTH_LONG).show()
                 return@launch
             }
             share(
-                Intent(Intent.ACTION_SEND).setType("text/csv").putExtra(Intent.EXTRA_STREAM, uri).putExtra(Intent.EXTRA_SUBJECT, name)
+                Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, uri).putExtra(Intent.EXTRA_SUBJECT, name)
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION).apply { clipData = ClipData.newRawUri(name, uri) },
             )
         }

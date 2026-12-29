@@ -30,7 +30,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -40,9 +44,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.dawnt.nivela.alarm.Notifications
 import dev.dawnt.nivela.data.Problem
@@ -51,12 +57,17 @@ import dev.dawnt.nivela.domain.DiaryEvent
 import dev.dawnt.nivela.domain.AlarmLimits
 import dev.dawnt.nivela.domain.EventKind
 import dev.dawnt.nivela.domain.GlucoseUnit
+import dev.dawnt.nivela.domain.Trend
 import dev.dawnt.nivela.domain.between
+import dev.dawnt.nivela.domain.cadenceMinutes
 import dev.dawnt.nivela.domain.computeStats
 import dev.dawnt.nivela.domain.coverage
 import dev.dawnt.nivela.domain.dayParts
+import dev.dawnt.nivela.domain.formatDelta
 import dev.dawnt.nivela.domain.formatGlucose
 import dev.dawnt.nivela.domain.recentDays
+import dev.dawnt.nivela.domain.recentReadings
+import dev.dawnt.nivela.domain.zoneOf
 import kotlinx.coroutines.flow.map
 import tk.glucodata.R
 
@@ -94,6 +105,7 @@ fun Today(ui: NivelaUi, state: DashboardState, nav: Nav, actions: NivelaActions)
                 val readings = remember(ui.history, ui.snapshot) { ui.allReadings() }
                 val range = state.range
                 val today = remember(state.nowMs / 60_000) { recentDays(state.nowMs, 1).single() }
+                if (state.readings.isNotEmpty()) RecentCard(state)
                 if (readings.isNotEmpty()) {
                     val from = state.toMs - DAY_MS
                     val day = remember(readings, from, range) { readings.between(from, state.toMs) }
@@ -124,6 +136,39 @@ fun Today(ui: NivelaUi, state: DashboardState, nav: Nav, actions: NivelaActions)
                 .shadow(8.dp, RoundedCornerShape(20.dp)).border(2.dp, colors.surface, RoundedCornerShape(20.dp)).size(60.dp).semantics { contentDescription = log },
             RoundedCornerShape(20.dp),
         ) { Icon(R.drawable.nivela_ic_plus, colors.onAccent, size = 30.dp) }
+    }
+}
+
+/** Cuántas lecturas caben sin que la lista compita con la curva. */
+private const val RECENT = 5
+
+/** Las últimas lecturas, una por fila: hora, cifra, cambio y flecha. */
+@Composable
+private fun RecentCard(state: DashboardState) {
+    val colors = NivelaTheme.colors
+    val clock = rememberClock()
+    val context = LocalContext.current
+    var open by rememberSaveable { mutableStateOf(false) }
+    val recent = remember(state.readings) { recentReadings(state.readings, RECENT) }
+    val every = remember(state.readings) { cadenceMinutes(state.readings) }
+    Fold(R.drawable.nivela_ic_clock, stringResource(R.string.nivela_recent), every?.let { stringResource(R.string.nivela_every_minutes, it) }, open, { open = it }) {
+        for ((reading, delta, trend) in recent) {
+            Divider()
+            val value = formatGlucose(reading.mgdl, state.unit)
+            val change = delta?.let { formatDelta(it, state.unit)?.substringBefore(' ') ?: "±0" }
+            val spoken = listOfNotNull(
+                clock.time(reading.timeMs), "$value ${state.unit.label}", delta?.let { formatDelta(it, state.unit) ?: context.getString(R.string.nivela_no_change) },
+                context.getString(trend.label).takeIf { trend != Trend.None },
+            ).joinToString(", ")
+            Row(Modifier.fillMaxWidth().padding(vertical = 10.dp).clearAndSetSemantics { contentDescription = spoken }, verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(12.dp).background(colors.zones[zoneOf(reading.mgdl, state.range)], CircleShape))
+                Text(clock.time(reading.timeMs), NivelaType.small, colors.muted, Modifier.padding(start = 12.dp).weight(1f), maxLines = 1)
+                Text(value, NivelaType.label.copy(fontFeatureSettings = "tnum"), colors.ink, maxLines = 1)
+                Text(change.orEmpty(), NivelaType.small.copy(textAlign = TextAlign.End, fontFeatureSettings = "tnum"), colors.muted, Modifier.weight(0.7f), maxLines = 1)
+                // El hueco se reserva aunque no haya flecha, para que las cifras queden en columna
+                Box(Modifier.padding(start = 12.dp).size(40.dp, 22.dp), Alignment.CenterStart) { if (trend != Trend.None) TrendArrow(trend, colors.card.ink, 20.dp) }
+            }
+        }
     }
 }
 
@@ -236,6 +281,7 @@ private fun AlarmsRow(ui: NivelaUi, state: DashboardState, nav: Nav) {
     val fmt = { mgdl: Int -> formatGlucose(mgdl.toDouble(), state.unit) }
     val levels = listOfNotNull(
         "<${fmt(AlarmLimits.URGENT)}".takeIf { on.urgent }, "<${fmt(AlarmLimits.LOW)}".takeIf { on.low }, ">${fmt(AlarmLimits.HIGH)}".takeIf { on.high },
+        stringResource(R.string.nivela_alarm_rate).lowercase().takeIf { on.rate }, stringResource(R.string.nivela_alarm_forecast).lowercase().takeIf { on.forecast },
         stringResource(R.string.nivela_alarm_lost).lowercase().takeIf { on.lost },
     )
     val (title, note, fine) = when {

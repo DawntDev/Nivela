@@ -29,6 +29,9 @@ object NivelaBridge {
         /** dBm; null mientras el sensor no lo dé. */
         val rssi: Int?,
         val lastReadingMs: Long,
+        /** Última vez que el Bluetooth se conectó y se cortó. */
+        val connectedMs: Long,
+        val lostMs: Long,
     )
 
     /** Falso si no cargó la biblioteca nativa o no hay espacio: llamar a Natives cerraría la app. */
@@ -72,6 +75,8 @@ object NivelaBridge {
                 endMs = end,
                 rssi = connection?.readrssi?.takeIf { it < 0 },
                 lastReadingMs = lastTime(pointer),
+                connectedMs = connection?.constatchange?.get(0) ?: 0,
+                lostMs = connection?.constatchange?.get(1) ?: 0,
             )
         }
     }

@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.sp
 import dev.dawnt.nivela.alarm.title
 import dev.dawnt.nivela.domain.ClinicalStats
 import dev.dawnt.nivela.data.reportCsv
+import dev.dawnt.nivela.data.writeReportPdf
 import dev.dawnt.nivela.domain.Day
 import dev.dawnt.nivela.domain.DiaryEvent
 import dev.dawnt.nivela.domain.GlucoseReading
@@ -63,6 +64,7 @@ import dev.dawnt.nivela.domain.between
 import dev.dawnt.nivela.domain.computeAgp
 import dev.dawnt.nivela.domain.computeStats
 import dev.dawnt.nivela.domain.dayParts
+import dev.dawnt.nivela.domain.elapsedMs
 import dev.dawnt.nivela.domain.joinedCoverage
 import dev.dawnt.nivela.domain.recentDays
 import dev.dawnt.nivela.domain.toggleDay
@@ -113,11 +115,13 @@ fun History(ui: NivelaUi, state: DashboardState, nav: Nav, actions: NivelaAction
         val events = remember(ui.events, selection.days) { ui.events.filter { e -> selection.days.any { e.timeMs in it.fromMs until it.toMs } } }
         val covered = joinedCoverage(selection.days, selection.byDay, state.nowMs)
         val title = selectionTitle(picked, selection.days, dates)
-        if (chosen.size == 1) OneDay(selection, title, covered, readings, events, state, width)
-        else ManyDays(selection, title, covered, state, width, dates)
+        // El tiempo con sensor de verdad: es lo que se reparte entre las zonas
+        val coveredMs = (covered * elapsedMs(selection.days, state.nowMs)).toLong()
+        if (chosen.size == 1) OneDay(selection, title, covered, coveredMs, readings, events, state, width)
+        else ManyDays(selection, title, covered, coveredMs, state, width, dates)
         if (selection.stats != null) {
-            Metrics(selection.stats, state.unit, coverage = covered.takeIf { chosen.size > 1 })
-            ShareButtons(selection, title, covered, events, state, dates, actions)
+            Metrics(selection.stats, state.unit, state.range, coverage = covered.takeIf { chosen.size > 1 })
+            ShareButtons(selection, title, covered, coveredMs, events, state, dates, actions)
         }
         Events(events, state, dates.takeIf { chosen.size > 1 }, picked)
         if (state.engineFailed) WideButton(stringResource(R.string.nivela_classic), { actions.open(Screen.Classic) }, primary = false)
@@ -153,7 +157,7 @@ private fun periodText(selection: Selection, dates: Dates): String {
 }
 
 @Composable
-private fun OneDay(selection: Selection, title: String, covered: Double, readings: List<GlucoseReading>, events: List<DiaryEvent>, state: DashboardState, width: Dp) {
+private fun OneDay(selection: Selection, title: String, covered: Double, coveredMs: Long, readings: List<GlucoseReading>, events: List<DiaryEvent>, state: DashboardState, width: Dp) {
     val day = selection.days.single()
     val stats = selection.stats
     Card {
@@ -164,7 +168,7 @@ private fun OneDay(selection: Selection, title: String, covered: Double, reading
         )
         if (stats != null) {
             RangeBar(zoneShares(stats), Modifier.padding(top = 10.dp))
-            ZoneList(stats, Modifier.padding(top = 10.dp))
+            ZoneList(stats, coveredMs, Modifier.padding(top = 10.dp))
             LowCoverage(covered)
         }
     }
@@ -172,7 +176,7 @@ private fun OneDay(selection: Selection, title: String, covered: Double, reading
 }
 
 @Composable
-private fun ManyDays(selection: Selection, title: String, covered: Double, state: DashboardState, width: Dp, dates: Dates) {
+private fun ManyDays(selection: Selection, title: String, covered: Double, coveredMs: Long, state: DashboardState, width: Dp, dates: Dates) {
     val colors = NivelaTheme.colors
     val stats = selection.stats
     val profile = remember(selection) { computeAgp(selection.readings) }
@@ -187,7 +191,7 @@ private fun ManyDays(selection: Selection, title: String, covered: Double, state
     if (stats == null) return
     Card {
         RangeBar(zoneShares(stats))
-        ZoneList(stats, Modifier.padding(top = 10.dp))
+        ZoneList(stats, coveredMs, Modifier.padding(top = 10.dp))
         LowCoverage(covered)
     }
     PartPatternCard(selection.parts, state.unit)
@@ -214,7 +218,7 @@ private fun Events(events: List<DiaryEvent>, state: DashboardState, dates: Dates
 
 @Composable
 private fun ShareButtons(
-    selection: Selection, title: String, covered: Double, events: List<DiaryEvent>, state: DashboardState, dates: Dates, actions: NivelaActions,
+    selection: Selection, title: String, covered: Double, coveredMs: Long, events: List<DiaryEvent>, state: DashboardState, dates: Dates, actions: NivelaActions,
 ) {
     val context = LocalContext.current
     val stats = selection.stats ?: return
@@ -223,17 +227,22 @@ private fun ShareButtons(
     Card {
         Text(stringResource(R.string.nivela_share_title), NivelaType.label, NivelaTheme.colors.ink, Modifier.semantics { heading() })
         Text(stringResource(R.string.nivela_share_note), NivelaType.small, NivelaTheme.colors.muted, Modifier.padding(top = 2.dp, bottom = 12.dp))
-        WideButton(stringResource(R.string.nivela_share_summary), {
-            actions.shareText(context.reportText(Report(title, period, stats, covered, selection.parts, events, state.unit, state.range)))
-        })
-        WideButton(stringResource(R.string.nivela_share_csv), {
+        val report = Report(title, period, stats, covered, coveredMs, selection.parts, events, state.unit, state.range, selection.days, selection.readings)
+        val name = {
             val stamp = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-            val names = listOf(selection.days.first(), selection.days.last()).map { stamp.format(Date(it.fromMs + NOON)) }.distinct()
-            actions.shareFile("nivela-${names.joinToString("_")}.csv") {
-                reportCsv(
+            "nivela-" + listOf(selection.days.first(), selection.days.last()).map { stamp.format(Date(it.fromMs + NOON)) }.distinct().joinToString("_")
+        }
+        WideButton(stringResource(R.string.nivela_share_pdf), {
+            actions.shareFile("${name()}.pdf", "application/pdf") { out -> writeReportPdf(context, report, state.nowMs, out) }
+        })
+        WideButton(stringResource(R.string.nivela_share_summary), { actions.shareText(context.reportText(report)) }, Modifier.padding(top = 10.dp), primary = false)
+        WideButton(stringResource(R.string.nivela_share_csv), {
+            actions.shareFile("${name()}.csv", "text/csv") { out ->
+                val csv = reportCsv(
                     selection.readings, events, state.unit, header,
                     kinds = { context.getString(it?.label ?: R.string.nivela_csv_glucose) }, unitOf = { it.unitLabel(state.unit) },
                 )
+                out.write(csv.toByteArray())
             }
         }, Modifier.padding(top = 10.dp), primary = false)
     }

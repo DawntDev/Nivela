@@ -21,6 +21,7 @@ import dev.dawnt.nivela.data.GlucoseSnapshot
 import dev.dawnt.nivela.data.Origin
 import dev.dawnt.nivela.data.Settings
 import dev.dawnt.nivela.domain.isStale
+import dev.dawnt.nivela.ui.isDark
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -43,6 +44,9 @@ class NivelaMonitorService : Service() {
     private lateinit var mirrorLock: PowerManager.WakeLock
     private lateinit var checkLock: PowerManager.WakeLock
     private var watching = false
+
+    /** Lo que dice la notificación fija ahora mismo. */
+    private var shown: List<Any?>? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -97,7 +101,11 @@ class NivelaMonitorService : Service() {
                     }
                     if (snapshot == null) return@collect
                     graph.alarms.onSnapshot(snapshot)
-                    graph.notifications.showReading(notification(snapshot, settings))
+                    // Con su imagen pesa más: solo se vuelve a publicar si dice algo distinto
+                    val content = listOf(snapshot.readings.lastOrNull(), snapshot.unit, snapshot.origin, isStale(snapshot.readings.lastOrNull(), System.currentTimeMillis()), settings.range, settings.theme.isDark(this@NivelaMonitorService))
+                    if (content != shown) graph.notifications.showReading(notification(snapshot, settings))
+                    shown = content
+                    graph.checkSensors()
                     holdForMirror(snapshot, settings)
                     schedule()
                 }
@@ -105,7 +113,7 @@ class NivelaMonitorService : Service() {
     }
 
     private fun notification(snapshot: GlucoseSnapshot?, settings: Settings) =
-        graph.notifications.reading(snapshot, settings.range, System.currentTimeMillis())
+        graph.notifications.reading(snapshot, settings.range, System.currentTimeMillis(), settings.theme.isDark(this))
 
     // Se suelta en cuanto el sensor de este teléfono vuelve o se apaga el espejo
     private fun holdForMirror(snapshot: GlucoseSnapshot, settings: Settings) {
