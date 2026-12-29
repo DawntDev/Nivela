@@ -14,8 +14,8 @@
 | **Proxy / Entrada HTTPS** | `100 admin` + `120 lab` | ✅ Traefik v3.7 → Backend Rust (`120 lab:8088`, sin nginx) | **Traefik (homelab) → Backend Rust** | HTTPS wildcard `*.dawnt-lab.dev` + Pi-hole + Tailscale; `nivela-back` sirve directamente `web/dist` y la API. |
 | **Backend central + Sync** | `back/` | ✅ Rust + Axum desplegado en `120 lab` (modo **Push-first** desde celular) | **Rust + Axum + Tokio** | Un solo binario ligero, SSE en vivo, adaptadores Nightscout/Juggluco desacoplados y listo para nodos Mesh. |
 | **Base de datos** | `back/` | ✅ SQLite WAL (`rusqlite`) activo en `~/nivela/data/nivela.db` | **SQLite (WAL) con `rusqlite`** *(escalable a PostgreSQL/TimescaleDB)* | Un archivo local rápido, años de lecturas minuto a minuto, respaldos sencillos en `120 lab`. |
-| **Núcleo compartido (protocolos + métricas)** | `core/` | En `app/` (C++ de Juggluco) | **Rust (`nivela-core`) + UniFFI** | Modelos, deduplicación, métricas TIR/GMI/AGP y drivers BLE portados paso a paso. Reutilizable en `back/`, Android, iOS, Linux y ESP32. |
-| **App móvil Android** | `app/` | ✅ Juggluco (`Java + C++26`) multi-sensor | **Kotlin + Jetpack Compose + `nivela-core` (Rust)** *(migración gradual)* | Conserva todos los sensores hoy y permite reemplazar UI y módulos uno por uno sin romper nada. |
+| **Núcleo compartido (protocolos + métricas)** | `core/` | ✅ `nivela-core` (Rust + UniFFI Kotlin/Swift, 11/11 *golden tests*: Accu-Chek, AiDEX X, Sibionics GS3, Dexcom G7) | **Rust (`nivela-core`) + UniFFI** | Modelos, deduplicación, métricas TIR/GMI/AGP y drivers BLE portados paso a paso. Reutilizable en `back/`, Android, iOS, Linux y ESP32. |
+| **App móvil Android** | `app/` | ✅ UI moderna **Nivela Pico** en Kotlin + Jetpack Compose (`mobile`) sobre motor multi-sensor Juggluco (`38/38` tests + APK `arm64-v8a` instalado) | **Kotlin + Jetpack Compose + `nivela-core` (Rust)** *(migración gradual)* | Conserva todos los sensores hoy y permite reemplazar UI y módulos uno por uno sin romper nada. |
 | **App móvil iOS (futuro)** | `ios/` | Hoy: **Nivela Web (PWA)** + **Zukka** *(Nightscout Follower)* | **Swift + SwiftUI + `nivela-core` (Rust vía UniFFI)** | Mismo core BLE/cripto que Android sin duplicar lógica. |
 | **Nodos Mesh domésticos** | `mesh/` | ✅ Binarios nativos (`mesh-v0.1.0` en GitHub Releases: Windows `.exe`, Linux x86_64/ARM64, macOS, Android `.apk`) + diseño `esp-rs` | **Rust (`zbus`/BlueZ en Linux/Pi, `btleplug` en Windows/macOS, `esp-rs` en ESP32) + Kotlin (Android)** | PCs, laptops, Raspberry Pi, teléfonos Android viejos o ESP32 por toda la casa escuchando BLE y haciendo *relay* por Wi-Fi al backend central con deduplicación. |
 
@@ -95,16 +95,17 @@
 - [x] Implementar coordinación de relevo (*leader handoff*): *leases* exclusivos por sensor (`/api/nivela/mesh/lease/acquire` y `release`, `HandoffManager` + trait `GattDriverHook`) garantizando un solo nodo activo en GATT por sensor a la vez.
 - [x] Explorar y documentar nodos dedicados de bajo costo en **ESP32 (`esp-rs`)** por habitación (`mesh/esp32/README.md`: BoM ESP32-C3/S3, pila NimBLE pasiva y puente LAN → HTTPS).
 
-### 📱 Fase 4 — Núcleo compartido (`core/` en Rust) y modernización de `app/` (Kotlin + Compose)
+### 📱 Fase 4 — Núcleo compartido (`core/` en Rust) y modernización de `app/` (Kotlin + Compose) *(en progreso avanzado)*
 > **Objetivo:** reemplazar progresivamente la UI antigua de Juggluco sin perder ningún sensor soportado.
 
-- [ ] Extraer `core/` (`nivela-core`) en **Rust** con modelos, métricas clínicas, sync y lógica Mesh compilable vía **UniFFI**.
-- [ ] Habilitar **Kotlin + Jetpack Compose** en `app/` para construir la nueva UI móvil encima del motor multi-sensor actual de Juggluco.
+- [x] Extraer `core/` (`nivela-core`) en **Rust** con modelos, métricas clínicas, clasificador BLE multi-sensor y bindings **UniFFI** (Kotlin + Swift) + CI en `.github/workflows/core-ci.yml`.
+- [x] Habilitar **Kotlin + Jetpack Compose** en `app/` (`mobile`, sin inflar Wear, `minSdk 21`) y construir el dashboard **Nivela Pico** (`NivelaDashboardActivity`, `NivelaBridge`, temas Eléctrico/Medianoche, gráfica interactiva 3/6/12/24 h, resumen TIR/GMI/CV, modo mesita de noche, `38/38` tests, APK `arm64-v8a` compilado y desplegado en paralelo vía ADB).
+- [ ] Enlazar `nivela-core` (UniFFI `.so` + `nivela_core.kt`) dentro de `app/` y `mesh/` para decodificación nativa (incluyendo lectura pasiva de anuncios AiDEX X `0x0059` en nodos Mesh).
 - [ ] Portar drivers BLE y desencriptación a `nivela-core` **uno por uno** con *golden tests* contra el C++ original en `app/Common/src/main/cpp/`:
-  - [ ] Accu-Chek SmartGuide (`accu/`, ~336 líneas)
-  - [ ] Sibionics GS3 (`sibionics3/`, ~1,414 líneas)
-  - [ ] AiDEX X / LinX (`aidexx/`, ~2,295 líneas)
-  - [ ] Dexcom G7 / ONE+ (`dexcom/`, ~1,952 líneas)
+  - [x] Accu-Chek SmartGuide (`accu/`, `core/src/drivers/accu_chek.rs` — `ShortFloat`, mediciones, errores, baja `<40` y comandos)
+  - [x] Sibionics GS3 V3 (`sibionics3/`, `core/src/drivers/sibionics3.rs` — AES-128-OFB, auth, historial y registros)
+  - [x] AiDEX X / LinX (`aidexx/`, `core/src/drivers/aidex_x.rs` — CRC8/16/32, derivación MD5 128-bit verificada contra captura real, AES-128-CFB128 puro en Rust, Op 101 y decodificador pasivo de anuncios `0x0059`)
+  - [x] Dexcom G7 / ONE+ codec de glucosa (`dexcom/`, `core/src/drivers/dexcom.rs` — `glucoseinput` 19 bytes; pendiente portar handshake EC-JPAKE `ecJPake.cpp`)
   - [ ] Sibionics GS1/GS2 (`sibionics/`, ~2,118 líneas)
   - [ ] FreeStyle Libre 2 / 3 / 3+ (`libre3/`, envolver tablas *white-box* por FFI en Rust)
 
