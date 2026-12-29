@@ -237,6 +237,12 @@
     <string name="nivela_mesh_linked_devices">Linked Mesh tokens</string>
     <string name="nivela_mesh_revoke">Revoke</string>
     <string name="nivela_mesh_remove_node">Remove</string>
+    <string name="nivela_mesh_update">Update</string>
+    <string name="nivela_mesh_updating">Updating…</string>
+    <string name="nivela_mesh_update_waiting">It will update when it’s back online.</string>
+    <string name="nivela_mesh_updated">Updated to v%1$s.</string>
+    <string name="nivela_mesh_up_to_date">Already on the latest version.</string>
+    <string name="nivela_mesh_update_failed">Couldn’t update. It keeps running the same version.</string>
     <string name="nivela_alarms">Alarms</string>
     <string name="nivela_alarms_note">They sound even in silent mode or Do Not Disturb.</string>
     <string name="nivela_alarms_ready">Alarms ready to sound</string>

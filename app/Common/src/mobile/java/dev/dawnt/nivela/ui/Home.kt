@@ -146,7 +146,8 @@ private fun Nodes(ui: NivelaUi) {
                             Text(node.name, NivelaType.label, colors.ink, Modifier.weight(1f, fill = false))
                             if (node.leader) Icon(R.drawable.nivela_ic_star, colors.accent, Modifier.padding(start = 6.dp), 17.dp)
                         }
-                        Text(if (node.leader) stringResource(R.string.nivela_node_leader, node.platform) else node.platform, NivelaType.small, colors.muted)
+                        val kind = if (node.leader) stringResource(R.string.nivela_node_leader, node.platform) else node.platform
+                        Text(listOfNotNull(kind, node.version?.let { "v$it" }).joinToString(" · "), NivelaType.small, colors.muted)
                     }
                     Column(horizontalAlignment = Alignment.End) {
                         val unmeasured = node.online && node.rssi == null

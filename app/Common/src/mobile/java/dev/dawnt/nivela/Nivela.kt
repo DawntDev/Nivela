@@ -206,6 +206,16 @@ class NivelaGraph(
         }
     }
 
+    suspend fun updateMeshNode(nodeId: String): ServerProblem? {
+        val (target, _) = adminTarget() ?: return ServerProblem.Unreachable
+        return try {
+            serverClient.updateMeshNode(target, nodeId)
+            null
+        } catch (e: ServerException) {
+            e.problem
+        }
+    }
+
     private suspend fun runServerPush() {
         settings.settings.map { it.server }.distinctUntilChanged().collectLatest { cfg ->
             if (cfg == null) return@collectLatest
