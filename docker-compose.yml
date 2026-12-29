@@ -1,0 +1,24 @@
+services:
+  nivela:
+    build:
+      context: ./back
+      dockerfile: Dockerfile
+    image: nivela-back:latest
+    container_name: nivela
+    restart: unless-stopped
+    network_mode: bridge
+    env_file:
+      - .env
+    environment:
+      - NIVELA_ADDR=0.0.0.0:8080
+      - NIVELA_DB_PATH=/data/nivela.db
+      - NIVELA_WEB_DIST=/app/web
+      - NIVELA_PUBLIC_READ=true
+      - NIVELA_TZ_OFFSET_HOURS=-6
+      - ENABLE_NIGHTSCOUT_ADAPTER=true
+      - ENABLE_JUGGLUCO_COMPAT=true
+    ports:
+      - "192.168.50.120:8088:8080"
+    volumes:
+      - ./data:/data
+      - ./dist:/app/web:ro

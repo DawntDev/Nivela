@@ -1,0 +1,113 @@
+mod adapters;
+mod api;
+mod db;
+mod model;
+
+use std::env;
+use std::net::SocketAddr;
+use std::path::PathBuf;
+
+use tokio::net::TcpListener;
+use tokio::sync::broadcast;
+use tracing::info;
+
+use crate::api::{build_router, AdapterFlags, AppState};
+use crate::db::Db;
+
+fn env_or(key: &str, default: &str) -> String {
+    env::var(key)
+        .ok()
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| default.to_string())
+}
+
+fn env_bool(key: &str, default: bool) -> bool {
+    match env::var(key).ok().as_deref().map(str::trim) {
+        Some("1" | "true" | "TRUE" | "yes" | "YES") => true,
+        Some("0" | "false" | "FALSE" | "no" | "NO") => false,
+        _ => default,
+    }
+}
+
+fn env_i32(key: &str, default: i32) -> i32 {
+    env::var(key)
+        .ok()
+        .and_then(|s| s.trim().parse::<i32>().ok())
+        .unwrap_or(default)
+}
+
+#[tokio::main]
+async fn main() {
+    tracing_subscriber::fmt()
+        .with_env_filter(
+            tracing_subscriber::EnvFilter::try_from_default_env()
+                .unwrap_or_else(|_| "nivela_back=info,tower_http=info".into()),
+        )
+        .init();
+
+    let addr_str = env_or("NIVELA_ADDR", "0.0.0.0:8080");
+    let db_path = PathBuf::from(env_or("NIVELA_DB_PATH", "./data/nivela.db"));
+    let api_secret = env_or("NIVELA_API_SECRET", "");
+    let public_read = env_bool("NIVELA_PUBLIC_READ", true);
+    let low_limit = env_i32("NIVELA_LOW_LIMIT", 70);
+    let high_limit = env_i32("NIVELA_HIGH_LIMIT", 180);
+    let tz_offset_secs = env_i32("NIVELA_TZ_OFFSET_HOURS", -6) * 3600;
+    let web_dist = env::var("NIVELA_WEB_DIST").ok();
+
+    let flags = AdapterFlags {
+        enable_nightscout: env_bool("ENABLE_NIGHTSCOUT_ADAPTER", true),
+        enable_juggluco_compat: env_bool("ENABLE_JUGGLUCO_COMPAT", true),
+    };
+
+    let db = Db::open(&db_path).expect("failed to open SQLite WAL database");
+    let (tx, _) = broadcast::channel::<String>(64);
+
+    // Optional legacy poller — off by default; push-first is preferred
+    let juggluco_url = env_or("JUGGLUCO_URL", "");
+    if flags.enable_juggluco_compat && !juggluco_url.is_empty() {
+        let juggluco_secret = env_or("JUGGLUCO_SECRET", "");
+        let poll_secs = env_i32("JUGGLUCO_POLL_SECONDS", 30).max(15) as u64;
+        tokio::spawn(adapters::juggluco_legacy::run_optional_poller(
+            juggluco_url,
+            juggluco_secret,
+            poll_secs,
+            db.clone(),
+            tx.clone(),
+        ));
+    }
+
+    let state = AppState {
+        db,
+        tx,
+        api_secret,
+        public_read,
+        low_limit,
+        high_limit,
+        tz_offset_secs,
+    };
+
+    let app = build_router(state, flags.clone(), web_dist.clone());
+    let addr: SocketAddr = addr_str.parse().expect("invalid NIVELA_ADDR");
+    let listener = TcpListener::bind(addr).await.expect("failed to bind TCP port");
+
+    info!(
+        %addr,
+        db = %db_path.display(),
+        public_read,
+        nightscout_adapter = flags.enable_nightscout,
+        juggluco_compat = flags.enable_juggluco_compat,
+        serving_web = web_dist.is_some(),
+        "Nivela Rust backend listening"
+    );
+
+    axum::serve(listener, app)
+        .with_graceful_shutdown(shutdown_signal())
+        .await
+        .expect("server failed");
+}
+
+async fn shutdown_signal() {
+    let _ = tokio::signal::ctrl_c().await;
+    info!("shutting down Nivela backend...");
+}
