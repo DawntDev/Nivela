@@ -54,19 +54,17 @@ class RustEmbeddedServer private constructor() : EmbeddedServerController {
         _status.value = EmbeddedServerStatus.PausedUntrustedWifi(currentSsid)
     }
 
-    override fun publish(readings: List<GlucoseReading>, sensor: String?) {
+    override fun publish(readings: List<GlucoseReading>, sensor: String?, latestMgdlPerMinute: Float?) {
         if (readings.isEmpty()) return
         val sensorId = sensor?.takeIf { it.isNotBlank() } ?: "phone-local"
-        val mapped = readings.mapIndexed { idx, r ->
-            val prev = readings.getOrNull(idx - 1)
-            val dtMin = if (prev != null && r.timeMs > prev.timeMs) (r.timeMs - prev.timeMs) / 60_000.0 else 0.0
-            val delta = if (prev != null && dtMin in 0.5..10.0) r.mgdl - prev.mgdl else 0.0
-            val rate = if (dtMin in 0.5..10.0) delta / dtMin else 0.0
+        val latestTimeMs = readings.lastOrNull()?.timeMs
+        val mapped = readings.map { r ->
+            val (direction, delta) = readingTrendAndDelta(r, readings, latestTimeMs, latestMgdlPerMinute, fallbackDirection = "Flat")
             CoreReading(
                 id = "${sensorId}_${r.timeMs}",
                 sgvMgdl = r.mgdl.roundToInt(),
                 timestampMs = r.timeMs,
-                direction = rateToDirection(rate),
+                direction = direction,
                 deltaMgdl = delta,
                 sensorId = sensorId,
                 sensorType = "cgm",
@@ -99,16 +97,6 @@ class RustEmbeddedServer private constructor() : EmbeddedServerController {
             )
             !lastError.isNullOrBlank() -> EmbeddedServerStatus.Failed(lastError!!)
             else -> EmbeddedServerStatus.Stopped
-        }
-
-        private fun rateToDirection(mgdlPerMin: Double): String = when {
-            mgdlPerMin >= 3.0 -> "DoubleUp"
-            mgdlPerMin >= 2.0 -> "SingleUp"
-            mgdlPerMin >= 1.0 -> "FortyFiveUp"
-            mgdlPerMin <= -3.0 -> "DoubleDown"
-            mgdlPerMin <= -2.0 -> "SingleDown"
-            mgdlPerMin <= -1.0 -> "FortyFiveDown"
-            else -> "Flat"
         }
     }
 }

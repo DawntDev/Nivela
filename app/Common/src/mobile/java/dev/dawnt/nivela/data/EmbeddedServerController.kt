@@ -38,7 +38,7 @@ interface EmbeddedServerController {
     fun pauseUntrustedWifi(currentSsid: String?) = stop()
 
     /** Añade o corrige lecturas; repetir una ya enviada no la duplica. */
-    fun publish(readings: List<GlucoseReading>, sensor: String?)
+    fun publish(readings: List<GlucoseReading>, sensor: String?, latestMgdlPerMinute: Float? = null)
 
     companion object {
         const val DEFAULT_PORT = 17580
@@ -51,7 +51,7 @@ object MissingEmbeddedServer : EmbeddedServerController {
     override fun start(port: Int, secret: String, range: TargetRange, statePath: String?) = Unit
     override fun stop() = Unit
     override fun pauseUntrustedWifi(currentSsid: String?) = Unit
-    override fun publish(readings: List<GlucoseReading>, sensor: String?) = Unit
+    override fun publish(readings: List<GlucoseReading>, sensor: String?, latestMgdlPerMinute: Float?) = Unit
 }
 
 /** Dirección de este teléfono en la red de casa, o null sin Wi-Fi ni cable. */

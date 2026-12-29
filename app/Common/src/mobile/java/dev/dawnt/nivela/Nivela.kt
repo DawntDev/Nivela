@@ -234,7 +234,7 @@ class NivelaGraph(
                 val ok = withContext(Dispatchers.IO) {
                     runCatching {
                         for (batch in pending.chunked(500)) {
-                            serverClient.pushEntries(cfg, batch, snapshot.sensor)
+                            serverClient.pushEntries(cfg, batch, snapshot.sensor, snapshot.mgdlPerMinute, snapshot.readings)
                         }
                         true
                     }.getOrDefault(false)
@@ -283,7 +283,7 @@ class NivelaGraph(
             if (key.enabled && key.trusted) hub.snapshots.collect { snapshot ->
                 // Lo que viene del servidor de casa no se vuelve a publicar como propio
                 if (snapshot != null && snapshot.origin == Origin.Phone) withContext(Dispatchers.IO) {
-                    embeddedServer.publish(snapshot.readings, snapshot.sensor)
+                    embeddedServer.publish(snapshot.readings, snapshot.sensor, snapshot.mgdlPerMinute)
                 }
             }
         }

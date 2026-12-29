@@ -269,4 +269,33 @@ class DataTest {
         assertEquals("", store.settings.value.serverAdminSecret)
         assertEquals("", SettingsStore(app).settings.value.serverAdminSecret)
     }
+
+    @Test
+    fun pushEntriesMatchesPhoneTrendInsteadOfOneMinuteJump() {
+        val base = 1_798_579_000_000L
+        // Sensor 1 min: último salto +5 en 1 min, pero en 5 min subió +7 (+1.4 mg/dL/min -> FortyFiveUp)
+        val context = listOf(99.0, 100.0, 101.0, 102.0, 101.0, 106.0).mapIndexed { i, v ->
+            GlucoseReading(base + i * 60_000L, v)
+        }
+        val latestOnly = listOf(context.last())
+        val payload = dev.dawnt.nivela.data.buildPushEntriesPayload(
+            readings = latestOnly,
+            sensor = "x22000DEMO1",
+            latestMgdlPerMinute = 1.4f,
+            contextReadings = context,
+        )
+        assertEquals(1, payload.length())
+        val item = payload.getJSONObject(0)
+        assertEquals("FortyFiveUp", item.getString("direction"))
+        assertEquals(7.0, item.getDouble("delta"), 0.01)
+
+        // Sin pendiente del motor ni contexto previo en el lote -> "NONE" para que el backend use su historial
+        val solo = dev.dawnt.nivela.data.buildPushEntriesPayload(
+            readings = latestOnly,
+            sensor = "x22000DEMO1",
+            latestMgdlPerMinute = null,
+            contextReadings = latestOnly,
+        )
+        assertEquals("NONE", solo.getJSONObject(0).getString("direction"))
+    }
 }

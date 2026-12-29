@@ -88,7 +88,13 @@ interface NivelaServer {
     suspend fun redeem(pair: PairCode, label: String): String
 
     /** Sube lecturas locales del sensor al servidor central (deduplicadas por el backend). */
-    suspend fun pushEntries(server: ServerConfig, readings: List<GlucoseReading>, sensor: String?) = Unit
+    suspend fun pushEntries(
+        server: ServerConfig,
+        readings: List<GlucoseReading>,
+        sensor: String?,
+        latestMgdlPerMinute: Float? = null,
+        contextReadings: List<GlucoseReading> = readings,
+    ) = Unit
 
     /** Sube un evento del diario (comida, insulina, ejercicio, nota o capilar). */
     suspend fun pushEvent(server: ServerConfig, event: DiaryEvent) = Unit
@@ -140,29 +146,15 @@ class HttpNivelaServer : NivelaServer {
         }
     }
 
-    override suspend fun pushEntries(server: ServerConfig, readings: List<GlucoseReading>, sensor: String?) {
+    override suspend fun pushEntries(
+        server: ServerConfig,
+        readings: List<GlucoseReading>,
+        sensor: String?,
+        latestMgdlPerMinute: Float?,
+        contextReadings: List<GlucoseReading>,
+    ) {
         if (readings.isEmpty()) return
-        val sensorId = sensor?.takeIf { it.isNotBlank() } ?: "phone-local"
-        val array = JSONArray()
-        readings.forEachIndexed { idx, r ->
-            val prev = readings.getOrNull(idx - 1)
-            val dtMin = if (prev != null && r.timeMs > prev.timeMs) (r.timeMs - prev.timeMs) / 60_000.0 else 0.0
-            val delta = if (prev != null && dtMin in 0.5..10.0) r.mgdl - prev.mgdl else 0.0
-            val rate = if (dtMin in 0.5..10.0) delta / dtMin else 0.0
-            array.put(
-                JSONObject()
-                    .put("_id", "${sensorId}_${r.timeMs}")
-                    .put("type", "sgv")
-                    .put("sgv", Math.round(r.mgdl).toInt())
-                    .put("date", r.timeMs)
-                    .put("direction", directionOf(rate))
-                    .put("delta", delta)
-                    .put("device", "Nivela Android")
-                    .put("sensorId", sensorId)
-                    .put("sensorType", "cgm")
-                    .put("source", "upload"),
-            )
-        }
+        val array = buildPushEntriesPayload(readings, sensor, latestMgdlPerMinute, contextReadings)
         request(server, "entries", array.toString()) { it.readLimited() }
     }
 
@@ -381,7 +373,7 @@ private fun rateOf(direction: String): Float? = when (direction) {
     else -> null
 }
 
-private fun directionOf(mgdlPerMin: Double): String = when {
+internal fun directionOf(mgdlPerMin: Double): String = when {
     mgdlPerMin >= 3.0 -> "DoubleUp"
     mgdlPerMin >= 2.0 -> "SingleUp"
     mgdlPerMin >= 1.0 -> "FortyFiveUp"
@@ -389,6 +381,83 @@ private fun directionOf(mgdlPerMin: Double): String = when {
     mgdlPerMin <= -2.0 -> "SingleDown"
     mgdlPerMin <= -1.0 -> "FortyFiveDown"
     else -> "Flat"
+}
+
+/**
+ * Calcula flecha y delta coherentes con lo que muestra el teléfono:
+ * - Para la última lectura, usa la pendiente suavizada real del motor ([latestMgdlPerMinute]).
+ * - Para el delta y las lecturas históricas, usa la lectura más cercana a 5 min antes (ventana 3–10 min),
+ *   igual que `recentDelta`, evitando falsos `DoubleUp`/`DoubleDown` por saltos de 1 minuto.
+ * - Si no hay contexto suficiente en el lote, devuelve `"NONE"` para que el servidor lo calcule con su historial.
+ */
+internal fun readingTrendAndDelta(
+    reading: GlucoseReading,
+    contextReadings: List<GlucoseReading>,
+    latestTimeMs: Long?,
+    latestMgdlPerMinute: Float?,
+    fallbackDirection: String = "NONE",
+): Pair<String, Double> {
+    val target5m = reading.timeMs - 5 * 60_000L
+    var best5m: GlucoseReading? = null
+    var best5mDist = Long.MAX_VALUE
+    var immediatePrev: GlucoseReading? = null
+    // Recorre hacia atrás desde el punto correspondiente; contextReadings viene ordenado por timeMs
+    for (i in contextReadings.lastIndex downTo 0) {
+        val candidate = contextReadings[i]
+        if (candidate.timeMs >= reading.timeMs) continue
+        val ageMs = reading.timeMs - candidate.timeMs
+        if (ageMs > 10 * 60_000L) break
+        if (immediatePrev == null && ageMs >= 30_000L) {
+            immediatePrev = candidate
+        }
+        if (ageMs >= 3 * 60_000L) {
+            val dist = kotlin.math.abs(candidate.timeMs - target5m)
+            if (dist < best5mDist) {
+                best5mDist = dist
+                best5m = candidate
+            }
+        }
+    }
+    val deltaRef = best5m ?: immediatePrev
+    val delta = if (deltaRef != null) Math.round((reading.mgdl - deltaRef.mgdl) * 10.0) / 10.0 else 0.0
+    val direction = when {
+        latestTimeMs != null && reading.timeMs == latestTimeMs && latestMgdlPerMinute != null && latestMgdlPerMinute.isFinite() ->
+            directionOf(latestMgdlPerMinute.toDouble())
+        best5m != null -> {
+            val dtMin = (reading.timeMs - best5m.timeMs) / 60_000.0
+            if (dtMin > 0.0) directionOf((reading.mgdl - best5m.mgdl) / dtMin) else fallbackDirection
+        }
+        else -> fallbackDirection
+    }
+    return direction to delta
+}
+
+internal fun buildPushEntriesPayload(
+    readings: List<GlucoseReading>,
+    sensor: String?,
+    latestMgdlPerMinute: Float?,
+    contextReadings: List<GlucoseReading>,
+): JSONArray {
+    val sensorId = sensor?.takeIf { it.isNotBlank() } ?: "phone-local"
+    val latestTimeMs = contextReadings.lastOrNull()?.timeMs ?: readings.lastOrNull()?.timeMs
+    val array = JSONArray()
+    for (r in readings) {
+        val (direction, delta) = readingTrendAndDelta(r, contextReadings, latestTimeMs, latestMgdlPerMinute, fallbackDirection = "NONE")
+        array.put(
+            JSONObject()
+                .put("_id", "${sensorId}_${r.timeMs}")
+                .put("type", "sgv")
+                .put("sgv", Math.round(r.mgdl).toInt())
+                .put("date", r.timeMs)
+                .put("direction", direction)
+                .put("delta", delta)
+                .put("device", "Nivela Android")
+                .put("sensorId", sensorId)
+                .put("sensorType", "cgm")
+                .put("source", "upload"),
+        )
+    }
+    return array
 }
 
 private fun eventTypeOf(kind: EventKind): String = when (kind) {
