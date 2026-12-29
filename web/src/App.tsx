@@ -4,6 +4,7 @@ import type { ConnectionConfig, GlucoseUnit } from './types';
 import { computeAgp, computeStats, formatGlucose, STANDARD } from './lib/glucose';
 import { fetchFromJuggluco, generateDemoDataset, type FetchResult } from './lib/juggluco';
 import {
+  deleteEvent,
   fetchNivelaFull,
   fetchNivelaRecent,
   mergeResults,
@@ -16,6 +17,8 @@ import { AlertBar } from './components/AlertBar';
 import { AlertsModal } from './components/AlertsModal';
 import { Bedside } from './components/Bedside';
 import { ConnectionModal } from './components/ConnectionModal';
+import { EventForm } from './components/EventForm';
+import { EventList } from './components/EventList';
 import { Hero } from './components/Hero';
 import { Roll } from './components/Roll';
 import { prefersReducedMotion } from './lib/motion';
@@ -110,6 +113,7 @@ export function App() {
   const [now, setNow] = useState(Date.now());
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [alertsOpen, setAlertsOpen] = useState(false);
+  const [eventOpen, setEventOpen] = useState(false);
   const [bedsideOpen, setBedsideOpen] = useState(false);
   /** Cambia con cada conexión para descartar respuestas de la anterior. */
   const session = useRef(0);
@@ -256,6 +260,8 @@ export function App() {
   const hosted = config.mode === 'nivela' && config.baseUrl.replace(/\/+$/, '') === window.location.origin;
   const server = useMemo(() => (hosted ? { apiSecret, shareToken } : null), [hosted, apiSecret, shareToken]);
   const alerts = useAlerts({ latest, now, unit, demo: config.mode === 'demo', server });
+  /** Un enlace compartido es solo para mirar; sin secreto, el formulario lo pide. */
+  const canRecord = config.mode === 'nivela' && !shareToken && data.readOnly !== undefined;
   const present = Math.max(now, latest?.timestamp ?? 0);
   const to = viewEnd ?? present;
   const from = to - windowHours * 3600_000;
@@ -334,6 +340,7 @@ export function App() {
         onOpenSettings={() => setSettingsOpen(true)}
         alertsOn={alerts.settings.on}
         onOpenAlerts={() => setAlertsOpen(true)}
+        onRecord={canRecord ? () => setEventOpen(true) : undefined}
       >
         <GlucoseChart
           points={points}
@@ -446,44 +453,19 @@ export function App() {
           </div>
 
           <div className="rise panel p-[24px] sm:p-[32px] lg:col-span-2" style={{ '--delay': '120ms' } as CSSProperties}>
-            <h2 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">Eventos</h2>
-            {treatments.length === 0 ? (
-              <p className="mt-4 text-base" style={{ color: 'var(--muted)' }}>
-                Aún no hay comidas, insulina ni notas en los últimos 7 días.
-              </p>
-            ) : (
-              <ul className="mt-5 space-y-5">
-                {treatments.slice(0, 6).map((t) => (
-                  <li key={t.id} className="flex gap-3.5">
-                    <span
-                      aria-hidden="true"
-                      className="mt-1.5 h-3 w-3 shrink-0 rounded-full"
-                      style={{
-                        backgroundColor: t.carbs ? 'var(--carbs)' : t.insulin ? 'var(--insulin)' : 'var(--muted)',
-                      }}
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap justify-between gap-x-3">
-                        <span className="text-[1.0625rem] font-semibold">{t.eventType}</span>
-                        <time className="tnum shrink-0 text-[0.9375rem]" style={{ color: 'var(--muted)' }}>
-                          {eventTime(t.timestamp)}
-                        </time>
-                      </div>
-                      <p className="text-base" style={{ color: 'var(--muted)' }}>
-                        {[
-                          t.carbs && `${t.carbs} g de carbohidratos`,
-                          t.insulin && `${t.insulin} U de insulina`,
-                          t.duration && `${t.duration} min`,
-                        ]
-                          .filter(Boolean)
-                          .join(', ')}
-                        {t.notes && <span className="block">{t.notes}</span>}
-                      </p>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
+            <EventList
+              events={treatments}
+              unit={unit}
+              onAdd={canRecord ? () => setEventOpen(true) : undefined}
+              onDelete={
+                canRecord && !data.readOnly
+                  ? async (id) => {
+                      await deleteEvent(config, id);
+                      await load(true);
+                    }
+                  : undefined
+              }
+            />
           </div>
         </section>
 
@@ -518,6 +500,16 @@ export function App() {
           onClose={() => setBedsideOpen(false)}
         />
       )}
+      {eventOpen && (
+        <EventForm
+          source={config}
+          unit={unit}
+          needsSecret={Boolean(data.readOnly)}
+          onSecret={(secret) => setConfig({ ...config, apiSecret: secret })}
+          onSaved={() => void load(true)}
+          onClose={() => setEventOpen(false)}
+        />
+      )}
       {settingsOpen && (
         <ConnectionModal
           config={config}
@@ -544,11 +536,4 @@ function Metric(props: { name: string; value: string; note: string }) {
       </dd>
     </div>
   );
-}
-
-function eventTime(ts: number): string {
-  const d = new Date(ts);
-  const time = d.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: false });
-  if (d.toDateString() === new Date().toDateString()) return time;
-  return `${d.toLocaleDateString('es-MX', { weekday: 'short' })} ${time}`;
 }

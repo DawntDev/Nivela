@@ -1,7 +1,8 @@
-import { ChevronLeft, ChevronRight, Footprints, StickyNote, Syringe, Utensils, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Droplet, Footprints, StickyNote, Syringe, Utensils, X } from 'lucide-react';
 import { memo, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import type { GlucosePoint, GlucoseUnit, TreatmentEvent } from '../types';
 import { describeEffect, EFFECT_MS, nearestIndex } from '../lib/effect';
+import { eventAmount } from '../lib/events';
 import {
   computeStats,
   formatDelta,
@@ -94,8 +95,13 @@ export function GlucoseChart(p: Props) {
       lo = Math.min(lo, q.mgdl - 8);
       hi = Math.max(hi, q.mgdl + 12);
     }
+    for (const { glucose } of events) {
+      if (!glucose) continue;
+      lo = Math.min(lo, glucose - 8);
+      hi = Math.max(hi, glucose + 12);
+    }
     return [lo, hi];
-  }, [visible, low, high]);
+  }, [visible, events, low, high]);
 
   // Encuadre que se está pintando: coincide con el pedido salvo durante la transición
   const { view, moving } = useViewTween([from, to, yMin, yMax], points.length > 0);
@@ -175,11 +181,11 @@ export function GlucoseChart(p: Props) {
     cursorTs !== null && visible.length && cursorTs >= from && cursorTs <= to ? at(cursorTs) : null;
   const event = sel?.kind === 'event' ? p.treatments.find((t) => t.id === sel.id) : undefined;
   const effect = useMemo(
-    () => (event ? describeEffect(event, points, p.treatments, now) : null),
+    () => (event && !event.glucose ? describeEffect(event, points, p.treatments, now) : null),
     [event, points, p.treatments, now]
   );
   const range = sel?.kind === 'range' ? [Math.min(sel.a, sel.b), Math.max(sel.a, sel.b)] : null;
-  const shade = range ?? (event ? [event.timestamp, event.timestamp + EFFECT_MS] : null);
+  const shade = range ?? (event && !event.glucose ? [event.timestamp, event.timestamp + EFFECT_MS] : null);
   const clampX = (ts: number) => Math.min(right, Math.max(left, x(ts)));
 
   const last = points[points.length - 1];
@@ -210,8 +216,26 @@ export function GlucoseChart(p: Props) {
           onClear={clear}
         />
       );
+  } else if (event?.glucose) {
+    const sensor = points.length ? at(event.timestamp) : null;
+    const close = sensor && Math.abs(sensor.timestamp - event.timestamp) <= 10 * MIN ? sensor : null;
+    readout = (
+      <Readout
+        lead={fmt(event.glucose)}
+        title={`${event.eventType}, ${dayClock(event.timestamp, now)}`}
+        detail={[
+          close
+            ? `El sensor marcaba ${fmt(close.mgdl)} en ese momento${Math.round(close.mgdl - event.glucose) ? ` (${formatDelta(close.mgdl - event.glucose, unit)})` : ''}.`
+            : 'No hay lectura del sensor cerca de esa hora para comparar.',
+          event.notes,
+        ]
+          .filter(Boolean)
+          .join(' ')}
+        onClear={clear}
+      />
+    );
   } else if (event) {
-    const what = [event.carbs && `${event.carbs} g`, event.insulin && `${event.insulin} U`].filter(Boolean).join(', ');
+    const what = eventAmount(event, unit);
     readout = (
       <Readout
         lead={effect ? `${fmt(effect.before.mgdl)} → ${fmt(effect.extreme.mgdl)}` : undefined}
@@ -219,6 +243,7 @@ export function GlucoseChart(p: Props) {
         detail={
           effect
             ? [
+                event.notes && `${event.notes.replace(/[.\s]+$/, '')}.`,
                 `${effect.isPeak ? 'Máximo' : 'Mínimo'}${effect.ongoing ? ' hasta ahora' : ''}: ${span(effect.extreme.timestamp - event.timestamp)} después (${formatDelta(effect.extreme.mgdl - effect.before.mgdl, unit)}).`,
                 effect.after2h && `A las 2\u00a0h, ${fmt(effect.after2h.mgdl)}.`,
                 effect.overlaps &&
@@ -226,7 +251,7 @@ export function GlucoseChart(p: Props) {
               ]
                 .filter(Boolean)
                 .join(' ')
-            : 'Todavía no hay lecturas suficientes para ver qué pasó después.'
+            : [event.notes && `${event.notes.replace(/[.\s]+$/, '')}.`, 'Todavía no hay lecturas suficientes para ver qué pasó después.'].filter(Boolean).join(' ')
         }
         onClear={clear}
       />
@@ -353,6 +378,25 @@ export function GlucoseChart(p: Props) {
           {effect && [effect.before, effect.extreme].map((q, i) => (
             inView(q.timestamp) && <Dot key={`${event?.id}${i}`} cx={x(q.timestamp)} cy={y(q.mgdl)} r={8} delay={i * 80 + 60} />
           ))}
+          {/* Medición capilar: un rombo en su valor, para compararla con la curva */}
+          {events.map(
+            (t) =>
+              t.glucose &&
+              inView(t.timestamp) && (
+                <rect
+                  key={t.id}
+                  x={-7}
+                  y={-7}
+                  width={14}
+                  height={14}
+                  rx={2.5}
+                  transform={`translate(${x(t.timestamp)} ${y(t.glucose)}) rotate(45)`}
+                  fill={t.id === event?.id ? 'var(--hero-ink)' : 'var(--hero)'}
+                  stroke="var(--hero-ink)"
+                  strokeWidth={3}
+                />
+              )
+          )}
           {range && range.map((ts, i) => inView(ts) && <Dot key={i} cx={x(ts)} cy={y(at(ts).mgdl)} r={8} />)}
           {last && inView(last.timestamp) && (
             <g>
@@ -416,13 +460,13 @@ export function GlucoseChart(p: Props) {
         {groups.map((g, i) => {
           const active = g.items.find((t) => t.id === event?.id);
           const t = active ?? g.items[0];
-          const Icon = t.carbs ? Utensils : t.insulin ? Syringe : /ejerc|exerc/i.test(t.eventType) ? Footprints : StickyNote;
+          const Icon = t.carbs ? Utensils : t.insulin ? Syringe : t.glucose ? Droplet : /ejerc|exerc/i.test(t.eventType) ? Footprints : StickyNote;
           return (
             <button
               key={g.items[0].id}
               type="button"
               aria-pressed={Boolean(active)}
-              aria-label={`${g.items.map((i) => `${i.eventType} ${clock(i.timestamp)}`).join(', ')}. Ver qué pasó después`}
+              aria-label={`${g.items.map((i) => `${i.eventType} ${clock(i.timestamp)}`).join(', ')}. ${t.glucose ? 'Comparar con el sensor' : 'Ver qué pasó después'}`}
               onClick={() => pick(g.items)}
               className="pop absolute left-0 flex h-[44px] w-[44px] items-center justify-center"
               style={{ ...delay(first.current ? 500 + i * 50 : 0), translate: `${Math.round(Math.min(W - 44, Math.max(0, g.left - 22)))}px`, top: bottom + 2 }}

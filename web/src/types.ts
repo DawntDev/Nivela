@@ -26,6 +26,8 @@ export interface TreatmentEvent {
   carbs?: number;
   insulin?: number;
   duration?: number;
+  /** Medición capilar, en mg/dL. Solo se anota: no calibra el sensor. */
+  glucose?: number;
   notes?: string;
   enteredBy?: string;
 }

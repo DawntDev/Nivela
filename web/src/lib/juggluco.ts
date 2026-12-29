@@ -6,6 +6,8 @@ export interface FetchResult {
   treatments: TreatmentEvent[];
   sensors: string[];
   fetchedAt: number;
+  /** Solo con servidor Nivela: esta conexión puede ver, pero no registrar ni borrar. */
+  readOnly?: boolean;
 }
 
 function buildUrl(baseUrl: string, apiSecret: string, path: string): string {
