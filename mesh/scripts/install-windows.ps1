@@ -3,15 +3,17 @@
   Instala nivela-mesh.exe en Windows como servicio silencioso en segundo plano (sin Docker ni consola).
 
 .EXAMPLE
-  .\install-windows.ps1 -Server "https://nivela.example.com" -Secret "<API_SECRET>" -Room "Oficina"
-  .\install-windows.ps1 -Binary ".\nivela-mesh.exe" -Secret "<API_SECRET>" -Room "Sala"
+  .\install-windows.ps1 -Server "https://nivela.example.com" -Code "ABC123"
+  .\install-windows.ps1 -Server "https://nivela.example.com" -Token "niv_dev_..."
   .\install-windows.ps1 -Uninstall
 #>
 param(
   [string]$Server = "https://nivela.example.com",
-  [string]$Secret = "",
+  [string]$Code = "",
+  [Alias("Secret")]
+  [string]$Token = "",
   [string]$NodeId = ($env:COMPUTERNAME.ToLower() -replace '[^a-z0-9\-_]', '-'),
-  [string]$Name = $env:COMPUTERNAME,
+  [string]$Name = "",
   [string]$Room = "",
   [string]$WatchSensors = "",
   [string]$RelayAddr = "",
@@ -37,6 +39,29 @@ if ($Uninstall) {
   exit 0
 }
 
+$Server = $Server.TrimEnd('/')
+
+if ($Code -ne "") {
+  Write-Host "Canjeando código de vinculación Mesh en $Server..."
+  $Body = @{ code = $Code.Trim().ToUpper() } | ConvertTo-Json -Compress
+  $Redeemed = Invoke-RestMethod -Method Post `
+    -Uri "$Server/api/nivela/devices/redeem" `
+    -ContentType "application/json" `
+    -Body $Body
+  if ($Redeemed.role -ne "mesh-node") {
+    throw "El código corresponde a '$($Redeemed.role)', no a un Nodo Mesh. Genera un código con rol 'Nodo Mesh' en la web."
+  }
+  $Token = $Redeemed.deviceToken
+  if ($Room -eq "" -and $Redeemed.room) { $Room = $Redeemed.room }
+  if ($Name -eq "" -and $Redeemed.label) { $Name = $Redeemed.label }
+}
+
+if ($Token -eq "" -or -not $Token.StartsWith("niv_dev_")) {
+  throw "Se requiere un token de Nodo Mesh (niv_dev_...) o un código de 6 caracteres (-Code). El secreto maestro de administrador no se acepta en nodos Mesh."
+}
+
+if ($Name -eq "") { $Name = $env:COMPUTERNAME }
+
 New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
 Stop-Process -Name "nivela-mesh" -Force -ErrorAction SilentlyContinue
 
@@ -51,7 +76,7 @@ if ($Binary -ne "") {
 $EnvLines = @(
   "@echo off",
   "set NIVELA_SERVER=$Server",
-  "set NIVELA_API_SECRET=$Secret",
+  "set NIVELA_API_SECRET=$Token",
   "set NIVELA_NODE_ID=$NodeId",
   "set NIVELA_NODE_NAME=$Name",
   "set NIVELA_ROOM=$Room",

@@ -3,20 +3,23 @@ set -euo pipefail
 
 # Instalador nativo de Nivela Mesh para Linux (PC, laptop, Raspberry Pi) como servicio systemd.
 # Uso:
-#   sudo bash install-linux.sh --server https://nivela.example.com --secret "<API_SECRET>" --room "Oficina"
+#   sudo bash install-linux.sh --server https://nivela.example.com --code "CODIGO6"
+#   sudo bash install-linux.sh --server https://nivela.example.com --token "niv_dev_..."
 # Opcional:
 #   --binary /ruta/a/nivela-mesh   (instala un binario local en vez de bajarlo de GitHub Releases)
 #   --node-id pc-oficina
 #   --name "PC Oficina"
+#   --room "Oficina"
 #   --watch-sensor x22000DEMO1
 #   --relay-addr 0.0.0.0:17585
 #   --uninstall
 
 REPO="${NIVELA_GITHUB_REPO:-DawntDev/Nivela}"
 SERVER="https://nivela.example.com"
-SECRET=""
+CODE=""
+TOKEN=""
 NODE_ID="$(hostname | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9-_')"
-NODE_NAME="$(hostname)"
+NODE_NAME=""
 ROOM=""
 WATCH_SENSORS=""
 RELAY_ADDR=""
@@ -26,7 +29,8 @@ UNINSTALL=false
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --server) SERVER="$2"; shift 2 ;;
-    --secret) SECRET="$2"; shift 2 ;;
+    --code) CODE="$2"; shift 2 ;;
+    --token|--secret) TOKEN="$2"; shift 2 ;;
     --node-id) NODE_ID="$2"; shift 2 ;;
     --name) NODE_NAME="$2"; shift 2 ;;
     --room) ROOM="$2"; shift 2 ;;
@@ -68,10 +72,41 @@ else
   chmod 0755 /usr/local/bin/nivela-mesh
 fi
 
+SERVER="${SERVER%/}"
+
+if [[ -n "$CODE" ]]; then
+  echo "Canjeando código de vinculación Mesh en ${SERVER}..."
+  CLEAN_CODE="$(echo "$CODE" | tr '[:lower:]' '[:upper:]' | tr -d '[:space:]')"
+  RESP="$(curl -fsS -X POST "${SERVER}/api/nivela/devices/redeem" \
+    -H "Content-Type: application/json" \
+    -d "{\"code\":\"${CLEAN_CODE}\"}")"
+  ROLE="$(echo "$RESP" | sed -n 's/.*"role":"\([^"]*\)".*/\1/p')"
+  if [[ "$ROLE" != "mesh-node" ]]; then
+    echo "Error: el código corresponde a '${ROLE}', no a un Nodo Mesh." >&2
+    exit 1
+  fi
+  TOKEN="$(echo "$RESP" | sed -n 's/.*"deviceToken":"\([^"]*\)".*/\1/p')"
+  if [[ -z "$ROOM" ]]; then
+    ROOM="$(echo "$RESP" | sed -n 's/.*"room":"\([^"]*\)".*/\1/p')"
+  fi
+  if [[ -z "$NODE_NAME" ]]; then
+    NODE_NAME="$(echo "$RESP" | sed -n 's/.*"label":"\([^"]*\)".*/\1/p')"
+  fi
+fi
+
+if [[ "$TOKEN" != niv_dev_* ]]; then
+  echo "Error: se requiere un token de Nodo Mesh (--token niv_dev_...) o un código (--code CODIGO6). El secreto maestro de administrador no se acepta en nodos Mesh." >&2
+  exit 1
+fi
+
+if [[ -z "$NODE_NAME" ]]; then
+  NODE_NAME="$(hostname)"
+fi
+
 mkdir -p /var/lib/nivela-mesh
 cat > /etc/nivela-mesh.env <<EOF
 NIVELA_SERVER=${SERVER}
-NIVELA_API_SECRET=${SECRET}
+NIVELA_API_SECRET=${TOKEN}
 NIVELA_NODE_ID=${NODE_ID}
 NIVELA_NODE_NAME=${NODE_NAME}
 NIVELA_ROOM=${ROOM}

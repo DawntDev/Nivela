@@ -14,7 +14,7 @@ use tokio_stream::wrappers::BroadcastStream;
 use tokio_stream::StreamExt;
 
 use crate::api::{
-    authorize_read, check_device_secret, check_master_admin, check_mesh_secret, AppState,
+    authorize_read, authenticate_mesh_node, check_device_secret, check_master_admin, AppState,
 };
 use crate::db::random_hex;
 use crate::mesh::{
@@ -603,19 +603,30 @@ async fn handle_mesh_ingest(
     Query(q): Query<QueryParams>,
     Json(mut req): Json<MeshIngestReq>,
 ) -> Response {
-    if !check_mesh_secret(&state, &headers, q.secret.as_deref()) {
-        return (StatusCode::UNAUTHORIZED, Json(json!({"error": "invalid api-secret"}))).into_response();
-    }
+    let Some(mesh_dev) = authenticate_mesh_node(&state, &headers, q.secret.as_deref()) else {
+        return (
+            StatusCode::UNAUTHORIZED,
+            Json(json!({"error": "mesh node token (niv_dev_*) required; master api-secret is not accepted"})),
+        )
+            .into_response();
+    };
     let node_id = req.node_id.trim().to_string();
     if node_id.is_empty() {
         return (StatusCode::BAD_REQUEST, Json(json!({"error": "nodeId is required"}))).into_response();
     }
 
     let now_ms = Utc::now().timestamp_millis();
-    let node_name = if req.name.trim().is_empty() {
-        node_id.clone()
-    } else {
+    let node_name = if !mesh_dev.label.trim().is_empty() {
+        mesh_dev.label.trim().to_string()
+    } else if !req.name.trim().is_empty() {
         req.name.trim().to_string()
+    } else {
+        node_id.clone()
+    };
+    let effective_room = if !mesh_dev.room.trim().is_empty() {
+        mesh_dev.room.trim().to_string()
+    } else {
+        req.room.trim().to_string()
     };
 
     // If caller passed top-level sensorId + rssi without sightings[], synthesize a sighting
@@ -663,7 +674,7 @@ async fn handle_mesh_ingest(
             let _ = state.db.upsert_mesh_node_full(
                 &node_id,
                 &node_name,
-                &req.room,
+                &effective_room,
                 &req.platform,
                 &req.capabilities,
                 top_sensor,
@@ -728,18 +739,29 @@ async fn handle_mesh_heartbeat(
     Query(q): Query<QueryParams>,
     Json(req): Json<MeshHeartbeatReq>,
 ) -> Response {
-    if !check_mesh_secret(&state, &headers, q.secret.as_deref()) {
-        return (StatusCode::UNAUTHORIZED, Json(json!({"error": "invalid api-secret"}))).into_response();
-    }
+    let Some(mesh_dev) = authenticate_mesh_node(&state, &headers, q.secret.as_deref()) else {
+        return (
+            StatusCode::UNAUTHORIZED,
+            Json(json!({"error": "mesh node token (niv_dev_*) required; master api-secret is not accepted"})),
+        )
+            .into_response();
+    };
     let node_id = req.node_id.trim().to_string();
     if node_id.is_empty() {
         return (StatusCode::BAD_REQUEST, Json(json!({"error": "nodeId is required"}))).into_response();
     }
     let now_ms = Utc::now().timestamp_millis();
-    let node_name = if req.name.trim().is_empty() {
-        node_id.clone()
-    } else {
+    let node_name = if !mesh_dev.label.trim().is_empty() {
+        mesh_dev.label.trim().to_string()
+    } else if !req.name.trim().is_empty() {
         req.name.trim().to_string()
+    } else {
+        node_id.clone()
+    };
+    let effective_room = if !mesh_dev.room.trim().is_empty() {
+        mesh_dev.room.trim().to_string()
+    } else {
+        req.room.trim().to_string()
     };
 
     let strongest = req.sightings.iter().max_by_key(|s| s.rssi);
@@ -751,7 +773,7 @@ async fn handle_mesh_heartbeat(
     if let Err(e) = state.db.upsert_mesh_node_full(
         &node_id,
         &node_name,
-        &req.room,
+        &effective_room,
         &req.platform,
         &req.capabilities,
         strongest.map(|s| s.sensor_id.as_str()),
@@ -803,8 +825,12 @@ async fn handle_mesh_lease_acquire(
     Query(q): Query<QueryParams>,
     Json(req): Json<MeshLeaseAcquireReq>,
 ) -> Response {
-    if !check_mesh_secret(&state, &headers, q.secret.as_deref()) {
-        return (StatusCode::UNAUTHORIZED, Json(json!({"error": "invalid api-secret"}))).into_response();
+    if authenticate_mesh_node(&state, &headers, q.secret.as_deref()).is_none() {
+        return (
+            StatusCode::UNAUTHORIZED,
+            Json(json!({"error": "mesh node token (niv_dev_*) required; master api-secret is not accepted"})),
+        )
+            .into_response();
     }
     let node_id = req.node_id.trim();
     let sensor_id = req.sensor_id.trim();
@@ -877,8 +903,12 @@ async fn handle_mesh_lease_release(
     Query(q): Query<QueryParams>,
     Json(req): Json<MeshLeaseReleaseReq>,
 ) -> Response {
-    if !check_mesh_secret(&state, &headers, q.secret.as_deref()) {
-        return (StatusCode::UNAUTHORIZED, Json(json!({"error": "invalid api-secret"}))).into_response();
+    if authenticate_mesh_node(&state, &headers, q.secret.as_deref()).is_none() {
+        return (
+            StatusCode::UNAUTHORIZED,
+            Json(json!({"error": "mesh node token (niv_dev_*) required; master api-secret is not accepted"})),
+        )
+            .into_response();
     }
     match state
         .db
