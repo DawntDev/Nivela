@@ -79,6 +79,7 @@ export function syncPush(settings: AlertSettings, unit: GlucoseUnit, auth: PushA
         subscription: sub.toJSON(),
         unit,
         settings: { on: true, zones: { 'very-low': zone('very-low'), 'very-high': zone('very-high') } },
+        staleMinutes: settings.stale.on ? settings.stale.minutes : 0,
       });
       return 'on';
     } catch (err) {

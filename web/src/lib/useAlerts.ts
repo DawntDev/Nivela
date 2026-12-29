@@ -105,7 +105,7 @@ export function useAlerts({ latest, now, unit, demo, server }: Input) {
   }, [ringing]);
 
   // El servidor avisa con la página cerrada: necesita saber los límites de este dispositivo
-  const { on, zones } = settings;
+  const { on, zones, stale } = settings;
   const low = zones['very-low'];
   const high = zones['very-high'];
   useEffect(() => {
@@ -128,7 +128,7 @@ export function useAlerts({ latest, now, unit, demo, server }: Input) {
       alive = false;
       window.clearTimeout(timer);
     };
-  }, [on, permission, server, unit, low.on, low.limit, high.on, high.limit]);
+  }, [on, permission, server, unit, low.on, low.limit, high.on, high.limit, stale.on, stale.minutes]);
 
   // Si la alarma ya suena aquí, la notificación del servidor llega callada (ver sw.js)
   const sounding = ringing !== null && !soundFailed;

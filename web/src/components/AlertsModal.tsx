@@ -1,7 +1,16 @@
 import { useRef, useState } from 'react';
 import { Play, Upload } from 'lucide-react';
 import type { GlucoseUnit } from '../types';
-import { ALERT_ZONES, LIMIT_RANGE, REPEAT_MIN, RING_MIN, type AlertZone, type ZoneAlert } from '../lib/alerts';
+import {
+  ALERT_ZONES,
+  LIMIT_RANGE,
+  REPEAT_MIN,
+  RING_MIN,
+  STALE_RANGE,
+  STALE_REPEAT_MIN,
+  type AlertZone,
+  type ZoneAlert,
+} from '../lib/alerts';
 import { formatGlucose, getZoneLabel } from '../lib/glucose';
 import type { NotifyStatus } from '../lib/notify';
 import { ALARMS, saveSoundFile } from '../lib/sound';
@@ -77,6 +86,7 @@ export function AlertsModal({ alerts, unit, demo, onClose }: AlertsModalProps) {
             {ALERT_ZONES.map((zone) => (
               <ZoneRow key={zone} zone={zone} unit={unit} alerts={alerts} />
             ))}
+            <StaleRow alerts={alerts} />
           </ul>
 
           <label className="mt-6 block text-[1.0625rem] font-semibold">
@@ -159,14 +169,91 @@ function ClosedPage({ alerts }: { alerts: Alerts }) {
   );
 }
 
+/** Lo manda el servidor, así que solo funciona donde llegan las notificaciones con la página cerrada. */
+function StaleRow({ alerts }: { alerts: Alerts }) {
+  const { settings, pushStatus } = alerts;
+  const { stale } = settings;
+  const set = (next: Partial<typeof stale>) => alerts.update({ ...settings, stale: { ...stale, ...next } });
+  return (
+    <li className="rounded-3xl px-[18px] py-3.5" style={{ backgroundColor: 'var(--canvas)' }}>
+      <label className="flex min-h-11 cursor-pointer items-center gap-3">
+        <span className="h-3.5 w-3.5 shrink-0 rounded-full border-2" style={{ borderColor: 'var(--muted)' }} />
+        <span className="min-w-0 flex-1 text-[1.0625rem] font-semibold">Sensor sin señal</span>
+        <input
+          type="checkbox"
+          checked={stale.on}
+          onChange={(e) => set({ on: e.target.checked })}
+          className="h-6 w-6 shrink-0"
+          style={{ accentColor: 'var(--accent)' }}
+        />
+      </label>
+      {stale.on && (
+        <div className="mt-2">
+          <Limit
+            id="stale-limit"
+            label="Avisa si pasan"
+            value={stale.minutes}
+            range={STALE_RANGE}
+            suffix="min sin lecturas"
+            onChange={(minutes) => set({ minutes })}
+          />
+          <p className="mt-2 text-[0.9375rem]" style={{ color: 'var(--muted)' }}>
+            {pushStatus === 'on'
+              ? `Llega como notificación normal, sin alarma, y se repite cada ${STALE_REPEAT_MIN} min.`
+              : 'Aún no puede llegarte: depende de las notificaciones del servidor, y aquí no están activas.'}
+          </p>
+        </div>
+      )}
+    </li>
+  );
+}
+
+/** Número con límites. Un valor a medio escribir (el «2» de 270) no entra en el rango y no se guarda. */
+function Limit(p: {
+  id: string;
+  label: string;
+  value: number;
+  range: { min: number; max: number };
+  suffix: string;
+  onChange: (value: number) => void;
+}) {
+  const { min, max } = p.range;
+  const [draft, setDraft] = useState(String(p.value));
+  const valid = (text: string) => /^\d+$/.test(text) && Number(text) >= min && Number(text) <= max;
+  const invalid = !valid(draft);
+  return (
+    <label className="mb-1 flex w-full flex-wrap items-center gap-x-2 gap-y-1 text-base sm:gap-x-3">
+      {p.label}
+      <input
+        type="number"
+        inputMode="numeric"
+        min={min}
+        max={max}
+        value={draft}
+        aria-invalid={invalid}
+        aria-describedby={invalid ? p.id : undefined}
+        onChange={(e) => {
+          setDraft(e.target.value);
+          if (valid(e.target.value)) p.onChange(Number(e.target.value));
+        }}
+        onBlur={() => invalid && setDraft(String(p.value))}
+        className="field tnum mt-0! w-[5rem]! px-[14px]! font-semibold sm:w-[6.5rem]!"
+      />
+      <span style={{ color: 'var(--muted)' }}>{p.suffix}</span>
+      {invalid && (
+        <span id={p.id} className="w-full text-[0.9375rem] font-semibold">
+          Escribe un valor entre {min} y {max}.
+        </span>
+      )}
+    </label>
+  );
+}
+
 function ZoneRow({ zone, unit, alerts }: { zone: AlertZone; unit: GlucoseUnit; alerts: Alerts }) {
   const { settings } = alerts;
   const file = useRef<HTMLInputElement | null>(null);
   const [error, setError] = useState('');
   const value = settings.zones[zone];
-  const { min, max } = LIMIT_RANGE[zone];
-  const [draft, setDraft] = useState(String(value.limit));
-  const invalid = !/^\d+$/.test(draft) || Number(draft) < min || Number(draft) > max;
   const name = getZoneLabel(zone);
   const set = (next: Partial<ZoneAlert>) =>
     alerts.update({ ...settings, zones: { ...settings.zones, [zone]: { ...value, ...next } } });
@@ -205,34 +292,14 @@ function ZoneRow({ zone, unit, alerts }: { zone: AlertZone; unit: GlucoseUnit; a
 
       {value.on && (
         <div className="mt-2 flex flex-wrap items-center gap-2">
-          <label className="mb-1 flex w-full flex-wrap items-center gap-x-2 gap-y-1 text-base sm:gap-x-3">
-            {zone === 'very-low' ? 'Suena si baja de' : 'Suena si pasa de'}
-            <input
-              type="number"
-              inputMode="numeric"
-              min={min}
-              max={max}
-              value={draft}
-              aria-invalid={invalid}
-              aria-describedby={invalid ? `${zone}-limit` : undefined}
-              onChange={(e) => {
-                setDraft(e.target.value);
-                // Un valor a medio escribir (el «2» de 270) no entra en el rango y no se guarda
-                const next = Number(e.target.value);
-                if (Number.isInteger(next) && next >= min && next <= max) set({ limit: next });
-              }}
-              onBlur={() => invalid && setDraft(String(value.limit))}
-              className="field tnum mt-0! w-[5rem]! px-[14px]! font-semibold sm:w-[6.5rem]!"
-            />
-            <span style={{ color: 'var(--muted)' }}>
-              mg/dL{unit === 'mmol/L' && `, ${formatGlucose(value.limit, unit)} mmol/L`}
-            </span>
-            {invalid && (
-              <span id={`${zone}-limit`} className="w-full text-[0.9375rem] font-semibold">
-                Escribe un valor entre {min} y {max}.
-              </span>
-            )}
-          </label>
+          <Limit
+            id={`${zone}-limit`}
+            label={zone === 'very-low' ? 'Suena si baja de' : 'Suena si pasa de'}
+            value={value.limit}
+            range={LIMIT_RANGE[zone]}
+            suffix={`mg/dL${unit === 'mmol/L' ? `, ${formatGlucose(value.limit, unit)} mmol/L` : ''}`}
+            onChange={(limit) => set({ limit })}
+          />
           <select
             value={value.tone}
             onChange={(e) => {

@@ -20,9 +20,16 @@ export const LIMIT_RANGE: Record<AlertZone, { min: number; max: number }> = {
   'very-high': { min: 130, max: 400 },
 };
 
+/** Cuántos minutos sin lecturas admite el servidor antes de avisar (back/PUSH_API.md). */
+export const STALE_RANGE = { min: 10, max: 240 };
+/** Cada cuánto repite el servidor ese aviso mientras siga sin señal. */
+export const STALE_REPEAT_MIN = 30;
+
 export interface AlertSettings {
   on: boolean;
   volume: number; // 0..1
+  /** Aviso de sensor sin señal: lo manda el servidor como notificación normal, sin alarma. */
+  stale: { on: boolean; minutes: number };
   zones: Record<AlertZone, ZoneAlert>;
 }
 
@@ -48,6 +55,7 @@ const STATE_KEY = 'nivela.alerts.state';
 const DEFAULTS: AlertSettings = {
   on: false,
   volume: 1,
+  stale: { on: false, minutes: 20 },
   zones: {
     'very-low': { on: true, limit: 60, tone: 'despertador' },
     'very-high': { on: true, limit: 270, tone: 'sirena' },
@@ -87,7 +95,7 @@ export function loadSettings(): AlertSettings {
   if (!saved.zones) return fromV1();
   const zones = { ...DEFAULTS.zones };
   for (const z of ALERT_ZONES) zones[z] = { ...zones[z], ...saved.zones[z] };
-  return { ...DEFAULTS, ...saved, zones };
+  return { ...DEFAULTS, ...saved, stale: { ...DEFAULTS.stale, ...saved.stale }, zones };
 }
 export const saveSettings = (s: AlertSettings) => write(SETTINGS_KEY, s);
 // En localStorage para que recargar, u otra pestaña abierta, no repita un aviso ya dado
