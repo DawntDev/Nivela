@@ -13,8 +13,14 @@ Agente ligero en **Rust** + app servicio en **Android** para convertir cualquier
    - Reconoce automáticamente todos los CGM soportados por Juggluco: **Libre 2/2+**, **Libre 3/3+**, **Dexcom**, **AiDEX X / LinX**, **Accu-Chek SmartGuide**, **CareSens Air**, **Sibionics GS1/2/3**, CGM SIG (`0x181f`) y seriales extra (`--watch-sensor`).
 2. **Relay por Wi-Fi/LAN con *spool* offline y deduplicación (`spool.rs` + `relay.rs`):**
    - Reporta avistamientos y RSSI en vivo a `POST /api/nivela/mesh/heartbeat`.
-   - Opcionalmente levanta un *hub* HTTP local (`--relay-addr 0.0.0.0:17585`) con buffer offline en disco (`--spool-path`) y deduplicación por `(sensorId, bucket_15s)`.
-3. **Coordinación de relevo (*Leader Handoff* GATT — `handoff.rs`):**
+   - Si el servidor rechaza una lectura tres veces mientras acepta otras, el nodo la aparta en `<cola>.rejected.jsonl` y sigue con las demás.
+   - Opcionalmente levanta un *hub* HTTP local (`--relay-addr 0.0.0.0:17585 --relay-key CLAVE`) con buffer offline en disco (`--spool-path`) y deduplicación por `(sensorId, bucket_15s)`. Ver [Relay para otros dispositivos](#relay-para-otros-dispositivos).
+3. **Glucosa sin conectarse al sensor (`aidex_passive.rs` / `AidexPassive.kt`):**
+   - Los AiDEX X / LinX publican su valor en el anuncio Bluetooth. El nodo lo lee sin conectarse y lo manda al servidor.
+   - No se usan los valores de la primera hora del sensor, porque todavía se está asentando.
+   - Si el teléfono y un nodo leen el mismo minuto, el servidor conserva el valor del teléfono.
+   - En Linux hace falta el permiso `CAP_NET_RAW` para no perder lecturas. El servicio instalado ya lo tiene porque corre como root.
+4. **Coordinación de relevo (*Leader Handoff* GATT — `handoff.rs`), experimental y apagada:**
    - Sigue las directivas `leader` / `passive` de `nivela-back` (EMA RSSI, histéresis +8 dB, *dwell* 45 s) y garantiza un solo nodo activo en GATT por sensor.
 
 ---
@@ -37,7 +43,8 @@ Los binarios y el APK se compilan automáticamente en **GitHub Actions** (`.gith
 - `nivela-mesh-windows-x86_64.exe`
 - `nivela-mesh-linux-x86_64` (PC / laptop Linux)
 - `nivela-mesh-linux-aarch64` (Raspberry Pi 3/4/5/Zero 2 W 64-bit)
-- `nivela-mesh-macos-arm64`
+- `nivela-mesh-macos-arm64` (Apple Silicon)
+- `nivela-mesh-macos-x86_64` (Mac con Intel, desde la v0.2.1)
 - `nivela-mesh-android.apk` (servicio ligero en segundo plano para Android 8+)
 
 Cada nodo usa su propio token. Primero, un administrador genera un código de **Nodo Mesh** (6 caracteres, un solo uso, 5 minutos) desde la web o desde la app en *Hogar → Agregar / gestionar nodos Mesh*. Las dos muestran también el comando ya listo para copiar. El nombre y la habitación se heredan de ahí.
@@ -72,17 +79,41 @@ bash mesh/scripts/install-macos.sh \
 Al instalar cualquier nodo Mesh se instala automáticamente el comando `nivela`:
 
 ```bash
-nivela status      # Muestra si corre y cuándo llegó el último pulso al servidor (y qué sensor ve)
+nivela status      # Último pulso, sensor que ve, PID y consumo de CPU, RAM y red del nodo
 nivela log -f      # Ver los logs del nodo en vivo (o `nivela log -n 50`)
 nivela restart     # Reinicia el nodo (`start` / `stop` también disponibles)
-nivela update      # Descarga el último binario y CLI conservando tu token y habitación
+nivela update      # Instala la última versión y conserva tu configuración
 nivela deactivate  # Detiene el nodo y borra servicio, binarios, logs y PATH sin dejar rastro
 ```
+
+En `nivela status`, la CPU se mide sobre un núcleo: 100 % es un núcleo completo. La red es lo que el nodo intercambia con el servidor, sin contar el cifrado, y se actualiza con cada pulso (12 segundos).
+
+### Actualizar un nodo
+
+La web (*Configuración → Conectar teléfono o nodo → Nodo Mesh*) y la app (*Hogar → Agregar / gestionar nodos Mesh*) muestran la versión de cada nodo y un botón **Actualizar**. También puedes ejecutar `nivela update` en el propio equipo.
+
+- El botón aparece en los nodos de Windows, Linux y macOS instalados con estos scripts, a partir de la v0.2.1. Para pasar de una versión anterior a la v0.2.1, ejecuta `nivela update` una vez en ese equipo.
+- El servidor solo avisa al nodo. El nodo descarga la versión publicada en GitHub y comprueba su suma SHA-256 antes de cambiar nada. Si algo falla, sigue con la que tenía.
+- Los nodos Android muestran su versión, pero se actualizan instalando el APK nuevo.
+
+### Relay para otros dispositivos
+
+Un nodo puede recibir datos de otros dispositivos de tu red, por ejemplo un ESP32, y pasarlos al servidor. Está apagado de fábrica y necesita una clave de al menos 12 caracteres:
+
+```bash
+sudo bash mesh/scripts/install-linux.sh --server https://nivela.example.com --code "CODIGO6" \
+  --relay-addr 0.0.0.0:17585
+```
+
+Si no indicas `--relay-key`, el instalador crea una y la muestra al terminar. Los dispositivos la mandan en la cabecera `api-secret` o como `Authorization: Bearer`. Si ya usabas el relay sin clave, al actualizar se crea una y tendrás que ponerla en esos dispositivos.
 
 ### Android (teléfonos viejos enchufados por habitación)
 1. Instala `nivela-mesh-android.apk` (desde GitHub Releases o compilando `mesh/android/`).
 2. Escanea con la cámara el QR de **Nodo Mesh** y confirma el servidor, o abre **Nivela Mesh**, escribe la dirección y el código de 6 caracteres y toca **Canjear código Mesh**.
-3. Toca **Iniciar servicio Mesh** y otorga permisos de Bluetooth/Notificaciones. Arranca solo tras reiniciar el teléfono.
+3. Toca **Iniciar servicio Mesh** y otorga permisos de Bluetooth/Notificaciones. Arranca solo tras reiniciar el teléfono o actualizar la app.
+4. Déjalo enchufado: sigue escaneando con la pantalla apagada, y eso gasta batería.
+
+Para actualizar, descarga el APK nuevo de GitHub Releases. Si Android no deja instalarlo encima, desinstala el anterior y vincula el nodo otra vez.
 
 ### ESP32-C3 / ESP32-S3 (`esp-rs`)
 Consulta [esp32/README.md](esp32/README.md) para nodos dedicados de ~$5 USD por habitación.
@@ -94,5 +125,14 @@ Consulta [esp32/README.md](esp32/README.md) para nodos dedicados de ~$5 USD por 
 nivela-mesh --scan-only --watch-sensor x22000DEMO1
 nivela-mesh --scan-only --log-all-ble
 ```
+
+---
+
+## Publicar una versión
+
+1. Cambia la versión en `mesh/Cargo.toml` y en `mesh/android/app/build.gradle.kts` (sube también `versionCode`).
+2. Sube la etiqueta `mesh-vX.Y.Z`.
+
+Opcional: para que cada APK se pueda instalar encima del anterior, guarda una clave de firma en los secretos del repositorio en GitHub (`MESH_KEYSTORE_BASE64`, `MESH_KEYSTORE_PASSWORD` y `MESH_KEY_ALIAS`). Sin ella, cada versión sale con una firma temporal distinta.
 
 *(Opcional: también existe [Dockerfile](Dockerfile) si en algún servidor Linux prefieres correrlo en contenedor).*
