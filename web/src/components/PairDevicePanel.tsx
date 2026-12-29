@@ -1,16 +1,34 @@
-import { Check, Copy, QrCode, RefreshCw, Smartphone, Wifi } from 'lucide-react';
+import { Check, Copy, QrCode, RefreshCw, Smartphone, Terminal, Trash2, Wifi } from 'lucide-react';
 import QRCode from 'qrcode';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   createPairCode,
+  deleteMeshNode,
+  listNodes,
   listPairedDevices,
   revokePairedDevice,
   UnauthorizedError,
+  type MeshNode,
   type PairCodeResponse,
   type PairedDevice,
   type Source,
 } from '../lib/nivela';
 import { SecretField } from './SecretField';
+
+type MeshPlatform = 'windows' | 'linux' | 'macos';
+
+const isMeshRole = (r?: string) => r === 'mesh' || r === 'mesh-node';
+
+function meshInstallCommand(platform: MeshPlatform, serverUrl: string, code: string): string {
+  const srv = serverUrl.trim().replace(/\/+$/, '');
+  if (platform === 'windows') {
+    return `Invoke-WebRequest -Uri "https://raw.githubusercontent.com/DawntDev/Nivela/master/mesh/scripts/install-windows.ps1" -OutFile "$env:TEMP\\install-windows.ps1"; powershell -ExecutionPolicy Bypass -File "$env:TEMP\\install-windows.ps1" -Server "${srv}" -Code "${code}"`;
+  }
+  if (platform === 'linux') {
+    return `curl -fsSL https://raw.githubusercontent.com/DawntDev/Nivela/master/mesh/scripts/install-linux.sh | sudo bash -s -- --server "${srv}" --code "${code}"`;
+  }
+  return `curl -fsSL https://raw.githubusercontent.com/DawntDev/Nivela/master/mesh/scripts/install-macos.sh | bash -s -- --server "${srv}" --code "${code}"`;
+}
 
 const message = (e: unknown) => (e instanceof Error ? e.message : 'Algo falló. Inténtalo de nuevo.');
 
@@ -36,6 +54,7 @@ function formatShortDate(iso?: string): string {
 /** Genera un QR de un solo uso para vincular la app Android/iOS o un nodo Mesh sin teclear URLs ni secretos. */
 export function PairDevicePanel({ source, onSecret }: { source: Source; onSecret: (secret: string) => void }) {
   const [devices, setDevices] = useState<PairedDevice[] | null>(null);
+  const [meshNodes, setMeshNodes] = useState<MeshNode[]>([]);
   const [locked, setLocked] = useState(false);
   const [secret, setSecret] = useState('');
   const [secretError, setSecretError] = useState('');
@@ -48,12 +67,16 @@ export function PairDevicePanel({ source, onSecret }: { source: Source; onSecret
   const [qrSvg, setQrSvg] = useState('');
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [copied, setCopied] = useState(false);
+  const [copiedCmd, setCopiedCmd] = useState(false);
+  const [meshOs, setMeshOs] = useState<MeshPlatform>('windows');
   const copyTimer = useRef(0);
+  const cmdTimer = useRef(0);
 
   const loadDevices = useCallback(async () => {
     try {
-      const list = await listPairedDevices(source);
+      const [list, nodes] = await Promise.all([listPairedDevices(source), listNodes(source).catch(() => [] as MeshNode[])]);
       setDevices(list.filter((d) => d.active));
+      setMeshNodes(nodes);
       setLocked(false);
       setError('');
     } catch (e) {
@@ -64,7 +87,10 @@ export function PairDevicePanel({ source, onSecret }: { source: Source; onSecret
 
   useEffect(() => {
     void loadDevices();
-    return () => window.clearTimeout(copyTimer.current);
+    return () => {
+      window.clearTimeout(copyTimer.current);
+      window.clearTimeout(cmdTimer.current);
+    };
   }, [loadDevices]);
 
   useEffect(() => {
@@ -133,7 +159,31 @@ export function PairDevicePanel({ source, onSecret }: { source: Source; onSecret
     }
   };
 
+  const copyCmd = async () => {
+    if (!pair) return;
+    window.clearTimeout(cmdTimer.current);
+    try {
+      await navigator.clipboard.writeText(meshInstallCommand(meshOs, pair.serverUrl, pair.code));
+      setCopiedCmd(true);
+      cmdTimer.current = window.setTimeout(() => setCopiedCmd(false), 2500);
+    } catch {
+      // Sin portapapeles HTTPS el comando sigue seleccionable en el bloque
+    }
+  };
+
+  const removeNode = async (nodeId: string) => {
+    setError('');
+    try {
+      await deleteMeshNode(source, nodeId);
+      setMeshNodes((prev) => prev.filter((n) => n.nodeId !== nodeId));
+    } catch (e) {
+      if (e instanceof UnauthorizedError) setLocked(true);
+      else setError(message(e));
+    }
+  };
+
   const expired = Boolean(pair && new Date(pair.expiresAt).getTime() <= nowMs);
+  const pairIsMesh = isMeshRole(pair?.role);
 
   return (
     <section aria-labelledby="pair-title" className="mt-6">
@@ -228,7 +278,7 @@ export function PairDevicePanel({ source, onSecret }: { source: Source; onSecret
                   aria-label="Código QR de vinculación Nivela"
                   dangerouslySetInnerHTML={{ __html: qrSvg }}
                 />
-                <div className="min-w-0 flex-1 text-center sm:text-left">
+                <div className="w-full min-w-0 flex-1 text-center sm:text-left">
                   <p className="text-[0.875rem] font-semibold uppercase tracking-wider" style={{ color: 'var(--muted)' }}>
                     Código de un solo uso
                   </p>
@@ -236,8 +286,10 @@ export function PairDevicePanel({ source, onSecret }: { source: Source; onSecret
                   <p className="mt-1 text-[0.9375rem]" style={{ color: expired ? 'var(--urgent)' : 'var(--muted)' }}>
                     {expired ? 'Este código caducó. Genera uno nuevo.' : `Caduca en ${formatCountdown(pair.expiresAt, nowMs)}`}
                   </p>
-                  <p className="mt-1 truncate text-[0.875rem]" style={{ color: 'var(--muted)' }}>
-                    {pair.serverUrl}
+                  <p className={`mt-1 text-[0.875rem] ${pairIsMesh ? '' : 'truncate'}`} style={{ color: 'var(--muted)' }}>
+                    {pairIsMesh
+                      ? 'Escanea este QR en un teléfono Android viejo con la app Nivela Mesh, o usa el comando abajo en PC/Raspberry.'
+                      : pair.serverUrl}
                   </p>
                   <div className="mt-3 flex flex-wrap justify-center gap-2 sm:justify-start">
                     {!expired && (
@@ -253,6 +305,83 @@ export function PairDevicePanel({ source, onSecret }: { source: Source; onSecret
                   </div>
                 </div>
               </div>
+
+              {pairIsMesh && !expired && (
+                <div className="mt-4 border-t pt-4" style={{ borderColor: 'var(--border)' }}>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="flex items-center gap-2 text-[0.875rem] font-semibold">
+                      <Terminal aria-hidden="true" className="h-4 w-4" />
+                      Instalar nodo en PC / Raspberry (token exclusivo Mesh)
+                    </p>
+                    <div className="flex gap-1.5">
+                      {(
+                        [
+                          ['windows', 'Windows'],
+                          ['linux', 'Linux / Pi'],
+                          ['macos', 'macOS'],
+                        ] as const
+                      ).map(([id, text]) => (
+                        <button
+                          key={id}
+                          type="button"
+                          onClick={() => {
+                            setMeshOs(id);
+                            setCopiedCmd(false);
+                          }}
+                          className={`${meshOs === id ? 'btn-primary' : 'btn-quiet'} !min-h-8 !px-3 !py-1 text-xs`}
+                        >
+                          {text}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <pre
+                    className="mt-2.5 overflow-x-auto rounded-2xl p-3 font-mono text-xs leading-relaxed select-all"
+                    style={{ backgroundColor: 'var(--surface)', color: 'var(--ink)' }}
+                  >
+                    {meshInstallCommand(meshOs, pair.serverUrl, pair.code)}
+                  </pre>
+                  <div className="mt-2.5 flex justify-end">
+                    <button type="button" className="btn-quiet flex items-center gap-2" onClick={() => void copyCmd()}>
+                      {copiedCmd ? <Check aria-hidden="true" className="h-4 w-4" /> : <Copy aria-hidden="true" className="h-4 w-4" />}
+                      {copiedCmd ? 'Comando copiado' : 'Copiar comando'}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {meshNodes.length > 0 && (
+            <div className="mt-5">
+              <h3 className="text-[1.0625rem] font-semibold">Nodos Mesh registrados</h3>
+              <ul className="mt-3 space-y-2.5">
+                {meshNodes.map((n) => (
+                  <li
+                    key={n.nodeId}
+                    className="flex items-center justify-between gap-3 rounded-3xl px-[18px] py-3"
+                    style={{ backgroundColor: 'var(--canvas)' }}
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-[1rem] font-semibold">{n.room || n.name || n.nodeId}</p>
+                      <p className="text-[0.875rem]" style={{ color: 'var(--muted)' }}>
+                        {[n.name !== n.room ? n.name : '', n.platform, n.lastRssi != null ? `${n.lastRssi} dBm` : '']
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn-quiet !min-h-9 !px-3 flex items-center gap-1.5 text-sm"
+                      aria-label={`Quitar ${n.room || n.name || n.nodeId}`}
+                      onClick={() => void removeNode(n.nodeId)}
+                    >
+                      <Trash2 aria-hidden="true" className="h-4 w-4" />
+                      Quitar
+                    </button>
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
 
@@ -298,10 +427,10 @@ function PairedDeviceRow({ device, onRevoke }: { device: PairedDevice; onRevoke:
   return (
     <li className="rounded-3xl px-[18px] py-3.5" style={{ backgroundColor: 'var(--canvas)' }}>
       <p className="text-[1.0625rem] font-semibold [overflow-wrap:anywhere]">
-        {device.label || (device.role === 'mesh' ? 'Nodo Mesh' : 'Teléfono Nivela')}
+        {device.label || (isMeshRole(device.role) ? 'Nodo Mesh' : 'Teléfono Nivela')}
       </p>
       <p className="text-[0.9375rem]" style={{ color: 'var(--muted)' }}>
-        {[device.role === 'mesh' ? 'Nodo Mesh' : 'Teléfono', device.room, `Último uso: ${formatShortDate(device.lastUsedAt ?? device.createdAt)}`]
+        {[isMeshRole(device.role) ? 'Nodo Mesh' : 'Teléfono', device.room, `Último uso: ${formatShortDate(device.lastUsedAt ?? device.createdAt)}`]
           .filter(Boolean)
           .join(' · ')}
       </p>
