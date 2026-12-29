@@ -58,7 +58,7 @@ export interface AgpBucket {
 }
 
 export interface ConnectionConfig {
-  mode: 'demo' | 'nivela' | 'juggluco';
+  mode: 'demo' | 'nivela';
   baseUrl: string;
   apiSecret: string;
   /** Token de un enlace compartido de solo lectura (servidor Nivela). */

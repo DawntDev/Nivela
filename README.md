@@ -17,16 +17,14 @@ Nivela/
 
 ## Inicio rápido (Interfaz Web)
 
-1. Instala dependencias y levanta el frontend:
+1. Instala dependencias, escribe la dirección de tu servidor Nivela en `web/.env` y levanta el frontend:
    ```bash
    cd web
    pnpm install
+   cp .env.example .env   # y pon tu dirección en NIVELA_URL
    pnpm dev
    ```
-2. Abre la URL local en tu navegador. Por defecto arranca con **Modo Demo** si no hay conexión aún, o conéctalo a tu teléfono con Juggluco:
-   - En **Juggluco** (Android): `Menú izquierdo → Ajustes → Intercambio de datos → Servidor web`
-   - Activa el servidor web (puerto por defecto `17580`) y desmarca *"Solo local"* si quieres verlo desde otro dispositivo en tu red.
-   - En **Nivela Web**, abre **Conexión** e introduce `http://<IP-de-tu-telefono>:17580` (y tu `api_secret` si configuraste uno).
+2. Abre la URL local en tu navegador. Sin `NIVELA_URL` arranca en **Modo Demo**. La dirección no se puede cambiar desde la página: se edita `web/.env` y se vuelve a compilar.
 
 ## Ver desde cualquier dispositivo / compartir
 

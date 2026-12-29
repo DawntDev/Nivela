@@ -42,62 +42,35 @@ function readTheme(): string | null {
   }
 }
 
+/** La dirección viene de web/.env al compilar. Sin ella, la web publicada lee del servidor que la sirve. */
+function serverUrl(): string {
+  const { origin, protocol, hostname } = window.location;
+  const hosted = protocol === 'https:' && hostname !== 'localhost';
+  // El navegador bloquea http:// dentro de una página https://
+  const blocked = hosted && __NIVELA_URL__.startsWith('http://');
+  return __NIVELA_URL__ && !blocked ? __NIVELA_URL__ : hosted ? origin : '';
+}
+
 function loadInitialConfig(): { config: ConnectionConfig; unit: GlucoseUnit } {
-  const { origin, protocol, hostname, search } = window.location;
-  const isHttpsHosted = protocol === 'https:' && hostname !== 'localhost';
-
-  const fallback: ConnectionConfig = {
-    mode: isHttpsHosted ? 'nivela' : 'demo',
-    baseUrl: isHttpsHosted ? origin : 'http://127.0.0.1:8080',
-    apiSecret: '',
-    refreshSeconds: 30,
-  };
-
-  let config = fallback;
+  const baseUrl = serverUrl();
+  let config: ConnectionConfig = { mode: baseUrl ? 'nivela' : 'demo', baseUrl, apiSecret: '', refreshSeconds: 30 };
   let unit: GlucoseUnit = 'mg/dL';
   try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) {
-      const { unit: savedUnit, ...rest } = JSON.parse(saved) as Partial<ConnectionConfig> & {
-        unit?: GlucoseUnit;
-      };
-      config = { ...fallback, ...rest };
-      if (savedUnit === 'mmol/L') unit = savedUnit;
-    }
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') as Partial<ConnectionConfig> & {
+      unit?: GlucoseUnit;
+    };
+    // El secreto guardado para otra dirección no se le manda a esta
+    if (saved.apiSecret && saved.baseUrl === baseUrl) config = { ...config, apiSecret: saved.apiSecret };
+    if (saved.unit === 'mmol/L') unit = saved.unit;
   } catch {
     // Configuración dañada: se usan los valores por defecto
   }
 
-  // Antes la web hospedada leía a través de /juggluco; ahora habla con el servidor Nivela.
-  if (
-    isHttpsHosted &&
-    config.mode === 'juggluco' &&
-    (config.baseUrl === `${origin}/juggluco` || config.baseUrl === origin)
-  ) {
-    config = { ...config, mode: 'nivela', baseUrl: origin };
-  }
-
-  // Enlaces directos: ?token=… (Nivela) o ?url=…&secret=… (Juggluco)
-  const params = new URLSearchParams(search);
+  const params = new URLSearchParams(window.location.search);
   const token = params.get('token');
-  const url = params.get('url');
-  if (token) {
-    config = { ...config, mode: 'nivela', baseUrl: origin, apiSecret: '', shareToken: token };
-  } else if (url) {
-    config = {
-      ...config,
-      mode: 'juggluco',
-      baseUrl: url,
-      apiSecret: params.get('secret') ?? config.apiSecret,
-    };
-  }
+  if (token && baseUrl) config = { ...config, apiSecret: '', shareToken: token };
   if (params.get('unit') === 'mmol') unit = 'mmol/L';
   if (params.get('unit') === 'mgdl') unit = 'mg/dL';
-
-  // El navegador bloquea http:// dentro de una página https://
-  if (isHttpsHosted && config.mode !== 'demo' && config.baseUrl.startsWith('http://')) {
-    config = { ...config, mode: 'nivela', baseUrl: origin };
-  }
   return { config, unit };
 }
 
@@ -187,8 +160,6 @@ export function App() {
         let merge = false;
         if (config.mode === 'demo') {
           next = generateDemoDataset();
-        } else if (config.mode === 'juggluco') {
-          next = await fetchFromJuggluco(config.baseUrl, config.apiSecret, 168);
         } else {
           try {
             next = full ? await fetchNivelaFull(config) : await fetchNivelaRecent(config);
@@ -236,7 +207,7 @@ export function App() {
     );
   }, [config, load]);
 
-  // Respaldo por si el tiempo real se corta (y única vía con Juggluco)
+  // Respaldo por si el tiempo real se corta
   useEffect(() => {
     if (config.mode === 'demo') return;
     const seconds = live ? 120 : Math.max(15, config.refreshSeconds);
@@ -353,14 +324,9 @@ export function App() {
             <p className="min-w-0 max-w-xl">
               <strong className="font-semibold [overflow-wrap:anywhere]">No se pudo leer {config.baseUrl}.</strong> {error}
             </p>
-            <div className="flex flex-wrap gap-3">
-              <button type="button" onClick={() => void load(true)} className="btn-primary">
-                Reintentar
-              </button>
-              <button type="button" onClick={() => setSettingsOpen(true)} className="btn-quiet">
-                Revisar conexión
-              </button>
-            </div>
+            <button type="button" onClick={() => void load(true)} className="btn-primary">
+              Reintentar
+            </button>
           </div>
         )}
 
@@ -484,9 +450,8 @@ export function App() {
       {settingsOpen && (
         <ConnectionModal
           config={config}
-          unit={unit}
           onClose={() => setSettingsOpen(false)}
-          onSave={setConfig}
+          onSecret={(apiSecret) => setConfig({ ...config, apiSecret })}
         />
       )}
     </div>
