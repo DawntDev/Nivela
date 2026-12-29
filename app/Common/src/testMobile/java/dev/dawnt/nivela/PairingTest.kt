@@ -49,6 +49,7 @@ class PairingTest {
     fun `lee el QR que genera la web`() {
         val expected = PairCode("https://nivela.example.com", "ES5XPY")
         assertEquals(expected, parsePairUri("nivela://pair?server=https%3A%2F%2Fnivela.example.com&code=ES5XPY&role=phone"))
+        assertEquals("también el de administrador", expected, parsePairUri("nivela://pair?server=https%3A%2F%2Fnivela.example.com&code=ES5XPY&role=phone-admin"))
         assertEquals("url vale como server", expected, parsePairUri(" NIVELA://pair/?code=es5xpy&url=https%3A%2F%2Fnivela.example.com%2F\n"))
         assertEquals(PairCode("http://192.168.1.20:8080", "ABC234"), parsePairUri("nivela://pair?server=http%3A%2F%2F192.168.1.20%3A8080&code=ABC234"))
         assertFalse("el código no se imprime", expected.toString().contains("ES5XPY"))

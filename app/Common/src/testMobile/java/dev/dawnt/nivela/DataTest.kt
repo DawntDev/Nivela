@@ -255,19 +255,14 @@ class DataTest {
     }
 
     @Test
-    fun adminSecretIsSavedOnceButNeverSentToAnotherServer() {
+    fun masterSecretFromOlderVersionsIsErased() {
         val app = RuntimeEnvironment.getApplication()
-        val store = SettingsStore(app)
-        store.update { it.copy(server = ServerConfig("https://a.example.com", "niv_dev_1")) }
-        store.update { it.copy(serverAdminSecret = "maestro") }
-        assertEquals("maestro", SettingsStore(app).settings.value.serverAdminSecret)
+        SettingsStore(app).update { it.copy(server = ServerConfig("https://a.example.com", "niv_dev_1")) }
+        val prefs = app.getSharedPreferences("nivela", android.content.Context.MODE_PRIVATE)
+        prefs.edit().putString("server.adminSecret", "maestro").commit()
 
-        // Renovar la clave del mismo servidor no la borra; cambiar de servidor, sí
-        store.update { it.copy(server = ServerConfig("https://a.example.com", "niv_dev_2")) }
-        assertEquals("maestro", store.settings.value.serverAdminSecret)
-        store.update { it.copy(server = ServerConfig("https://b.example.com", "niv_dev_3")) }
-        assertEquals("", store.settings.value.serverAdminSecret)
-        assertEquals("", SettingsStore(app).settings.value.serverAdminSecret)
+        assertEquals("niv_dev_1", SettingsStore(app).settings.value.server!!.secret)
+        assertEquals(false, prefs.contains("server.adminSecret"))
     }
 
     @Test

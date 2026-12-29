@@ -163,45 +163,30 @@ class NivelaGraph(
         }
     }
 
-    /** Servidor destino y URL pública para administración Mesh (homelab con clave admin o embebido con su clave propia). */
-    private fun adminTarget(secretOverride: String? = null): Pair<ServerConfig, String?>? {
+    /**
+     * Servidor que se administra y su URL pública. Siempre con el token de este teléfono (o la clave propia si el
+     * servidor es él mismo): lo que puede hacer lo decide el servidor según el rol de ese token.
+     */
+    private fun adminTarget(): Pair<ServerConfig, String>? {
         val s = settings.settings.value
-        val remote = s.server
-        if (remote != null) {
-            val adminKey = secretOverride?.trim()?.takeIf { it.isNotEmpty() } ?: s.serverAdminSecret.trim()
-            if (adminKey.isEmpty()) return null
-            return ServerConfig(remote.url, adminKey) to remote.url
-        }
+        s.server?.let { return it to it.url }
         val running = embeddedServer.status.value as? EmbeddedServerStatus.Running ?: return null
         val advertised = lanAddress()?.let { "http://$it:${running.port}" } ?: "http://127.0.0.1:${running.port}"
         return ServerConfig("http://127.0.0.1:${running.port}", s.embeddedSecret) to advertised
     }
 
-    suspend fun verifyAndSaveAdminSecret(secret: String): ServerProblem? {
-        val trimmed = secret.trim()
-        val remote = settings.settings.value.server ?: return null
-        if (trimmed.isEmpty()) return ServerProblem.Unauthorized
-        return try {
-            serverClient.listDevices(ServerConfig(remote.url, trimmed))
-            settings.update { it.copy(serverAdminSecret = trimmed) }
-            null
-        } catch (e: ServerException) {
-            e.problem
-        }
-    }
-
     suspend fun createMeshPairCode(label: String, room: String): Result<MeshPairCode> {
-        val (target, advertised) = adminTarget() ?: return Result.failure(ServerException(ServerProblem.Unauthorized))
+        val (target, advertised) = adminTarget() ?: return Result.failure(ServerException(ServerProblem.Unreachable))
         return runCatching { serverClient.createMeshPairCode(target, label, room, advertised) }
     }
 
     suspend fun listMeshDevices(): Result<List<PairedDevice>> {
-        val (target, _) = adminTarget() ?: return Result.failure(ServerException(ServerProblem.Unauthorized))
+        val (target, _) = adminTarget() ?: return Result.failure(ServerException(ServerProblem.Unreachable))
         return runCatching { serverClient.listDevices(target) }
     }
 
     suspend fun revokeMeshDevice(deviceId: String): ServerProblem? {
-        val (target, _) = adminTarget() ?: return ServerProblem.Unauthorized
+        val (target, _) = adminTarget() ?: return ServerProblem.Unreachable
         return try {
             serverClient.revokeDevice(target, deviceId)
             null
@@ -211,7 +196,7 @@ class NivelaGraph(
     }
 
     suspend fun deleteMeshNode(nodeId: String): ServerProblem? {
-        val (target, _) = adminTarget() ?: return ServerProblem.Unauthorized
+        val (target, _) = adminTarget() ?: return ServerProblem.Unreachable
         return try {
             serverClient.deleteMeshNode(target, nodeId)
             null

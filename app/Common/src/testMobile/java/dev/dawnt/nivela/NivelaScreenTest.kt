@@ -49,6 +49,8 @@ import dev.dawnt.nivela.data.PairCode
 import dev.dawnt.nivela.data.PairResult
 import dev.dawnt.nivela.data.Problem
 import dev.dawnt.nivela.data.ServerConfig
+import dev.dawnt.nivela.data.PairedDevice
+import dev.dawnt.nivela.data.ServerException
 import dev.dawnt.nivela.data.ServerProblem
 import dev.dawnt.nivela.data.Settings
 import dev.dawnt.nivela.data.Tone
@@ -174,11 +176,15 @@ class NivelaScreenTest {
             update { it.copy(server = ServerConfig(code.server, "niv_dev_1"), embeddedServer = false) }
             return PairResult(true, null)
         }
+        override suspend fun listMeshDevices(): Result<List<PairedDevice>> =
+            meshProblem?.let { Result.failure(ServerException(it)) } ?: Result.success(listOf(PairedDevice("dev_1", "Laptop", "mesh-node", "Juegos", "", null, true)))
+        override suspend fun revokeMeshDevice(deviceId: String) = meshProblem
         override fun shareText(text: String) { shared += text }
         override fun shareFile(name: String, type: String, write: (OutputStream) -> Unit) {
             shared += "$name\n${ByteArrayOutputStream().also(write).toString("UTF-8")}"
         }
     }
+    private var meshProblem: ServerProblem? = null
     private val pairs = mutableListOf<PairCode>()
     private val shared = mutableListOf<String>()
 
@@ -756,6 +762,39 @@ class NivelaScreenTest {
         rule.onNodeWithText("24 lecturas").performScrollTo().assertIsDisplayed()
         rule.onNodeWithText(text(R.string.nivela_connection_lost)).assertExists()
         shoot("sensor-log")
+    }
+
+    @Test
+    fun `los nodos se gestionan segun lo que permite el token del telefono`() {
+        ui = ui.copy(settings = ui.settings.copy(server = ServerConfig("https://casa.example", "niv_dev_1")))
+        nav.tab = Tab.Home
+        meshProblem = ServerProblem.Unauthorized
+        show()
+        scrollAndTap(R.string.nivela_mesh_manage)
+        rule.onNodeWithText("no permite gestionar nodos", substring = true).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.nivela_mesh_generate)).assertDoesNotExist()
+        shoot("mesh-no-access")
+        rule.onAllNodesWithText(text(R.string.nivela_link_qr)).onFirst().performClick()
+        settle()
+        assertEquals(Sheet.Link, nav.sheet)
+        nav.close()
+        settle()
+
+        // Sin red no se confunde con falta de permiso, y se puede reintentar
+        meshProblem = ServerProblem.Unreachable
+        scrollAndTap(R.string.nivela_mesh_manage)
+        rule.onNodeWithText("no permite gestionar nodos", substring = true).assertDoesNotExist()
+        shoot("mesh-offline")
+        meshProblem = null
+        tap(R.string.nivela_mesh_retry)
+        rule.onNodeWithText(text(R.string.nivela_mesh_generate)).performScrollTo().assertIsDisplayed()
+        shoot("mesh-admin")
+
+        // Si le quitan el permiso con la hoja abierta, deja de ofrecerlo
+        meshProblem = ServerProblem.Unauthorized
+        scrollAndTap(R.string.nivela_mesh_revoke)
+        rule.onNodeWithText(text(R.string.nivela_mesh_generate)).assertDoesNotExist()
+        rule.onNodeWithText("no permite gestionar nodos", substring = true).assertIsDisplayed()
     }
 
     @Test

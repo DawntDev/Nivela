@@ -294,9 +294,6 @@ class NivelaDashboardActivity : ComponentActivity(), NivelaActions {
 
     override fun shareText(text: String) = share(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text))
 
-    override suspend fun verifyAdminSecret(secret: String): ServerProblem? =
-        graph.verifyAndSaveAdminSecret(secret)
-
     override suspend fun createMeshCode(label: String, room: String): Result<MeshPairCode> =
         graph.createMeshPairCode(label, room)
 

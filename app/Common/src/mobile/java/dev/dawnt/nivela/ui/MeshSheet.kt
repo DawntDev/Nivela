@@ -43,15 +43,16 @@ import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import androidx.core.content.getSystemService
+import dev.dawnt.nivela.data.EmbeddedServerStatus
 import dev.dawnt.nivela.data.MeshPairCode
 import dev.dawnt.nivela.data.PairedDevice
 import dev.dawnt.nivela.data.ServerException
+import dev.dawnt.nivela.data.ServerProblem
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import tk.glucodata.NivelaQr
 import tk.glucodata.R
@@ -74,18 +75,18 @@ private fun copyToClipboard(context: Context, label: String, text: String) {
     context.getSystemService<ClipboardManager>()?.setPrimaryClip(ClipData.newPlainText(label, text))
 }
 
-/** Dónde se explica qué es el token del servidor y dónde encontrarlo. */
-private const val TOKEN_DOCS = "https://github.com/DawntDev/Nivela/blob/master/mesh/README.md#token-del-servidor"
+/** Dónde se explica cómo dar permisos de administrador a un teléfono. */
+private const val ACCESS_DOCS = "https://github.com/DawntDev/Nivela/blob/master/mesh/README.md#permisos-para-gestionar-nodos"
 
 @Composable
-private fun AdminNote() {
+private fun NoAccessNote() {
     val colors = NivelaTheme.colors
     val docs = stringResource(R.string.nivela_mesh_admin_docs)
-    val note = stringResource(R.string.nivela_mesh_admin_note, docs)
+    val note = stringResource(R.string.nivela_mesh_no_access, docs)
     val at = note.indexOf(docs)
     val text = buildAnnotatedString {
         append(note.substring(0, at))
-        withLink(LinkAnnotation.Url(TOKEN_DOCS, TextLinkStyles(SpanStyle(color = colors.accent, textDecoration = TextDecoration.Underline)))) { append(docs) }
+        withLink(LinkAnnotation.Url(ACCESS_DOCS, TextLinkStyles(SpanStyle(color = colors.accent, textDecoration = TextDecoration.Underline)))) { append(docs) }
         append(note.substring(at + docs.length))
     }
     BasicText(text, style = NivelaType.body, color = { colors.ink })
@@ -99,15 +100,14 @@ fun MeshSheet(ui: NivelaUi, nav: Nav, actions: NivelaActions) {
     val scope = rememberCoroutineScope()
     val keyboard = LocalSoftwareKeyboardController.current
 
-    val remoteServer = ui.settings.server
-    val isRemote = remoteServer != null
-    val unlocked = !isRemote || ui.settings.serverAdminSecret.isNotBlank()
-    val usingOwnPhoneAdmin = remoteServer != null && ui.settings.serverAdminSecret.isNotBlank() && ui.settings.serverAdminSecret == remoteServer.secret
+    val server = ui.settings.server
+    val isRemote = server != null
+    val running = ui.embedded is EmbeddedServerStatus.Running
 
-    var adminInput by remember { mutableStateOf("") }
-    var unlockBusy by remember { mutableStateOf(false) }
-    var unlockError by remember { mutableStateOf<Int?>(null) }
-    var checkingOwnAdmin by remember { mutableStateOf(false) }
+    // Lo que este teléfono puede hacer lo dice el servidor al ver su token: nada se guarda ni se pregunta aquí
+    var checking by remember(server) { mutableStateOf(true) }
+    var blocked by remember(server) { mutableStateOf<ServerProblem?>(null) }
+    var attempt by remember { mutableStateOf(0) }
 
     var nodeName by rememberSaveable { mutableStateOf("") }
     var nodeRoom by rememberSaveable { mutableStateOf("") }
@@ -120,73 +120,30 @@ fun MeshSheet(ui: NivelaUi, nav: Nav, actions: NivelaActions) {
 
     val copiedToast = stringResource(R.string.nivela_mesh_copied)
 
-    // Si este teléfono fue vinculado como «Teléfono (Admin)», desbloquea solo usando su propio token revocable
-    LaunchedEffect(ui.settings.server, ui.settings.serverAdminSecret) {
-        val srv = ui.settings.server
-        if (srv != null && ui.settings.serverAdminSecret.isBlank() && srv.secret.isNotBlank()) {
-            checkingOwnAdmin = true
-            actions.verifyAdminSecret(srv.secret)
-            checkingOwnAdmin = false
+    LaunchedEffect(server, running, attempt) {
+        actions.listMeshDevices().onSuccess { list ->
+            devices = list.filter { it.active && (it.role == "mesh-node" || it.role == "mesh") }
+            blocked = null
+        }.onFailure { err ->
+            if (err is CancellationException) throw err
+            blocked = (err as? ServerException)?.problem ?: ServerProblem.Failed
         }
-    }
-
-    LaunchedEffect(unlocked, ui.settings.server, ui.embedded) {
-        if (unlocked) {
-            actions.listMeshDevices().onSuccess { list ->
-                devices = list.filter { it.active && (it.role == "mesh-node" || it.role == "mesh") }
-            }
-        } else {
-            devices = emptyList()
-        }
-    }
-
-    fun unlockAdmin() {
-        if (unlockBusy || adminInput.isBlank()) return
-        unlockBusy = true
-        unlockError = null
-        scope.launch {
-            val prob = actions.verifyAdminSecret(adminInput.trim())
-            unlockBusy = false
-            if (prob != null) {
-                unlockError = prob.message
-            } else {
-                adminInput = ""
-            }
-        }
+        checking = false
     }
 
     SheetFrame(stringResource(R.string.nivela_mesh_sheet_title), nav) {
-        if (!unlocked) {
-            if (checkingOwnAdmin) {
-                Text(stringResource(R.string.nivela_server_checking), NivelaType.body, colors.muted)
-                return@SheetFrame
+        if (checking) {
+            Text(stringResource(R.string.nivela_server_checking), NivelaType.body, colors.muted)
+            return@SheetFrame
+        }
+        blocked?.let { problem ->
+            if (problem == ServerProblem.Unauthorized) {
+                NoAccessNote()
+                WideButton(linkTitle(), { nav.close(); nav.show(Sheet.Link) }, icon = R.drawable.nivela_ic_scan)
+            } else {
+                Text(serverProblemText(problem), NivelaType.body, colors.ink)
+                WideButton(stringResource(R.string.nivela_mesh_retry), { checking = true; attempt++ })
             }
-            AdminNote()
-            Field(
-                stringResource(R.string.nivela_mesh_admin_secret),
-                adminInput,
-                { adminInput = it; unlockError = null },
-                stringResource(R.string.nivela_mesh_admin_hint),
-                keyboard = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false, imeAction = ImeAction.Done),
-                transformation = PasswordVisualTransformation(),
-                onDone = {
-                    keyboard?.hide()
-                    unlockAdmin()
-                },
-            )
-            unlockError?.let {
-                Text(
-                    stringResource(it),
-                    NivelaType.smallStrong,
-                    colors.zones.veryHigh,
-                    Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
-                )
-            }
-            WideButton(
-                stringResource(if (unlockBusy) R.string.nivela_server_checking else R.string.nivela_mesh_admin_unlock),
-                { unlockAdmin() },
-                enabled = !unlockBusy && adminInput.isNotBlank(),
-            )
             return@SheetFrame
         }
 
@@ -224,6 +181,7 @@ fun MeshSheet(ui: NivelaUi, nav: Nav, actions: NivelaActions) {
                         generated = code
                     }.onFailure { err ->
                         val prob = (err as? ServerException)?.problem
+                        if (prob == ServerProblem.Unauthorized) blocked = prob
                         errorMsg = if (prob != null) context.getString(prob.message) else (err.message ?: context.getString(R.string.nivela_server_failed))
                     }
                 }
@@ -309,8 +267,10 @@ fun MeshSheet(ui: NivelaUi, nav: Nav, actions: NivelaActions) {
                             }
                             SmallButton(stringResource(R.string.nivela_mesh_remove_node), onClick = {
                                 scope.launch {
-                                    if (actions.deleteMeshNode(node.id) == null) {
-                                        hiddenNodeIds = hiddenNodeIds + node.id
+                                    when (val problem = actions.deleteMeshNode(node.id)) {
+                                        null -> hiddenNodeIds = hiddenNodeIds + node.id
+                                        ServerProblem.Unauthorized -> blocked = problem
+                                        else -> nav.toast = Toast(context.getString(problem.message))
                                     }
                                 }
                             })
@@ -332,8 +292,10 @@ fun MeshSheet(ui: NivelaUi, nav: Nav, actions: NivelaActions) {
                             }
                             SmallButton(stringResource(R.string.nivela_mesh_revoke), onClick = {
                                 scope.launch {
-                                    if (actions.revokeMeshDevice(dev.deviceId) == null) {
-                                        devices = devices.filterNot { it.deviceId == dev.deviceId }
+                                    when (val problem = actions.revokeMeshDevice(dev.deviceId)) {
+                                        null -> devices = devices.filterNot { it.deviceId == dev.deviceId }
+                                        ServerProblem.Unauthorized -> blocked = problem
+                                        else -> nav.toast = Toast(context.getString(problem.message))
                                     }
                                 }
                             })
@@ -341,14 +303,6 @@ fun MeshSheet(ui: NivelaUi, nav: Nav, actions: NivelaActions) {
                     }
                 }.toTypedArray(),
             )
-        }
-
-        if (isRemote && ui.settings.serverAdminSecret.isNotBlank() && !usingOwnPhoneAdmin) {
-            WideButton(stringResource(R.string.nivela_mesh_admin_forget), {
-                actions.update { it.copy(serverAdminSecret = "") }
-                generated = null
-                devices = emptyList()
-            }, primary = false)
         }
     }
 }
