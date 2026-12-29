@@ -8,7 +8,7 @@
 
 | Pieza | Carpeta | Estado actual | Stack objetivo | Por qué |
 |---|---|---|---|---|
-| **Web App / Dashboard (PWA)** | `web/` | ✅ Rediseño **Pico** desplegado en `https://nivela.dawnt-lab.dev` (SSE + alarmas + Web Push) | **React + Vite + TypeScript + Tailwind CSS** | Dashboard 100% reactivo (tiempo real, *scrubbing*, alertas, reporte AGP, PWA en iPhone/Android/PC). |
+| **Web App / Dashboard (PWA)** | `web/` | ✅ Rediseño **Pico** completo y desplegado en `https://nivela.dawnt-lab.dev` (SSE, eventos, reportes PDF/CSV/JSON, enlaces, mesita de noche, alarmas y Web Push) | **React + Vite + TypeScript + Tailwind CSS** | Dashboard 100% reactivo (tiempo real, *scrubbing*, alertas, reporte AGP, PWA en iPhone/Android/PC). |
 | **Gráficas clínicas** | `web/src/components/` | ✅ SVG propio interactivo (curva con tramos + AGP 24 h) | **SVG/Canvas propio en TS** *(o uPlot/ECharts para histórico masivo)* | Control exacto de bandas clínicas (`70–180`), color por zona, huecos de desconexión y percentiles AGP. |
 | **Sitio público / Docs (opcional)** | `docs/` | Pendiente | **Astro + Tailwind CSS** | Landing, documentación de sensores y guías estáticas con casi cero JS. |
 | **Proxy / Entrada HTTPS** | `100 admin` + `120 lab` | ✅ Traefik v3.7 → Backend Rust (`120 lab:8088`, sin nginx) | **Traefik (homelab) → Backend Rust** | HTTPS wildcard `*.dawnt-lab.dev` + Pi-hole + Tailscale; `nivela-back` sirve directamente `web/dist` y la API. |
@@ -17,7 +17,7 @@
 | **Núcleo compartido (protocolos + métricas)** | `core/` | En `app/` (C++ de Juggluco) | **Rust (`nivela-core`) + UniFFI** | Modelos, deduplicación, métricas TIR/GMI/AGP y drivers BLE portados paso a paso. Reutilizable en `back/`, Android, iOS, Linux y ESP32. |
 | **App móvil Android** | `app/` | ✅ Juggluco (`Java + C++26`) multi-sensor | **Kotlin + Jetpack Compose + `nivela-core` (Rust)** *(migración gradual)* | Conserva todos los sensores hoy y permite reemplazar UI y módulos uno por uno sin romper nada. |
 | **App móvil iOS (futuro)** | `ios/` | Hoy: **Nivela Web (PWA)** + **Zukka** *(Nightscout Follower)* | **Swift + SwiftUI + `nivela-core` (Rust vía UniFFI)** | Mismo core BLE/cripto que Android sin duplicar lógica. |
-| **Nodos Mesh domésticos** | `mesh/` | ✅ Agente Rust puro (`zbus`/BlueZ pasivo + relay LAN + *leader handoff*) + diseño `esp-rs` | **Rust (`zbus`/BlueZ en Linux/Pi, `esp-rs` en ESP32)** | Laptops, Raspberry Pi o ESP32 por toda la casa escuchando BLE y haciendo *relay* por Wi-Fi al backend central con deduplicación. |
+| **Nodos Mesh domésticos** | `mesh/` | ✅ Binarios nativos (`mesh-v0.1.0` en GitHub Releases: Windows `.exe`, Linux x86_64/ARM64, macOS, Android `.apk`) + diseño `esp-rs` | **Rust (`zbus`/BlueZ en Linux/Pi, `btleplug` en Windows/macOS, `esp-rs` en ESP32) + Kotlin (Android)** | PCs, laptops, Raspberry Pi, teléfonos Android viejos o ESP32 por toda la casa escuchando BLE y haciendo *relay* por Wi-Fi al backend central con deduplicación. |
 
 ### Flujo de datos objetivo
 
@@ -68,20 +68,20 @@
 - [x] Deduplicación por `(sensor_id, bucket_15s)` y aislamiento multi-sensor en cálculo de deltas sin mezclar sensores activos.
 - [x] Sistema de **enlaces compartibles** de solo lectura en el backend (`/api/nivela/shares`, tokens revocables y con expiración opcional para familia/médico).
 - [x] Sistema de **Web Push (VAPID ES256 + RFC 8291 `aes128gcm`)** en `back/src/push.rs` + `/api/nivela/push/*` (llaves persistidas en SQLite, worker en vivo alineado con `very-low` / `very-high`, histéresis, *snooze* y pérdida de señal opcional; contrato en `back/PUSH_API.md`).
-- [x] Suite de tests unitarios y de integración HTTP (`cargo test --release`: 6/6 pasando, incluyendo vector oficial RFC 8291 §5).
+- [x] Suite de tests unitarios y de integración HTTP (`cargo test --release`: 9/9 pasando, incluyendo RFC 8291 §5 y coordinación Mesh).
 - [x] Respaldo nocturno automatizado en `120 lab` (`~/nivela/backup.sh` vía cron diario 04:00 CST → `~/backups/db/nivela/`, comprimido con retención de 30 días).
 
-### 🎨 Fase 2 — Reconstrucción del frontend (`web/` v2 — identidad Pico) *(en progreso)*
+### ✅ Fase 2 — Reconstrucción del frontend (`web/` v2 — identidad Pico) *(completada y desplegada)*
 > **Objetivo:** rediseñar `web/` aplicando las skills de `frontend-design`, `emil-design-eng`, `apple-design`, `logo-design` y motion engineering para una experiencia clínica diaria de primer nivel.
 
 - [x] Diseñar identidad visual **Pico** y logotipo SVG de **Nivela** (`brand/propuestas/`, `Logo.tsx`, favicon, `apple-touch-icon`, `manifest.webmanifest`).
-- [x] Conectar `web/` en tiempo real por **SSE** contra `back/` (`web/src/lib/nivela.ts`, actualización instantánea sin polling de 30 s y migración automática desde modo legado).
+- [x] Conectar `web/` en tiempo real por **SSE** contra `back/` (`web/src/lib/nivela.ts`, dirección fija por `web/.env`, actualización instantánea sin polling de 30 s).
 - [x] Reconstruir dashboard clínico con motion engineering (`Hero.tsx` con indicador en vivo / dato antiguo, `GlucoseChart.tsx` interactivo con medición de tramos, `AgpChart.tsx`, `Count.tsx`, `Roll.tsx`, soporte `prefers-reduced-motion`).
 - [x] Alertas en navegador/PWA con límites editables (`very-low`/`very-high`), tonos integrados y audio propio (`AlertsModal.tsx`, `sound.ts`, `useAlerts.ts`) + **Web Push en segundo plano** (`sw.js`, `web/src/lib/push.ts` conectado a `/api/nivela/push/*`).
-- [ ] Registro interactivo de eventos desde la web (comidas/CH, insulina, ejercicio, notas, calibraciones capilares → conectado a `/api/nivela/treatments`).
-- [ ] Panel de gestión de enlaces compartibles (crear, copiar y revocar tokens → conectado a `/api/nivela/shares`) y estado de sensores/nodos conectados (`/api/nivela/sensors`, `/api/nivela/mesh/nodes`).
-- [ ] Reportes médicos avanzados en UI (7 / 14 / 30 días, AGP configurable, comparativa día por día y descarga CSV/JSON/PDF → conectado a `/api/nivela/report` y `/api/nivela/export.*`).
-- [ ] Modo mesita de noche (*bedside mode*) + control de aviso de pérdida de señal (`staleMinutes`) en la UI de avisos.
+- [x] Registro interactivo de eventos desde la web (comidas/CH, insulina, ejercicio, notas, calibraciones capilares → conectado a `/api/nivela/treatments`).
+- [x] Panel de gestión de enlaces compartibles (crear, copiar y revocar tokens → conectado a `/api/nivela/shares`) y estado de sensores/nodos conectados (`/api/nivela/sensors`, `/api/nivela/mesh/nodes`).
+- [x] Reportes médicos avanzados en UI (7 / 14 / 30 días, AGP configurable, comparativa día por día y descarga CSV/JSON/PDF → conectado a `/api/nivela/report` y `/api/nivela/export.*`).
+- [x] Modo mesita de noche (*bedside mode* en pantalla principal con Wake Lock) + control de aviso de pérdida de señal (`staleMinutes`) en la UI de avisos.
 
 ### ✅ Fase 3 — Red Mesh doméstica (`mesh/`) *(completada — lista para drivers GATT de Fase 4)*
 > **Objetivo:** eliminar zonas muertas de Bluetooth en casa usando múltiples dispositivos (laptops, teléfonos secundarios, Raspberry Pi, ESP32) conectados por Wi-Fi.
