@@ -146,6 +146,7 @@ object NivelaBridge {
     /** Arranca el motor Bluetooth/red si hay sensores activos y aún no se inició desde MainActivity. */
     fun ensureBluetooth(context: Context) {
         if (!ready) return
+        Applic.refreshBluetoothPermissions(context.applicationContext)
         if (SensorBluetooth.blueone == null && activeSensors().isNotEmpty()) {
             Applic.possiblybluetooth(context.applicationContext)
         }
@@ -154,6 +155,7 @@ object NivelaBridge {
     /** Conecta un sensor AiDEX X / LinX / Lumi / Smart directo por su nombre Bluetooth, sin QR. */
     fun pairBleSensor(context: Context, deviceName: String, address: String? = null): String? {
         if (!ready) return null
+        Applic.refreshBluetoothPermissions(context.applicationContext)
         if (Natives.getunit() == 0) Applic.app.setunit(2)
         if (!Natives.getusebluetooth() || SensorBluetooth.blueone == null) {
             Applic.setbluetooth(context.applicationContext, true)
@@ -166,10 +168,10 @@ object NivelaBridge {
             val cb = SensorBluetooth.mygatts()?.firstOrNull { it.SerialNumber == name }
             if (cb != null) {
                 cb.setDeviceAddress(address)
-                SensorBluetooth.resetDevice(name)
+                SensorBluetooth.goscan()
             }
         }
-        android.util.Log.i("Nivela", "pairBleSensor: name=$name addr=$address blueone=${SensorBluetooth.blueone != null} useBt=${Natives.getusebluetooth()}")
+        android.util.Log.i("Nivela", "pairBleSensor: name=$name addr=$address blueone=${SensorBluetooth.blueone != null} useBt=${Natives.getusebluetooth()} mayScan=${Applic.mayscan()}")
         SuperGattCallback.glucosealarms?.setLossAlarm()
         Applic.wakemirrors()
         return name
