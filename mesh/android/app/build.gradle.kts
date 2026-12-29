@@ -11,16 +11,25 @@ android {
         applicationId = "dev.dawnt.nivela.mesh"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.1"
+    }
+
+    // La clave de las versiones publicadas llega por variables de entorno (secretos de GitHub). Sin ella se firma con la
+    // de depuración, que cambia en cada equipo: vale para probar, pero Android no la acepta como actualización.
+    val releaseKey = System.getenv("MESH_KEYSTORE_FILE")?.let { path ->
+        signingConfigs.create("release") {
+            storeFile = file(path)
+            storePassword = System.getenv("MESH_KEYSTORE_PASSWORD")
+            keyAlias = System.getenv("MESH_KEY_ALIAS")
+            keyPassword = System.getenv("MESH_KEYSTORE_PASSWORD")
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
-            // Sign with debug key by default so GitHub Releases APKs are immediately sideloadable;
-            // replace with a release keystore in CI when publishing to stores.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = releaseKey ?: signingConfigs.getByName("debug")
         }
     }
 
@@ -31,4 +40,9 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
+}
+
+dependencies {
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
 }

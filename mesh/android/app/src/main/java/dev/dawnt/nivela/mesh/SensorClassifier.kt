@@ -17,6 +17,11 @@ data class MatchedSensor(
  * CareSens Air, Sibionics GS1/2/3, generic SIG CGM (0x181f), and user watch-list entries.
  */
 object SensorClassifier {
+    /** Servicios por los que se reconoce un sensor aunque la pantalla esté apagada. */
+    val SERVICE_UUIDS get() = listOf(
+        UUID_SIG_CGM, UUID_LIBRE2, UUID_LIBRE3_DATA, UUID_LIBRE3_SEC, UUID_DEXCOM, UUID_SIBIONICS, UUID_CARESENS_AIR, UUID_AIDEX_OTA,
+    )
+
     private const val UUID_SIG_CGM = "0000181f-0000-1000-8000-00805f9b34fb"
     private const val UUID_LIBRE2 = "0000fde3-0000-1000-8000-00805f9b34fb"
     private const val UUID_LIBRE3_DATA = "089810cc-ef89-11e9-81b4-2a2ae2dbcce4"
