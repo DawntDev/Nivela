@@ -8,6 +8,7 @@ import {
   formatGlucose,
   getGlucoseZone,
   getZoneLabel,
+  STANDARD,
 } from '../lib/glucose';
 import { useLinger, useViewTween } from '../lib/motion';
 import { useWidth } from '../lib/useWidth';
@@ -448,9 +449,6 @@ export function GlucoseChart(p: Props) {
   );
 }
 
-/** A partir de aquí la lectura es «muy alta» y la curva ya va en rojo. */
-const VERY_HIGH = 250;
-
 const delay = (ms: number) => ({ '--delay': `${ms}ms` }) as CSSProperties;
 const shift = (dx: number, dy: number): CSSProperties => ({ transform: `translate(${dx}px, ${dy}px)` });
 
@@ -644,7 +642,7 @@ const Plot = memo(function Plot(p: PlotProps) {
   const plotH = bottom + 8;
   const stop = (v: number) => Math.min(1, Math.max(0, y(v) / plotH));
   const zones = [
-    { at: stop(Math.max(VERY_HIGH, high + 30)), color: 'var(--hero-very-high)' },
+    { at: stop(STANDARD.veryHigh), color: 'var(--hero-very-high)' },
     { at: stop(high), color: 'var(--hero-high)' },
     { at: stop(high), color: 'var(--hero-line)' },
     { at: stop(low), color: 'var(--hero-line)' },

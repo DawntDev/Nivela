@@ -27,17 +27,23 @@ export function formatDelta(deltaMgdl: number | undefined, unit: GlucoseUnit): s
   return `${sign}${Math.round(deltaMgdl)} mg/dL`;
 }
 
+/**
+ * Rangos del consenso internacional de monitoreo continuo (Battelino et al., 2019), en mg/dL.
+ * Fijan colores y estadísticas; lo que cada quien ajusta son los límites de alerta (alerts.ts).
+ */
+export const STANDARD = { veryLow: 54, low: 70, high: 180, veryHigh: 250 } as const;
+
 export type GlucoseZone = 'very-low' | 'low' | 'in-range' | 'high' | 'very-high';
 
 export function getGlucoseZone(
   mgdl: number,
-  lowLimit = 70,
-  highLimit = 180
+  lowLimit: number = STANDARD.low,
+  highLimit: number = STANDARD.high
 ): GlucoseZone {
-  if (mgdl < 54) return 'very-low';
+  if (mgdl < STANDARD.veryLow) return 'very-low';
   if (mgdl < lowLimit) return 'low';
   if (mgdl <= highLimit) return 'in-range';
-  if (mgdl <= 250) return 'high';
+  if (mgdl <= STANDARD.veryHigh) return 'high';
   return 'very-high';
 }
 
@@ -119,8 +125,8 @@ export function formatAge(timestampMs: number, nowMs = Date.now()): string {
 
 export function computeStats(
   points: GlucosePoint[],
-  lowLimit = 70,
-  highLimit = 180
+  lowLimit: number = STANDARD.low,
+  highLimit: number = STANDARD.high
 ): ClinicalStats {
   const n = points.length;
   if (n === 0) {
@@ -154,10 +160,10 @@ export function computeStats(
     sum += v;
     if (v < minV) minV = v;
     if (v > maxV) maxV = v;
-    if (v < 54) vLow++;
+    if (v < STANDARD.veryLow) vLow++;
     else if (v < lowLimit) low++;
     else if (v <= highLimit) inRange++;
-    else if (v <= 250) high++;
+    else if (v <= STANDARD.veryHigh) high++;
     else vHigh++;
   }
 

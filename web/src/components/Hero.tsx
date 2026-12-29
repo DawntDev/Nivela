@@ -1,4 +1,4 @@
-import { ArrowRight, Moon, Printer, SlidersHorizontal, Sun } from 'lucide-react';
+import { ArrowRight, Moon, Printer, SlidersHorizontal, Sun, Bell, BellRing } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { GlucosePoint, GlucoseUnit } from '../types';
 import {
@@ -27,6 +27,8 @@ interface HeroProps {
   onUnit: (u: GlucoseUnit) => void;
   onToggleTheme: () => void;
   onOpenSettings: () => void;
+  alertsOn: boolean;
+  onOpenAlerts: () => void;
   /** La gráfica principal. */
   children: ReactNode;
 }
@@ -55,13 +57,13 @@ export function Hero(p: HeroProps) {
   return (
     <header className="hero pb-6 sm:pb-9" data-state={state}>
       <div className="gutter mx-auto max-w-6xl 2xl:max-w-7xl">
-        <div className="safe-top flex flex-wrap items-center justify-between gap-3">
-          <Logo className="h-9 w-auto sm:h-11" />
-          <div className="no-print flex items-center gap-1 sm:gap-2">
+        <div className="safe-top flex flex-wrap items-center justify-between gap-x-2 gap-y-3">
+          <Logo className="h-7 w-auto min-[380px]:h-8 sm:h-11" />
+          <div className="no-print flex items-center sm:gap-2">
             <button
               type="button"
               onClick={() => p.onUnit(unit === 'mg/dL' ? 'mmol/L' : 'mg/dL')}
-              className="min-h-11 rounded-full px-3 text-[0.9375rem] font-semibold hover:bg-(--hero-tint) sm:px-4"
+              className="min-h-11 rounded-full px-2 text-[0.9375rem] font-semibold hover:bg-(--hero-tint) sm:px-4"
               aria-label={`Unidad: ${unit}. Cambiar a ${unit === 'mg/dL' ? 'mmol/L' : 'mg/dL'}`}
             >
               {unit}
@@ -72,7 +74,10 @@ export function Hero(p: HeroProps) {
             <IconButton label={p.dark ? 'Usar tema claro' : 'Usar tema oscuro'} onClick={p.onToggleTheme}>
               {p.dark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
             </IconButton>
-            <IconButton label="Conexión y rango" onClick={p.onOpenSettings}>
+            <IconButton label={p.alertsOn ? 'Avisos, activados' : 'Avisos, desactivados'} onClick={p.onOpenAlerts}>
+              {p.alertsOn ? <BellRing className="h-5 w-5" /> : <Bell className="h-5 w-5" />}
+            </IconButton>
+            <IconButton label="Configuración" onClick={p.onOpenSettings}>
               <SlidersHorizontal className="h-5 w-5" />
             </IconButton>
           </div>

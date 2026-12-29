@@ -88,8 +88,9 @@
     --hero-live: #ff453a;
   }
 
-  /* La cabecera cambia de color cuando la lectura exige atención: cálido si está alta, celeste
-     si está baja. El celeste se aleja a propósito del azul de marca, que significa "en rango". */
+  /* En claro, la cabecera cambia de color cuando la lectura exige atención: cálido si está alta, celeste
+     si está baja. El celeste se aleja a propósito del azul de marca, que significa "en rango".
+     En oscuro el fondo es siempre Medianoche y lo que se tiñe es el texto. */
   [data-state='high'] {
     --hero: #ffcb66;
     --hero-soft: #2f3463;
@@ -135,12 +136,12 @@
     --hero-live: #ff453a;
   }
   .dark [data-state='low'] {
-    --hero: #0b3558;
+    --hero: #0a1238;
     --hero-soft: #a9cfe8;
     --hero-line: #e6f0ff;
     --hero-dot: #b5e6ff;
     --hero-ink: #b5e6ff;
-    --hero-on-dot: #0b3558;
+    --hero-on-dot: #0a1238;
     --hero-low: #5cc4ff;
     --hero-tint: rgba(181, 230, 255, 0.15);
     --hero-high: #ffc95c;
@@ -245,6 +246,31 @@
   .btn-primary:hover,
   .btn-quiet:hover {
     filter: brightness(1.08);
+  }
+  .round-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+    border-radius: 999px;
+    background: var(--surface-subtle);
+    color: var(--ink);
+  }
+  .alert-bar {
+    pointer-events: auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.625rem;
+    padding: 14px 16px 14px 20px;
+    border-radius: 28px;
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow:
+      0 0 0 1px var(--border),
+      0 12px 32px rgba(6, 11, 38, 0.28);
   }
   .field {
     display: block;
