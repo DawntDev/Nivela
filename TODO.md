@@ -136,11 +136,20 @@
 - [ ] **Definir futuro de Wear OS (`wear`)** (reescribir en Wear Compose o separar) y retirar definitivamente `tk.glucodata.*` Java + C++ `libg.so`.
 
 ### 🍎 Fase 5 — App nativa de iOS (`ios/`)
-> **Objetivo:** app nativa en Swift + SwiftUI reutilizando `nivela-core` (Rust → `NivelaCore.xcframework` vía UniFFI) y compilada con Xcode / GitHub Actions `macos-latest`.
+> **Objetivo:** app nativa en **Swift + SwiftUI** reutilizando `nivela-core` (Rust `staticlib` → `NivelaCore.xcframework` vía UniFFI, cuyos bindings Swift ya genera `.github/workflows/core-ci.yml`).
 
-- [ ] **Etapa 5A — Cliente nativo iOS (conectado al homelab o servidor embebido):** SwiftUI con identidad Pico, escaneo de QR (`nivela://pair` / `nivela://connect`), SSE en vivo, gráficas + predicción 30 min, registro de eventos, **Widgets**, **Live Activities / Dynamic Island** y **Apple Watch** (sin depender de permisos BLE de sensores).
-- [ ] **Etapa 5B — Lectura directa de sensores CGM por CoreBluetooth:** enlazar `NivelaCore.xcframework` (los 13 drivers ya en Rust) con `CBCentralManager` (`bluetooth-central` en segundo plano + restauración de estado) y `CoreNFC` para FreeStyle Libre, empezando por AiDEX X.
-- [ ] **Distribución y firma iOS:** evaluar instalación personal (AltStore/SideStore/Xcode cada 7 días, o cuenta Apple Developer $99 USD/año para TestFlight, Push APNs y *Critical Alerts* que rompen silencio).
+- [ ] **Pipeline de compilación sin Mac local:** estructurar `ios/` con **XcodeGen** (`project.yml`) y workflow en GitHub Actions (`macos-latest`) que compile `NivelaCore.xcframework` (arm64 iOS + simulador) y genere el `.ipa` automáticamente en cada release (o abrir en Xcode si hay Mac disponible).
+- [ ] **Etapa 5A — Cliente nativo iOS (conectado al homelab o servidor embebido):**
+  - [ ] UI SwiftUI con identidad Pico (gráfica interactiva, predicción a 30 min, historial, registro de eventos y modo mesita nativo).
+  - [ ] Vinculación por QR (`nivela://pair` y `nivela://connect`) + conexión en tiempo real por SSE/HTTP a `back/`.
+  - [ ] **Widgets** (pantalla de inicio y pantalla bloqueada), **Live Activities / Dynamic Island** y soporte **Apple Watch**.
+- [ ] **Etapa 5B — Lectura directa de sensores CGM por CoreBluetooth:**
+  - [ ] Enlazar los 13 drivers ya portados en `NivelaCore.xcframework` con `CBCentralManager` (modo en segundo plano `bluetooth-central` + *State Preservation/Restoration*) y `CoreNFC` para FreeStyle Libre.
+  - [ ] Piloto inicial con **AiDEX X** antes de habilitar Libre, Dexcom y Sibionics.
+- [ ] **Estrategia de firma y distribución en iPhone (a elegir al iniciar):**
+  - *Gratis (SideStore / AltStore):* instalar el `.ipa` de GitHub Actions con renovación automática cada 7 días por Wi-Fi; soporta BLE en segundo plano, notificaciones locales y Widgets (sin APNs ni *Critical Alerts*).
+  - *Apple Developer ($99 USD/año) + TestFlight:* renovaciones cada 90 días, push remotos (APNs), actualización de Live Activities en segundo plano y opción de solicitar *Critical Alerts* para romper modo silencio.
+  - *App Store pública:* viable para el modo cliente/seguidor; la lectura BLE directa de CGM de terceros suele requerir distribución por TestFlight o compilación propia (como Loop, Trio y xDrip4iOS).
 
 ### 🌐 Fase 6 (Final) — Acceso seguro fuera de casa
 - [ ] Publicar `nivela.dawnt-lab.dev` fuera de la LAN vía **Cloudflare Tunnel + Cloudflare Access** (con regla *Bypass* en `/api/v1/*` y `/api/nivela/mesh/*` protegida por `api-secret` para Juggluco y nodos), o usar el **Tailscale** existente en `100 admin`.
