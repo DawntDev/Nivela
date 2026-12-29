@@ -5,6 +5,7 @@
 .EXAMPLE
   .\install-windows.ps1 -Server "https://nivela.example.com" -Code "ABC123"
   .\install-windows.ps1 -Server "https://nivela.example.com" -Token "niv_dev_..."
+  .\install-windows.ps1 -Update       (actualiza un nodo ya instalado con su misma configuración)
   .\install-windows.ps1 -Uninstall
 #>
 param(
@@ -17,8 +18,11 @@ param(
   [string]$Room = "",
   [string]$WatchSensors = "",
   [string]$RelayAddr = "",
+  [string]$RelayKey = "",
   [string]$Binary = "",
   [string]$Repo = "DawntDev/Nivela",
+  [string]$Tag = "",
+  [switch]$Update,
   [switch]$Uninstall
 )
 
@@ -37,6 +41,9 @@ $LogPath = Join-Path $InstallDir "nivela-mesh.log"
 $TaskName = "NivelaMeshNode"
 $StartupVbs = Join-Path ([Environment]::GetFolderPath("Startup")) "NivelaMesh.vbs"
 $Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+# Windows PowerShell 5.1 solo reconoce UTF-8 si el archivo lleva BOM; sin él, los acentos y símbolos rompen el script
+$Utf8Bom = New-Object System.Text.UTF8Encoding($true)
+$AssetName = "nivela-mesh-windows-x86_64.exe"
 
 function Remove-FromUserPath([string]$Dir) {
   $cur = [Environment]::GetEnvironmentVariable("Path", "User")
@@ -45,20 +52,53 @@ function Remove-FromUserPath([string]$Dir) {
   [Environment]::SetEnvironmentVariable("Path", ($parts -join ';'), "User")
 }
 
-function Resolve-LatestMeshRelease([string]$RepoName, [string]$AssetName) {
+function Resolve-LatestMeshTag([string]$RepoName) {
+  $releases = Invoke-RestMethod -Uri "https://api.github.com/repos/$RepoName/releases?per_page=30" `
+    -Headers @{ "User-Agent" = "nivela-mesh-installer" } -TimeoutSec 20
+  $latest = $releases | Where-Object { -not $_.draft -and -not $_.prerelease -and $_.tag_name -like "mesh-v*" } | Select-Object -First 1
+  if (-not $latest) { throw "No se encontró ninguna versión de Nivela Mesh en GitHub." }
+  return $latest.tag_name
+}
+
+# Descarga un archivo de la versión indicada y comprueba su suma SHA-256
+function Save-VerifiedAsset([string]$BaseUrl, [string]$File, [string]$OutFile) {
+  $ProgressPreference = "SilentlyContinue"
+  $sumsFile = "$OutFile.sums"
   try {
-    $releases = Invoke-RestMethod -Uri "https://api.github.com/repos/$RepoName/releases?per_page=30" `
-      -Headers @{ "User-Agent" = "nivela-mesh-installer" } -TimeoutSec 10 -ErrorAction Stop
-    foreach ($r in $releases) {
-      if (-not $r.draft -and $r.tag_name -like "mesh-v*") {
-        $match = $r.assets | Where-Object { $_.name -eq $AssetName } | Select-Object -First 1
-        if ($match) {
-          return @{ Tag = $r.tag_name; Url = $match.browser_download_url }
-        }
-      }
+    Invoke-WebRequest -UseBasicParsing -Uri "$BaseUrl/SHA256SUMS.txt" -OutFile $sumsFile
+    Invoke-WebRequest -UseBasicParsing -Uri "$BaseUrl/$File" -OutFile $OutFile
+    $line = Get-Content $sumsFile | Where-Object { ($_ -split '\s+\*?', 2)[1] -eq $File } | Select-Object -First 1
+    $actual = (Get-FileHash -Algorithm SHA256 $OutFile).Hash
+    if (-not $line -or ($line -split '\s+')[0] -ne $actual) {
+      Remove-Item -Force $OutFile -ErrorAction SilentlyContinue
+      throw "$File no coincide con su suma SHA-256. No se cambió nada."
     }
-  } catch { }
-  return @{ Tag = "latest"; Url = "https://github.com/$RepoName/releases/latest/download/$AssetName" }
+  } finally {
+    Remove-Item -Force $sumsFile -ErrorAction SilentlyContinue
+  }
+}
+
+# Primero el lanzador: si no, volvería a abrir el nodo a los pocos segundos
+function Stop-MeshProcesses {
+  Get-CimInstance Win32_Process -Filter "Name='cmd.exe'" -ErrorAction SilentlyContinue |
+    Where-Object { $_.CommandLine -like "*NivelaMesh\start-node.cmd*" } |
+    ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+  Stop-Process -Name "nivela-mesh" -Force -ErrorAction SilentlyContinue
+}
+
+# Valor de una variable guardada en start-node.cmd (también con el formato de la v0.2.0)
+function Get-LauncherValue([string]$Key) {
+  if (-not (Test-Path $LauncherCmd)) { return "" }
+  foreach ($line in [System.IO.File]::ReadAllLines($LauncherCmd)) {
+    if ($line -match "^set `"?$Key=(.*?)`"?$") { return $Matches[1].Replace("%%", "%") }
+  }
+  return ""
+}
+
+# Línea `set` segura: las comillas evitan que & | < > se ejecuten, y %% evita que se expanda una variable
+function Format-SetLine([string]$Key, [string]$Value) {
+  $clean = ($Value -replace '[\r\n"]', '').Trim().Replace("%", "%%")
+  return "set `"$Key=$clean`""
 }
 
 function Broadcast-EnvChange {
@@ -90,13 +130,31 @@ function Add-ToUserPath([string]$Dir) {
 }
 
 if ($Uninstall) {
-  Stop-Process -Name "nivela-mesh" -Force -ErrorAction SilentlyContinue
+  Stop-MeshProcesses
   Unregister-ScheduledTask -TaskName $TaskName -Confirm:$false -ErrorAction SilentlyContinue
   if (Test-Path $StartupVbs) { Remove-Item -Force $StartupVbs -ErrorAction SilentlyContinue }
   Remove-FromUserPath $InstallDir
   if (Test-Path $InstallDir) { Remove-Item -Recurse -Force $InstallDir -ErrorAction SilentlyContinue }
   Write-Host "Nivela Mesh desinstalado sin dejar rastro." -ForegroundColor Green
   exit 0
+}
+
+if ($Update) {
+  if (-not (Test-Path $ConfigPath)) { throw "Nivela Mesh no está instalado en este equipo: falta $ConfigPath." }
+  $Old = Get-Content -Raw -Encoding UTF8 $ConfigPath | ConvertFrom-Json
+  $Server = $Old.server
+  $Token = $Old.token
+  $NodeId = $Old.nodeId
+  $Name = $Old.name
+  $Room = $Old.room
+  if ($Old.repo) { $Repo = $Old.repo }
+}
+
+# Al reinstalar el mismo nodo se conservan los ajustes que solo están en el lanzador
+if ($Token -ne "" -and (Get-LauncherValue "NIVELA_API_SECRET") -eq $Token) {
+  if ($WatchSensors -eq "") { $WatchSensors = Get-LauncherValue "NIVELA_WATCH_SENSORS" }
+  if ($RelayAddr -eq "") { $RelayAddr = Get-LauncherValue "NIVELA_RELAY_ADDR" }
+  if ($RelayKey -eq "") { $RelayKey = Get-LauncherValue "NIVELA_RELAY_KEY" }
 }
 
 $Server = $Server.TrimEnd('/')
@@ -106,16 +164,15 @@ if ($Code -eq "" -and ($Token -eq "" -or -not $Token.StartsWith("niv_dev_"))) {
 }
 
 New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
-Stop-Process -Name "nivela-mesh" -Force -ErrorAction SilentlyContinue
 
-# Descargar el binario ANTES de canjear el código de un solo uso para no quemarlo si falla la descarga
+# El binario se descarga y comprueba ANTES de canjear el código de un solo uso y de detener el nodo actual
+$NewExe = "$ExePath.new"
 if ($Binary -ne "") {
-  Copy-Item -Force $Binary $ExePath
+  Copy-Item -Force $Binary $NewExe
 } else {
-  $Resolved = Resolve-LatestMeshRelease $Repo "nivela-mesh-windows-x86_64.exe"
-  $Url = $Resolved.Url
-  Write-Host "Descargando $($Resolved.Tag) ($Url)..."
-  Invoke-WebRequest -Uri $Url -OutFile $ExePath
+  if ($Tag -eq "") { $Tag = Resolve-LatestMeshTag $Repo }
+  Write-Host "Descargando $Tag ($AssetName)..."
+  Save-VerifiedAsset "https://github.com/$Repo/releases/download/$Tag" $AssetName $NewExe
 }
 
 if ($Code -ne "") {
@@ -139,20 +196,52 @@ if ($Token -eq "" -or -not $Token.StartsWith("niv_dev_")) {
 
 if ($Name -eq "") { $Name = $env:COMPUTERNAME }
 
+$NewRelayKey = $false
+if ($RelayAddr -ne "" -and $RelayKey -eq "") {
+  $bytes = New-Object byte[] 16
+  [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+  $RelayKey = -join ($bytes | ForEach-Object { $_.ToString("x2") })
+  $NewRelayKey = $true
+}
+
+# Cambiar el binario. Windows tarda un momento en soltar el archivo de un proceso recién cerrado.
+Stop-MeshProcesses
+for ($i = 1; ; $i++) {
+  try {
+    Move-Item -Force $NewExe $ExePath
+    break
+  } catch {
+    if ($i -ge 20) {
+      Remove-Item -Force $NewExe -ErrorAction SilentlyContinue
+      if ((Test-Path $ExePath) -and (Test-Path $RunnerVbs)) { Start-Process -FilePath "wscript.exe" -ArgumentList "`"$RunnerVbs`"" }
+      throw "No se pudo reemplazar $ExePath. Sigue instalada la versión anterior."
+    }
+    Start-Sleep -Milliseconds 500
+  }
+}
+
 $EnvLines = @(
   "@echo off",
   "chcp 65001 >nul",
-  "set NIVELA_SERVER=$Server",
-  "set NIVELA_API_SECRET=$Token",
-  "set NIVELA_NODE_ID=$NodeId",
-  "set NIVELA_NODE_NAME=$Name",
-  "set NIVELA_ROOM=$Room",
-  "set NIVELA_HEARTBEAT_SECS=12",
-  "set NIVELA_SPOOL_PATH=$SpoolPath"
+  (Format-SetLine "NIVELA_SERVER" $Server),
+  (Format-SetLine "NIVELA_API_SECRET" $Token),
+  (Format-SetLine "NIVELA_NODE_ID" $NodeId),
+  (Format-SetLine "NIVELA_NODE_NAME" $Name),
+  (Format-SetLine "NIVELA_ROOM" $Room),
+  (Format-SetLine "NIVELA_HEARTBEAT_SECS" "12"),
+  (Format-SetLine "NIVELA_SPOOL_PATH" $SpoolPath),
+  (Format-SetLine "NIVELA_STATS_PATH" (Join-Path $InstallDir "network"))
 )
-if ($WatchSensors -ne "") { $EnvLines += "set NIVELA_WATCH_SENSORS=$WatchSensors" }
-if ($RelayAddr -ne "") { $EnvLines += "set NIVELA_RELAY_ADDR=$RelayAddr" }
-$EnvLines += """$ExePath"" >> ""$LogPath"" 2>&1"
+if ($WatchSensors -ne "") { $EnvLines += (Format-SetLine "NIVELA_WATCH_SENSORS" $WatchSensors) }
+if ($RelayAddr -ne "") {
+  $EnvLines += (Format-SetLine "NIVELA_RELAY_ADDR" $RelayAddr)
+  $EnvLines += (Format-SetLine "NIVELA_RELAY_KEY" $RelayKey)
+}
+# Si el nodo se cierra solo, vuelve a abrirse a los 5 segundos
+$EnvLines += ":run"
+$EnvLines += """%~dp0nivela-mesh.exe"" >> ""%~dp0nivela-mesh.log"" 2>&1"
+$EnvLines += "ping -n 6 127.0.0.1 >nul"
+$EnvLines += "goto run"
 [System.IO.File]::WriteAllLines($LauncherCmd, $EnvLines, $Utf8NoBom)
 
 # Guardar configuración estructurada para la mini CLI `nivela`
@@ -178,7 +267,7 @@ $VbsContent = @"
 Set WshShell = CreateObject("WScript.Shell")
 WshShell.Run Chr(34) & "$LauncherCmd" & Chr(34), 0, False
 "@
-[System.IO.File]::WriteAllText($RunnerVbs, $VbsContent, $Utf8NoBom)
+[System.IO.File]::WriteAllText($RunnerVbs, $VbsContent, [System.Text.Encoding]::Unicode)
 
 # Mini CLI: nivela status | log [-f] [-n 50] | start | stop | restart | deactivate
 $CliContent = @'
@@ -266,14 +355,54 @@ function Start-MeshNode {
   }
 }
 
+function Stop-MeshProcesses {
+  # Primero el lanzador: si no, volvería a abrir el nodo a los pocos segundos
+  Get-CimInstance Win32_Process -Filter "Name='cmd.exe'" |
+    Where-Object { $_.CommandLine -like "*NivelaMesh\start-node.cmd*" } |
+    ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
+  Stop-Process -Name "nivela-mesh" -Force
+}
+
 function Stop-MeshNode {
-  Stop-Process -Name "nivela-mesh" -Force -ErrorAction SilentlyContinue
+  Stop-MeshProcesses
   Write-Host "  ○ Nivela Mesh detenido." -ForegroundColor Yellow
+}
+
+function Format-Bytes([double]$Bytes) {
+  $units = "B", "KB", "MB", "GB", "TB"
+  $i = 0
+  while ($Bytes -ge 1024 -and $i -lt 4) { $Bytes /= 1024; $i++ }
+  if ($i -eq 0) { return "{0:N0} B" -f $Bytes }
+  return "{0:N1} {1}" -f $Bytes, $units[$i]
+}
+
+# CPU y RAM se las pregunta a Windows; la red la apunta el propio nodo cada pocos segundos
+function Show-Usage($Proc, [double]$CpuBefore, [datetime]$Since) {
+  Start-Sleep -Seconds 1
+  $Proc.Refresh()
+  $cpu = [Math]::Max(0, $Proc.TotalProcessorTime.TotalMilliseconds - $CpuBefore) * 100 / ((Get-Date) - $Since).TotalMilliseconds
+  Write-Row "CPU" ("{0:N1} % de un núcleo" -f $cpu)
+  Write-Row "RAM" (Format-Bytes $Proc.WorkingSet64)
+  $net = @{}
+  $statsPath = Join-Path $PSScriptRoot "network"
+  if (Test-Path $statsPath) {
+    foreach ($line in Get-Content $statsPath) { $k, $v = $line -split "=", 2; $net[$k] = $v }
+  }
+  if ($net["pid"] -eq "$($Proc.Id)") {
+    Write-Row "Red" ("↑ {0}/s  ↓ {1}/s (media del último minuto)" -f (Format-Bytes $net["up_rate"]), (Format-Bytes $net["down_rate"]))
+    Write-Row "" ("↑ {0}  ↓ {1} desde que arrancó" -f (Format-Bytes $net["up"]), (Format-Bytes $net["down"]))
+  } else {
+    Write-Row "Red" "Sin datos todavía"
+  }
 }
 
 function Show-Status {
   Write-Banner "mesh status"
-  $proc = Get-Process -Name "nivela-mesh" -ErrorAction SilentlyContinue
+  $proc = @(Get-Process -Name "nivela-mesh" -ErrorAction SilentlyContinue)
+  if ($proc) {
+    $cpuBefore = $proc[0].TotalProcessorTime.TotalMilliseconds
+    $cpuSince = Get-Date
+  }
 
   $mine = $null
   $serverErr = $null
@@ -315,12 +444,14 @@ function Show-Status {
   Write-Row "Servidor" $Cfg.server "Cyan"
   if ($proc) {
     Write-Row "Proceso" ("✓ Corriendo (PID {0})" -f $proc[0].Id) "Green"
+    Show-Usage $proc[0] $cpuBefore $cpuSince
   } else {
     Write-Row "Proceso" "✗ Detenido" "Red"
   }
 
   if ($mine) {
     Write-Row "Últ. pulso" ("{0} ({1})" -f $dt.ToString("yyyy-MM-dd HH:mm:ss"), $ageText) $(if ($ageSec -le 90) { "Green" } else { "Yellow" })
+    if ($mine.version) { Write-Row "Versión" $mine.version "White" }
     if ($mine.lastSensorId) {
       $sig = if ($null -ne $mine.lastRssi) { " · $(Format-Signal ([int]$mine.lastRssi))" } else { "" }
       Write-Row "Sensor" ("{0}{1}" -f $mine.lastSensorId, $sig) "White"
@@ -382,59 +513,45 @@ function Show-Logs {
 
 function Invoke-Update {
   Write-Banner "update"
+  $ErrorActionPreference = "Stop"
+  $ProgressPreference = "SilentlyContinue"
   $repo = if ($Cfg.repo) { $Cfg.repo } else { "DawntDev/Nivela" }
-  $tmpExe = Join-Path $env:TEMP "nivela-mesh-update.exe"
-  $tmpScript = Join-Path $env:TEMP "install-windows-update.ps1"
-  $oldVer = (& $Cfg.exePath --version 2>$null | Select-Object -First 1)
-  if ($oldVer) { Write-Row "Actual" $oldVer "Gray" }
-
-  $assetUrl = "https://github.com/$repo/releases/latest/download/nivela-mesh-windows-x86_64.exe"
+  $script = "install-windows.ps1"
+  $tmpDir = Join-Path $env:TEMP ("nivela-update-" + [guid]::NewGuid().ToString("N"))
   try {
-    $rels = Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/releases?per_page=30" -Headers @{ "User-Agent" = "nivela-cli" } -TimeoutSec 10 -ErrorAction Stop
-    foreach ($r in $rels) {
-      if (-not $r.draft -and $r.tag_name -like "mesh-v*") {
-        $asset = $r.assets | Where-Object { $_.name -eq "nivela-mesh-windows-x86_64.exe" } | Select-Object -First 1
-        if ($asset) {
-          Write-Row "Última" $r.tag_name "Cyan"
-          $assetUrl = $asset.browser_download_url
-          break
-        }
-      }
+    if (Test-Path $Cfg.exePath) { Write-Row "Actual" (& $Cfg.exePath --version | Select-Object -First 1) "Gray" }
+    $rels = Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/releases?per_page=30" -Headers @{ "User-Agent" = "nivela-cli" } -TimeoutSec 20
+    $tag = ($rels | Where-Object { -not $_.draft -and -not $_.prerelease -and $_.tag_name -like "mesh-v*" } | Select-Object -First 1).tag_name
+    if (-not $tag) { throw "No se encontró ninguna versión de Nivela Mesh en GitHub." }
+    Write-Row "Última" $tag "Cyan"
+    Write-Host ""
+    Write-Host "  › Descargando y comprobando..." -ForegroundColor Cyan
+    New-Item -ItemType Directory -Force -Path $tmpDir | Out-Null
+    $tmpScript = Join-Path $tmpDir $script
+    $tmpSums = Join-Path $tmpDir "SHA256SUMS.txt"
+    $url = "https://github.com/$repo/releases/download/$tag"
+    Invoke-WebRequest -UseBasicParsing -Uri "$url/$script" -OutFile $tmpScript
+    Invoke-WebRequest -UseBasicParsing -Uri "$url/SHA256SUMS.txt" -OutFile $tmpSums
+    $line = Get-Content $tmpSums | Where-Object { ($_ -split '\s+\*?', 2)[1] -eq $script } | Select-Object -First 1
+    if (-not $line -or ($line -split '\s+')[0] -ne (Get-FileHash -Algorithm SHA256 $tmpScript).Hash) {
+      throw "El instalador no coincide con su suma SHA-256. No se cambió nada."
     }
-  } catch { }
-
-  Write-Host ""
-  Write-Host "  › Descargando último binario y CLI..." -ForegroundColor Cyan
-  try {
-    $ErrorActionPreference = "Stop"
-    Invoke-WebRequest -Uri $assetUrl -OutFile $tmpExe
-    Invoke-WebRequest -Uri "https://raw.githubusercontent.com/$repo/master/mesh/scripts/install-windows.ps1" -OutFile $tmpScript
+    & powershell -NoProfile -ExecutionPolicy Bypass -File $tmpScript -Update -Tag $tag
+    if ($LASTEXITCODE -ne 0) { throw "La actualización falló." }
+    Write-Host ("  ✓ Actualizado correctamente ({0})" -f (& $Cfg.exePath --version | Select-Object -First 1)) -ForegroundColor Green
+    Write-Host ""
   } catch {
-    Write-Host "  ✗ No se pudo descargar la actualización: $($_.Exception.Message)" -ForegroundColor Red
-    Remove-Item -Force $tmpExe, $tmpScript -ErrorAction SilentlyContinue
+    Write-Host "  ✗ $($_.Exception.Message)" -ForegroundColor Red
     Write-Host ""
     exit 1
+  } finally {
+    Remove-Item -Recurse -Force $tmpDir -ErrorAction SilentlyContinue
   }
-
-  Stop-Process -Name "nivela-mesh" -Force -ErrorAction SilentlyContinue
-  Start-Sleep -Milliseconds 400
-  & powershell -NoProfile -ExecutionPolicy Bypass -File $tmpScript `
-    -Server $Cfg.server `
-    -Token $Cfg.token `
-    -NodeId $Cfg.nodeId `
-    -Name $Cfg.name `
-    -Room $Cfg.room `
-    -Binary $tmpExe `
-    -Repo $repo
-  Remove-Item -Force $tmpExe, $tmpScript -ErrorAction SilentlyContinue
-  $newVer = (& $Cfg.exePath --version 2>$null | Select-Object -First 1)
-  Write-Host ("  ✓ Actualizado correctamente{0}" -f ($(if ($newVer) { " ($newVer)" } else { "" }))) -ForegroundColor Green
-  Write-Host ""
 }
 
 function Invoke-Deactivate {
   Write-Banner "deactivate"
-  Stop-Process -Name "nivela-mesh" -Force -ErrorAction SilentlyContinue
+  Stop-MeshProcesses
   Write-Host "  ✓ Proceso detenido" -ForegroundColor Green
 
   Unregister-ScheduledTask -TaskName $Cfg.taskName -Confirm:$false -ErrorAction SilentlyContinue
@@ -474,7 +591,7 @@ switch ($Command.ToLower()) {
   default      { Show-Help }
 }
 '@
-[System.IO.File]::WriteAllText($CliPs1, $CliContent, $Utf8NoBom)
+[System.IO.File]::WriteAllText($CliPs1, $CliContent, $Utf8Bom)
 
 $CmdShim = "@echo off`r`nchcp 65001 >nul`r`npowershell -NoProfile -ExecutionPolicy Bypass -File `"%~dp0nivela-cli.ps1`" %*`r`n"
 [System.IO.File]::WriteAllText($CliCmd, $CmdShim, $Utf8NoBom)
@@ -497,6 +614,11 @@ try {
 } catch {
   Copy-Item -Force $RunnerVbs $StartupVbs
   Start-Process -FilePath "wscript.exe" -ArgumentList "`"$RunnerVbs`""
+}
+
+if ($NewRelayKey) {
+  Write-Host ""
+  Write-Host "Clave del relay (cabecera api-secret en los dispositivos que lo usen): $RelayKey" -ForegroundColor Yellow
 }
 
 Write-Host ""
