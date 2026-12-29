@@ -119,8 +119,13 @@ export function PairDevicePanel({ source, onSecret }: { source: Source; onSecret
     e.preventDefault();
     if (!secret.trim()) return setSecretError('Escribe el secreto de tu servidor.');
     try {
-      const list = await listPairedDevices({ ...source, apiSecret: secret.trim() });
+      const nextSource = { ...source, apiSecret: secret.trim() };
+      const [list, nodes] = await Promise.all([
+        listPairedDevices(nextSource),
+        listNodes(nextSource).catch(() => [] as MeshNode[]),
+      ]);
       setDevices(list.filter((d) => d.active));
+      setMeshNodes(nodes);
       setLocked(false);
       onSecret(secret.trim());
     } catch (err) {
@@ -151,10 +156,10 @@ export function PairDevicePanel({ source, onSecret }: { source: Source; onSecret
   };
 
   const copyCode = async () => {
-    if (!pair) return;
+    if (!activePair) return;
     window.clearTimeout(copyTimer.current);
     try {
-      await navigator.clipboard.writeText(pair.code);
+      await navigator.clipboard.writeText(activePair.code);
       setCopied(true);
       copyTimer.current = window.setTimeout(() => setCopied(false), 2500);
     } catch {
@@ -163,10 +168,10 @@ export function PairDevicePanel({ source, onSecret }: { source: Source; onSecret
   };
 
   const copyCmd = async () => {
-    if (!pair) return;
+    if (!activePair) return;
     window.clearTimeout(cmdTimer.current);
     try {
-      await navigator.clipboard.writeText(meshInstallCommand(meshOs, pair.serverUrl, pair.code));
+      await navigator.clipboard.writeText(meshInstallCommand(meshOs, activePair.serverUrl, activePair.code));
       setCopiedCmd(true);
       cmdTimer.current = window.setTimeout(() => setCopiedCmd(false), 2500);
     } catch {
@@ -185,8 +190,12 @@ export function PairDevicePanel({ source, onSecret }: { source: Source; onSecret
     }
   };
 
-  const expired = Boolean(pair && new Date(pair.expiresAt).getTime() <= nowMs);
-  const pairIsMesh = isMeshRole(pair?.role);
+  const activePair = pair && isMeshRole(pair.role) === (role === 'mesh') ? pair : null;
+  const expired = Boolean(activePair && new Date(activePair.expiresAt).getTime() <= nowMs);
+  const pairIsMesh = isMeshRole(activePair?.role);
+  const phoneDevices = devices?.filter((d) => !isMeshRole(d.role)) ?? [];
+  const meshDevices = devices?.filter((d) => isMeshRole(d.role)) ?? [];
+  const meshCount = meshDevices.length || meshNodes.length;
 
   return (
     <section aria-labelledby="pair-title" className="mt-6">
@@ -194,8 +203,11 @@ export function PairDevicePanel({ source, onSecret }: { source: Source; onSecret
         Conectar teléfono o nodo
       </h2>
       <p className="mt-2 text-[0.9375rem]" style={{ color: 'var(--muted)' }}>
-        Escanea el QR desde la app Nivela en tu teléfono para conectarlo en un paso, sin escribir URLs ni claves. Caduca en
-        5 minutos y sirve una sola vez.
+        {locked
+          ? 'Vincula teléfonos o nodos Mesh en un paso con un código de un solo uso que caduca en 5 minutos.'
+          : role === 'phone'
+            ? 'Escanea el QR desde la app Nivela en tu teléfono para conectarlo en un paso, sin escribir URLs ni claves. Caduca en 5 minutos y sirve una sola vez.'
+            : 'Genera un código de un solo uso para instalar o vincular un nodo Mesh (PC, Raspberry Pi o Android) con su propio token revocable.'}
       </p>
 
       {locked ? (
@@ -216,26 +228,26 @@ export function PairDevicePanel({ source, onSecret }: { source: Source; onSecret
       ) : (
         <>
           <form onSubmit={(e) => void generate(e)} className="mt-5 space-y-4" aria-label="Generar código QR">
-            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Tipo de dispositivo">
+            <div className="flex flex-wrap gap-2" role="tablist" aria-label="Tipo de dispositivo">
               <button
                 type="button"
-                role="radio"
-                aria-checked={role === 'phone'}
+                role="tab"
+                aria-selected={role === 'phone'}
                 onClick={() => setRole('phone')}
                 className={`${role === 'phone' ? 'btn-primary' : 'btn-quiet'} flex items-center gap-2`}
               >
                 <Smartphone aria-hidden="true" className="h-4 w-4 shrink-0" />
-                Teléfono
+                Teléfono{devices !== null && phoneDevices.length > 0 ? ` (${phoneDevices.length})` : ''}
               </button>
               <button
                 type="button"
-                role="radio"
-                aria-checked={role === 'mesh'}
+                role="tab"
+                aria-selected={role === 'mesh'}
                 onClick={() => setRole('mesh')}
                 className={`${role === 'mesh' ? 'btn-primary' : 'btn-quiet'} flex items-center gap-2`}
               >
                 <Wifi aria-hidden="true" className="h-4 w-4 shrink-0" />
-                Nodo Mesh
+                Nodo Mesh{devices !== null && meshCount > 0 ? ` (${meshCount})` : ''}
               </button>
             </div>
 
@@ -289,11 +301,11 @@ export function PairDevicePanel({ source, onSecret }: { source: Source; onSecret
 
             <button type="submit" className="btn-primary flex items-center gap-2" aria-disabled={busy}>
               <QrCode aria-hidden="true" className="h-5 w-5 shrink-0" />
-              {busy ? 'Generando…' : pair ? 'Generar nuevo QR' : 'Mostrar código QR'}
+              {busy ? 'Generando…' : activePair ? 'Generar nuevo QR' : 'Mostrar código QR'}
             </button>
           </form>
 
-          {pair && (
+          {activePair && (
             <div className="mt-5 rounded-3xl p-5" style={{ backgroundColor: 'var(--canvas)' }}>
               <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
                 <div
@@ -306,16 +318,21 @@ export function PairDevicePanel({ source, onSecret }: { source: Source; onSecret
                   <p className="text-[0.875rem] font-semibold uppercase tracking-wider" style={{ color: 'var(--muted)' }}>
                     Código de un solo uso
                   </p>
-                  <p className="mt-1 font-mono text-3xl font-bold tracking-[0.18em]">{pair.code}</p>
+                  <p className="mt-1 font-mono text-3xl font-bold tracking-[0.18em]">{activePair.code}</p>
                   <p className="mt-1 text-[0.9375rem]" style={{ color: expired ? 'var(--urgent)' : 'var(--muted)' }}>
-                    {expired ? 'Este código caducó. Genera uno nuevo.' : `Caduca en ${formatCountdown(pair.expiresAt, nowMs)}`}
+                    {expired
+                      ? 'Este código caducó. Genera uno nuevo.'
+                      : `Caduca en ${formatCountdown(activePair.expiresAt, nowMs)}`}
                   </p>
-                  <p className={`mt-1 text-[0.875rem] ${pairIsMesh || isPhoneAdminRole(pair.role) ? '' : 'truncate'}`} style={{ color: 'var(--muted)' }}>
+                  <p
+                    className={`mt-1 text-[0.875rem] ${pairIsMesh || isPhoneAdminRole(activePair.role) ? '' : 'truncate'}`}
+                    style={{ color: 'var(--muted)' }}
+                  >
                     {pairIsMesh
                       ? 'Escanea este QR en un teléfono Android viejo con la app Nivela Mesh, o usa el comando abajo en PC/Raspberry.'
-                      : isPhoneAdminRole(pair.role)
+                      : isPhoneAdminRole(activePair.role)
                         ? 'Teléfono con permisos de administrador (token propio revocable).'
-                        : pair.serverUrl}
+                        : activePair.serverUrl}
                   </p>
                   <div className="mt-3 flex flex-wrap justify-center gap-2 sm:justify-start">
                     {!expired && (
@@ -365,7 +382,7 @@ export function PairDevicePanel({ source, onSecret }: { source: Source; onSecret
                     className="mt-2.5 overflow-x-auto rounded-2xl p-3 font-mono text-xs leading-relaxed select-all"
                     style={{ backgroundColor: 'var(--surface)', color: 'var(--ink)' }}
                   >
-                    {meshInstallCommand(meshOs, pair.serverUrl, pair.code)}
+                    {meshInstallCommand(meshOs, activePair.serverUrl, activePair.code)}
                   </pre>
                   <div className="mt-2.5 flex justify-end">
                     <button type="button" className="btn-quiet flex items-center gap-2" onClick={() => void copyCmd()}>
@@ -378,54 +395,88 @@ export function PairDevicePanel({ source, onSecret }: { source: Source; onSecret
             </div>
           )}
 
-          {meshNodes.length > 0 && (
+          {role === 'phone' ? (
             <div className="mt-5">
-              <h3 className="text-[1.0625rem] font-semibold">Nodos Mesh registrados</h3>
-              <ul className="mt-3 space-y-2.5">
-                {meshNodes.map((n) => (
-                  <li
-                    key={n.nodeId}
-                    className="flex items-center justify-between gap-3 rounded-3xl px-[18px] py-3"
-                    style={{ backgroundColor: 'var(--canvas)' }}
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate text-[1rem] font-semibold">{n.room || n.name || n.nodeId}</p>
-                      <p className="text-[0.875rem]" style={{ color: 'var(--muted)' }}>
-                        {[n.name !== n.room ? n.name : '', n.platform, n.lastRssi != null ? `${n.lastRssi} dBm` : '']
-                          .filter(Boolean)
-                          .join(' · ')}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      className="btn-quiet !min-h-9 !px-3 flex items-center gap-1.5 text-sm"
-                      aria-label={`Quitar ${n.room || n.name || n.nodeId}`}
-                      onClick={() => void removeNode(n.nodeId)}
-                    >
-                      <Trash2 aria-hidden="true" className="h-4 w-4" />
-                      Quitar
-                    </button>
-                  </li>
-                ))}
-              </ul>
+              <h3 className="text-[1.0625rem] font-semibold">Teléfonos vinculados</h3>
+              {devices !== null && phoneDevices.length === 0 ? (
+                <p className="mt-2 text-[0.9375rem]" style={{ color: 'var(--muted)' }}>
+                  Todavía no hay teléfonos vinculados.
+                </p>
+              ) : (
+                phoneDevices.length > 0 && (
+                  <ul className="mt-3 space-y-3">
+                    {phoneDevices.map((d) => (
+                      <PairedDeviceRow
+                        key={d.deviceId}
+                        device={d}
+                        onRevoke={async () => {
+                          await revokePairedDevice(source, d.deviceId);
+                          setDevices((prev) => prev?.filter((x) => x.deviceId !== d.deviceId) ?? null);
+                        }}
+                      />
+                    ))}
+                  </ul>
+                )
+              )}
             </div>
-          )}
+          ) : (
+            <div className="mt-5 space-y-5">
+              {meshNodes.length > 0 && (
+                <div>
+                  <h3 className="text-[1.0625rem] font-semibold">Nodos Mesh activos</h3>
+                  <ul className="mt-3 space-y-2.5">
+                    {meshNodes.map((n) => (
+                      <li
+                        key={n.nodeId}
+                        className="flex items-center justify-between gap-3 rounded-3xl px-[18px] py-3"
+                        style={{ backgroundColor: 'var(--canvas)' }}
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate text-[1rem] font-semibold">{n.room || n.name || n.nodeId}</p>
+                          <p className="text-[0.875rem]" style={{ color: 'var(--muted)' }}>
+                            {[n.name !== n.room ? n.name : '', n.platform, n.lastRssi != null ? `${n.lastRssi} dBm` : '']
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          className="btn-quiet !min-h-9 !px-3 flex items-center gap-1.5 text-sm"
+                          aria-label={`Quitar ${n.room || n.name || n.nodeId}`}
+                          onClick={() => void removeNode(n.nodeId)}
+                        >
+                          <Trash2 aria-hidden="true" className="h-4 w-4" />
+                          Quitar
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
 
-          {devices && devices.length > 0 && (
-            <div className="mt-5">
-              <h3 className="text-[1.0625rem] font-semibold">Dispositivos vinculados</h3>
-              <ul className="mt-3 space-y-3">
-                {devices.map((d) => (
-                  <PairedDeviceRow
-                    key={d.deviceId}
-                    device={d}
-                    onRevoke={async () => {
-                      await revokePairedDevice(source, d.deviceId);
-                      setDevices((prev) => prev?.filter((x) => x.deviceId !== d.deviceId) ?? null);
-                    }}
-                  />
-                ))}
-              </ul>
+              {(meshDevices.length > 0 || (devices !== null && meshNodes.length === 0)) && (
+                <div>
+                  <h3 className="text-[1.0625rem] font-semibold">Meshes vinculadas</h3>
+                  {meshDevices.length === 0 ? (
+                    <p className="mt-2 text-[0.9375rem]" style={{ color: 'var(--muted)' }}>
+                      Todavía no hay nodos Mesh vinculados.
+                    </p>
+                  ) : (
+                    <ul className="mt-3 space-y-3">
+                      {meshDevices.map((d) => (
+                        <PairedDeviceRow
+                          key={d.deviceId}
+                          device={d}
+                          onRevoke={async () => {
+                            await revokePairedDevice(source, d.deviceId);
+                            setDevices((prev) => prev?.filter((x) => x.deviceId !== d.deviceId) ?? null);
+                          }}
+                        />
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
             </div>
           )}
         </>
