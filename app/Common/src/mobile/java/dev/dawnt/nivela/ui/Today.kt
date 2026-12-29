@@ -192,6 +192,15 @@ private fun NivelaColors.of(kind: EventKind) = when (kind) {
     else -> muted
 }
 
+private val EventKind.icon: Int
+    get() = when (this) {
+        EventKind.Carbs -> R.drawable.nivela_ic_food
+        EventKind.Insulin -> R.drawable.nivela_ic_insulin
+        EventKind.Exercise -> R.drawable.nivela_ic_exercise
+        EventKind.Fingerstick -> R.drawable.nivela_ic_drop
+        EventKind.Note -> R.drawable.nivela_ic_note
+    }
+
 /** @param dates con registros de varios días, para que cada uno diga el suyo */
 @Composable
 fun EventsCard(events: List<DiaryEvent>, unit: GlucoseUnit, modifier: Modifier = Modifier, dates: Dates? = null) = RowsCard(
@@ -202,10 +211,13 @@ fun EventsCard(events: List<DiaryEvent>, unit: GlucoseUnit, modifier: Modifier =
 @Composable
 private fun EventRow(event: DiaryEvent, unit: GlucoseUnit, dates: Dates? = null) {
     val colors = NivelaTheme.colors
+    val tint = colors.of(event.kind)
     val time = rememberClock().time(event.timeMs)
     Row(Modifier.fillMaxWidth().padding(vertical = 12.dp).semantics(mergeDescendants = true) { }, verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(12.dp).background(colors.of(event.kind), CircleShape))
-        Column(Modifier.padding(start = 14.dp)) {
+        Box(Modifier.size(34.dp).background(tint.copy(alpha = 0.14f), RoundedCornerShape(10.dp)), Alignment.Center) {
+            Icon(event.kind.icon, tint, size = 19.dp)
+        }
+        Column(Modifier.padding(start = 12.dp)) {
             Text(LocalContext.current.eventText(event, unit), NivelaType.label, colors.ink)
             Text(if (dates == null) time else stringResource(R.string.nivela_event_amount, dates.day(event.timeMs), time), NivelaType.small, colors.muted)
         }
@@ -228,10 +240,10 @@ private fun DiaryCard(events: List<DiaryEvent>, unit: GlucoseUnit, nav: Nav) {
         Text(stringResource(R.string.nivela_diary_today), NivelaType.label, colors.ink, Modifier.semantics { heading() })
         for (row in QUICK.chunked(perRow)) Row(Modifier.fillMaxWidth().padding(top = 10.dp), Arrangement.spacedBy(8.dp)) {
             for ((kind, name) in row) Pressable(
-                { nav.log(kind) }, colors.surfaceSubtle, colors.ink, Modifier.weight(1f).heightIn(min = 60.dp), RoundedCornerShape(16.dp),
+                { nav.log(kind) }, colors.surfaceSubtle, colors.ink, Modifier.weight(1f).heightIn(min = 64.dp), RoundedCornerShape(16.dp),
             ) {
                 Column(Modifier.padding(horizontal = 4.dp, vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(Modifier.size(12.dp).background(colors.of(kind), CircleShape))
+                    Icon(kind.icon, colors.of(kind), size = 22.dp)
                     Text(stringResource(name), NivelaType.smallStrong, colors.ink, Modifier.padding(top = 6.dp), maxLines = 1)
                 }
             }
