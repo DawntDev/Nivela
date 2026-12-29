@@ -361,26 +361,35 @@ export function DevicesPanel({ source }: { source: Source }) {
             detail={`${s.activeDays < 1 ? 'Menos de 1 día' : `${s.activeDays.toFixed(1)} días`} con ${s.count.toLocaleString('es-MX')} lecturas`}
           />
         ))}
-        {nodes.map((n) => (
-          <DeviceRow
-            key={n.nodeId}
-            name={n.name || n.nodeId}
-            seen={n.lastSeenMs}
-            detail={['Receptor', n.room, n.lastRssi !== undefined && `señal ${n.lastRssi} dBm`].filter(Boolean).join(', ')}
-          />
-        ))}
+        {nodes.map((n) => {
+          const ageSec = n.ageSeconds ?? Math.max(0, (Date.now() - n.lastSeenMs) / 1000);
+          const online = n.online ?? ageSec < 120;
+          const sending =
+            online &&
+            ageSec <= 30 &&
+            (Boolean(n.lastSensorId) || (n.entriesRelayed ?? 0) > 0 || (n.sightingsCount ?? 0) > 0);
+          return (
+            <DeviceRow
+              key={n.nodeId}
+              name={n.name || n.nodeId}
+              seen={n.lastSeenMs}
+              sending={sending}
+              detail={['Receptor', n.room, n.lastRssi !== undefined && `señal ${n.lastRssi} dBm`].filter(Boolean).join(', ')}
+            />
+          );
+        })}
       </ul>
     </Section>
   );
 }
 
-function DeviceRow({ name, seen, detail }: { name: string; seen: number; detail: string }) {
+function DeviceRow({ name, seen, detail, sending = false }: { name: string; seen: number; detail: string; sending?: boolean }) {
   const active = Date.now() - seen < FRESH_MS;
   return (
     <li className="flex gap-3 rounded-3xl px-[18px] py-3.5" style={{ backgroundColor: 'var(--canvas)' }}>
       <span
         aria-hidden="true"
-        className="mt-1.5 h-3 w-3 shrink-0 rounded-full border-2"
+        className={`mt-1.5 h-3 w-3 shrink-0 rounded-full border-2${active && sending ? ' mesh-dot-sending' : ''}`}
         style={active ? { backgroundColor: 'var(--in-range)', borderColor: 'var(--in-range)' } : { borderColor: 'var(--muted)' }}
       />
       <div className="min-w-0">

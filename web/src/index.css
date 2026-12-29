@@ -390,6 +390,17 @@ button:enabled:active {
     opacity: 0.22;
   }
 }
+@keyframes mesh-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--in-range) 65%, transparent);
+  }
+  50% {
+    opacity: 0.3;
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--in-range) 0%, transparent);
+  }
+}
 
 .rise {
   animation: rise 300ms var(--ease-out) backwards;
@@ -465,6 +476,22 @@ button:enabled:active {
   flex-shrink: 0;
   background-color: var(--hero-dot);
   opacity: 0.45;
+}
+.mesh-dot {
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+.mesh-dot-online {
+  background-color: var(--in-range);
+}
+.mesh-dot-sending {
+  background-color: var(--in-range);
+  animation: mesh-pulse 1.4s var(--ease-in-out) infinite;
+}
+.mesh-dot-offline {
+  border: 2px solid var(--muted);
 }
 /* Suaviza el salto entre lecturas; tan corto que el cursor no se siente atrasado */
 .glide {
@@ -811,7 +838,8 @@ dialog[open]::backdrop {
     animation-delay: 0ms;
   }
   .reading-ping,
-  .live-dot {
+  .live-dot,
+  .mesh-dot-sending {
     animation: none;
   }
   .glide,

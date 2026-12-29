@@ -96,6 +96,15 @@ export function PairDevicePanel({ source, onSecret }: { source: Source; onSecret
     };
   }, [loadDevices]);
 
+  // Refresca el estado en vivo de los nodos Mesh mientras esa pestaña está visible
+  useEffect(() => {
+    if (locked || role !== 'mesh') return;
+    const id = window.setInterval(() => {
+      void listNodes(source).then(setMeshNodes, () => undefined);
+    }, 6000);
+    return () => window.clearInterval(id);
+  }, [locked, role, source]);
+
   useEffect(() => {
     if (!pair) return;
     let alive = true;
@@ -425,31 +434,50 @@ export function PairDevicePanel({ source, onSecret }: { source: Source; onSecret
                 <div>
                   <h3 className="text-[1.0625rem] font-semibold">Nodos Mesh activos</h3>
                   <ul className="mt-3 space-y-2.5">
-                    {meshNodes.map((n) => (
-                      <li
-                        key={n.nodeId}
-                        className="flex items-center justify-between gap-3 rounded-3xl px-[18px] py-3"
-                        style={{ backgroundColor: 'var(--canvas)' }}
-                      >
-                        <div className="min-w-0">
-                          <p className="truncate text-[1rem] font-semibold">{n.room || n.name || n.nodeId}</p>
-                          <p className="text-[0.875rem]" style={{ color: 'var(--muted)' }}>
-                            {[n.name !== n.room ? n.name : '', n.platform, n.lastRssi != null ? `${n.lastRssi} dBm` : '']
-                              .filter(Boolean)
-                              .join(' · ')}
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          className="btn-quiet !min-h-9 !px-3 flex items-center gap-1.5 text-sm"
-                          aria-label={`Quitar ${n.room || n.name || n.nodeId}`}
-                          onClick={() => void removeNode(n.nodeId)}
+                    {meshNodes.map((n) => {
+                      const ageSec = n.ageSeconds ?? Math.max(0, (Date.now() - n.lastSeenMs) / 1000);
+                      const online = n.online ?? ageSec < 120;
+                      const sending =
+                        online &&
+                        ageSec <= 30 &&
+                        (Boolean(n.lastSensorId) || (n.entriesRelayed ?? 0) > 0 || (n.sightingsCount ?? 0) > 0);
+                      const statusLabel = sending ? 'Mandando datos' : online ? 'Operativa' : 'Sin conexión';
+                      return (
+                        <li
+                          key={n.nodeId}
+                          className="flex items-center justify-between gap-3 rounded-3xl px-[18px] py-3"
+                          style={{ backgroundColor: 'var(--canvas)' }}
                         >
-                          <Trash2 aria-hidden="true" className="h-4 w-4" />
-                          Quitar
-                        </button>
-                      </li>
-                    ))}
+                          <div className="flex min-w-0 items-center gap-3">
+                            <span
+                              role="img"
+                              aria-label={statusLabel}
+                              title={statusLabel}
+                              className={`mesh-dot ${
+                                sending ? 'mesh-dot-sending' : online ? 'mesh-dot-online' : 'mesh-dot-offline'
+                              }`}
+                            />
+                            <div className="min-w-0">
+                              <p className="truncate text-[1rem] font-semibold">{n.room || n.name || n.nodeId}</p>
+                              <p className="text-[0.875rem]" style={{ color: 'var(--muted)' }}>
+                                {[n.name !== n.room ? n.name : '', n.platform, n.lastRssi != null ? `${n.lastRssi} dBm` : '']
+                                  .filter(Boolean)
+                                  .join(' · ')}
+                              </p>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            className="btn-quiet !min-h-9 !px-3 flex items-center gap-1.5 text-sm"
+                            aria-label={`Quitar ${n.room || n.name || n.nodeId}`}
+                            onClick={() => void removeNode(n.nodeId)}
+                          >
+                            <Trash2 aria-hidden="true" className="h-4 w-4" />
+                            Quitar
+                          </button>
+                        </li>
+                      );
+                    })}
                   </ul>
                 </div>
               )}
