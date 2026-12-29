@@ -2,6 +2,7 @@ plugins {
     id 'com.android.application'
 //    id 'org.jetbrains.kotlin.android'
 //    id "io.freefair.lombok" version "8.0.0-rc2"
+    id 'org.jetbrains.kotlin.plugin.compose'
 }
 
 def requestedTasks = gradle.startParameter.taskNames
@@ -88,6 +89,12 @@ android {
         buildConfig = true
         aidl = true
         viewBinding = true
+        compose = true
+    }
+    testOptions {
+        unitTests {
+            includeAndroidResources = true
+        }
     }
     externalNativeBuild {
         cmake {
@@ -633,7 +640,9 @@ buildTypes {
             def nativeBuild = variant.externalNativeBuild
             if (nativeBuild != null) {
                 def releaseIdFlag = "-DRELEASEID=" + releaseId
-                nativeBuild.cFlags.add(releaseIdFlag)
+                // getCFlags() y no .cFlags: con las estadísticas de Android Studio activadas, AGP entrega
+                // una envoltura sin ese campo y la configuración falla
+                nativeBuild.getCFlags().add(releaseIdFlag)
                 nativeBuild.cppFlags.add(releaseIdFlag)
             }
 
@@ -697,6 +706,22 @@ implementation "androidx.appcompat:appcompat:1.6.1"
 //    implementation "com.google.android.gms:play-services-base:18.8.0"
  implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2'
   mobileImplementation 'androidx.health.connect:connect-client:1.1.0-rc03'
+
+    // Pantalla Nivela (Compose), solo en el teléfono. Compose 1.8.3 admite minSdk 21; desde 1.10 pide 23.
+    mobileImplementation platform('androidx.compose:compose-bom:2025.07.00')
+    mobileImplementation 'androidx.compose.foundation:foundation'
+    mobileImplementation 'androidx.activity:activity-compose:1.11.0'
+    mobileImplementation 'androidx.lifecycle:lifecycle-runtime-compose:2.9.4'
+    mobileImplementation 'androidx.lifecycle:lifecycle-viewmodel-ktx:2.9.4'
+    // El compilador de Compose actúa en todo el módulo y exige encontrar su runtime. En el reloj es
+    // compileOnly: hace falta para compilar, pero no entra en su APK.
+    wearCompileOnly 'androidx.compose.runtime:runtime:1.8.3'
+    smallCompileOnly 'androidx.compose.runtime:runtime:1.8.3'
+
+    testImplementation 'junit:junit:4.13.2'
+    testMobileImplementation 'org.robolectric:robolectric:4.16'
+    testMobileImplementation platform('androidx.compose:compose-bom:2025.07.00')
+    testMobileImplementation 'androidx.compose.ui:ui-test-junit4'
 //  mobileImplementation files('/n/ojka/Downloads/ciq-companion-app-sdk-2.0.3.aar');
   mobileImplementation 'com.garmin.connectiq:ciq-companion-app-sdk:2.4.0@aar'
 
