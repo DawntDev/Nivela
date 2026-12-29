@@ -48,8 +48,10 @@ import androidx.lifecycle.repeatOnLifecycle
 import dev.dawnt.nivela.alarm.AlarmState
 import dev.dawnt.nivela.alarm.NivelaMonitorService
 import dev.dawnt.nivela.alarm.Notifications
+import dev.dawnt.nivela.data.MeshPairCode
 import dev.dawnt.nivela.data.PairCode
 import dev.dawnt.nivela.data.PairResult
+import dev.dawnt.nivela.data.PairedDevice
 import dev.dawnt.nivela.data.Problem
 import dev.dawnt.nivela.data.ServerConfig
 import dev.dawnt.nivela.data.ServerException
@@ -286,6 +288,26 @@ class NivelaDashboardActivity : ComponentActivity(), NivelaActions {
         graph.scope.async { graph.hub.pair(code, Build.MODEL) { config -> graph.settings.update { it.copy(server = config, embeddedServer = false) } } }.await()
 
     override fun shareText(text: String) = share(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text))
+
+    override suspend fun verifyAdminSecret(secret: String): ServerProblem? =
+        graph.verifyAndSaveAdminSecret(secret)
+
+    override suspend fun createMeshCode(label: String, room: String): Result<MeshPairCode> =
+        graph.createMeshPairCode(label, room)
+
+    override suspend fun listMeshDevices(): Result<List<PairedDevice>> =
+        graph.listMeshDevices()
+
+    override suspend fun revokeMeshDevice(deviceId: String): ServerProblem? =
+        graph.revokeMeshDevice(deviceId)
+
+    override suspend fun deleteMeshNode(nodeId: String): ServerProblem? =
+        graph.deleteMeshNode(nodeId)
+
+    override fun requestWifiLocationPermission() {
+        asking = null
+        ask.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+    }
 
     override fun shareFile(name: String, type: String, write: (OutputStream) -> Unit) {
         lifecycleScope.launch {

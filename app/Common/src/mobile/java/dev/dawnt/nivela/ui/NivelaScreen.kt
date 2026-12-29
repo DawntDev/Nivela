@@ -120,6 +120,7 @@ private fun Shell(ui: NivelaUi, state: DashboardState, nav: Nav, actions: Nivela
                 Sheet.Pair -> PairSheet(ui, nav, actions)
                 Sheet.Server -> ServerSheet(ui.settings, nav, actions)
                 Sheet.Link -> LinkSheet(ui.settings, nav, actions)
+                Sheet.Mesh -> MeshSheet(ui, nav, actions)
                 Sheet.Foods -> FoodsSheet(ui, nav, actions)
                 Sheet.Food -> FoodSheet(ui, nav, actions)
                 Sheet.FoodEdit -> FoodEditSheet(nav, actions)

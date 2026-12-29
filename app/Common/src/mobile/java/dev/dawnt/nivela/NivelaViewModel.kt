@@ -64,10 +64,18 @@ class NivelaViewModel(app: Application) : AndroidViewModel(app) {
         NivelaUi(snapshot, settings, history, events, engine.sensors, alarmRinging = engine.ringing)
     }
 
+    private val allNodes = combine(graph.hub.nodes, graph.embeddedNodes, graph.settings.settings) { remote, local, s ->
+        if (s.server != null) remote else local
+    }
+
     val ui: StateFlow<NivelaUi> = combine(
-        base.combine(graph.foods.library) { ui, foods -> ui.copy(foods = foods) }, problems, combine(graph.hub.serverStatus, graph.hub.nodes, graph.connectionLog, ::Triple), graph.embeddedServer.status, network(),
-    ) { ui, problems, (server, nodes, links), embedded, address ->
-        ui.copy(problems = problems, server = server, nodes = nodes, links = links, embedded = embedded, lanAddress = address)
+        base.combine(graph.foods.library) { ui, foods -> ui.copy(foods = foods) },
+        problems,
+        combine(graph.hub.serverStatus, allNodes, graph.connectionLog, ::Triple),
+        graph.embeddedServer.status,
+        combine(network(), graph.wifiMonitor.wifi, ::Pair),
+    ) { ui, problems, (server, nodes, links), embedded, (address, wifi) ->
+        ui.copy(problems = problems, server = server, nodes = nodes, links = links, embedded = embedded, lanAddress = address, wifi = wifi)
     }.stateIn(viewModelScope, visible, NivelaUi(settings = graph.settings.settings.value))
 
     private fun network() = flow {
@@ -80,5 +88,6 @@ class NivelaViewModel(app: Application) : AndroidViewModel(app) {
     /** Al volver a la pantalla: la persona pudo cambiar un permiso en los ajustes del sistema. */
     fun refreshProblems() {
         problems.value = health.problems(needsBluetooth = NivelaBridge.sensors().isNotEmpty())
+        graph.wifiMonitor.refresh()
     }
 }

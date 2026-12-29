@@ -12,16 +12,26 @@ import dev.dawnt.nivela.alarm.DeviceAlarmOutput
 import dev.dawnt.nivela.alarm.NivelaAlarmEngine
 import dev.dawnt.nivela.alarm.Notifications
 import dev.dawnt.nivela.data.EmbeddedServerController
+import dev.dawnt.nivela.data.EmbeddedServerStatus
 import dev.dawnt.nivela.data.EventStore
 import dev.dawnt.nivela.data.FoodStore
 import dev.dawnt.nivela.data.GlucoseHub
 import dev.dawnt.nivela.data.HttpNivelaServer
 import dev.dawnt.nivela.data.JugglucoRepository
+import dev.dawnt.nivela.data.MeshNode
+import dev.dawnt.nivela.data.MeshPairCode
 import dev.dawnt.nivela.data.MissingEmbeddedServer
 import dev.dawnt.nivela.data.NivelaServer
 import dev.dawnt.nivela.data.Origin
+import dev.dawnt.nivela.data.PairedDevice
 import dev.dawnt.nivela.data.RustEmbeddedServer
+import dev.dawnt.nivela.data.ServerConfig
+import dev.dawnt.nivela.data.ServerException
+import dev.dawnt.nivela.data.ServerProblem
 import dev.dawnt.nivela.data.SettingsStore
+import dev.dawnt.nivela.data.TrustedWifiMonitor
+import dev.dawnt.nivela.data.isWifiTrusted
+import dev.dawnt.nivela.data.lanAddress
 import dev.dawnt.nivela.domain.ConnectionLog
 import dev.dawnt.nivela.domain.DiaryEvent
 import dev.dawnt.nivela.domain.FoodCountry
@@ -33,10 +43,14 @@ import dev.dawnt.nivela.widget.Widgets
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -58,8 +72,27 @@ class NivelaGraph(
     val hub = GlucoseHub(scope, repository, server, settings.settings)
     val events = EventStore(File(context.filesDir, "nivela-events.json"), scope)
     val foods = FoodStore(context.filesDir, scope, settings.settings.map { FoodCountry.of(it.foodCountry) ?: FoodCountry.detect() }.distinctUntilChanged())
+    val wifiMonitor = TrustedWifiMonitor(context)
+    private val embeddedStateFile = File(context.filesDir, "nivela-embedded-mesh.json")
     val notifications = Notifications(context)
     val player = AlarmPlayer(context)
+
+    /** Nodos Mesh reportados al servidor embebido cuando este teléfono actúa como servidor local. */
+    val embeddedNodes: Flow<List<MeshNode>?> = channelFlow {
+        combine(embeddedServer.status, settings.settings.map { it.embeddedSecret }.distinctUntilChanged()) { st, secret ->
+            (st as? EmbeddedServerStatus.Running)?.port?.let { port -> ServerConfig("http://127.0.0.1:$port", secret) }
+        }.distinctUntilChanged().collectLatest { cfg ->
+            if (cfg == null) {
+                send(null)
+                return@collectLatest
+            }
+            while (true) {
+                val list = withContext(Dispatchers.IO) { runCatching { serverClient.topology(cfg) }.getOrNull() }
+                if (list != null) send(list)
+                delay(10_000)
+            }
+        }
+    }
 
     /** Pantallas de Nivela a la vista. */
     var visibleScreens = 0
@@ -130,6 +163,63 @@ class NivelaGraph(
         }
     }
 
+    /** Servidor destino y URL pública para administración Mesh (homelab con clave admin o embebido con su clave propia). */
+    private fun adminTarget(secretOverride: String? = null): Pair<ServerConfig, String?>? {
+        val s = settings.settings.value
+        val remote = s.server
+        if (remote != null) {
+            val adminKey = secretOverride?.trim()?.takeIf { it.isNotEmpty() } ?: s.serverAdminSecret.trim()
+            if (adminKey.isEmpty()) return null
+            return ServerConfig(remote.url, adminKey) to remote.url
+        }
+        val running = embeddedServer.status.value as? EmbeddedServerStatus.Running ?: return null
+        val advertised = lanAddress()?.let { "http://$it:${running.port}" } ?: "http://127.0.0.1:${running.port}"
+        return ServerConfig("http://127.0.0.1:${running.port}", s.embeddedSecret) to advertised
+    }
+
+    suspend fun verifyAndSaveAdminSecret(secret: String): ServerProblem? {
+        val trimmed = secret.trim()
+        val remote = settings.settings.value.server ?: return null
+        if (trimmed.isEmpty()) return ServerProblem.Unauthorized
+        return try {
+            serverClient.listDevices(ServerConfig(remote.url, trimmed))
+            settings.update { it.copy(serverAdminSecret = trimmed) }
+            null
+        } catch (e: ServerException) {
+            e.problem
+        }
+    }
+
+    suspend fun createMeshPairCode(label: String, room: String): Result<MeshPairCode> {
+        val (target, advertised) = adminTarget() ?: return Result.failure(ServerException(ServerProblem.Unauthorized))
+        return runCatching { serverClient.createMeshPairCode(target, label, room, advertised) }
+    }
+
+    suspend fun listMeshDevices(): Result<List<PairedDevice>> {
+        val (target, _) = adminTarget() ?: return Result.failure(ServerException(ServerProblem.Unauthorized))
+        return runCatching { serverClient.listDevices(target) }
+    }
+
+    suspend fun revokeMeshDevice(deviceId: String): ServerProblem? {
+        val (target, _) = adminTarget() ?: return ServerProblem.Unauthorized
+        return try {
+            serverClient.revokeDevice(target, deviceId)
+            null
+        } catch (e: ServerException) {
+            e.problem
+        }
+    }
+
+    suspend fun deleteMeshNode(nodeId: String): ServerProblem? {
+        val (target, _) = adminTarget() ?: return ServerProblem.Unauthorized
+        return try {
+            serverClient.deleteMeshNode(target, nodeId)
+            null
+        } catch (e: ServerException) {
+            e.problem
+        }
+    }
+
     private suspend fun runServerPush() {
         settings.settings.map { it.server }.distinctUntilChanged().collectLatest { cfg ->
             if (cfg == null) return@collectLatest
@@ -156,10 +246,41 @@ class NivelaGraph(
         }
     }
 
+    private data class EmbeddedRunKey(
+        val enabled: Boolean,
+        val secret: String,
+        val range: dev.dawnt.nivela.domain.TargetRange,
+        val trusted: Boolean,
+        val ssid: String?,
+    )
+
     private suspend fun runEmbeddedServer() {
-        settings.settings.map { Triple(it.embeddedServer && it.server == null, it.embeddedSecret, it.range) }.distinctUntilChanged().collectLatest { (on, secret, range) ->
-            withContext(Dispatchers.IO) { if (on) embeddedServer.start(secret = secret, range = range) else embeddedServer.stop() }
-            if (on) hub.snapshots.collect { snapshot ->
+        combine(
+            settings.settings.map { Triple(it.embeddedServer && it.server == null, it.embeddedSecret to it.range, it.trustedWifiSsids) }.distinctUntilChanged(),
+            wifiMonitor.wifi,
+        ) { (enabled, secretAndRange, trustedList), wifi ->
+            val trusted = isWifiTrusted(trustedList, wifi)
+            EmbeddedRunKey(
+                enabled = enabled,
+                secret = secretAndRange.first,
+                range = secretAndRange.second,
+                trusted = trusted,
+                // Solo interesa al pausar: con el servidor en marcha, leer el nombre no debe reiniciarlo
+                ssid = wifi.ssid.takeUnless { trusted },
+            )
+        }.distinctUntilChanged().collectLatest { key ->
+            withContext(Dispatchers.IO) {
+                when {
+                    !key.enabled -> embeddedServer.stop()
+                    !key.trusted -> embeddedServer.pauseUntrustedWifi(key.ssid)
+                    else -> embeddedServer.start(
+                        secret = key.secret,
+                        range = key.range,
+                        statePath = embeddedStateFile.absolutePath,
+                    )
+                }
+            }
+            if (key.enabled && key.trusted) hub.snapshots.collect { snapshot ->
                 // Lo que viene del servidor de casa no se vuelve a publicar como propio
                 if (snapshot != null && snapshot.origin == Origin.Phone) withContext(Dispatchers.IO) {
                     embeddedServer.publish(snapshot.readings, snapshot.sensor)

@@ -15,16 +15,19 @@ import dev.dawnt.nivela.data.FoodLibrary
 import dev.dawnt.nivela.data.GlucoseSnapshot
 import dev.dawnt.nivela.data.Lookup
 import dev.dawnt.nivela.data.MeshNode
+import dev.dawnt.nivela.data.MeshPairCode
 import dev.dawnt.nivela.data.OnlineFoods
 import dev.dawnt.nivela.data.Origin
-import dev.dawnt.nivela.data.Problem
 import dev.dawnt.nivela.data.PairCode
 import dev.dawnt.nivela.data.PairResult
+import dev.dawnt.nivela.data.PairedDevice
+import dev.dawnt.nivela.data.Problem
 import dev.dawnt.nivela.data.ServerConfig
 import dev.dawnt.nivela.data.ServerProblem
 import dev.dawnt.nivela.data.ServerStatus
 import dev.dawnt.nivela.data.Settings
 import dev.dawnt.nivela.data.Tone
+import dev.dawnt.nivela.data.WifiState
 import dev.dawnt.nivela.data.decodeFacts
 import dev.dawnt.nivela.data.encodeFacts
 import dev.dawnt.nivela.data.lanAddress
@@ -68,6 +71,7 @@ data class NivelaUi(
     val nodes: List<MeshNode>? = null,
     val embedded: EmbeddedServerStatus = EmbeddedServerStatus.Unavailable,
     val lanAddress: String? = null,
+    val wifi: WifiState = WifiState(),
     val alarmRinging: Boolean = false,
     val foods: FoodLibrary = FoodLibrary(),
 ) {
@@ -107,6 +111,24 @@ interface NivelaActions {
 
     /** [write] corre fuera del hilo de la pantalla: un mes son decenas de miles de filas. */
     fun shareFile(name: String, type: String, write: (OutputStream) -> Unit)
+
+    /** Verifica y guarda de forma permanente la clave de administrador del servidor remoto. */
+    suspend fun verifyAdminSecret(secret: String): ServerProblem? = ServerProblem.Failed
+
+    /** Genera un código de un solo uso para vincular un Nodo Mesh (usa clave admin o embebida). */
+    suspend fun createMeshCode(label: String, room: String): Result<MeshPairCode> = Result.failure(UnsupportedOperationException())
+
+    /** Lista los dispositivos vinculados del servidor actual. */
+    suspend fun listMeshDevices(): Result<List<PairedDevice>> = Result.success(emptyList())
+
+    /** Revoca el token de un dispositivo vinculado. */
+    suspend fun revokeMeshDevice(deviceId: String): ServerProblem? = null
+
+    /** Quita un nodo Mesh del servidor. */
+    suspend fun deleteMeshNode(nodeId: String): ServerProblem? = null
+
+    /** Pide permiso de ubicación para que Android permita leer el SSID del Wi-Fi actual. */
+    fun requestWifiLocationPermission() = Unit
 }
 
 /** Lo que se puede hacer con los alimentos. Lo cumple la biblioteca; en los tests, una de mentira. */
@@ -129,7 +151,7 @@ interface FoodActions {
 
 enum class Tab { Today, History, Sensor, Home }
 
-enum class Sheet { Settings, Log, Pair, Server, Link, Foods, Food, FoodEdit }
+enum class Sheet { Settings, Log, Pair, Server, Link, Mesh, Foods, Food, FoodEdit }
 
 /** Lo que se está escribiendo en el editor: un alimento guardado si hay [id], o uno nuevo con lo que ya se sepa. */
 data class FoodDraft(

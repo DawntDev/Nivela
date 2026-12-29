@@ -234,4 +234,39 @@ class DataTest {
             assertTrue("$tone hace clic al repetirse", abs(samples.first() - samples.last()) < 600)
         }
     }
+
+    @Test
+    fun trustedWifiTurnsOffEmbeddedServerOutsideSafeNetworks() {
+        // Sin redes guardadas: no restringe
+        assertTrue(dev.dawnt.nivela.data.isWifiTrusted(emptyList(), dev.dawnt.nivela.data.WifiState(onWifi = false, ssid = null)))
+
+        // Con redes seguras configuradas: solo permite coincidencia exacta (sin distinguir mayúsculas)
+        val trusted = listOf("Casa-5G", "Oficina")
+        assertTrue(dev.dawnt.nivela.data.isWifiTrusted(trusted, dev.dawnt.nivela.data.WifiState(onWifi = true, ssid = "casa-5g")))
+        assertTrue(dev.dawnt.nivela.data.isWifiTrusted(trusted, dev.dawnt.nivela.data.WifiState(onWifi = true, ssid = "Oficina")))
+        assertFalse(dev.dawnt.nivela.data.isWifiTrusted(trusted, dev.dawnt.nivela.data.WifiState(onWifi = true, ssid = "CafePublico")))
+        assertFalse(dev.dawnt.nivela.data.isWifiTrusted(trusted, dev.dawnt.nivela.data.WifiState(onWifi = false, ssid = "Casa-5G")))
+        assertFalse(dev.dawnt.nivela.data.isWifiTrusted(trusted, dev.dawnt.nivela.data.WifiState(onWifi = true, ssid = null)))
+
+        // Limpieza de SSID con comillas o desconocido de Android
+        assertEquals("Casa-5G", dev.dawnt.nivela.data.sanitizeSsid("\"Casa-5G\""))
+        assertNull(dev.dawnt.nivela.data.sanitizeSsid("<unknown ssid>"))
+        assertNull(dev.dawnt.nivela.data.sanitizeSsid(""))
+    }
+
+    @Test
+    fun adminSecretIsSavedOnceButNeverSentToAnotherServer() {
+        val app = RuntimeEnvironment.getApplication()
+        val store = SettingsStore(app)
+        store.update { it.copy(server = ServerConfig("https://a.example.com", "niv_dev_1")) }
+        store.update { it.copy(serverAdminSecret = "maestro") }
+        assertEquals("maestro", SettingsStore(app).settings.value.serverAdminSecret)
+
+        // Renovar la clave del mismo servidor no la borra; cambiar de servidor, sí
+        store.update { it.copy(server = ServerConfig("https://a.example.com", "niv_dev_2")) }
+        assertEquals("maestro", store.settings.value.serverAdminSecret)
+        store.update { it.copy(server = ServerConfig("https://b.example.com", "niv_dev_3")) }
+        assertEquals("", store.settings.value.serverAdminSecret)
+        assertEquals("", SettingsStore(app).settings.value.serverAdminSecret)
+    }
 }

@@ -14,8 +14,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -24,6 +29,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import dev.dawnt.nivela.alarm.title
 import dev.dawnt.nivela.data.EmbeddedServerController
@@ -47,8 +53,12 @@ fun Home(ui: NivelaUi, state: DashboardState, nav: Nav, actions: NivelaActions) 
             RowsCard(
                 { ServerRow(server, ui.server, state.nowMs) { nav.show(Sheet.Server) } },
             )
+            WideButton(stringResource(R.string.nivela_mesh_manage), { nav.show(Sheet.Mesh) }, primary = false)
             if (state.fromHome) Text(stringResource(R.string.nivela_mirroring), NivelaType.small, colors.muted, Modifier.padding(horizontal = 4.dp))
         } else {
+            if (ui.settings.embeddedServer && ui.embedded is EmbeddedServerStatus.Running) {
+                Nodes(ui)
+            }
             val blocked = ui.settings.embeddedServer
             Card {
                 Text(stringResource(R.string.nivela_no_server), NivelaType.title, colors.ink)
@@ -60,7 +70,7 @@ fun Home(ui: NivelaUi, state: DashboardState, nav: Nav, actions: NivelaActions) 
                 WideButton(stringResource(R.string.nivela_server_connect), { nav.show(Sheet.Server) }, Modifier.padding(top = 10.dp), primary = false, enabled = !blocked)
             }
         }
-        EmbeddedCard(ui, actions)
+        EmbeddedCard(ui, nav, actions)
     }
 }
 
@@ -87,6 +97,13 @@ private fun SourceStatusCard(ui: NivelaUi, state: DashboardState) {
             stringResource(R.string.nivela_source_embedded_note),
             stringResource(R.string.nivela_active),
             true,
+        )
+        ui.settings.embeddedServer && ui.embedded is EmbeddedServerStatus.PausedUntrustedWifi -> Quad(
+            stringResource(R.string.nivela_source_embedded),
+            ui.embedded.currentSsid?.let { stringResource(R.string.nivela_embedded_paused_wifi_on, it) }
+                ?: stringResource(R.string.nivela_embedded_paused_wifi),
+            stringResource(R.string.nivela_server_idle),
+            false,
         )
         else -> Quad(
             stringResource(R.string.nivela_source_phone_only),
@@ -186,21 +203,36 @@ fun MirrorRow(settings: Settings, actions: NivelaActions) = SwitchRow(
 )
 
 /** Para quien no tiene un servidor en casa: este teléfono comparte sus lecturas en la red local. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun EmbeddedCard(ui: NivelaUi, actions: NivelaActions) {
+fun EmbeddedCard(ui: NivelaUi, nav: Nav, actions: NivelaActions) {
     val colors = NivelaTheme.colors
     val context = LocalContext.current
     val status = ui.embedded
     val remote = ui.settings.server
     val available = status != EmbeddedServerStatus.Unavailable
     val enabled = available && remote == null
+    var manualSsid by rememberSaveable { mutableStateOf("") }
     val note = when {
         remote != null -> stringResource(R.string.nivela_embedded_disabled_by_server, remote.host)
         status == EmbeddedServerStatus.Unavailable -> stringResource(R.string.nivela_embedded_unavailable)
+        status is EmbeddedServerStatus.PausedUntrustedWifi ->
+            status.currentSsid?.let { stringResource(R.string.nivela_embedded_paused_wifi_on, it) }
+                ?: stringResource(R.string.nivela_embedded_paused_wifi)
         status == EmbeddedServerStatus.Stopped -> stringResource(R.string.nivela_embedded_note)
         status is EmbeddedServerStatus.Running -> stringResource(R.string.nivela_embedded_running)
         else -> stringResource(R.string.nivela_embedded_failed)
     }
+
+    fun addSsid(raw: String) {
+        val clean = raw.trim()
+        if (clean.isEmpty()) return
+        actions.update { s ->
+            if (s.trustedWifiSsids.any { it.equals(clean, ignoreCase = true) }) s
+            else s.copy(trustedWifiSsids = s.trustedWifiSsids + clean)
+        }
+    }
+
     RowsCard(
         {
             SwitchRow(
@@ -216,7 +248,7 @@ fun EmbeddedCard(ui: NivelaUi, actions: NivelaActions) {
             {
                 val port = (status as? EmbeddedServerStatus.Running)?.port ?: EmbeddedServerController.DEFAULT_PORT
                 val address = ui.lanAddress?.let { "http://$it:$port" }
-                Column(Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Fact(stringResource(R.string.nivela_embedded_port), "$port")
                     if (available) Fact(stringResource(R.string.nivela_embedded_address), address ?: stringResource(R.string.nivela_embedded_no_lan))
                     if (status is EmbeddedServerStatus.Running) {
@@ -237,13 +269,81 @@ fun EmbeddedCard(ui: NivelaUi, actions: NivelaActions) {
                                     Text(stringResource(R.string.nivela_embedded_qr_note), NivelaType.small, colors.muted)
                                 }
                             }
-                            SmallButton(stringResource(R.string.nivela_embedded_share), {
-                                val text = context.getString(R.string.nivela_embedded_share_text, address, ui.settings.embeddedSecret)
-                                context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
-                            })
+                            FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) {
+                                SmallButton(stringResource(R.string.nivela_embedded_share), {
+                                    val text = context.getString(R.string.nivela_embedded_share_text, address, ui.settings.embeddedSecret)
+                                    context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
+                                })
+                                SmallButton(stringResource(R.string.nivela_mesh_manage), { nav.show(Sheet.Mesh) })
+                            }
+                        } else {
+                            SmallButton(stringResource(R.string.nivela_mesh_manage), { nav.show(Sheet.Mesh) })
                         }
                     }
                     if (status is EmbeddedServerStatus.Failed) Text(status.reason, NivelaType.small, colors.ink)
+
+                    Divider()
+                    Text(stringResource(R.string.nivela_trusted_wifi_title), NivelaType.label, colors.ink)
+                    Text(stringResource(R.string.nivela_trusted_wifi_note), NivelaType.small, colors.muted)
+
+                    val currentSsid = ui.wifi.ssid
+                    if (currentSsid != null) {
+                        val alreadySaved = ui.settings.trustedWifiSsids.any { it.equals(currentSsid, ignoreCase = true) }
+                        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                            Text(stringResource(R.string.nivela_trusted_wifi_current, currentSsid), NivelaType.smallStrong, colors.ink, Modifier.weight(1f).padding(end = 8.dp))
+                            if (!alreadySaved) {
+                                SmallButton(stringResource(R.string.nivela_trusted_wifi_add_current, currentSsid), onClick = {
+                                    addSsid(currentSsid)
+                                })
+                            }
+                        }
+                    } else if (ui.wifi.needsLocationPermission) {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(stringResource(R.string.nivela_trusted_wifi_permission), NivelaType.small, colors.muted)
+                            SmallButton(stringResource(R.string.nivela_trusted_wifi_grant), onClick = {
+                                actions.requestWifiLocationPermission()
+                            })
+                        }
+                    }
+
+                    if (ui.settings.trustedWifiSsids.isEmpty()) {
+                        Text(stringResource(R.string.nivela_trusted_wifi_empty), NivelaType.small, colors.muted)
+                    } else {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            for (ssid in ui.settings.trustedWifiSsids) {
+                                Row(
+                                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(colors.canvas).padding(horizontal = 12.dp, vertical = 8.dp),
+                                    Arrangement.SpaceBetween,
+                                    Alignment.CenterVertically,
+                                ) {
+                                    Text(ssid, NivelaType.smallStrong, colors.ink, Modifier.weight(1f).padding(end = 8.dp))
+                                    SmallButton(stringResource(R.string.nivela_trusted_wifi_remove), onClick = {
+                                        actions.update { s -> s.copy(trustedWifiSsids = s.trustedWifiSsids.filterNot { it == ssid }) }
+                                    })
+                                }
+                            }
+                        }
+                    }
+
+                    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.Bottom) {
+                        Box(Modifier.weight(1f)) {
+                            Field(
+                                stringResource(R.string.nivela_trusted_wifi_manual_hint),
+                                manualSsid,
+                                { manualSsid = it },
+                                "Casa-5G",
+                                keyboard = KeyboardOptions(imeAction = ImeAction.Done),
+                                onDone = {
+                                    addSsid(manualSsid)
+                                    manualSsid = ""
+                                },
+                            )
+                        }
+                        SmallButton(stringResource(R.string.nivela_trusted_wifi_add), onClick = {
+                            addSsid(manualSsid)
+                            manualSsid = ""
+                        })
+                    }
                 }
             }
         },
