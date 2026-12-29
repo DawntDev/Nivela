@@ -24,7 +24,7 @@ const roleLabel = (r?: string) => (isMeshRole(r) ? 'Nodo Mesh' : isPhoneAdminRol
 function meshInstallCommand(platform: MeshPlatform, serverUrl: string, code: string): string {
   const srv = serverUrl.trim().replace(/\/+$/, '');
   if (platform === 'windows') {
-    return `Invoke-WebRequest -Uri "https://raw.githubusercontent.com/DawntDev/Nivela/master/mesh/scripts/install-windows.ps1" -OutFile "$env:TEMP\\install-windows.ps1"; powershell -ExecutionPolicy Bypass -File "$env:TEMP\\install-windows.ps1" -Server "${srv}" -Code "${code}"`;
+    return `Invoke-WebRequest -Uri "https://raw.githubusercontent.com/DawntDev/Nivela/master/mesh/scripts/install-windows.ps1" -OutFile "$env:TEMP\\install-windows.ps1"; powershell -ExecutionPolicy Bypass -File "$env:TEMP\\install-windows.ps1" -Server "${srv}" -Code "${code}"; $env:Path = [Environment]::GetEnvironmentVariable("Path","User") + ";" + [Environment]::GetEnvironmentVariable("Path","Machine")`;
   }
   if (platform === 'linux') {
     return `curl -fsSL https://raw.githubusercontent.com/DawntDev/Nivela/master/mesh/scripts/install-linux.sh | sudo bash -s -- --server "${srv}" --code "${code}"`;

@@ -45,6 +45,33 @@ function Remove-FromUserPath([string]$Dir) {
   [Environment]::SetEnvironmentVariable("Path", ($parts -join ';'), "User")
 }
 
+function Resolve-LatestMeshRelease([string]$RepoName, [string]$AssetName) {
+  try {
+    $releases = Invoke-RestMethod -Uri "https://api.github.com/repos/$RepoName/releases?per_page=30" `
+      -Headers @{ "User-Agent" = "nivela-mesh-installer" } -TimeoutSec 10 -ErrorAction Stop
+    foreach ($r in $releases) {
+      if (-not $r.draft -and $r.tag_name -like "mesh-v*") {
+        $match = $r.assets | Where-Object { $_.name -eq $AssetName } | Select-Object -First 1
+        if ($match) {
+          return @{ Tag = $r.tag_name; Url = $match.browser_download_url }
+        }
+      }
+    }
+  } catch { }
+  return @{ Tag = "latest"; Url = "https://github.com/$RepoName/releases/latest/download/$AssetName" }
+}
+
+function Broadcast-EnvChange {
+  try {
+    Add-Type -Namespace Win32 -Name NativeEnv -MemberDefinition @'
+[DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Auto)]
+public static extern IntPtr SendMessageTimeout(IntPtr hWnd, uint Msg, UIntPtr wParam, string lParam, uint fuFlags, uint uTimeout, out UIntPtr lpdwResult);
+'@ -ErrorAction SilentlyContinue | Out-Null
+    $result = [UIntPtr]::Zero
+    [Win32.NativeEnv]::SendMessageTimeout([IntPtr]0xffff, 0x001A, [UIntPtr]::Zero, "Environment", 2, 2000, [ref]$result) | Out-Null
+  } catch { }
+}
+
 function Add-ToUserPath([string]$Dir) {
   $cur = [Environment]::GetEnvironmentVariable("Path", "User")
   $parts = @()
@@ -55,6 +82,7 @@ function Add-ToUserPath([string]$Dir) {
   if (-not $exists) {
     $parts += $Dir
     [Environment]::SetEnvironmentVariable("Path", ($parts -join ';'), "User")
+    Broadcast-EnvChange
   }
   if (-not (($env:Path -split ';') | Where-Object { $_.TrimEnd('\') -ieq $Dir.TrimEnd('\') })) {
     $env:Path = "$env:Path;$Dir"
@@ -84,8 +112,9 @@ Stop-Process -Name "nivela-mesh" -Force -ErrorAction SilentlyContinue
 if ($Binary -ne "") {
   Copy-Item -Force $Binary $ExePath
 } else {
-  $Url = "https://github.com/$Repo/releases/latest/download/nivela-mesh-windows-x86_64.exe"
-  Write-Host "Descargando $Url..."
+  $Resolved = Resolve-LatestMeshRelease $Repo "nivela-mesh-windows-x86_64.exe"
+  $Url = $Resolved.Url
+  Write-Host "Descargando $($Resolved.Tag) ($Url)..."
   Invoke-WebRequest -Uri $Url -OutFile $ExePath
 }
 
@@ -359,16 +388,26 @@ function Invoke-Update {
   $oldVer = (& $Cfg.exePath --version 2>$null | Select-Object -First 1)
   if ($oldVer) { Write-Row "Actual" $oldVer "Gray" }
 
+  $assetUrl = "https://github.com/$repo/releases/latest/download/nivela-mesh-windows-x86_64.exe"
   try {
-    $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/releases/latest" -Headers @{ "User-Agent" = "nivela-cli" } -TimeoutSec 8 -ErrorAction Stop
-    if ($rel.tag_name) { Write-Row "Última" $rel.tag_name "Cyan" }
+    $rels = Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/releases?per_page=30" -Headers @{ "User-Agent" = "nivela-cli" } -TimeoutSec 10 -ErrorAction Stop
+    foreach ($r in $rels) {
+      if (-not $r.draft -and $r.tag_name -like "mesh-v*") {
+        $asset = $r.assets | Where-Object { $_.name -eq "nivela-mesh-windows-x86_64.exe" } | Select-Object -First 1
+        if ($asset) {
+          Write-Row "Última" $r.tag_name "Cyan"
+          $assetUrl = $asset.browser_download_url
+          break
+        }
+      }
+    }
   } catch { }
 
   Write-Host ""
   Write-Host "  › Descargando último binario y CLI..." -ForegroundColor Cyan
   try {
     $ErrorActionPreference = "Stop"
-    Invoke-WebRequest -Uri "https://github.com/$repo/releases/latest/download/nivela-mesh-windows-x86_64.exe" -OutFile $tmpExe
+    Invoke-WebRequest -Uri $assetUrl -OutFile $tmpExe
     Invoke-WebRequest -Uri "https://raw.githubusercontent.com/$repo/master/mesh/scripts/install-windows.ps1" -OutFile $tmpScript
   } catch {
     Write-Host "  ✗ No se pudo descargar la actualización: $($_.Exception.Message)" -ForegroundColor Red
