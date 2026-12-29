@@ -113,7 +113,8 @@
   - [ ] Verificar reconexión automática tras reinicio del teléfono (`BOOT_COMPLETED`) en `com.dawnt.nivela`.
   - [ ] Validación en uso diario de alarmas (DND + apertura automática), widgets y flujo OCR de alimentos.
   - [ ] Firma *release* de `com.dawnt.nivela` + workflow de CI/Releases en GitHub Actions.
-  - [ ] Conectar `nivela-core` dentro de `mesh/` (anuncios pasivos AiDEX X `0x0059`) y gestión/renombrado de nodos Mesh desde `Hogar`.
+  - [x] Alta, revocación y eliminación de nodos Mesh desde `Hogar` (clave admin guardada una vez, o la propia del servidor embebido), coordinador Mesh en el servidor embebido y apagado automático fuera de las redes Wi-Fi seguras.
+  - [ ] Conectar `nivela-core` dentro de `mesh/` (anuncios pasivos AiDEX X `0x0059`) y renombrado de nodos Mesh desde `Hogar`.
 - [x] Portar **13 familias de drivers BLE/protocolo y desencriptación** a `nivela-core` (8 de Juggluco + 5 más: **Sinocare iCan**, **Yuwell Anytime**, **Medtrum Nano**, **Ottai/SyAi** y **Glutec MQ**, `23/23` tests en verde + `libnivela_core.so` 16 KB en `app/`):
   - [x] Accu-Chek SmartGuide (`accu/`, `core/src/drivers/accu_chek.rs` — `ShortFloat`, mediciones, errores, baja `<40` y comandos)
   - [x] Sibionics GS3 V3 (`sibionics3/`, `core/src/drivers/sibionics3.rs` — AES-128-OFB, auth, historial y registros)

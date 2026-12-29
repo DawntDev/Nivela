@@ -19,6 +19,16 @@ Agente ligero en **Rust** + app servicio en **Android** para convertir cualquier
 
 ---
 
+## Token del servidor
+
+Para agregar, revocar o quitar nodos, la web y la app piden el token del servidor. Es el valor de `NIVELA_API_SECRET` en el archivo `.env` con el que se inició `back/`.
+
+- Se escribe una vez por dispositivo y queda guardado. En la app se borra con *Olvidar token del servidor*, y también al cambiar de servidor.
+- Si el servidor es el propio teléfono (*Hogar → Servidor en este teléfono*), no se pide: la app usa su clave.
+- No sirve para conectar un nodo. Cada nodo recibe su propio token (`niv_dev_…`) al canjear su código.
+
+---
+
 ## Instalación nativa como servicio (sin Docker)
 
 Los binarios y el APK se compilan automáticamente en **GitHub Actions** (`.github/workflows/mesh-release.yml`) y quedan disponibles en **GitHub Releases**:
@@ -28,12 +38,13 @@ Los binarios y el APK se compilan automáticamente en **GitHub Actions** (`.gith
 - `nivela-mesh-macos-arm64`
 - `nivela-mesh-android.apk` (servicio ligero en segundo plano para Android 8+)
 
+Cada nodo usa su propio token. Primero, un administrador genera un código de **Nodo Mesh** (6 caracteres, un solo uso, 5 minutos) desde la web o desde la app en *Hogar → Agregar / gestionar nodos Mesh*. Las dos muestran también el comando ya listo para copiar. El nombre y la habitación se heredan de ahí.
+
 ### Linux / Raspberry Pi (`systemd`)
 ```bash
 sudo bash mesh/scripts/install-linux.sh \
   --server https://nivela.example.com \
-  --secret "<TU_API_SECRET>" \
-  --room "Oficina" \
+  --code "CODIGO6" \
   --watch-sensor x22000DEMO1
 ```
 *(Si ya tienes un binario compilado localmente, añade `--binary ./nivela-mesh`.)*
@@ -51,13 +62,12 @@ Genera un código de **Nodo Mesh** en la web de Nivela (*Configuración → Cone
 ```bash
 bash mesh/scripts/install-macos.sh \
   --server https://nivela.example.com \
-  --secret "<TU_API_SECRET>" \
-  --room "Estudio"
+  --code "CODIGO6"
 ```
 
 ### Android (teléfonos viejos enchufados por habitación)
 1. Instala `nivela-mesh-android.apk` (desde GitHub Releases o compilando `mesh/android/`).
-2. Abre **Nivela Mesh**, pega tu servidor (`https://nivela.example.com`), `API Secret` y nombre del cuarto.
+2. Escanea con la cámara el QR de **Nodo Mesh** y confirma el servidor, o abre **Nivela Mesh**, escribe la dirección y el código de 6 caracteres y toca **Canjear código Mesh**.
 3. Toca **Iniciar servicio Mesh** y otorga permisos de Bluetooth/Notificaciones. Arranca solo tras reiniciar el teléfono.
 
 ### ESP32-C3 / ESP32-S3 (`esp-rs`)

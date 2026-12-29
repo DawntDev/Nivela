@@ -12,18 +12,15 @@ const headings = [
 
 const linuxInstall = `sudo bash mesh/scripts/install-linux.sh \\
   --server https://nivela.example.com \\
-  --secret "<TOKEN_MESH_O_SECRET>" \\
-  --room "Oficina"`;
+  --code "CODIGO6"`;
 
 const winInstall = `.\\mesh\\scripts\\install-windows.ps1 \`
   -Server "https://nivela.example.com" \`
-  -Secret "<TOKEN_MESH_O_SECRET>" \`
-  -Room "Estudio"`;
+  -Code "CODIGO6"`;
 
 const macInstall = `bash mesh/scripts/install-macos.sh \\
   --server https://nivela.example.com \\
-  --secret "<TOKEN_MESH_O_SECRET>" \\
-  --room "Sala"`;
+  --code "CODIGO6"`;
 ---
 
 <DocsLayout
@@ -53,6 +50,11 @@ const macInstall = `bash mesh/scripts/install-macos.sh \\
   <p>
     GitHub Actions compila binarios listos para descargar en <strong>GitHub Releases</strong> para Linux x86_64/ARM64
     (Raspberry Pi), Windows <code>.exe</code> silencioso, macOS y Android <code>.apk</code>.
+  </p>
+  <p>
+    Cada nodo usa su propio token. Genera un código de <strong>Nodo Mesh</strong> en la web o en la app
+    (<strong>Hogar → Agregar / gestionar nodos Mesh</strong>): sirve una vez, caduca en 5 minutos y trae el comando listo
+    para copiar. El QR es para un teléfono Android viejo con la app <strong>Nivela Mesh</strong>.
   </p>
 
   <h3>Linux / Raspberry Pi (servicio systemd)</h3>
