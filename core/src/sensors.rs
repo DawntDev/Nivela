@@ -207,13 +207,13 @@ mod tests {
     fn classifies_all_supported_cgm_families() {
         let a = classify_ble_sensor(
             "6C:E4:A4:12:1A:5A".into(),
-            "AiDEX X-22222PKYVE".into(),
+            "AiDEX X-22000DEMO1".into(),
             vec![UUID_SIG_CGM.into()],
             vec![],
         )
         .unwrap();
         assert_eq!(a.family, SensorFamily::AidexX);
-        assert_eq!(a.sensor_id, "x22222PKYVE");
+        assert_eq!(a.sensor_id, "x22000DEMO1");
 
         let ac = classify_ble_sensor(
             "AA:BB:CC:DD:EE:FF".into(),

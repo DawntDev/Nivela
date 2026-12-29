@@ -10,7 +10,7 @@ import org.junit.Test
 class SensorScannerTest {
     @Test
     fun detectsAidexXFamilyForDirectBle() {
-        assertEquals(SensorFamily.AidexX to true, classifyBleSensor("AiDEX X-22222PKYVE"))
+        assertEquals(SensorFamily.AidexX to true, classifyBleSensor("AiDEX X-22000DEMO1"))
         assertEquals(SensorFamily.AidexX to true, classifyBleSensor("LinX-1234567890"))
         assertEquals(SensorFamily.AidexX to true, classifyBleSensor("Lumi-9876543210"))
         assertEquals(SensorFamily.AidexX to true, classifyBleSensor("Smart-00001ABCDE"))

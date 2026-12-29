@@ -228,9 +228,9 @@ mod tests {
         let sha1_secret = hex::encode(hasher.finalize());
 
         let payload = json!([
-            {"_id": "x22222PKYVE#1", "sgv": 108, "date": now_ms - 15 * 60_000, "device": "x22222PKYVE"},
-            {"_id": "x22222PKYVE#2", "sgv": 118, "date": now_ms - 10 * 60_000, "device": "x22222PKYVE"},
-            {"_id": "x22222PKYVE#3", "sgv": 124, "date": now_ms - 5 * 60_000, "device": "x22222PKYVE"}
+            {"_id": "x22000DEMO1#1", "sgv": 108, "date": now_ms - 15 * 60_000, "device": "x22000DEMO1"},
+            {"_id": "x22000DEMO1#2", "sgv": 118, "date": now_ms - 10 * 60_000, "device": "x22000DEMO1"},
+            {"_id": "x22000DEMO1#3", "sgv": 124, "date": now_ms - 5 * 60_000, "device": "x22000DEMO1"}
         ]);
         let resp = app
             .clone()
@@ -251,9 +251,9 @@ mod tests {
         let mesh_body = json!({
             "nodeId": "rpi-bedroom",
             "name": "Recámara Pi",
-            "sensorId": "x22222PKYVE",
+            "sensorId": "x22000DEMO1",
             "rssi": -58,
-            "entries": [{"sgv": 126, "date": now_ms - 60_000, "sensorId": "x22222PKYVE"}]
+            "entries": [{"sgv": 126, "date": now_ms - 60_000, "sensorId": "x22000DEMO1"}]
         });
         let resp = app
             .clone()
@@ -381,7 +381,7 @@ mod tests {
         assert_eq!(resp.status(), StatusCode::OK);
         let sensors_json: Value = serde_json::from_slice(&read_body(resp).await).unwrap();
         assert_eq!(sensors_json.as_array().unwrap().len(), 1);
-        assert_eq!(sensors_json[0]["sensorId"], "x22222PKYVE");
+        assert_eq!(sensors_json[0]["sensorId"], "x22000DEMO1");
 
         let resp = app
             .clone()
@@ -646,8 +646,8 @@ mod tests {
         for (uri, body) in [
             ("/api/nivela/mesh/heartbeat", r#"{"nodeId":"admin-node"}"#),
             ("/api/nivela/mesh/ingest", r#"{"nodeId":"admin-node","entries":[]}"#),
-            ("/api/nivela/mesh/lease/acquire", r#"{"nodeId":"admin-node","sensorId":"x22222PKYVE"}"#),
-            ("/api/nivela/mesh/lease/release", r#"{"nodeId":"admin-node","sensorId":"x22222PKYVE"}"#),
+            ("/api/nivela/mesh/lease/acquire", r#"{"nodeId":"admin-node","sensorId":"x22000DEMO1"}"#),
+            ("/api/nivela/mesh/lease/release", r#"{"nodeId":"admin-node","sensorId":"x22000DEMO1"}"#),
         ] {
             let resp = app
                 .clone()
@@ -675,10 +675,10 @@ mod tests {
             "uptimeSecs": 120,
             "version": "0.1.0",
             "sightings": [{
-                "sensorId": "x22222PKYVE",
+                "sensorId": "x22000DEMO1",
                 "sensorType": "aidex-x",
                 "mac": "AA:BB:CC:11:22:33",
-                "name": "AiDEX X-22222PKYVE",
+                "name": "AiDEX X-22000DEMO1",
                 "rssi": -78
             }]
         });
@@ -707,10 +707,10 @@ mod tests {
             "uptimeSecs": 300,
             "version": "0.1.0",
             "sightings": [{
-                "sensorId": "x22222PKYVE",
+                "sensorId": "x22000DEMO1",
                 "sensorType": "aidex-x",
                 "mac": "AA:BB:CC:11:22:33",
-                "name": "AiDEX X-22222PKYVE",
+                "name": "AiDEX X-22000DEMO1",
                 "rssi": -54
             }]
         });
@@ -752,7 +752,7 @@ mod tests {
                     .uri("/api/nivela/mesh/lease/acquire")
                     .header("content-type", "application/json")
                     .header("api-secret", &mesh_token_2)
-                    .body(Body::from(r#"{"nodeId":"rpi-cuarto","sensorId":"x22222PKYVE","rssi":-54}"#))
+                    .body(Body::from(r#"{"nodeId":"rpi-cuarto","sensorId":"x22000DEMO1","rssi":-54}"#))
                     .unwrap(),
             )
             .await
@@ -770,7 +770,7 @@ mod tests {
                     .uri("/api/nivela/mesh/lease/acquire")
                     .header("content-type", "application/json")
                     .header("api-secret", &mesh_token_1)
-                    .body(Body::from(r#"{"nodeId":"laptop-sala","sensorId":"x22222PKYVE","rssi":-78}"#))
+                    .body(Body::from(r#"{"nodeId":"laptop-sala","sensorId":"x22000DEMO1","rssi":-78}"#))
                     .unwrap(),
             )
             .await
@@ -789,7 +789,7 @@ mod tests {
                     .uri("/api/nivela/mesh/lease/release")
                     .header("content-type", "application/json")
                     .header("api-secret", &mesh_token_2)
-                    .body(Body::from(r#"{"nodeId":"rpi-cuarto","sensorId":"x22222PKYVE"}"#))
+                    .body(Body::from(r#"{"nodeId":"rpi-cuarto","sensorId":"x22000DEMO1"}"#))
                     .unwrap(),
             )
             .await
@@ -820,7 +820,7 @@ mod tests {
                     .uri("/api/nivela/mesh/lease/acquire")
                     .header("content-type", "application/json")
                     .header("api-secret", &mesh_token_1)
-                    .body(Body::from(r#"{"nodeId":"laptop-sala","sensorId":"x22222PKYVE","rssi":-78}"#))
+                    .body(Body::from(r#"{"nodeId":"laptop-sala","sensorId":"x22000DEMO1","rssi":-78}"#))
                     .unwrap(),
             )
             .await
@@ -967,7 +967,7 @@ mod tests {
                     .uri("/api/nivela/entries")
                     .header("content-type", "application/json")
                     .header("x-device-token", &dev_token)
-                    .body(Body::from(r#"{"sgv":115,"sensorId":"x22222PKYVE"}"#))
+                    .body(Body::from(r#"{"sgv":115,"sensorId":"x22000DEMO1"}"#))
                     .unwrap(),
             )
             .await
@@ -1087,7 +1087,7 @@ mod tests {
                     .uri("/api/nivela/entries")
                     .header("content-type", "application/json")
                     .header("x-device-token", &dev_token)
-                    .body(Body::from(r#"{"sgv":116,"sensorId":"x22222PKYVE"}"#))
+                    .body(Body::from(r#"{"sgv":116,"sensorId":"x22000DEMO1"}"#))
                     .unwrap(),
             )
             .await

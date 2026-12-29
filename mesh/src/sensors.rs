@@ -107,7 +107,7 @@ fn canonical_sensor_id(family: &CgmFamily, name: &str, mac: &str) -> String {
             }
         }
         CgmFamily::AidexX => {
-            // Normalize "AiDEX X-22222PKYVE" / "LinX-22222PKYVE" -> "x22222PKYVE" (matching Juggluco)
+            // Normalize "AiDEX X-22000DEMO1" / "LinX-22000DEMO1" -> "x22000DEMO1" (matching Juggluco)
             if let Some((_, serial)) = n.rsplit_once('-') {
                 let s = serial.trim();
                 if s.len() >= 6 {
@@ -216,7 +216,7 @@ pub fn classify_advertisement(
     }?;
 
     let sensor_id = if let Some(w) = matched_watch {
-        // If user watched "x22222PKYVE" and device advertises MAC/name, keep canonical Juggluco ID
+        // If user watched "x22000DEMO1" and device advertises MAC/name, keep canonical Juggluco ID
         let canonical = canonical_sensor_id(&family, name, &upper_mac);
         if canonical == upper_mac && !w.contains(':') {
             w.trim().to_string()
@@ -257,12 +257,12 @@ mod tests {
     fn recognizes_all_supported_cgm_families() {
         // AiDEX X
         let m = classify_advertisement(
-            &mk_ad("AA:11:22:33:44:55", "AiDEX X-22222PKYVE", &[UUID_SIG_CGM], -62),
+            &mk_ad("AA:11:22:33:44:55", "AiDEX X-22000DEMO1", &[UUID_SIG_CGM], -62),
             &[],
         )
         .unwrap();
         assert_eq!(m.sensor_type, "aidex-x");
-        assert_eq!(m.sensor_id, "x22222PKYVE");
+        assert_eq!(m.sensor_id, "x22000DEMO1");
 
         // FreeStyle Libre 2
         let m = classify_advertisement(
@@ -325,8 +325,8 @@ mod tests {
 
         // Custom watch-list matches by serial suffix even without standard name
         let m = classify_advertisement(
-            &mk_ad("33:44:55:66:77:88", "CGM_22222PKYVE", &[], -64),
-            &["x22222PKYVE".to_string()],
+            &mk_ad("33:44:55:66:77:88", "CGM_22000DEMO1", &[], -64),
+            &["x22000DEMO1".to_string()],
         )
         .unwrap();
         assert_eq!(m.sensor_type, "watched-cgm");
