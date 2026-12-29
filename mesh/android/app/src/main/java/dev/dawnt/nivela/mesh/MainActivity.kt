@@ -67,7 +67,7 @@ class MainActivity : Activity() {
         )
         root.addView(
             TextView(this).apply {
-                text = "Escanea el QR de Nodo Mesh con la cámara o canjea el código de 6 letras generado por el administrador."
+                text = "Versión ${appVersion()}\n\nEscanea el QR de Nodo Mesh con la cámara o canjea el código de 6 letras generado por el administrador."
                 textSize = 13f
                 setTextColor(Color.parseColor("#94A3B8"))
                 setPadding(0, (4 * dp).toInt(), 0, (16 * dp).toInt())
