@@ -295,8 +295,8 @@ fn handle_connection(mut stream: TcpStream, data: &SharedServerData) {
     let (path, query) = target.split_once('?').unwrap_or((target, ""));
     let q_secret = query_param(query, "secret").unwrap_or_default();
 
-    // Check optional secret on non-health endpoints
-    if path != "/health" && !check_secret(data, &api_secret_hdr, &q_secret) {
+    // Check optional secret on API endpoints; /health and / (HTML shell without data) stay reachable in browsers
+    if path != "/health" && path != "/" && !check_secret(data, &api_secret_hdr, &q_secret) {
         write_response(&mut stream, 401, "application/json", r#"{"error":"unauthorized"}"#);
         return;
     }
@@ -451,8 +451,8 @@ fn handle_connection(mut stream: TcpStream, data: &SharedServerData) {
             write_response(&mut stream, 200, "application/json; charset=utf-8", &body);
         }
         "/" => {
-            let latest = data.readings.lock().unwrap().last().cloned();
-            let html = render_minimal_html(latest.as_ref());
+            let needs_key = !data.api_secret.lock().unwrap().is_empty();
+            let html = render_dashboard_html(needs_key);
             write_response(&mut stream, 200, "text/html; charset=utf-8", &html);
         }
         _ => {
@@ -516,21 +516,102 @@ fn collect_sensors(all: &[GlucoseReading]) -> Vec<String> {
     out
 }
 
-fn render_minimal_html(latest: Option<&GlucoseReading>) -> String {
-    let (val, dir, sensor) = match latest {
-        Some(r) => (
-            format!("{} mg/dL", r.sgv_mgdl),
-            r.direction.clone(),
-            if r.sensor_id.is_empty() {
-                "Sensor activo".to_string()
-            } else {
-                r.sensor_id.clone()
-            },
-        ),
-        None => ("-- mg/dL".into(), "Sin lecturas aún".into(), "Nivela".into()),
-    };
+fn render_dashboard_html(needs_key: bool) -> String {
+    let needs = if needs_key { "true" } else { "false" };
     format!(
-        r#"<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="30"><title>Nivela · Servidor embebido</title><style>body{{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b1120;color:#f8fafc;font-family:system-ui,sans-serif}}.card{{padding:32px 40px;border-radius:20px;background:#111c33;border:1px solid #1e293b;text-align:center}}h1{{font-size:3.5rem;margin:0;font-variant-numeric:tabular-nums}}p{{color:#94a3b8;margin:8px 0 0}}</style></head><body><div class="card"><h1>{val}</h1><p>{dir} · {sensor}</p><p style="font-size:12px;margin-top:16px">Servidor embebido en Rust (nivela-core)</p></div></body></html>"#
+        r##"<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nivela</title>
+<style>
+:root{{color-scheme:dark;--bg:#070d26;--card:#0e1740;--bd:#1f2e6e;--ink:#f4f7ff;--mut:#8fa0d4;--ac:#4c7bff;--ok:#22c55e;--hi:#f59e0b;--lo:#ef4444}}
+*{{box-sizing:border-box}}body{{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,sans-serif;display:flex;justify-content:center;padding:20px}}
+main{{width:100%;max-width:560px;display:flex;flex-direction:column;gap:14px}}
+.card{{background:var(--card);border:1px solid var(--bd);border-radius:22px;padding:20px}}
+.top{{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--mut)}}
+.dot{{width:9px;height:9px;border-radius:50%;background:var(--ok);display:inline-block;margin-right:7px}}
+.dot.stale{{background:var(--hi)}}
+.hero{{display:flex;align-items:baseline;gap:14px;margin:10px 0 4px}}
+.val{{font-size:68px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-2px}}
+.meta{{display:flex;flex-direction:column;gap:4px}}
+.dir{{font-size:28px;line-height:1}}
+.sub{{color:var(--mut);font-size:14px}}
+svg{{width:100%;height:170px;display:block;margin-top:8px}}
+.stats{{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center}}
+.stat b{{display:block;font-size:22px;font-variant-numeric:tabular-nums}}.stat span{{font-size:12px;color:var(--mut)}}
+form{{display:flex;gap:8px;margin-top:10px}}
+input{{flex:1;background:var(--bg);border:1px solid var(--bd);color:var(--ink);border-radius:12px;padding:11px 14px;font-size:15px}}
+button{{background:var(--ac);color:#fff;border:0;border-radius:12px;padding:11px 18px;font-weight:600;font-size:15px;cursor:pointer}}
+.err{{color:#fca5a5;font-size:13px;margin-top:8px}}
+.hide{{display:none}}
+</style></head><body><main>
+<section id="auth" class="card hide">
+  <h2 style="margin:0 0 6px;font-size:20px">Nivela</h2>
+  <p class="sub" style="margin:0">Escribe la clave que muestra tu teléfono para ver las lecturas en vivo.</p>
+  <form id="f"><input id="k" type="password" placeholder="Clave" autocomplete="off"><button>Entrar</button></form>
+  <div id="e" class="err"></div>
+</section>
+<section id="app" class="card hide">
+  <div class="top"><span><i id="dot" class="dot"></i><span id="age">Conectando…</span></span><span id="sen"></span></div>
+  <div class="hero"><div id="val" class="val">--</div><div class="meta"><div id="dir" class="dir"></div><div id="del" class="sub"></div></div></div>
+  <svg id="chart" viewBox="0 0 500 170" preserveAspectRatio="none"></svg>
+</section>
+<section id="sbox" class="card stats hide">
+  <div class="stat"><b id="tir">--</b><span>En rango</span></div>
+  <div class="stat"><b id="avg">--</b><span>Promedio</span></div>
+  <div class="stat"><b id="cnt">--</b><span>Lecturas 6 h</span></div>
+</section>
+</main><script>
+const NEEDS={needs};
+const ARROWS={{DoubleUp:'⇈',SingleUp:'↑',FortyFiveUp:'↗',Flat:'→',FortyFiveDown:'↘',SingleDown:'↓',DoubleDown:'⇊'}};
+const qs=new URLSearchParams(location.search);
+if(qs.get('secret')){{localStorage.setItem('nivela_emb_key',qs.get('secret'));history.replaceState(null,'','/');}}
+const $=id=>document.getElementById(id);
+let key=localStorage.getItem('nivela_emb_key')||'';
+$('f').onsubmit=ev=>{{ev.preventDefault();key=$('k').value.trim();localStorage.setItem('nivela_emb_key',key);$('e').textContent='';load();}};
+function showAuth(msg){{$('auth').classList.remove('hide');$('app').classList.add('hide');$('sbox').classList.add('hide');if(msg)$('e').textContent=msg;}}
+function draw(entries){{
+  const svg=$('chart'); if(!entries||entries.length<2){{svg.innerHTML='';return;}}
+  const now=Date.now(),from=now-6*3600e3;
+  const pts=entries.filter(p=>p.date>=from);
+  if(pts.length<2){{svg.innerHTML='';return;}}
+  const ys=pts.map(p=>p.sgv),lo=Math.min(55,...ys),hi=Math.max(210,...ys);
+  const X=t=>((t-from)/(now-from))*490+5, Y=v=>160-((v-lo)/(hi-lo||1))*148;
+  const y70=Y(70),y180=Y(180);
+  const d=pts.map((p,i)=>(i?'L':'M')+X(p.date).toFixed(1)+','+Y(p.sgv).toFixed(1)).join(' ');
+  const last=pts[pts.length-1];
+  svg.innerHTML=`<rect x="0" y="${{y180.toFixed(1)}}" width="500" height="${{Math.max(0,y70-y180).toFixed(1)}}" fill="#22c55e18"/>`+
+    `<line x1="0" y1="${{y70.toFixed(1)}}" x2="500" y2="${{y70.toFixed(1)}}" stroke="#22c55e55" stroke-dasharray="4 4"/>`+
+    `<line x1="0" y1="${{y180.toFixed(1)}}" x2="500" y2="${{y180.toFixed(1)}}" stroke="#f59e0b55" stroke-dasharray="4 4"/>`+
+    `<path d="${{d}}" fill="none" stroke="#60a5fa" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`+
+    `<circle cx="${{X(last.date).toFixed(1)}}" cy="${{Y(last.sgv).toFixed(1)}}" r="5" fill="#fff"/>`;
+}}
+async function load(){{
+  if(NEEDS&&!key){{showAuth('');return;}}
+  try{{
+    const r=await fetch('/api/nivela/overview?hours=6',{{headers:key?{{'api-secret':key}}:{{}}}});
+    if(r.status===401){{localStorage.removeItem('nivela_emb_key');key='';showAuth('Clave incorrecta.');return;}}
+    const j=await r.json();
+    $('auth').classList.add('hide');$('app').classList.remove('hide');$('sbox').classList.remove('hide');
+    const l=j.latest;
+    if(l){{
+      $('val').textContent=l.sgv;
+      $('dir').textContent=ARROWS[l.direction]||'';
+      const d=Math.round(l.delta||0);
+      $('del').textContent=(d>0?'+':'')+d+' mg/dL';
+      const m=Math.floor((j.ageSeconds||0)/60);
+      $('age').textContent=m<1?'Ahora mismo':`Hace ${{m}} min`;
+      $('dot').className='dot'+(m>=15?' stale':'');
+      $('sen').textContent=l.sensorId||'';
+    }}else{{$('val').textContent='--';$('age').textContent='Sin lecturas aún';}}
+    const st=j.stats||{{}};
+    $('tir').textContent=st.count?Math.round(st.inRangePct||0)+'%':'--';
+    $('avg').textContent=st.count?Math.round(st.averageMgdl||0):'--';
+    $('cnt').textContent=st.count||0;
+    draw(j.entries);
+  }}catch(_){{$('age').textContent='Sin conexión con el teléfono';}}
+}}
+load();setInterval(load,15000);
+</script></body></html>"##
     )
 }
 

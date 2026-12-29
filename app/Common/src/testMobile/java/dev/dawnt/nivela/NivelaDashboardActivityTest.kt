@@ -22,7 +22,7 @@ import tk.glucodata.R
 
 /** La actividad del manifiesto, con su tema. Sin Applic el motor no arranca, y debe decirlo sin cerrarse. */
 @RunWith(RobolectricTestRunner::class)
-@Config(application = Application::class, sdk = [23, 35], qualifiers = "es-w411dp-h891dp-xhdpi")
+@Config(application = Application::class, sdk = [26, 35], qualifiers = "es-w411dp-h891dp-xhdpi")
 class NivelaDashboardActivityTest {
     @get:Rule
     val rule = createAndroidComposeRule<NivelaDashboardActivity>()

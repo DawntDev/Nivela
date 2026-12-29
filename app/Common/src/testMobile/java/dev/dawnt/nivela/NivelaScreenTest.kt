@@ -162,13 +162,13 @@ class NivelaScreenTest {
         override fun open(screen: Screen) { opened += screen }
         override suspend fun connect(config: ServerConfig): ServerProblem? {
             if (config.secret != "buena") return ServerProblem.Unauthorized
-            update { it.copy(server = config) }
+            update { it.copy(server = config, embeddedServer = false) }
             return null
         }
         override suspend fun pair(code: PairCode): PairResult {
             pairs += code
             if (code.code == "CADUCO") return PairResult(false, ServerProblem.BadCode)
-            update { it.copy(server = ServerConfig(code.server, "niv_dev_1")) }
+            update { it.copy(server = ServerConfig(code.server, "niv_dev_1"), embeddedServer = false) }
             return PairResult(true, null)
         }
         override fun shareText(text: String) { shared += text }
@@ -337,17 +337,36 @@ class NivelaScreenTest {
     }
 
     @Test
-    fun `el servidor embebido no finge funcionar y al arrancar ensena su direccion`() {
+    fun `el servidor embebido no finge funcionar y al arrancar ensena su direccion y desactiva otro servidor`() {
         nav.tab = Tab.Home
         show()
-        rule.onNodeWithText(text(R.string.nivela_embedded)).assertIsNotEnabled()
+        rule.onNodeWithText(text(R.string.nivela_source_phone_only)).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.nivela_embedded)).performScrollTo().assertIsNotEnabled()
         ui = ui.copy(embedded = EmbeddedServerStatus.Stopped, lanAddress = "192.168.1.34")
         settle()
         scrollAndTap(R.string.nivela_embedded)
         assertEquals(true, ui.settings.embeddedServer)
         ui = ui.copy(embedded = EmbeddedServerStatus.Running(17580))
         settle()
-        rule.onNodeWithText("http://192.168.1.34:17580", substring = true).assertExists()
+        rule.onNodeWithText(text(R.string.nivela_source_embedded)).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.nivela_server_disabled_by_embedded)).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.nivela_server_connect)).performScrollTo().assertIsNotEnabled()
+        rule.onNodeWithText("http://192.168.1.34:17580", substring = true).performScrollTo().assertExists()
+    }
+
+    @Test
+    fun `con homelab conectado desactiva el servidor embebido con aviso y oculta el QR suelto`() {
+        nav.tab = Tab.Home
+        ui = ui.copy(
+            sensors = listOf(libre),
+            embedded = EmbeddedServerStatus.Stopped,
+            settings = ui.settings.copy(server = ServerConfig("https://nivela.dawnt-lab.dev", "tok")),
+        )
+        show()
+        rule.onNodeWithText(text(R.string.nivela_source_syncing_server, "nivela.dawnt-lab.dev")).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.nivela_link_qr)).assertDoesNotExist()
+        rule.onNodeWithText(text(R.string.nivela_embedded)).performScrollTo().assertIsNotEnabled()
+        rule.onNodeWithText(text(R.string.nivela_embedded_disabled_by_server, "nivela.dawnt-lab.dev")).performScrollTo().assertIsDisplayed()
     }
 
     @Test

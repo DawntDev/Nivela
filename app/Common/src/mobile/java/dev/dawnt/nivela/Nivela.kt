@@ -157,7 +157,7 @@ class NivelaGraph(
     }
 
     private suspend fun runEmbeddedServer() {
-        settings.settings.map { Triple(it.embeddedServer, it.embeddedSecret, it.range) }.distinctUntilChanged().collectLatest { (on, secret, range) ->
+        settings.settings.map { Triple(it.embeddedServer && it.server == null, it.embeddedSecret, it.range) }.distinctUntilChanged().collectLatest { (on, secret, range) ->
             withContext(Dispatchers.IO) { if (on) embeddedServer.start(secret = secret, range = range) else embeddedServer.stop() }
             if (on) hub.snapshots.collect { snapshot ->
                 // Lo que viene del servidor de casa no se vuelve a publicar como propio

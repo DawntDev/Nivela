@@ -562,6 +562,7 @@ fun ServerSheet(settings: Settings, nav: Nav, actions: NivelaActions) {
         }
         error?.let { Text(stringResource(it), NivelaType.smallStrong, colors.zones.veryHigh, Modifier.semantics { liveRegion = LiveRegionMode.Assertive }) }
         WideButton(stringResource(if (busy) R.string.nivela_server_checking else R.string.nivela_server_do_connect), { connect() }, enabled = !busy && url.isNotBlank())
+        WideButton(linkTitle(), { nav.close(); nav.show(Sheet.Link) }, primary = false, enabled = !busy, icon = R.drawable.nivela_ic_scan)
         if (settings.server != null) WideButton(stringResource(R.string.nivela_server_forget), {
             val old = settings.server
             actions.update { it.copy(server = null) }

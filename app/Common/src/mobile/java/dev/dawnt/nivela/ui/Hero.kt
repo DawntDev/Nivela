@@ -221,9 +221,9 @@ private fun Waiting(state: DashboardState, colors: HeroColors, nav: Nav, actions
         )
         if (state.loading) return@Column
         Text(stringResource(if (state.engineFailed) R.string.nivela_engine_failed else R.string.nivela_waiting_help), NivelaType.body, colors.soft, Modifier.padding(top = 8.dp, bottom = 16.dp))
-        if (state.engineFailed) PillButton(stringResource(R.string.nivela_classic), R.drawable.nivela_ic_curve, colors.tint, colors.ink, { actions.open(Screen.Classic) })
-        else PillButton(stringResource(R.string.nivela_pair), R.drawable.nivela_ic_sensor, colors.tint, colors.ink, { nav.show(Sheet.Pair) })
-        Spacer(Modifier.height(8.dp))
+        if (state.engineFailed) PillButton(stringResource(R.string.nivela_classic), R.drawable.nivela_ic_curve, colors.ink, colors.background, { actions.open(Screen.Classic) })
+        else PillButton(stringResource(R.string.nivela_pair), R.drawable.nivela_ic_sensor, colors.ink, colors.background, { nav.show(Sheet.Pair) })
+        Spacer(Modifier.height(10.dp))
         PillButton(stringResource(R.string.nivela_server_connect), R.drawable.nivela_ic_home, colors.tint, colors.ink, { nav.show(Sheet.Server) })
     }
 }
