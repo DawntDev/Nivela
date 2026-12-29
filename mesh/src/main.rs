@@ -1,4 +1,4 @@
-mod ble_bluez;
+mod ble;
 mod handoff;
 mod relay;
 mod sensors;
@@ -15,7 +15,7 @@ use clap::Parser;
 use tokio::sync::{mpsc, watch, Mutex, Notify};
 use tracing::{debug, info, warn};
 
-use crate::ble_bluez::run_bluez_passive_scanner;
+use crate::ble::{platform_tag, run_passive_scanner};
 use crate::handoff::HandoffManager;
 use crate::relay::{run_local_relay_server, CoordinatorClient, LocalRelayState};
 use crate::sensors::{classify_advertisement, BleAdvertisement, MatchedSensor};
@@ -86,11 +86,17 @@ struct Cli {
 }
 
 fn default_hostname() -> String {
-    std::fs::read_to_string("/etc/hostname")
+    std::env::var("COMPUTERNAME")
         .ok()
+        .or_else(|| std::env::var("HOSTNAME").ok())
         .map(|s| s.trim().to_string())
         .filter(|s| !s.is_empty())
-        .or_else(|| std::env::var("HOSTNAME").ok().filter(|s| !s.trim().is_empty()))
+        .or_else(|| {
+            std::fs::read_to_string("/etc/hostname")
+                .ok()
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty())
+        })
         .unwrap_or_else(|| "nivela-node".to_string())
 }
 
@@ -134,7 +140,7 @@ async fn main() {
     }
     let capabilities = caps.join(",");
 
-    let platform = format!("{}-bluez", std::env::consts::OS);
+    let platform = platform_tag().to_string();
     let started_at = Instant::now();
 
     info!(
@@ -156,20 +162,20 @@ async fn main() {
     let handoff = Arc::new(Mutex::new(HandoffManager::new(cli.gatt_capable, 45)));
     let flush_notify = Arc::new(Notify::new());
 
-    // 1) Start passive BlueZ BLE scanner task (unless --no-ble)
+    // 1) Start passive BLE scanner task (BlueZ on Linux, WinRT on Windows, CoreBluetooth on macOS)
     let (ad_tx, mut ad_rx) = mpsc::channel::<BleAdvertisement>(256);
     if !cli.no_ble {
         let adapter = cli.adapter.clone();
         let rx_stop = shutdown_rx.clone();
         tokio::spawn(async move {
             loop {
-                match run_bluez_passive_scanner(adapter.clone(), ad_tx.clone(), rx_stop.clone()).await {
+                match run_passive_scanner(adapter.clone(), ad_tx.clone(), rx_stop.clone()).await {
                     Ok(()) => break,
                     Err(e) => {
                         if *rx_stop.borrow() {
                             break;
                         }
-                        warn!(error = %e, "BlueZ scanner error; retrying in 10s");
+                        warn!(error = %e, "BLE passive scanner error; retrying in 10s");
                         tokio::time::sleep(Duration::from_secs(10)).await;
                     }
                 }

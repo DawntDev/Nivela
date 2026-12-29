@@ -1,0 +1,163 @@
+name: Nivela Mesh Native Builds & Release
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - "mesh/**"
+      - ".github/workflows/mesh-release.yml"
+    tags:
+      - "mesh-v*"
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: "Publish a GitHub Release with all binaries and APK"
+        type: boolean
+        default: false
+      release_tag:
+        description: "Tag name when publishing manually (e.g. mesh-v0.1.0)"
+        type: string
+        default: "mesh-v0.1.0"
+
+permissions:
+  contents: write
+
+jobs:
+  build-rust:
+    name: Build ${{ matrix.asset }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            asset: nivela-mesh-linux-x86_64
+            bin: nivela-mesh
+            cross_arm64: false
+            run_tests: true
+          - os: ubuntu-latest
+            target: aarch64-unknown-linux-gnu
+            asset: nivela-mesh-linux-aarch64
+            bin: nivela-mesh
+            cross_arm64: true
+            run_tests: false
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            asset: nivela-mesh-windows-x86_64.exe
+            bin: nivela-mesh.exe
+            cross_arm64: false
+            run_tests: true
+          - os: macos-14
+            target: aarch64-apple-darwin
+            asset: nivela-mesh-macos-arm64
+            bin: nivela-mesh
+            cross_arm64: false
+            run_tests: true
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Install ARM64 cross-linker (Raspberry Pi)
+        if: matrix.cross_arm64
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-aarch64-linux-gnu
+
+      - name: Run unit tests
+        if: matrix.run_tests
+        working-directory: mesh
+        run: cargo test --release --target ${{ matrix.target }}
+
+      - name: Build native release binary
+        working-directory: mesh
+        env:
+          CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER: aarch64-linux-gnu-gcc
+        run: cargo build --release --target ${{ matrix.target }}
+
+      - name: Stage release asset (Unix)
+        if: runner.os != 'Windows'
+        run: |
+          mkdir -p dist
+          cp "mesh/target/${{ matrix.target }}/release/${{ matrix.bin }}" "dist/${{ matrix.asset }}"
+          chmod +x "dist/${{ matrix.asset }}"
+
+      - name: Stage release asset (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item "mesh/target/${{ matrix.target }}/release/${{ matrix.bin }}" "dist/${{ matrix.asset }}"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.asset }}
+          path: dist/${{ matrix.asset }}
+
+  build-android:
+    name: Build nivela-mesh-android.apk
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+
+      - name: Build Android Mesh Node APK
+        working-directory: mesh/android
+        run: gradle assembleRelease
+
+      - name: Stage APK
+        run: |
+          mkdir -p dist
+          cp mesh/android/app/build/outputs/apk/release/app-release.apk dist/nivela-mesh-android.apk
+
+      - name: Upload Android APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: nivela-mesh-android.apk
+          path: dist/nivela-mesh-android.apk
+
+  release:
+    name: Publish GitHub Release
+    needs: [build-rust, build-android]
+    if: startsWith(github.ref, 'refs/tags/mesh-v') || inputs.publish_release == true
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download all built assets
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Bundle service installers and checksums
+        run: |
+          cp mesh/scripts/install-linux.sh release-assets/
+          cp mesh/scripts/install-windows.ps1 release-assets/
+          cp mesh/scripts/install-macos.sh release-assets/
+          (cd release-assets && sha256sum * > SHA256SUMS.txt)
+          ls -lh release-assets
+
+      - name: Publish Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || inputs.release_tag }}
+          name: "Nivela Mesh ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || inputs.release_tag }}"
+          generate_release_notes: true
+          files: release-assets/*
