@@ -10,10 +10,14 @@ import android.content.Intent
 import android.os.Build
 import android.text.format.DateFormat
 import android.util.Log
+import android.view.View
+import android.widget.RemoteViews
+import androidx.compose.ui.graphics.Color
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.PendingIntentCompat
 import androidx.core.content.getSystemService
+import androidx.core.graphics.drawable.IconCompat
 import androidx.core.os.ConfigurationCompat
 import dev.dawnt.nivela.NivelaDashboardActivity
 import dev.dawnt.nivela.data.GlucoseSnapshot
@@ -27,6 +31,7 @@ import dev.dawnt.nivela.domain.TargetRange
 import dev.dawnt.nivela.domain.Trend
 import dev.dawnt.nivela.domain.formatDelta
 import dev.dawnt.nivela.domain.formatGlucose
+import dev.dawnt.nivela.domain.isLate
 import dev.dawnt.nivela.domain.isStale
 import dev.dawnt.nivela.domain.recentDelta
 import dev.dawnt.nivela.domain.trendOf
@@ -37,6 +42,7 @@ import dev.dawnt.nivela.ui.MiniChart
 import dev.dawnt.nivela.ui.colorsFor
 import dev.dawnt.nivela.ui.dashboardState
 import dev.dawnt.nivela.ui.label
+import dev.dawnt.nivela.ui.trendBitmap
 import java.util.Locale
 import tk.glucodata.R
 
@@ -87,9 +93,14 @@ class Notifications(private val context: Context) {
     fun createChannels() {
         if (Build.VERSION.SDK_INT < 26) return
         val system = context.getSystemService<NotificationManager>() ?: return
+        // El canal de antes era de los silenciosos, que Android manda al fondo. A uno ya creado no se le sube la importancia
+        system.deleteNotificationChannel("nivela.reading")
         system.createNotificationChannel(
-            NotificationChannel(READING_CHANNEL, context.getString(R.string.nivela_channel_reading), NotificationManager.IMPORTANCE_LOW).apply {
+            NotificationChannel(READING_CHANNEL, context.getString(R.string.nivela_channel_reading), NotificationManager.IMPORTANCE_DEFAULT).apply {
                 description = context.getString(R.string.nivela_channel_reading_note)
+                setSound(null, null)
+                enableVibration(false)
+                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
                 setShowBadge(false)
             },
         )
@@ -111,7 +122,10 @@ class Notifications(private val context: Context) {
         )
     }
 
-    /** La lectura de la barra; al desplegarla, las últimas 3 horas. [dark] elige los colores de la curva. */
+    /**
+     * La cifra, siempre a la vista: en el icono de la barra de estado y en la notificación plegada. Al
+     * desplegarla salen las últimas 3 horas; [dark] elige los colores de esa curva.
+     */
     fun reading(snapshot: GlucoseSnapshot?, range: TargetRange, nowMs: Long, dark: Boolean = false): Notification {
         val latest = snapshot?.readings?.lastOrNull()
         val builder = NotificationCompat.Builder(context, READING_CHANNEL)
@@ -119,7 +133,7 @@ class Notifications(private val context: Context) {
             .setColor(0xFF1F3BFF.toInt())
             .setOngoing(true)
             .setOnlyAlertOnce(true)
-            .setSilent(true)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setContentIntent(open())
@@ -136,14 +150,31 @@ class Notifications(private val context: Context) {
                 .build()
         } else {
             val zone = context.getString(zoneOf(latest.mgdl, range).label)
-            val trend = trendOf(snapshot.mgdlPerMinute)
-            val change = context.changeText(recentDelta(snapshot.readings), snapshot.unit)
+            // Plegada no enseña la hora: si la lectura se atrasa hay que decirlo, y la flecha ya no vale
+            val late = isLate(snapshot.readings, nowMs)
+            val trend = if (late) Trend.None else trendOf(snapshot.mgdlPerMinute)
+            val change = if (late) context.getString(R.string.nivela_last_reading, clock().time(latest.timeMs))
+            else context.changeText(recentDelta(snapshot.readings), snapshot.unit)
+            // El reloj y la pantalla de bloqueo de algunos teléfonos solo usan estos textos
             builder.setContentTitle("$value ${trend.glyph}".trim() + "  $zone").setContentText(change)
+            if (Build.VERSION.SDK_INT >= 23) builder.setSmallIcon(IconCompat.createWithBitmap(chart.figure(value)))
+            val spoken = listOfNotNull(
+                context.getString(R.string.nivela_reading_a11y, value, snapshot.unit.label),
+                if (trend == Trend.None) null else context.getString(trend.label),
+            ).joinToString(", ")
+            fun views(layout: Int) = RemoteViews(context.packageName, layout).apply {
+                setTextViewText(R.id.nivela_notification_value, value)
+                setContentDescription(R.id.nivela_notification_value, spoken)
+                setTextViewText(R.id.nivela_notification_zone, zone)
+                setTextViewText(R.id.nivela_notification_change, change)
+                setViewVisibility(R.id.nivela_notification_arrow, if (trend == Trend.None) View.GONE else View.VISIBLE)
+                if (trend != Trend.None) setImageViewBitmap(R.id.nivela_notification_arrow, trendBitmap(context, trend, Color.White, (24 * context.resources.displayMetrics.density).toInt()))
+            }
+            builder.setStyle(NotificationCompat.DecoratedCustomViewStyle()).setCustomContentView(views(R.layout.nivela_notification))
             val colors = colorsFor(dark).hero(dashboardState(snapshot, nowMs, 3, range).hero)
-            val picture = runCatching { chart.notification(snapshot, range, trend, colors) }.onFailure { Log.w("Nivela", "no chart", it) }.getOrNull()
-            if (picture != null) builder.setStyle(
-                NotificationCompat.BigPictureStyle().bigPicture(picture).setSummaryText(change)
-                    .setContentDescription(context.getString(R.string.nivela_notification_chart)),
+            val picture = runCatching { chart.notification(snapshot, range, colors) }.onFailure { Log.w("Nivela", "no chart", it) }.getOrNull()
+            if (picture != null) builder.setCustomBigContentView(
+                views(R.layout.nivela_notification_chart).apply { setImageViewBitmap(R.id.nivela_notification_picture, picture) },
             )
             builder.build()
         }
@@ -191,7 +222,7 @@ class Notifications(private val context: Context) {
     /** Un aviso normal, con el sonido de cualquier notificación: que a un sensor le quede un día no despierta a nadie. */
     fun showSensorEnd(hours: Int, endMs: Long) {
         val locale = ConfigurationCompat.getLocales(context.resources.configuration)[0] ?: Locale.getDefault()
-        val at = context.getString(R.string.nivela_sensor_ends, Dates(locale).day(endMs), Clock(DateFormat.is24HourFormat(context), locale).time(endMs))
+        val at = context.getString(R.string.nivela_sensor_ends, Dates(locale).day(endMs), clock().time(endMs))
         post(
             SENSOR_ID,
             NotificationCompat.Builder(context, SENSOR_CHANNEL)
@@ -205,6 +236,9 @@ class Notifications(private val context: Context) {
                 .build(),
         )
     }
+
+    private fun clock() =
+        Clock(DateFormat.is24HourFormat(context), ConfigurationCompat.getLocales(context.resources.configuration)[0] ?: Locale.getDefault())
 
     private fun post(id: Int, notification: Notification) {
         try {
@@ -225,7 +259,7 @@ class Notifications(private val context: Context) {
         private const val ALARM_ID = 41_002
         private const val SENSOR_ID = 41_003
         private const val SENSOR_CHANNEL = "nivela.sensor"
-        private const val READING_CHANNEL = "nivela.reading"
+        private const val READING_CHANNEL = "nivela.glucose"
         const val ALARM_CHANNEL = "nivela.alarm"
 
         fun alarmScreen(context: Context): Intent =

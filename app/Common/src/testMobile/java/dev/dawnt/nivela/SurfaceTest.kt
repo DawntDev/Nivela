@@ -7,7 +7,9 @@ import android.app.NotificationManager
 import android.appwidget.AppWidgetManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.drawable.Icon
 import android.view.View
+import android.widget.FrameLayout
 import android.widget.Chronometer
 import android.widget.ImageView
 import android.widget.TextView
@@ -25,6 +27,7 @@ import dev.dawnt.nivela.domain.GlucoseReading
 import dev.dawnt.nivela.domain.GlucoseUnit
 import dev.dawnt.nivela.domain.TargetRange
 import dev.dawnt.nivela.domain.Trend
+import dev.dawnt.nivela.ui.MiniChart
 import dev.dawnt.nivela.widget.CompactWidget
 import dev.dawnt.nivela.widget.CurveWidget
 import dev.dawnt.nivela.widget.Widgets
@@ -126,19 +129,39 @@ class SurfaceTest {
     }
 
     @Test
-    fun `la notificacion fija lleva la curva y una lectura vieja no`() {
+    fun `la notificacion fija ensena siempre la cifra y al desplegarla la curva`() {
         val notifications = Notifications(app)
-        val fresh = notifications.reading(snapshot(142.0), TargetRange.Standard, NOW)
-        assertTrue(fresh.extras.getString(Notification.EXTRA_TEXT)!!.contains("mg/dL"))
         @Suppress("DEPRECATION")
-        val picture = fresh.extras.getParcelable<Bitmap>(Notification.EXTRA_PICTURE)!!
-        assertEquals(2, picture.width / picture.height)
-        save(picture, "notification")
+        fun check(notification: Notification, value: String, name: String) {
+            val small = notification.contentView.apply(app, FrameLayout(app))
+            val large = notification.bigContentView.apply(app, FrameLayout(app))
+            for (view in listOf(small, large)) {
+                assertEquals(value, view.findViewById<TextView>(R.id.nivela_notification_value).text.toString())
+                assertTrue(view.findViewById<TextView>(R.id.nivela_notification_change).text.contains("mg/dL"))
+            }
+            assertNull(small.findViewById<View>(R.id.nivela_notification_picture))
+            assertNotNull(large.findViewById<ImageView>(R.id.nivela_notification_picture).drawable)
+            shoot(small, name, 340, 48)
+            shoot(large, "$name-open", 340, 200)
+            // La barra de estado enseña la cifra, no el logo
+            assertEquals(Icon.TYPE_BITMAP, notification.smallIcon.type)
+        }
+        check(notifications.reading(snapshot(142.0), TargetRange.Standard, NOW), "142", "notification")
+        check(notifications.reading(snapshot(61.0, rate = -3.4f), TargetRange.Standard, NOW, dark = true), "61", "notification-dark-low")
+        for (text in listOf("142", "61", "5.6", "14.2")) save(MiniChart(app).figure(text), "status-$text")
+        // Atrasada: sigue la cifra, pero dice de cuándo es y sin flecha
         @Suppress("DEPRECATION")
-        val low = notifications.reading(snapshot(61.0, rate = -3.4f), TargetRange.Standard, NOW, dark = true).extras.getParcelable<Bitmap>(Notification.EXTRA_PICTURE)!!
-        save(low, "notification-dark-low")
-        assertNull(notifications.reading(snapshot(142.0, ageMin = 40), TargetRange.Standard, NOW).extras.get(Notification.EXTRA_PICTURE))
-        assertNull(notifications.reading(null, TargetRange.Standard, NOW).extras.get(Notification.EXTRA_PICTURE))
+        val late = notifications.reading(snapshot(89.0, ageMin = 10), TargetRange.Standard, NOW).contentView.apply(app, FrameLayout(app))
+        assertEquals("89", late.findViewById<TextView>(R.id.nivela_notification_value).text.toString())
+        assertTrue(late.findViewById<TextView>(R.id.nivela_notification_change).text.startsWith("Última lectura"))
+        assertEquals(View.GONE, late.findViewById<View>(R.id.nivela_notification_arrow).visibility)
+        // Una lectura vieja nunca pasa por actual
+        @Suppress("DEPRECATION")
+        for (old in listOf(snapshot(142.0, ageMin = 40), null)) notifications.reading(old, TargetRange.Standard, NOW).let {
+            assertNull(it.contentView)
+            assertNull(it.bigContentView)
+            assertEquals(Icon.TYPE_RESOURCE, it.smallIcon.type)
+        }
     }
 
     @Test

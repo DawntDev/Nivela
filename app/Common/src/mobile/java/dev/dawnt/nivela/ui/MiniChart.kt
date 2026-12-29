@@ -8,6 +8,7 @@ import android.graphics.Canvas
 import android.graphics.DashPathEffect
 import android.graphics.LinearGradient
 import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
@@ -28,6 +29,7 @@ import dev.dawnt.nivela.domain.between
 import dev.dawnt.nivela.domain.chartRange
 import dev.dawnt.nivela.domain.chartRuns
 import dev.dawnt.nivela.domain.formatGlucose
+import kotlin.math.roundToInt
 import tk.glucodata.R
 
 const val MINI_CHART_MS = 3 * 3_600_000L
@@ -124,40 +126,39 @@ class MiniChart(private val context: Context) {
     }
 
     /**
-     * Imagen de la notificación desplegada: la cifra, la flecha y la curva. Siempre es el mismo Bitmap: el
+     * La curva de la notificación desplegada; la cifra va encima, como texto. Siempre es el mismo Bitmap: el
      * sistema se queda con su propia copia al publicarla.
      */
-    fun notification(snapshot: GlucoseSnapshot, range: TargetRange, trend: Trend, colors: HeroColors): Bitmap? {
-        val last = snapshot.readings.lastOrNull() ?: return null
-        val bitmap = picture ?: Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.RGB_565).also { picture = it }
-        val dp = WIDTH / 360f
+    fun notification(snapshot: GlucoseSnapshot, range: TargetRange, colors: HeroColors): Bitmap? {
+        if (snapshot.readings.isEmpty()) return null
+        val bitmap = picture ?: Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888).also { picture = it }
+        val dp = WIDTH / 340f
+        bitmap.eraseColor(0)
         val canvas = Canvas(bitmap)
-        canvas.drawColor(colors.background.toArgb())
+        fill.color = colors.background.toArgb()
+        canvas.drawRoundRect(RectF(0f, 0f, WIDTH.toFloat(), HEIGHT.toFloat()), 18 * dp, 18 * dp, fill)
+        draw(canvas, RectF(12 * dp, 10 * dp, WIDTH - 10 * dp, HEIGHT - 10 * dp), snapshot.readings, snapshot.unit, range, colors, dp)
+        return bitmap
+    }
+
+    /** La cifra tan grande como quepa en el icono de la barra de estado. Android le pone el color. */
+    fun figure(value: String): Bitmap {
+        val size = (24 * context.resources.displayMetrics.density).roundToInt().coerceAtLeast(48)
+        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         text.typeface = display
+        text.color = android.graphics.Color.WHITE
         text.textAlign = Paint.Align.LEFT
-        text.textSize = 40 * dp
-        text.color = colors.ink.toArgb()
-        val value = formatGlucose(last.mgdl, snapshot.unit)
-        canvas.drawText(value, 16 * dp, 46 * dp, text)
-        var x = 16 * dp + text.measureText(value) + 8 * dp
-        if (trend != Trend.None) {
-            val arrow = trendBitmap(context, trend, colors.ink, (26 * dp).toInt())
-            canvas.drawBitmap(arrow, x, 19 * dp, null)
-            x += arrow.width + 8 * dp
-        }
-        text.typeface = body
-        text.textSize = 13 * dp
-        text.color = colors.soft.toArgb()
-        canvas.drawText(snapshot.unit.label, x, 45 * dp, text)
-        text.textAlign = Paint.Align.RIGHT
-        canvas.drawText(context.getString(R.string.nivela_hours, 3), WIDTH - 16 * dp, 45 * dp, text)
-        draw(canvas, RectF(12 * dp, 58 * dp, WIDTH - 10 * dp, HEIGHT - 10 * dp), snapshot.readings, snapshot.unit, range, colors, dp)
+        text.textSize = size.toFloat()
+        val bounds = Rect()
+        text.getTextBounds(value, 0, value.length, bounds)
+        text.textSize = size * (size - 1f) / maxOf(bounds.width(), bounds.height())
+        text.getTextBounds(value, 0, value.length, bounds)
+        Canvas(bitmap).drawText(value, size / 2f - bounds.exactCenterX(), size / 2f - bounds.exactCenterY(), text)
         return bitmap
     }
 
     private companion object {
-        /** Dos a uno, la proporción que Android enseña sin recortar. */
         const val WIDTH = 800
-        const val HEIGHT = 400
+        const val HEIGHT = 330
     }
 }

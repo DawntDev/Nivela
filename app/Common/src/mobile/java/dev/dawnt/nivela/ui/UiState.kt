@@ -44,6 +44,7 @@ import dev.dawnt.nivela.domain.SensorInfo
 import dev.dawnt.nivela.domain.Standard
 import dev.dawnt.nivela.domain.TargetRange
 import dev.dawnt.nivela.domain.Trend
+import dev.dawnt.nivela.domain.isLate
 import dev.dawnt.nivela.domain.isStale
 import dev.dawnt.nivela.domain.recentDelta
 import dev.dawnt.nivela.domain.trendOf
@@ -275,6 +276,7 @@ class DashboardState(
 ) {
     val latest: GlucoseReading? = readings.lastOrNull()
     val stale: Boolean = isStale(latest, nowMs)
+    val late: Boolean = isLate(readings, nowMs)
     val hero: HeroState = when {
         // Mientras carga no se enseña la cabecera gris de "sin señal"
         loading || latest == null -> HeroState.Ok

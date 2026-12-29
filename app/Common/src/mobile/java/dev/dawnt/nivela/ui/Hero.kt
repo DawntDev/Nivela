@@ -143,12 +143,15 @@ private fun Brand(colors: HeroColors) {
     Image(painterResource(R.drawable.nivela_logo), stringResource(R.string.nivela_name), Modifier.height(32.dp), colorFilter = ColorFilter.tint(colors.ink))
 }
 
-/** Punto rojo que respira mientras llegan lecturas; apagado y quieto si dejaron de llegar. */
+/** Punto rojo que respira mientras llegan lecturas; apagado y quieto en cuanto una se atrasa. */
 @Composable
 private fun LiveLine(state: DashboardState, latest: GlucoseReading, colors: HeroColors) {
-    val text = stringResource(if (state.stale) R.string.nivela_no_data_since else R.string.nivela_live_since, ageText(latest.timeMs, state.nowMs))
+    val text = stringResource(
+        if (state.stale) R.string.nivela_no_data_since else if (state.late) R.string.nivela_last_reading else R.string.nivela_live_since,
+        ageText(latest.timeMs, state.nowMs),
+    )
     Row(verticalAlignment = Alignment.CenterVertically) {
-        if (state.stale) Box(Modifier.size(9.dp).background(colors.dot.copy(alpha = 0.45f), CircleShape)) else LiveDot(colors)
+        if (state.late) Box(Modifier.size(9.dp).background(colors.dot.copy(alpha = 0.45f), CircleShape)) else LiveDot(colors)
         Spacer(Modifier.width(8.dp))
         Text(text, NivelaType.smallStrong, colors.ink)
     }

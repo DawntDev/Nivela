@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Notificación desplegada: lo mismo que plegada y, debajo, las últimas 3 horas. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <include layout="@layout/nivela_notification" />
+
+    <ImageView
+        android:id="@+id/nivela_notification_picture"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:adjustViewBounds="true"
+        android:contentDescription="@string/nivela_notification_chart"
+        android:scaleType="fitCenter" />
+</LinearLayout>

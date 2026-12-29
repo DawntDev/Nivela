@@ -191,6 +191,12 @@ fun cadenceMinutes(readings: List<GlucoseReading>): Int? {
     return if (steps.size < 2) null else Math.round(steps[steps.size / 2] / 60_000.0).toInt().coerceAtLeast(1)
 }
 
+/** La siguiente lectura ya debería haber llegado: lo que se ve no es de ahora, aunque todavía no sea viejo. */
+fun isLate(readings: List<GlucoseReading>, nowMs: Long): Boolean {
+    val last = readings.lastOrNull() ?: return true
+    return nowMs - last.timeMs > ((cadenceMinutes(readings) ?: 5) + 2) * MINUTE || isStale(last, nowMs)
+}
+
 /** Parte de los días que ya pasó, en milisegundos. */
 fun elapsedMs(days: List<Day>, nowMs: Long): Long = days.sumOf { (minOf(it.toMs, nowMs) - it.fromMs).coerceAtLeast(0) }
 

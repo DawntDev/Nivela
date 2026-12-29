@@ -20,6 +20,7 @@ import dev.dawnt.nivela.NivelaGraph
 import dev.dawnt.nivela.data.GlucoseSnapshot
 import dev.dawnt.nivela.data.Origin
 import dev.dawnt.nivela.data.Settings
+import dev.dawnt.nivela.domain.isLate
 import dev.dawnt.nivela.domain.isStale
 import dev.dawnt.nivela.ui.isDark
 import kotlinx.coroutines.CoroutineScope
@@ -30,6 +31,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
+import tk.glucodata.NivelaBridge
 
 /**
  * Vigila la glucosa con la app cerrada: mantiene la notificación fija y pasa cada lectura a las alarmas.
@@ -64,6 +66,8 @@ class NivelaMonitorService : Service() {
         }
         if (!watching) {
             watching = true
+            // Tras una actualización o un reinicio nadie más conecta el sensor hasta que se abre la app
+            runCatching { NivelaBridge.ensureBluetooth(this) }.onFailure { Log.e("Nivela", "sensor not started", it) }
             watch()
         }
         if (intent?.action == CHECK) check()
@@ -72,10 +76,12 @@ class NivelaMonitorService : Service() {
 
     private fun goForeground(): Boolean = try {
         graph.notifications.createChannels()
+        val notification = notification(graph.hub.snapshots.value, graph.settings.settings.value)
         ServiceCompat.startForeground(
-            this, Notifications.READING_ID, notification(graph.hub.snapshots.value, graph.settings.settings.value),
+            this, Notifications.READING_ID, notification,
             if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE else 0,
         )
+        NivelaBridge.shareNotification(Notifications.READING_ID, notification)
         true
     } catch (e: Exception) {
         // Android puede negarlo si nada de Nivela estaba a la vista. Se reintenta al abrir la app
@@ -102,8 +108,11 @@ class NivelaMonitorService : Service() {
                     if (snapshot == null) return@collect
                     graph.alarms.onSnapshot(snapshot)
                     // Con su imagen pesa más: solo se vuelve a publicar si dice algo distinto
-                    val content = listOf(snapshot.readings.lastOrNull(), snapshot.unit, snapshot.origin, isStale(snapshot.readings.lastOrNull(), System.currentTimeMillis()), settings.range, settings.theme.isDark(this@NivelaMonitorService))
-                    if (content != shown) graph.notifications.showReading(notification(snapshot, settings))
+                    val content = listOf(snapshot.readings.lastOrNull(), snapshot.unit, snapshot.origin, isStale(snapshot.readings.lastOrNull(), System.currentTimeMillis()), isLate(snapshot.readings, System.currentTimeMillis()), settings.range, settings.theme.isDark(this@NivelaMonitorService))
+                    if (content != shown) notification(snapshot, settings).let {
+                        graph.notifications.showReading(it)
+                        NivelaBridge.shareNotification(Notifications.READING_ID, it)
+                    }
                     shown = content
                     graph.checkSensors()
                     holdForMirror(snapshot, settings)
@@ -150,6 +159,7 @@ class NivelaMonitorService : Service() {
     }
 
     override fun onDestroy() {
+        NivelaBridge.releaseNotification()
         scope.cancel()
         if (mirrorLock.isHeld) mirrorLock.release()
         if (checkLock.isHeld) checkLock.release()

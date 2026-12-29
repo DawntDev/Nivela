@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package tk.glucodata
 
+import android.app.Notification
 import android.content.Context
 import android.content.Intent
 
@@ -80,6 +81,16 @@ object NivelaBridge {
                 lostMs = connection?.constatchange?.get(1) ?: 0,
             )
         }
+    }
+
+    /** Mientras Nivela vigila, su notificación es también la del servicio del motor: así solo hay una. Hilo principal. */
+    fun shareNotification(id: Int, notification: Notification) {
+        if (ready) Notify.share(id, notification)
+    }
+
+    /** Nivela dejó de vigilar: el motor vuelve a poner la suya. */
+    fun releaseNotification() {
+        if (ready) Notify.unshare()
     }
 
     private fun lastTime(sensor: Long): Long {
