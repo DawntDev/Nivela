@@ -69,7 +69,7 @@ enum class Setting(val group: SettingGroup, @param:StringRes vararg val texts: I
     Embedded(SettingGroup.Server, R.string.nivela_embedded, R.string.nivela_embedded_note, R.string.nivela_embedded_port),
     Compat(SettingGroup.Advanced, R.string.nivela_compat, R.string.nivela_compat_note),
     Classic(SettingGroup.Advanced, R.string.nivela_classic, R.string.nivela_classic_note),
-    Credits(SettingGroup.Advanced, R.string.nivela_credits, R.string.nivela_credits_note),
+    Credits(SettingGroup.Advanced, R.string.nivela_credits, R.string.nivela_credits_note, R.string.nivela_medical_note),
 }
 
 private val PLACEHOLDER = Regex("%\\d\\$[ds]")

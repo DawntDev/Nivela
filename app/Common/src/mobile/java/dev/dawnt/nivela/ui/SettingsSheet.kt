@@ -56,6 +56,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -572,6 +573,9 @@ private fun Server(ui: NivelaUi, state: DashboardState, nav: Nav, actions: Nivel
     if (Setting.Embedded in found) EmbeddedCard(ui, nav, actions)
 }
 
+/** Licencia, autores y proyectos en los que se apoya Nivela. */
+private const val CREDITS_DOCS = "https://github.com/DawntDev/Nivela#licencia"
+
 /** Plegado de entrada; una búsqueda que encuentra algo aquí dentro lo abre. */
 @Composable
 private fun Advanced(actions: NivelaActions, found: Set<Setting>, searching: Boolean) {
@@ -596,7 +600,10 @@ private fun Advanced(actions: NivelaActions, found: Set<Setting>, searching: Boo
         }
         if (Setting.Credits in found) {
             Divider()
-            SettingRow(R.drawable.nivela_ic_info, stringResource(R.string.nivela_credits), stringResource(R.string.nivela_credits_note), tint = colors.muted)
+            val browser = LocalUriHandler.current
+            OpenRow(R.drawable.nivela_ic_info, stringResource(R.string.nivela_credits), stringResource(R.string.nivela_credits_note), { runCatching { browser.openUri(CREDITS_DOCS) } }, tint = colors.muted)
+            Divider()
+            Text(stringResource(R.string.nivela_medical_note), NivelaType.small, colors.muted, Modifier.padding(vertical = 12.dp))
         }
     }
 }
