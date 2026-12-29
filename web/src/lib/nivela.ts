@@ -119,6 +119,42 @@ export const saveEvent = (src: Source, event: Omit<TreatmentEvent, 'enteredBy'>)
 export const deleteEvent = (src: Source, id: string) =>
   request(src, 'DELETE', `treatments/${encodeURIComponent(id)}`);
 
+export interface ShareLink {
+  token: string;
+  label: string;
+  createdAt: string;
+  expiresAt?: string;
+}
+export const listShares = (src: Source) => request<ShareLink[]>(src, 'GET', 'shares');
+/** Sin horas, el enlace no caduca. */
+export const createShare = (src: Source, label: string, expireHours?: number) =>
+  request<ShareLink>(src, 'POST', 'shares', { label, expireHours });
+export const revokeShare = (src: Source, token: string) => request(src, 'DELETE', `shares/${encodeURIComponent(token)}`);
+export const shareUrl = (src: Source, token: string) => `${base(src)}/?${new URLSearchParams({ token })}`;
+
+/** Si el servidor deja leer sin secreto ni enlace, revocar un enlace no le quita el acceso a nadie de la red. */
+export async function isPublic(src: Source): Promise<boolean> {
+  const res = await fetch(`${base(src)}/api/nivela/overview?hours=1`).catch(() => null);
+  return Boolean(res?.ok);
+}
+
+export interface Sensor {
+  sensorId: string;
+  device: string;
+  lastSeenMs: number;
+  activeDays: number;
+  count: number;
+}
+export interface MeshNode {
+  nodeId: string;
+  name: string;
+  room?: string;
+  lastSeenMs: number;
+  lastRssi?: number;
+}
+export const listSensors = (src: Source) => request<Sensor[]>(src, 'GET', 'sensors?days=30');
+export const listNodes = (src: Source) => request<MeshNode[]>(src, 'GET', 'mesh/nodes');
+
 const toPoint = (e: ApiEntry): GlucosePoint => ({
   id: e._id,
   timestamp: e.date,
