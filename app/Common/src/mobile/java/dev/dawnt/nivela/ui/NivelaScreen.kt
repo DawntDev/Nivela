@@ -1,189 +1,196 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dev.dawnt.nivela.ui
 
+import android.util.Log
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.ScrollState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.dawnt.nivela.data.GlucoseSnapshot
-import dev.dawnt.nivela.domain.GlucoseReading
-import dev.dawnt.nivela.domain.GlucoseUnit
-import dev.dawnt.nivela.domain.GlucoseZone
-import dev.dawnt.nivela.domain.Trend
-import dev.dawnt.nivela.domain.between
-import dev.dawnt.nivela.domain.computeStats
-import dev.dawnt.nivela.domain.coverage
-import dev.dawnt.nivela.domain.isStale
-import dev.dawnt.nivela.domain.recentDelta
-import dev.dawnt.nivela.domain.trendOf
-import dev.dawnt.nivela.domain.zoneOf
-import tk.glucodata.NivelaBridge.Screen
+import androidx.compose.ui.unit.sp
+import dev.dawnt.nivela.alarm.title
+import dev.dawnt.nivela.data.Settings
 import tk.glucodata.R
 
-/** Todo lo que pinta la pantalla. Se calcula aquí a partir de las lecturas, el reloj y el periodo. */
-class DashboardState(
-    val loading: Boolean,
-    val engineFailed: Boolean,
-    val readings: List<GlucoseReading>,
-    val visible: List<GlucoseReading>,
-    val unit: GlucoseUnit,
-    val sensor: String?,
-    val trend: Trend,
-    val delta: Double?,
-    val nowMs: Long,
-    val fromMs: Long,
-    val toMs: Long,
-    val hours: Int,
-) {
-    val latest: GlucoseReading? = readings.lastOrNull()
-    val stale: Boolean = isStale(latest, nowMs)
-    val hero: HeroState = when {
-        // Mientras carga no se enseña la cabecera gris de "sin señal"
-        loading -> HeroState.Ok
-        latest == null -> HeroState.Ok
-        stale -> HeroState.Stale
-        else -> when (zoneOf(latest.mgdl)) {
-            GlucoseZone.VeryLow, GlucoseZone.Low -> HeroState.Low
-            GlucoseZone.InRange -> HeroState.Ok
-            GlucoseZone.High, GlucoseZone.VeryHigh -> HeroState.High
-        }
+private val Tab.label: Int
+    get() = when (this) {
+        Tab.Today -> R.string.nivela_tab_today
+        Tab.History -> R.string.nivela_tab_history
+        Tab.Sensor -> R.string.nivela_tab_sensor
+        Tab.Home -> R.string.nivela_tab_home
     }
-}
 
-fun dashboardState(snapshot: GlucoseSnapshot?, nowMs: Long, hours: Int): DashboardState {
-    val data = snapshot ?: GlucoseSnapshot()
-    val to = maxOf(nowMs, data.readings.lastOrNull()?.timeMs ?: 0)
-    val from = to - hours * 3_600_000L
-    return DashboardState(
-        loading = snapshot == null,
-        engineFailed = data.engineFailed,
-        readings = data.readings,
-        visible = data.readings.between(from, to),
-        unit = data.unit,
-        sensor = data.sensor,
-        trend = trendOf(data.mgdlPerMinute),
-        delta = recentDelta(data.readings),
-        nowMs = nowMs,
-        fromMs = from,
-        toMs = to,
-        hours = hours,
-    )
-}
+private val Tab.icon: Int
+    get() = when (this) {
+        Tab.Today -> R.drawable.nivela_ic_today
+        Tab.History -> R.drawable.nivela_ic_history
+        Tab.Sensor -> R.drawable.nivela_ic_target
+        Tab.Home -> R.drawable.nivela_ic_home
+    }
 
+/** Toda la app: cuatro destinos, las hojas que se abren encima y el modo mesita. */
 @Composable
-fun NivelaScreen(
-    snapshot: GlucoseSnapshot?,
-    nowMs: Long,
-    hours: Int,
-    dark: Boolean,
-    bedside: Boolean,
-    alarmRinging: Boolean,
-    onHours: (Int) -> Unit,
-    onToggleTheme: () -> Unit,
-    onBedside: (Boolean) -> Unit,
-    onStopAlarm: () -> Unit,
-    onOpen: (Screen) -> Unit,
-) {
-    val state = remember(snapshot, nowMs, hours) { dashboardState(snapshot, nowMs, hours) }
-    val scroll = rememberScrollState()
+fun NivelaScreen(ui: NivelaUi, nowMs: Long, dark: Boolean, actions: NivelaActions, nav: Nav = rememberNav()) {
+    val state = remember(ui.snapshot, nowMs, nav.hours, ui.settings.range) { dashboardState(ui.snapshot, nowMs, nav.hours, ui.settings.range) }
     NivelaTheme(dark) {
-        Crossfade(bedside, animationSpec = tween(250), label = "bedside") { night ->
-            if (night) Bedside(state, alarmRinging, onStopAlarm, { onBedside(false) })
-            else Dashboard(state, dark, scroll, onHours, onToggleTheme, { onBedside(true) }, onOpen)
+        Crossfade(nav.bedside, animationSpec = tween(250), label = "bedside") { night ->
+            if (night) Bedside(state, ui.alarmRinging, actions::stopAlarm, { nav.bedside = false })
+            else Shell(ui, state, nav, actions)
         }
     }
 }
 
 @Composable
-private fun Dashboard(
-    state: DashboardState,
-    dark: Boolean,
-    scroll: ScrollState,
-    onHours: (Int) -> Unit,
-    onToggleTheme: () -> Unit,
-    onBedside: () -> Unit,
-    onOpen: (Screen) -> Unit,
-) {
+private fun Shell(ui: NivelaUi, state: DashboardState, nav: Nav, actions: NivelaActions) {
     val colors = NivelaTheme.colors
-    val hero = colors.hero(state.hero)
-    val heroBackground = animateColorAsState(hero.background, tween(400), label = "hero")
-    val sides = WindowInsets.navigationBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal)
+    val saved = rememberSaveableStateHolder()
+    BackHandler(nav.sheet == null && nav.tab != Tab.Today) { nav.tab = Tab.Today }
+    Box(Modifier.fillMaxSize().background(colors.canvas)) {
+        // Con una hoja abierta, TalkBack no debe recorrer lo que quedó detrás
+        Column(if (nav.sheet != null) Modifier.fillMaxSize().clearAndSetSemantics { } else Modifier.fillMaxSize()) {
+            Box(Modifier.weight(1f)) {
+                AnimatedContent(nav.tab, transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(90)) }, label = "tab") { tab ->
+                    saved.SaveableStateProvider(tab.name) {
+                        when (tab) {
+                            Tab.Today -> Today(ui, state, nav, actions)
+                            Tab.History -> History(ui, state, nav, actions)
+                            Tab.Sensor -> SensorTab(ui, state, nav, actions)
+                            Tab.Home -> Home(ui, state, nav, actions)
+                        }
+                    }
+                }
+            }
+            TabBar(nav)
+        }
+        SheetHost(nav) { sheet ->
+            when (sheet) {
+                Sheet.Settings -> SettingsSheet(ui, state, nav, actions)
+                Sheet.Log -> LogSheet(state, nav, actions)
+                Sheet.Pair -> PairSheet(nav, actions)
+                Sheet.Server -> ServerSheet(ui.settings, nav, actions)
+            }
+        }
+        ToastHost(nav, Modifier.align(Alignment.BottomCenter))
+    }
+}
 
+@Composable
+private fun TabBar(nav: Nav) {
+    val colors = NivelaTheme.colors
+    Column(Modifier.background(colors.surface)) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(colors.border))
+        Row(
+            Modifier
+                .align(Alignment.CenterHorizontally)
+                .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+                .widthIn(max = 640.dp)
+                .selectableGroup(),
+        ) {
+            for (tab in Tab.entries) {
+                val selected = nav.tab == tab
+                val color by animateColorAsState(if (selected) colors.accent else colors.muted, tween(160), label = "tab color")
+                Column(
+                    Modifier.weight(1f).heightIn(min = 64.dp)
+                        .selectable(selected, role = Role.Tab) { nav.tab = tab; nav.toast = null }
+                        .padding(vertical = 8.dp),
+                    Arrangement.Center, Alignment.CenterHorizontally,
+                ) {
+                    Icon(tab.icon, color, size = 24.dp)
+                    // Con letra enorme el nombre no puede invadir el de al lado
+                    val size = minOf(NivelaType.axis.fontSize.value * LocalDensity.current.fontScale, 17f)
+                    Text(
+                        stringResource(tab.label),
+                        NivelaType.axis.copy(fontSize = (size / LocalDensity.current.fontScale).sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center),
+                        color, Modifier.padding(top = 4.dp), maxLines = 1,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Título grande y botón de Ajustes: la parte alta de Historial, Sensor y Hogar. */
+@Composable
+fun Page(title: String, nav: Nav, content: @Composable ColumnScope.(width: Dp) -> Unit) {
+    val colors = NivelaTheme.colors
     BoxWithConstraints(Modifier.fillMaxSize().background(colors.canvas)) {
         val width = maxWidth
-        val short = maxHeight < 480.dp
-        val gutter = if (width < 600.dp) 20.dp else 32.dp
-        Column(Modifier.verticalScroll(scroll)) {
-            Box(Modifier.fillMaxWidth().drawBehind { drawRect(heroBackground.value) }, Alignment.TopCenter) {
-                Hero(
-                    state, hero, dark, width, short, onHours, onToggleTheme,
-                    onSettings = { onOpen(Screen.Settings) },
-                    onPair = { onOpen(Screen.Pair) },
-                    onClassic = { onOpen(Screen.Classic) },
-                    onBedside = onBedside,
-                    modifier = Modifier.statusBarsPadding().windowInsetsPadding(sides).widthIn(max = 1152.dp).padding(horizontal = gutter),
-                )
-            }
+        Column(
+            Modifier.verticalScroll(rememberScrollState()).statusBarsPadding().windowInsetsPadding(sideInsets()).fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
             Column(
-                Modifier
-                    .align(Alignment.CenterHorizontally)
-                    .windowInsetsPadding(sides)
-                    .widthIn(max = 1152.dp)
-                    .padding(horizontal = gutter, vertical = 24.dp)
-                    .navigationBarsPadding(),
-                verticalArrangement = Arrangement.spacedBy(if (width < 600.dp) 12.dp else 20.dp),
+                Modifier.widthIn(max = 720.dp).padding(horizontal = 20.dp).padding(top = 12.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                val stats = remember(state.visible) { computeStats(state.visible) }
-                val covered = remember(state.visible, state.toMs) { coverage(state.visible, state.fromMs, state.toMs) }
-                if (width >= 840.dp) {
-                    Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                        RangeCard(stats, covered, state.hours, state.unit, Modifier.weight(3f).fillMaxHeight())
-                        Metrics(stats, state.unit, Modifier.weight(2f).fillMaxHeight(), fill = true)
-                    }
-                } else {
-                    RangeCard(stats, covered, state.hours, state.unit, Modifier.fillMaxWidth())
-                    Metrics(stats, state.unit)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(title, NivelaType.headline, colors.ink, Modifier.weight(1f).semantics { heading() })
+                    SettingsButton(nav, colors.ink, colors.surfaceSubtle)
                 }
-                Shortcuts(onOpen, Modifier.fillMaxWidth())
-                Text(stringResource(R.string.nivela_footer), NivelaType.small, colors.muted, Modifier.padding(horizontal = 8.dp, vertical = 12.dp))
+                content(width)
             }
         }
-        // La barra de estado conserva el color de la cabecera al desplazarse, para que la hora se lea
-        Spacer(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).drawBehind { drawRect(heroBackground.value) })
+        // Al desplazarse, el contenido no debe mezclarse con la hora y los iconos del sistema
+        Spacer(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(colors.canvas))
     }
 }
+
+@Composable
+fun SettingsButton(nav: Nav, ink: Color, background: Color) {
+    RoundButton(R.drawable.nivela_ic_gear, stringResource(R.string.nivela_settings), ink, { nav.show(Sheet.Settings) }, background = background)
+}
+
+/** Lados que tapan la cámara o la barra de navegación con el teléfono acostado. */
+@Composable
+fun sideInsets() = WindowInsets.navigationBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal)

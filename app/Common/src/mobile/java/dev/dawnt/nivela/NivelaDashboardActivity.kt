@@ -1,27 +1,31 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dev.dawnt.nivela
 
-import android.content.res.Configuration
+import android.Manifest
+import android.content.ActivityNotFoundException
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalView
-import androidx.core.content.edit
+import androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale
+import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -29,78 +33,102 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import dev.dawnt.nivela.alarm.AlarmState
+import dev.dawnt.nivela.alarm.NivelaMonitorService
+import dev.dawnt.nivela.alarm.Notifications
+import dev.dawnt.nivela.data.Problem
+import dev.dawnt.nivela.data.ServerConfig
+import dev.dawnt.nivela.data.ServerException
+import dev.dawnt.nivela.data.ServerProblem
+import dev.dawnt.nivela.data.Settings
+import dev.dawnt.nivela.data.SystemHealth
+import dev.dawnt.nivela.data.ThemeChoice
+import dev.dawnt.nivela.data.Tone
+import dev.dawnt.nivela.domain.EventKind
+import dev.dawnt.nivela.domain.TargetRange
+import dev.dawnt.nivela.ui.NivelaActions
 import dev.dawnt.nivela.ui.NivelaScreen
+import dev.dawnt.nivela.ui.Tab
+import dev.dawnt.nivela.ui.Today
 import dev.dawnt.nivela.ui.colorsFor
 import dev.dawnt.nivela.ui.dashboardState
+import dev.dawnt.nivela.ui.rememberNav
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import tk.glucodata.NivelaBridge
+import tk.glucodata.NivelaBridge.Screen
 
 /**
- * Panel de Nivela. Solo lee del motor de Juggluco: conexión, alarmas y ajustes siguen donde estaban, y
- * para ellos abre MainActivity en su propia tarea.
+ * La app Nivela. El motor de Juggluco sigue leyendo el sensor; para emparejar, calibrar y lo que aún no
+ * tiene pantalla propia se abre MainActivity en su propia tarea.
  */
-class NivelaDashboardActivity : ComponentActivity() {
+class NivelaDashboardActivity : ComponentActivity(), NivelaActions {
     private val model by viewModels<NivelaViewModel>()
+    private val graph by lazy { Nivela.of(this) }
+    private val health by lazy { SystemHealth(this) }
+    private var asking: Problem? = null
+    private val ask = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { answers ->
+        val problem = asking
+        asking = null
+        settingsChanged()
+        // Negado sin preguntar: Android ya no enseña el diálogo y solo queda su pantalla de ajustes
+        if (problem != null && answers.isNotEmpty() && answers.none { (name, granted) -> granted || shouldShowRequestPermissionRationale(this, name) }) openFix(problem)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val systemDark = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
-        val themes = ThemeChoice(getSharedPreferences("nivela", MODE_PRIVATE), systemDark)
-        setContent { Dashboard(themes) }
+        setContent { Content() }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        graph.visibleScreens++
+        graph.hub.poke()
+        NivelaMonitorService.sync(this)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        settingsChanged()
+    }
+
+    override fun onStop() {
+        graph.visibleScreens--
+        super.onStop()
+    }
+
+    private fun settingsChanged() {
+        graph.notifications.createChannels()
+        model.refreshProblems()
     }
 
     @Composable
-    private fun Dashboard(themes: ThemeChoice) {
-        val snapshot by model.snapshot.collectAsStateWithLifecycle()
-        var hours by rememberSaveable { mutableIntStateOf(6) }
-        var bedside by rememberSaveable { mutableStateOf(false) }
-        var dark by remember { mutableStateOf(themes.dark) }
-        val now by rememberNow()
-        var ringing by remember { mutableStateOf(false) }
-
-        val hero = remember(snapshot, now, dark) { colorsFor(dark).hero(dashboardState(snapshot, now, hours).hero) }
-        SystemBars(lightHero = hero.background.luminance() > 0.4f, dark = dark, bedside = bedside)
-
-        val lifecycle = LocalLifecycleOwner.current
-        LaunchedEffect(bedside) {
-            // El motor no avisa cuando empieza o termina de sonar
-            if (bedside) lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                while (true) {
-                    ringing = NivelaBridge.alarmRinging
-                    delay(1_000)
-                }
-            }
+    private fun Content() {
+        val ui by model.ui.collectAsStateWithLifecycle()
+        val now by rememberNow(ui.snapshot)
+        val nav = rememberNav()
+        val dark = when (ui.settings.theme) {
+            ThemeChoice.System -> isSystemInDarkTheme()
+            ThemeChoice.Electric -> false
+            ThemeChoice.Midnight -> true
         }
-        BackHandler(bedside) { bedside = false }
-
-        NivelaScreen(
-            snapshot = snapshot,
-            nowMs = now,
-            hours = hours,
-            dark = dark,
-            bedside = bedside,
-            alarmRinging = ringing,
-            onHours = { hours = it },
-            onToggleTheme = {
-                dark = !dark
-                themes.dark = dark
-            },
-            onBedside = { bedside = it },
-            onStopAlarm = {
-                NivelaBridge.stopAlarm()
-                ringing = false
-            },
-            onOpen = { NivelaBridge.open(this, it) },
-        )
+        val colors = colorsFor(dark)
+        val hero = remember(ui.snapshot, now, dark, ui.settings.range) { colors.hero(dashboardState(ui.snapshot, now, 6, ui.settings.range).hero) }
+        val top = if (nav.tab == Tab.Today) hero.background else colors.canvas
+        SystemBars(lightTop = nav.sheet == null && top.luminance() > 0.4f, dark = dark, bedside = nav.bedside)
+        BackHandler(nav.bedside) { nav.bedside = false }
+        LaunchedEffect(ui.sensors.isEmpty()) { model.refreshProblems() }
+        NivelaScreen(ui, now, dark, this, nav)
     }
 
     @Composable
-    private fun SystemBars(lightHero: Boolean, dark: Boolean, bedside: Boolean) {
+    private fun SystemBars(lightTop: Boolean, dark: Boolean, bedside: Boolean) {
         val view = LocalView.current
         val bars = remember(view) { WindowCompat.getInsetsController(window, view) }
         SideEffect {
-            bars.isAppearanceLightStatusBars = lightHero && !bedside
+            bars.isAppearanceLightStatusBars = lightTop && !bedside
             bars.isAppearanceLightNavigationBars = !dark && !bedside
         }
         DisposableEffect(bedside) {
@@ -117,28 +145,85 @@ class NivelaDashboardActivity : ComponentActivity() {
             }
         }
     }
+
+    override fun update(change: (Settings) -> Settings) {
+        val before = graph.settings.settings.value.monitor
+        graph.settings.update(change)
+        if (graph.settings.settings.value.monitor != before) NivelaMonitorService.sync(this)
+    }
+
+    override fun setMmol(mmol: Boolean) {
+        update { it.copy(mmol = mmol) }
+        NivelaBridge.setMmol(mmol)
+        graph.repository.refresh()
+    }
+
+    override fun setRange(range: TargetRange) {
+        update { it.copy(range = range) }
+        NivelaBridge.setTargetRange(range.low, range.high)
+    }
+
+    override fun preview(tone: Tone) {
+        // La muestra no puede cortar una alarma de verdad
+        if (graph.alarms.state.value !is AlarmState.Ringing) graph.player.preview(tone)
+    }
+
+    override fun testAlarm() = graph.alarms.test()
+
+    override fun stopAlarm() {
+        NivelaBridge.stopAlarm()
+        graph.alarms.silence()
+    }
+
+    override fun fix(problem: Problem) {
+        val wanted = when (problem) {
+            Problem.Volume -> if (health.raiseAlarmVolume()) return settingsChanged() else emptyList()
+            Problem.Bluetooth -> health.missingBluetoothPermissions()
+            Problem.Notifications -> if (Build.VERSION.SDK_INT >= 33 && !granted(Manifest.permission.POST_NOTIFICATIONS)) listOf(Manifest.permission.POST_NOTIFICATIONS) else emptyList()
+            else -> emptyList()
+        }
+        if (wanted.isEmpty()) return openFix(problem)
+        asking = problem
+        ask.launch(wanted.toTypedArray())
+    }
+
+    private fun granted(permission: String) = ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
+
+    private fun openFix(problem: Problem) {
+        // Algunos fabricantes quitan pantallas de ajustes: se prueba la siguiente
+        for (intent in health.fixes(problem)) {
+            try {
+                return startActivity(intent)
+            } catch (e: ActivityNotFoundException) {
+                Log.w("Nivela", "no settings screen for $problem", e)
+            } catch (e: SecurityException) {
+                Log.w("Nivela", "settings screen not allowed for $problem", e)
+            }
+        }
+    }
+
+    override fun addEvent(kind: EventKind, amount: Double?, name: String?) = graph.events.add(kind, amount, name).id
+    override fun removeEvent(id: String) = graph.events.remove(id)
+    override fun open(screen: Screen) = NivelaBridge.open(this, screen)
+
+    override suspend fun connect(config: ServerConfig): ServerProblem? = try {
+        graph.hub.check(config)
+        update { it.copy(server = config) }
+        null
+    } catch (e: ServerException) {
+        e.problem
+    }
 }
 
-/** Hora actual, cada 15 s y al volver a la pantalla: con ella envejece la última lectura. */
+/** Hora actual: cada 15 s, al volver a la pantalla y con cada lectura. Con ella envejece la última. */
 @Composable
-private fun rememberNow() = LocalLifecycleOwner.current.let { owner ->
-    produceState(System.currentTimeMillis(), owner) {
+private fun rememberNow(reading: Any?) = LocalLifecycleOwner.current.let { owner ->
+    produceState(System.currentTimeMillis(), owner, reading) {
         owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
                 value = System.currentTimeMillis()
                 delay(15_000)
             }
         }
-    }
-}
-
-/** Sin elección propia, el tema es el del sistema. Elegir el mismo que el sistema borra la elección. */
-private class ThemeChoice(private val prefs: android.content.SharedPreferences, private val systemDark: Boolean) {
-    var dark: Boolean
-        get() = if (prefs.contains(KEY)) prefs.getBoolean(KEY, systemDark) else systemDark
-        set(value) = prefs.edit { if (value == systemDark) remove(KEY) else putBoolean(KEY, value) }
-
-    private companion object {
-        const val KEY = "dark"
     }
 }

@@ -1,0 +1,145 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package dev.dawnt.nivela.data
+
+import android.content.Context
+import android.content.SharedPreferences
+import androidx.core.content.edit
+import dev.dawnt.nivela.domain.AlarmSwitches
+import dev.dawnt.nivela.domain.TargetRange
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import java.net.URI
+import java.security.SecureRandom
+
+enum class ThemeChoice { System, Electric, Midnight }
+
+enum class Tone { Pico, Bell, Siren, Soft }
+
+/** Dirección sin barra final y clave de lectura y escritura; vacía si el servidor no la pide. */
+data class ServerConfig(val url: String, val secret: String) {
+    val host: String get() = runCatching { URI(url).host }.getOrNull() ?: url
+
+    /** Sin la clave, para que nunca acabe en un registro. */
+    override fun toString() = "ServerConfig($url)"
+}
+
+data class Settings(
+    val theme: ThemeChoice = ThemeChoice.System,
+    val alarms: AlarmSwitches = AlarmSwitches(),
+    val tone: Tone = Tone.Pico,
+    val range: TargetRange = TargetRange.Standard,
+    /** Solo se usa si el motor no arrancó; si no, manda la unidad del motor. */
+    val mmol: Boolean = false,
+    /** Vigilar con la app cerrada, con la lectura siempre en las notificaciones. */
+    val monitor: Boolean = true,
+    val mirror: Boolean = true,
+    val server: ServerConfig? = null,
+    val embeddedServer: Boolean = false,
+    /** Clave del servidor embebido. Se crea sola: sin ella, cualquiera en el Wi-Fi leería la glucosa. */
+    val embeddedSecret: String = "",
+)
+
+/** Único lugar donde viven los ajustes de Nivela. Los lee también el servicio, aunque no haya pantalla. */
+class SettingsStore(context: Context) {
+    private val prefs: SharedPreferences = context.getSharedPreferences("nivela", Context.MODE_PRIVATE)
+    private val state = MutableStateFlow(read())
+    val settings: StateFlow<Settings> = state.asStateFlow()
+
+    @Synchronized
+    fun update(change: (Settings) -> Settings) {
+        val next = change(state.value)
+        if (next == state.value) return
+        write(next)
+        state.value = next
+    }
+
+    private fun read(): Settings {
+        val default = Settings()
+        return Settings(
+            // "dark" es la clave de la primera versión, que solo distinguía claro y oscuro
+            theme = enum("theme", if (!prefs.contains("dark")) default.theme else if (prefs.getBoolean("dark", false)) ThemeChoice.Midnight else ThemeChoice.Electric),
+            alarms = AlarmSwitches(
+                urgent = prefs.getBoolean("alarm.urgent", true),
+                low = prefs.getBoolean("alarm.low", true),
+                high = prefs.getBoolean("alarm.high", true),
+                lost = prefs.getBoolean("alarm.lost", true),
+            ),
+            tone = enum("tone", default.tone),
+            range = TargetRange(
+                prefs.getInt("range.low", default.range.low).coerceIn(TargetRange.LOW_LIMITS),
+                prefs.getInt("range.high", default.range.high).coerceIn(TargetRange.HIGH_LIMITS),
+            ),
+            mmol = prefs.getBoolean("mmol", default.mmol),
+            monitor = prefs.getBoolean("monitor", default.monitor),
+            mirror = prefs.getBoolean("mirror", default.mirror),
+            server = prefs.getString("server.url", null)?.let { ServerConfig(it, prefs.getString("server.secret", "").orEmpty()) },
+            embeddedServer = prefs.getBoolean("embedded", default.embeddedServer),
+            embeddedSecret = prefs.getString("embedded.secret", null) ?: newSecret().also { prefs.edit { putString("embedded.secret", it) } },
+        )
+    }
+
+    private fun write(s: Settings) = prefs.edit {
+        remove("dark")
+        putString("theme", s.theme.name)
+        putBoolean("alarm.urgent", s.alarms.urgent)
+        putBoolean("alarm.low", s.alarms.low)
+        putBoolean("alarm.high", s.alarms.high)
+        putBoolean("alarm.lost", s.alarms.lost)
+        putString("tone", s.tone.name)
+        putInt("range.low", s.range.low)
+        putInt("range.high", s.range.high)
+        putBoolean("mmol", s.mmol)
+        putBoolean("monitor", s.monitor)
+        putBoolean("mirror", s.mirror)
+        putBoolean("embedded", s.embeddedServer)
+        if (s.server == null) {
+            remove("server.url")
+            remove("server.secret")
+        } else {
+            putString("server.url", s.server.url)
+            putString("server.secret", s.server.secret)
+        }
+    }
+
+    /** Unos 59 bits, sin caracteres que se confundan al copiarla a mano. */
+    private fun newSecret(): String {
+        val random = SecureRandom()
+        return String(CharArray(12) { ALPHABET[random.nextInt(ALPHABET.length)] })
+    }
+
+    private companion object {
+        const val ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789"
+    }
+
+    private inline fun <reified T : Enum<T>> enum(key: String, default: T): T =
+        prefs.getString(key, null)?.let { name -> enumValues<T>().firstOrNull { it.name == name } } ?: default
+}
+
+/**
+ * Convierte lo que se escribió en una dirección válida, o null. Sin protocolo se usa http para equipos de
+ * casa y https para lo demás: la clave no debe cruzar internet sin cifrar por un descuido.
+ */
+fun normalizeServerUrl(input: String): String? {
+    val text = input.trim().trimEnd('/')
+    // Los dos puntos al final son un protocolo o un puerto a medio escribir
+    if (text.isEmpty() || text.endsWith(':') || text.any(Char::isWhitespace)) return null
+    val scheme = Regex("^([a-zA-Z][a-zA-Z0-9+.-]*)://").find(text)?.groupValues?.get(1)?.lowercase()
+    if (scheme != null && scheme != "http" && scheme != "https") return null
+    val rest = text.substringAfter("://")
+    val uri = runCatching { URI("${scheme ?: "https"}://$rest") }.getOrNull() ?: return null
+    val host = uri.host ?: return null
+    if (uri.userInfo != null || uri.query != null || uri.fragment != null) return null
+    return "${scheme ?: if (isHomeHost(host)) "http" else "https"}://$rest"
+}
+
+/** Direcciones privadas (RFC 1918), del propio equipo y nombres que solo existen en la red de casa. */
+fun isHomeHost(host: String): Boolean {
+    val name = host.lowercase()
+    if (name == "localhost" || name.endsWith(".local") || name.endsWith(".lan") || name.endsWith(".home.arpa")) return true
+    if (name.startsWith("[")) return name.startsWith("[fe80") || name.startsWith("[fc") || name.startsWith("[fd") || name == "[::1]"
+    val parts = name.split('.').map { it.toIntOrNull() ?: return '.' !in name }
+    if (parts.size != 4) return '.' !in name
+    return parts[0] == 10 || parts[0] == 127 || (parts[0] == 192 && parts[1] == 168) || (parts[0] == 172 && parts[1] in 16..31) ||
+        (parts[0] == 169 && parts[1] == 254) || (parts[0] == 100 && parts[1] in 64..127)
+}

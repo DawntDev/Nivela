@@ -1,0 +1,170 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package dev.dawnt.nivela.alarm
+
+import android.app.AlarmManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.os.Build
+import android.os.IBinder
+import android.os.PowerManager
+import android.util.Log
+import androidx.core.app.PendingIntentCompat
+import androidx.core.app.ServiceCompat
+import androidx.core.content.ContextCompat
+import androidx.core.content.getSystemService
+import dev.dawnt.nivela.Nivela
+import dev.dawnt.nivela.NivelaGraph
+import dev.dawnt.nivela.data.GlucoseSnapshot
+import dev.dawnt.nivela.data.Origin
+import dev.dawnt.nivela.data.Settings
+import dev.dawnt.nivela.domain.isStale
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.launch
+
+/**
+ * Vigila la glucosa con la app cerrada: mantiene la notificación fija y pasa cada lectura a las alarmas.
+ *
+ * Con el sensor en este teléfono lo despierta cada lectura por Bluetooth. En modo espejo nadie lo despierta,
+ * así que mantiene el procesador encendido para preguntar al servidor; Android solo lo respeta de noche si la
+ * app está fuera del ahorro de batería, y por eso Ajustes lo pide.
+ */
+class NivelaMonitorService : Service() {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private lateinit var graph: NivelaGraph
+    private lateinit var mirrorLock: PowerManager.WakeLock
+    private lateinit var checkLock: PowerManager.WakeLock
+    private var watching = false
+
+    override fun onCreate() {
+        super.onCreate()
+        graph = Nivela.of(this)
+        val power = getSystemService<PowerManager>()!!
+        mirrorLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Nivela:mirror").apply { setReferenceCounted(false) }
+        checkLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Nivela:check").apply { setReferenceCounted(false) }
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (!goForeground()) return START_NOT_STICKY
+        if (!graph.settings.settings.value.monitor) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        if (!watching) {
+            watching = true
+            watch()
+        }
+        if (intent?.action == CHECK) check()
+        return START_STICKY
+    }
+
+    private fun goForeground(): Boolean = try {
+        graph.notifications.createChannels()
+        ServiceCompat.startForeground(
+            this, Notifications.READING_ID, notification(graph.hub.snapshots.value, graph.settings.settings.value),
+            if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE else 0,
+        )
+        true
+    } catch (e: Exception) {
+        // Android puede negarlo si nada de Nivela estaba a la vista. Se reintenta al abrir la app
+        Log.e("Nivela", "monitor not started", e)
+        stopSelf()
+        false
+    }
+
+    private fun watch() {
+        // El tictac hace envejecer la notificación y vuelve a mirar las pausas aunque no lleguen lecturas
+        val ticks = flow {
+            while (true) {
+                emit(Unit)
+                delay(30_000)
+            }
+        }
+        scope.launch {
+            combine(graph.hub.snapshots, graph.settings.settings, ticks) { snapshot, settings, _ -> snapshot to settings }
+                .collect { (snapshot, settings) ->
+                    if (!settings.monitor) {
+                        stopSelf()
+                        return@collect
+                    }
+                    if (snapshot == null) return@collect
+                    graph.alarms.onSnapshot(snapshot)
+                    graph.notifications.showReading(notification(snapshot, settings))
+                    holdForMirror(snapshot, settings)
+                    schedule()
+                }
+        }
+    }
+
+    private fun notification(snapshot: GlucoseSnapshot?, settings: Settings) =
+        graph.notifications.reading(snapshot, settings.range, System.currentTimeMillis())
+
+    // Se suelta en cuanto el sensor de este teléfono vuelve o se apaga el espejo
+    private fun holdForMirror(snapshot: GlucoseSnapshot, settings: Settings) {
+        val fromServer = snapshot.origin == Origin.Home || isStale(snapshot.readings.lastOrNull(), System.currentTimeMillis())
+        val hold = settings.mirror && settings.server != null && fromServer
+        if (hold && !mirrorLock.isHeld) mirrorLock.acquire()
+        if (!hold && mirrorLock.isHeld) mirrorLock.release()
+    }
+
+    /** Sonó el despertador de [schedule]: se pregunta por última vez a las dos fuentes antes de decidir. */
+    private fun check() {
+        checkLock.acquire(30_000)
+        scope.launch {
+            graph.repository.refresh()
+            graph.hub.poke()
+            delay(if (graph.settings.settings.value.run { mirror && server != null }) 12_000 else 1_500)
+            graph.alarms.evaluate()
+            schedule()
+            if (checkLock.isHeld) checkLock.release()
+        }
+    }
+
+    private fun schedule() {
+        val manager = getSystemService<AlarmManager>() ?: return
+        val wakeUp = PendingIntentCompat.getForegroundService(
+            this, 3, Intent(this, NivelaMonitorService::class.java).setAction(CHECK), PendingIntent.FLAG_UPDATE_CURRENT, false,
+        )
+        val at = graph.alarms.nextCheckMs ?: return manager.cancel(wakeUp)
+        when {
+            Build.VERSION.SDK_INT < 23 -> manager.setExact(AlarmManager.RTC_WAKEUP, at, wakeUp)
+            Build.VERSION.SDK_INT < 31 || manager.canScheduleExactAlarms() -> manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, wakeUp)
+            else -> manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, wakeUp)
+        }
+    }
+
+    override fun onDestroy() {
+        scope.cancel()
+        if (mirrorLock.isHeld) mirrorLock.release()
+        if (checkLock.isHeld) checkLock.release()
+        super.onDestroy()
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    companion object {
+        private const val CHECK = "dev.dawnt.nivela.CHECK"
+
+        /** Arranca o detiene el servicio según el ajuste. */
+        fun sync(context: Context) {
+            val intent = Intent(context, NivelaMonitorService::class.java)
+            if (!Nivela.of(context).settings.settings.value.monitor) {
+                context.stopService(intent)
+                return
+            }
+            try {
+                ContextCompat.startForegroundService(context, intent)
+            } catch (e: IllegalStateException) {
+                Log.e("Nivela", "monitor not allowed to start", e)
+            }
+        }
+    }
+}

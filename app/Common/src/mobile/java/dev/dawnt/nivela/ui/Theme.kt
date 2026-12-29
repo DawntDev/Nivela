@@ -58,14 +58,30 @@ class NivelaColors(
     val surfaceSubtle: Color,
     val ink: Color,
     val muted: Color,
-    val block: Color,
-    val onBlock: Color,
+    val border: Color,
+    val accent: Color,
+    val onAccent: Color,
+    val zones: ZoneColors,
+    val carbs: Color,
+    val okText: Color,
+    val okFill: Color,
+    val switchOff: Color,
     private val heroes: Map<HeroState, HeroColors>,
 ) {
     fun hero(state: HeroState) = heroes.getValue(state)
+
+    /** La gráfica dentro de una tarjeta, sobre [surface]. */
+    val card = HeroColors(
+        background = surface, ink = ink, soft = muted, line = zones.inRange, dot = accent, tint = surfaceSubtle,
+        low = zones.low, high = zones.high, veryHigh = zones.veryHigh, live = accent,
+    )
 }
 
-/** Zonas sobre fondo oscuro: bloque de resumen, modo mesita. */
+/** Aviso de que falta algo para que suenen las alarmas. Igual en los dos temas. */
+val WarnFill = Color(0xFFFFCB66)
+val WarnInk = Color(0xFF0C1452)
+
+/** Zonas sobre fondo oscuro: tema Medianoche, modo mesita. */
 val ZonesOnDark = ZoneColors(
     veryLow = Color(0xFF4A83FF),
     low = Color(0xFF6EC6FF),
@@ -83,8 +99,20 @@ private val Electric = NivelaColors(
     surfaceSubtle = Color(0xFFDDE5FF),
     ink = Color(0xFF0C1452),
     muted = Color(0xFF4A5288),
-    block = Color(0xFF0C1452),
-    onBlock = Color.White,
+    border = Color(0xFFCBD6FB),
+    accent = Color(0xFF1F3BFF),
+    onAccent = Color.White,
+    zones = ZoneColors(
+        veryLow = Color(0xFF1A3FA8),
+        low = Color(0xFF1F6FD0),
+        inRange = Color(0xFF17805A),
+        high = Color(0xFFB36B00),
+        veryHigh = Color(0xFFC8401F),
+    ),
+    carbs = Color(0xFF7A2FD0),
+    okText = Color(0xFF0F6344),
+    okFill = Color(0x1F17805A),
+    switchOff = Color(0xFF7F8ABD),
     heroes = mapOf(
         HeroState.Ok to HeroColors(
             background = Color(0xFF1F3BFF), ink = Color.White, soft = Color(0xFFD6E0FF), line = Color.White,
@@ -116,8 +144,14 @@ private val Midnight = NivelaColors(
     surfaceSubtle = Color(0xFF1D2D78),
     ink = Color(0xFFE6F0FF),
     muted = Color(0xFFA9B9E6),
-    block = Color(0xFF16257A),
-    onBlock = Color.White,
+    border = Color(0xFF2A3E9A),
+    accent = Color(0xFF7DB8FF),
+    onAccent = Color(0xFF0A1238),
+    zones = ZonesOnDark,
+    carbs = Color(0xFFD0B0FF),
+    okText = Color(0xFF6FE0B6),
+    okFill = Color(0x244BD3A0),
+    switchOff = Color(0xFF5A6CC0),
     heroes = mapOf(
         HeroState.Ok to HeroColors(
             background = Color(0xFF0A1238), ink = Color(0xFFE6F0FF), soft = Color(0xFFA9B9E6), line = Color(0xFFE6F0FF),

@@ -1,0 +1,375 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package dev.dawnt.nivela.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalAccessibilityManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import dev.dawnt.nivela.alarm.title
+import dev.dawnt.nivela.data.ServerConfig
+import dev.dawnt.nivela.data.ServerProblem
+import dev.dawnt.nivela.data.Settings
+import dev.dawnt.nivela.data.isHomeHost
+import dev.dawnt.nivela.data.normalizeServerUrl
+import dev.dawnt.nivela.domain.DiaryEvent
+import dev.dawnt.nivela.domain.EventKind
+import dev.dawnt.nivela.domain.GlucoseUnit
+import dev.dawnt.nivela.domain.MGDL_PER_MMOL
+import dev.dawnt.nivela.domain.SensorFamily
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import tk.glucodata.NivelaBridge.Screen
+import tk.glucodata.R
+
+private val SheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+
+/** Hoja que sube desde abajo. Se cierra con la X, tocando fuera o con el gesto de volver. */
+@Composable
+fun SheetHost(nav: Nav, content: @Composable (Sheet) -> Unit) {
+    val sheet = nav.sheet
+    BackHandler(sheet != null) { nav.close() }
+    // Al cerrar, la hoja baja con lo que tenía dentro
+    var last by remember { mutableStateOf(sheet) }
+    if (sheet != null && sheet != last) last = sheet
+    AnimatedVisibility(sheet != null, enter = fadeIn(tween(200)), exit = fadeOut(tween(180))) {
+        Box(Modifier.fillMaxSize().background(Color(0x990A1238)).blockTouches { nav.close() }.clearAndSetSemantics { })
+    }
+    AnimatedVisibility(
+        sheet != null,
+        enter = slideInVertically(tween(320, easing = Motion.EaseOut)) { it },
+        exit = slideOutVertically(tween(220, easing = Motion.EaseOut)) { it },
+    ) {
+        Box(Modifier.fillMaxSize().statusBarsPadding().padding(top = 8.dp), Alignment.BottomCenter) {
+            last?.let { content(it) }
+        }
+    }
+}
+
+@Composable
+fun SheetFrame(title: String, nav: Nav, full: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+    val colors = NivelaTheme.colors
+    Column(
+        Modifier
+            .widthIn(max = 640.dp)
+            .fillMaxWidth()
+            .then(if (full) Modifier.fillMaxHeight() else Modifier)
+            .clip(SheetShape)
+            .background(if (full) colors.canvas else colors.surface)
+            .blockTouches()
+            .semantics { paneTitle = title }
+            .imePadding(),
+    ) {
+        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(title, NivelaType.headline, colors.ink, Modifier.weight(1f).semantics { heading() })
+            RoundButton(R.drawable.nivela_ic_close, stringResource(R.string.nivela_close), colors.ink, nav::close, background = colors.surfaceSubtle)
+        }
+        Column(
+            Modifier
+                .weight(1f, fill = full)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .padding(top = 8.dp, bottom = 24.dp)
+                .navigationBarsPadding(),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            content = content,
+        )
+    }
+}
+
+/** Aviso breve; con «Deshacer» cuando lo que se hizo tiene vuelta atrás. */
+@Composable
+fun ToastHost(nav: Nav, modifier: Modifier = Modifier) {
+    val toast = nav.toast
+    var last by remember { mutableStateOf(toast) }
+    if (toast != null && toast !== last) last = toast
+    // En Hoy queda por encima del botón de registrar
+    val bottom = if (nav.sheet == null && nav.tab == Tab.Today) 156.dp else 80.dp
+    val accessibility = LocalAccessibilityManager.current
+    LaunchedEffect(toast) {
+        if (toast == null) return@LaunchedEffect
+        delay(accessibility?.calculateRecommendedTimeoutMillis(8_000, containsText = true, containsControls = toast.undo != null) ?: 8_000)
+        nav.toast = null
+    }
+    AnimatedVisibility(
+        toast != null, modifier.navigationBarsPadding().padding(horizontal = 16.dp).padding(bottom = bottom),
+        enter = fadeIn(tween(160)) + slideInVertically(tween(220, easing = Motion.EaseOut)) { it / 2 }, exit = fadeOut(tween(140)),
+    ) {
+        val shown = last ?: return@AnimatedVisibility
+        Row(
+            Modifier.widthIn(max = 520.dp).background(Color(0xFF0C1452), RoundedCornerShape(18.dp))
+                .border(1.dp, Color(0xFF2A3E9A), RoundedCornerShape(18.dp))
+                .padding(start = 18.dp, end = 8.dp, top = 6.dp, bottom = 6.dp).heightIn(min = 48.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(shown.text, NivelaType.small, Color.White, Modifier.weight(1f, fill = false).semantics { liveRegion = LiveRegionMode.Polite })
+            Spacer(Modifier.width(10.dp))
+            if (shown.undo != null) {
+                Pressable({ shown.undo.invoke(); nav.toast = null }, Color.Transparent, Color.White, Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.nivela_undo), NivelaType.smallStrong, Color(0xFF7DB8FF), Modifier.padding(horizontal = 12.dp))
+                }
+            }
+        }
+    }
+}
+
+private class Favorite(@param:StringRes val name: Int, val kind: EventKind, val amount: Double)
+
+private val FAVORITES = listOf(
+    Favorite(R.string.nivela_fav_coffee, EventKind.Carbs, 20.0),
+    Favorite(R.string.nivela_fav_insulin, EventKind.Insulin, 4.0),
+    Favorite(R.string.nivela_fav_snack, EventKind.Carbs, 15.0),
+    Favorite(R.string.nivela_fav_walk, EventKind.Exercise, 20.0),
+)
+
+/** Cantidad inicial, paso y valores que tienen sentido, en la unidad en que se escribe. */
+private class Amount(val start: Double, val step: Double, val limits: ClosedFloatingPointRange<Double>)
+
+private fun amountOf(kind: EventKind, unit: GlucoseUnit): Amount? = when (kind) {
+    EventKind.Carbs -> Amount(15.0, 5.0, 1.0..500.0)
+    EventKind.Insulin -> Amount(2.0, 0.5, 0.1..100.0)
+    EventKind.Exercise -> Amount(20.0, 5.0, 1.0..1440.0)
+    EventKind.Fingerstick -> if (unit == GlucoseUnit.MmolL) Amount(6.5, 0.1, 1.1..33.3) else Amount(118.0, 1.0, 20.0..600.0)
+    EventKind.Note -> null
+}
+
+@Composable
+fun LogSheet(state: DashboardState, nav: Nav, actions: NivelaActions) {
+    val colors = NivelaTheme.colors
+    val context = LocalContext.current
+    val saved = stringResource(R.string.nivela_logged)
+    val log = { kind: EventKind, amount: Double?, name: String? ->
+        val id = actions.addEvent(kind, amount, name)
+        nav.close()
+        nav.toast = Toast(saved.format(context.eventText(DiaryEvent(id, 0, kind, amount, name), state.unit))) { actions.removeEvent(id) }
+    }
+    SheetFrame(stringResource(R.string.nivela_log), nav) {
+        for (row in FAVORITES.chunked(if (LocalDensity.current.fontScale > 1.5f) 1 else 2)) {
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                for (favorite in row) {
+                    val name = stringResource(favorite.name)
+                    Pressable(
+                        { log(favorite.kind, favorite.amount, name) }, colors.surfaceSubtle, colors.ink,
+                        Modifier.weight(1f).fillMaxHeight().heightIn(min = 60.dp), RoundedCornerShape(18.dp), Alignment.CenterStart,
+                    ) {
+                        Text(
+                            context.eventText(DiaryEvent("", 0, favorite.kind, favorite.amount, name), state.unit),
+                            NivelaType.label, colors.ink, Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                        )
+                    }
+                }
+            }
+        }
+        CustomEvent(state.unit, log)
+        Text(stringResource(R.string.nivela_log_note), NivelaType.small, colors.muted)
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CustomEvent(unit: GlucoseUnit, log: (EventKind, Double?, String?) -> Unit) {
+    val colors = NivelaTheme.colors
+    var kind by rememberSaveable { mutableStateOf<EventKind?>(null) }
+    Text(stringResource(R.string.nivela_log_other), NivelaType.label, colors.ink, Modifier.padding(top = 4.dp).semantics { heading() })
+    FlowRow(Modifier.selectableGroup(), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) {
+        for (option in EventKind.entries) {
+            val selected = option == kind
+            Box(
+                Modifier.clip(CircleShape).background(if (selected) colors.accent else colors.surfaceSubtle)
+                    .selectable(selected, role = Role.RadioButton) { kind = option }
+                    .heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 12.dp),
+                Alignment.Center,
+            ) { Text(stringResource(option.label), NivelaType.smallStrong, if (selected) colors.onAccent else colors.ink) }
+        }
+    }
+    val chosen = kind ?: return
+    key(chosen) {
+        val rules = amountOf(chosen, unit)
+        var text by rememberSaveable { mutableStateOf(rules?.let { plain(it.start) }.orEmpty()) }
+        val value = text.replace(',', '.').toDoubleOrNull()
+        val valid = if (rules == null) text.isNotBlank() else value != null && value in rules.limits
+        if (rules == null) {
+            Field(stringResource(R.string.nivela_event_note), text, { text = it.take(200) }, stringResource(R.string.nivela_note_hint))
+        } else {
+            val change = { by: Double ->
+                text = plain(((value ?: rules.start) + by).coerceIn(rules.limits))
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                RoundButton(R.drawable.nivela_ic_minus, stringResource(R.string.nivela_less), colors.ink, { change(-rules.step) }, background = colors.surfaceSubtle)
+                Field(
+                    "${stringResource(chosen.label)} (${chosen.unitLabel(unit)})", text,
+                    { new -> text = new.filter { it.isDigit() || it == '.' || it == ',' }.take(5) }, "0", Modifier.weight(1f),
+                    KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                )
+                RoundButton(R.drawable.nivela_ic_plus, stringResource(R.string.nivela_more), colors.ink, { change(rules.step) }, background = colors.surfaceSubtle)
+            }
+        }
+        WideButton(stringResource(R.string.nivela_save), {
+            if (rules == null) log(chosen, null, text.trim())
+            else log(chosen, if (chosen == EventKind.Fingerstick && unit == GlucoseUnit.MmolL) value!! * MGDL_PER_MMOL else value, null)
+        }, enabled = valid)
+    }
+}
+
+@Composable
+fun PairSheet(nav: Nav, actions: NivelaActions) {
+    val colors = NivelaTheme.colors
+    val pair = {
+        nav.close()
+        actions.open(Screen.Pair)
+    }
+    SheetFrame(stringResource(R.string.nivela_pair_title), nav) {
+        val (featured, others) = SensorFamily.entries.partition { it.featured }
+        for (family in featured) {
+            Pressable(pair, colors.surfaceSubtle, colors.ink, Modifier.fillMaxWidth(), RoundedCornerShape(20.dp), Alignment.CenterStart) {
+                Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    SensorShape(family, Modifier.size(64.dp, 48.dp))
+                    Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+                        Text(family.label, NivelaType.label, colors.ink)
+                        Text(stringResource(if (family == SensorFamily.Libre) R.string.nivela_pair_libre else if (family == SensorFamily.Sibionics) R.string.nivela_pair_sibionics else R.string.nivela_pair_code), NivelaType.small, colors.muted)
+                    }
+                    if (LocalDensity.current.fontScale <= 1.5f) Icon(R.drawable.nivela_ic_chevron, colors.muted)
+                }
+            }
+        }
+        Text(stringResource(R.string.nivela_pair_others, others.joinToString { it.label }), NivelaType.small, colors.muted)
+        WideButton(stringResource(R.string.nivela_pair_other), pair, primary = false)
+        Text(stringResource(R.string.nivela_pair_classic_note), NivelaType.small, colors.muted)
+    }
+}
+
+@get:StringRes
+private val ServerProblem.message: Int
+    get() = when (this) {
+        ServerProblem.Unreachable -> R.string.nivela_server_unreachable
+        ServerProblem.Unauthorized -> R.string.nivela_server_unauthorized
+        ServerProblem.NotNivela -> R.string.nivela_server_not_nivela
+        ServerProblem.Failed -> R.string.nivela_server_failed
+    }
+
+@Composable
+fun serverProblemText(problem: ServerProblem) = stringResource(problem.message)
+
+/** Se guarda solo si el servidor responde. La clave no se conserva si Android cierra la app a la mitad. */
+@Composable
+fun ServerSheet(settings: Settings, nav: Nav, actions: NivelaActions) {
+    val colors = NivelaTheme.colors
+    val scope = rememberCoroutineScope()
+    var url by rememberSaveable { mutableStateOf(settings.server?.url.orEmpty()) }
+    var secret by remember { mutableStateOf(settings.server?.secret.orEmpty()) }
+    var error by remember { mutableStateOf<Int?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    val connected = stringResource(R.string.nivela_server_connected)
+    val forgotten = stringResource(R.string.nivela_server_forgotten)
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val normal = normalizeServerUrl(url)
+
+    fun connect() {
+        if (busy || url.isBlank()) return
+        if (normal == null) {
+            error = R.string.nivela_server_bad_address
+            return
+        }
+        busy = true
+        error = null
+        scope.launch {
+            val problem = actions.connect(ServerConfig(normal, secret.trim()))
+            busy = false
+            if (problem != null) error = problem.message
+            else {
+                nav.close()
+                nav.toast = Toast(connected)
+            }
+        }
+    }
+
+    SheetFrame(stringResource(R.string.nivela_server_connect), nav) {
+        Text(stringResource(R.string.nivela_server_help), NivelaType.body, colors.ink)
+        Field(
+            stringResource(R.string.nivela_server_address), url, { url = it; error = null }, "192.168.1.20:8080",
+            keyboard = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false, imeAction = ImeAction.Next),
+        )
+        Field(
+            stringResource(R.string.nivela_server_key), secret, { secret = it; error = null }, stringResource(R.string.nivela_server_key_hint),
+            keyboard = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false, imeAction = ImeAction.Done),
+            transformation = PasswordVisualTransformation(), onDone = {
+                keyboardController?.hide()
+                connect()
+            },
+        )
+        if (normal != null && normal.startsWith("http://") && !isHomeHost(ServerConfig(normal, "").host)) {
+            Text(stringResource(R.string.nivela_server_insecure), NivelaType.small, colors.ink)
+        }
+        error?.let { Text(stringResource(it), NivelaType.smallStrong, colors.zones.veryHigh, Modifier.semantics { liveRegion = LiveRegionMode.Assertive }) }
+        WideButton(stringResource(if (busy) R.string.nivela_server_checking else R.string.nivela_server_do_connect), { connect() }, enabled = !busy && url.isNotBlank())
+        if (settings.server != null) WideButton(stringResource(R.string.nivela_server_forget), {
+            val old = settings.server
+            actions.update { it.copy(server = null) }
+            nav.close()
+            nav.toast = Toast(forgotten) { actions.update { it.copy(server = old) } }
+        }, primary = false)
+    }
+}

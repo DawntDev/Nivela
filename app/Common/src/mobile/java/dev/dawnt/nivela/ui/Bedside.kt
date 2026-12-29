@@ -123,7 +123,7 @@ fun Bedside(state: DashboardState, ringing: Boolean, onStop: () -> Unit, onExit:
 @Composable
 private fun NightReading(state: DashboardState, size: Dp, width: Dp, height: Dp, showAge: Boolean) {
     val latest = state.latest
-    val zone = latest?.let { zoneOf(it.mgdl) } ?: GlucoseZone.InRange
+    val zone = latest?.let { zoneOf(it.mgdl, state.range) } ?: GlucoseZone.InRange
     val color by animateColorAsState(
         if (state.stale || zone == GlucoseZone.InRange) Resting else ZonesOnDark[zone], tween(600), label = "zone",
     )

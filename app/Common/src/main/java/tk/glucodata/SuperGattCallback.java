@@ -271,6 +271,8 @@ static long nexttime=0L; //secs
 public static tk.glucodata.GlucoseAlarms glucosealarms=null;
 static notGlucose previousglucose=null;
 static float previousglucosevalue=0.0f;
+/** Told after every new reading, on the thread that delivered it. Set by the Nivela screens; null on watches. */
+static volatile Runnable onreading=null;
 
 static public void initAlarmTalk() {
     if(glucosealarms==null) glucosealarms=new tk.glucodata.GlucoseAlarms(Applic.app);
@@ -444,6 +446,11 @@ static private int low(long tim,notGlucose    sglucose,float gl,float rate,int a
         }
         {if(doLog) {Log.v(LOG_ID, SerialNumber + " "+tim+" glucose=" + gl + " " + rate);};};
         Applic.updatescreen();
+        final var listener=onreading;
+        if(listener!=null) {
+            try { listener.run(); }
+            catch(Throwable th) { Log.stack(LOG_ID,"onreading",th); }
+            }
 
         if(!DontTalk) {
             if(dotalk&&!alarmspeak[0])  {

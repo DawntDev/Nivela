@@ -62,7 +62,10 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.toSize
 import dev.dawnt.nivela.domain.GlucoseReading
 import dev.dawnt.nivela.domain.GlucoseUnit
+import dev.dawnt.nivela.domain.DiaryEvent
+import dev.dawnt.nivela.domain.EventKind
 import dev.dawnt.nivela.domain.Standard
+import dev.dawnt.nivela.domain.TargetRange
 import dev.dawnt.nivela.domain.chartRuns
 import dev.dawnt.nivela.domain.formatGlucose
 import dev.dawnt.nivela.domain.hourTicks
@@ -123,6 +126,7 @@ private data class Plot(val left: Float, val right: Float, val top: Float, val b
  *
  * @param readings todo el historial cargado, para que la curva entre por el borde izquierdo
  * @param visible solo las lecturas del periodo, que son las que se pueden señalar
+ * @param events las comidas se marcan con un triángulo al pie
  */
 @Composable
 fun GlucoseChart(
@@ -139,6 +143,8 @@ fun GlucoseChart(
     height: Dp,
     compact: Boolean,
     modifier: Modifier = Modifier,
+    range: TargetRange = TargetRange.Standard,
+    events: List<DiaryEvent> = emptyList(),
 ) {
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
@@ -238,7 +244,7 @@ fun GlucoseChart(
             Modifier.fillMaxSize().drawWithCache {
                 val runs = chartRuns(readings, view.toMs - view.fromMs, size.width / density.density)
                 val plot = plotOf(size)
-                drawCurve(runs, plot, tween.current, unit, colors, clock, measurer, compact) { reveal.value }
+                drawCurve(runs, plot, tween.current, unit, colors, clock, measurer, compact, range, events) { reveal.value }
             },
         )
         Spacer(
@@ -271,18 +277,22 @@ private fun CacheDrawScope.drawCurve(
     clock: Clock,
     measurer: TextMeasurer,
     compact: Boolean,
+    range: TargetRange,
+    events: List<DiaryEvent>,
     reveal: () -> Float,
 ): DrawResult {
-    val highY = plot.y(Standard.HIGH, view)
-    val lowY = plot.y(Standard.LOW, view)
+    val low = range.low.toDouble()
+    val high = range.high.toDouble()
+    val highY = plot.y(high, view)
+    val lowY = plot.y(low, view)
 
-    val values = mutableListOf(Standard.LOW, Standard.HIGH)
+    val values = mutableListOf(low, high)
     val minGap = 20.sp.toPx() * (view.high - view.low) / (plot.bottom - plot.top)
     val extra = if (unit == GlucoseUnit.MmolL) doubleArrayOf(54.0, 126.0, 216.0, 252.0, 288.0, 324.0, 360.0)
     else doubleArrayOf(50.0, 125.0, 220.0, 260.0, 300.0, 350.0, 400.0)
     for (v in extra) if (v > view.low && v < view.high && values.all { abs(it - v) >= minGap }) values += v
     val valueLabels = values.map {
-        val limit = it == Standard.LOW || it == Standard.HIGH
+        val limit = it == low || it == high
         measurer.measure(formatGlucose(it, unit), NivelaType.axis.copy(fontWeight = if (limit) FontWeight.Bold else FontWeight.Normal))
     }
     val slot = measurer.measure(clock.time(view.toMs), NivelaType.axis).size.width + 20.dp.toPx()
@@ -310,10 +320,10 @@ private fun CacheDrawScope.drawCurve(
     fun stop(mgdl: Double) = (plot.y(mgdl, view) / end).coerceIn(0f, 1f)
     val brush = Brush.verticalGradient(
         stop(Standard.VERY_HIGH) to colors.veryHigh,
-        stop(Standard.HIGH) to colors.high,
-        stop(Standard.HIGH) to colors.line,
-        stop(Standard.LOW) to colors.line,
-        stop(Standard.LOW) to colors.low,
+        stop(high) to colors.high,
+        stop(high) to colors.line,
+        stop(low) to colors.line,
+        stop(low) to colors.low,
         startY = 0f,
         endY = end,
     )
@@ -321,11 +331,22 @@ private fun CacheDrawScope.drawCurve(
     val dotted = PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 6.dp.toPx()))
     val overhang = 4.dp.toPx()
 
+    val meals = Path()
+    for (event in events) {
+        if (event.kind != EventKind.Carbs || event.timeMs !in view.fromMs..view.toMs) continue
+        val x = plot.x(event.timeMs, view)
+        meals.moveTo(x, plot.bottom - 7.dp.toPx())
+        meals.lineTo(x + 5.dp.toPx(), plot.bottom + 1.dp.toPx())
+        meals.lineTo(x - 5.dp.toPx(), plot.bottom + 1.dp.toPx())
+        meals.close()
+    }
+
     return onDrawBehind {
+        drawPath(meals, colors.soft)
         drawRect(colors.ink, Offset(plot.left, highY), Size(plot.right - plot.left, lowY - highY), 0.07f)
         values.forEachIndexed { i, v ->
             val y = plot.y(v, view)
-            val limit = v == Standard.LOW || v == Standard.HIGH
+            val limit = v == low || v == high
             drawLine(
                 colors.ink, Offset(plot.left, y), Offset(plot.right, y),
                 strokeWidth = (if (limit) 1.5f else 1f).dp.toPx(), cap = StrokeCap.Round,

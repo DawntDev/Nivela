@@ -1,0 +1,60 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package dev.dawnt.nivela.data
+
+import dev.dawnt.nivela.domain.GlucoseReading
+import dev.dawnt.nivela.domain.TargetRange
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import java.net.Inet4Address
+import java.net.NetworkInterface
+
+sealed interface EmbeddedServerStatus {
+    /** Esta versión de la app no trae nivela-core. */
+    data object Unavailable : EmbeddedServerStatus
+    data object Stopped : EmbeddedServerStatus
+    data class Running(val port: Int, val storedReadings: Int = 0) : EmbeddedServerStatus
+    data class Failed(val reason: String) : EmbeddedServerStatus
+}
+
+/**
+ * El servidor Rust que corre en este teléfono cuando no hay uno en casa. Cada función corresponde a una de
+ * core/src/embedded_server.rs: [start] a `embedded_server_start`, [stop] a `embedded_server_stop` y
+ * [publish] a `embedded_server_upsert_readings`.
+ *
+ * Las llamadas pueden bloquear un instante (abren un puerto o esperan a que termine un hilo): se hacen fuera
+ * del hilo principal.
+ */
+interface EmbeddedServerController {
+    val status: StateFlow<EmbeddedServerStatus>
+
+    /** Escucha en todas las redes del teléfono. Si ya estaba en marcha, se reinicia con estos valores. */
+    fun start(port: Int = DEFAULT_PORT, secret: String, range: TargetRange)
+
+    fun stop()
+
+    /** Añade o corrige lecturas; repetir una ya enviada no la duplica. */
+    fun publish(readings: List<GlucoseReading>, sensor: String?)
+
+    companion object {
+        const val DEFAULT_PORT = 17580
+    }
+}
+
+/** Hasta que la app incluya nivela-core. No finge funcionar: la pantalla dice que aún no está disponible. */
+object MissingEmbeddedServer : EmbeddedServerController {
+    override val status = MutableStateFlow<EmbeddedServerStatus>(EmbeddedServerStatus.Unavailable)
+    override fun start(port: Int, secret: String, range: TargetRange) = Unit
+    override fun stop() = Unit
+    override fun publish(readings: List<GlucoseReading>, sensor: String?) = Unit
+}
+
+/** Dirección de este teléfono en la red de casa, o null sin Wi-Fi ni cable. */
+fun lanAddress(): String? = runCatching {
+    NetworkInterface.getNetworkInterfaces().asSequence()
+        .filter { it.isUp && !it.isLoopback && !it.isPointToPoint }
+        // El Wi-Fi primero: es la red que comparten los demás equipos
+        .sortedByDescending { it.name.startsWith("wlan") }
+        .flatMap { it.inetAddresses.asSequence() }
+        .filterIsInstance<Inet4Address>()
+        .firstOrNull { it.isSiteLocalAddress }?.hostAddress
+}.getOrNull()

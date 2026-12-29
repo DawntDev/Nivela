@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -25,16 +24,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import dev.dawnt.nivela.domain.ClinicalStats
 import dev.dawnt.nivela.domain.GlucoseUnit
 import dev.dawnt.nivela.domain.GlucoseZone
-import dev.dawnt.nivela.domain.Standard
 import dev.dawnt.nivela.domain.ZoneShare
 import dev.dawnt.nivela.domain.formatGlucose
 import dev.dawnt.nivela.domain.zoneShares
@@ -45,104 +43,97 @@ import kotlin.math.roundToInt
 /** Con menos del 70 % del periodo cubierto, el consenso no considera representativas estas métricas. */
 private const val ENOUGH_COVERAGE = 0.7
 
-val PanelShape = RoundedCornerShape(28.dp)
+private const val NONE = "--"
 
 @Composable
-fun RangeCard(stats: ClinicalStats?, coverage: Double, hours: Int, unit: GlucoseUnit, modifier: Modifier = Modifier) {
+private fun percent(value: Any) = stringResource(R.string.nivela_percent, "$value")
+
+private fun gmi(stats: ClinicalStats) = String.format(Locale.US, "%.1f", stats.gmiPercent)
+
+/**
+ * Lo esencial del día y de las últimas dos semanas.
+ *
+ * @param longDays días que cubre de verdad [long]: con un sensor nuevo todavía no hay 14
+ */
+@Composable
+fun SummaryCard(day: ClinicalStats?, dayCoverage: Double, long: ClinicalStats?, longDays: Int, modifier: Modifier = Modifier) {
     val colors = NivelaTheme.colors
-    val shares = zoneShares(stats)
-    Column(modifier.background(colors.block, PanelShape).padding(24.dp), verticalArrangement = Arrangement.SpaceBetween) {
-        Column(Modifier.semantics(mergeDescendants = true) { }) {
-            val inRange = shares[GlucoseZone.InRange.ordinal].whole
-            Roll(
-                if (stats == null) stringResource(R.string.nivela_no_data) else stringResource(R.string.nivela_percent, "$inRange"),
-                inRange.toDouble(),
-                NivelaType.display.copy(fontSize = if (stats == null) 40.sp else 80.sp, lineHeight = 1.em),
-                colors.onBlock,
-            )
-            Text(
-                if (stats == null) stringResource(R.string.nivela_chart_empty) else stringResource(
-                    R.string.nivela_in_range_hours, formatGlucose(Standard.LOW, unit), formatGlucose(Standard.HIGH, unit), unit.label, hours,
-                ),
-                NivelaType.body, colors.onBlock, Modifier.padding(top = 8.dp),
-            )
-            if (stats != null && coverage < ENOUGH_COVERAGE) {
-                Text(
-                    stringResource(R.string.nivela_coverage, (coverage * 100).roundToInt()),
-                    NivelaType.small, colors.onBlock.copy(alpha = 0.8f), Modifier.padding(top = 6.dp),
-                )
-            }
-        }
-        Column(Modifier.padding(top = 28.dp)) {
-            RangeBar(shares)
-            Spacer(Modifier.height(18.dp))
-            for (share in shares) {
-                Row(
-                    Modifier.fillMaxWidth().padding(vertical = 4.dp).semantics(mergeDescendants = true) { },
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(Modifier.size(12.dp).background(ZonesOnDark[share.zone], CircleShape))
-                    Spacer(Modifier.width(10.dp))
-                    Text(stringResource(share.zone.label), NivelaType.body, colors.onBlock, Modifier.weight(1f))
-                    Text(
-                        if (stats == null) "--" else stringResource(R.string.nivela_percent, "${share.whole}"),
-                        NivelaType.label.copy(fontFeatureSettings = "tnum"), colors.onBlock,
-                    )
-                }
-            }
+    val inRange = zoneShares(day)[GlucoseZone.InRange.ordinal].whole
+    val stats = listOf<@Composable (Modifier) -> Unit>(
+        { Stat(if (day == null) NONE else percent(inRange), inRange.toDouble(), stringResource(R.string.nivela_in_range_24h), colors.zones.inRange, it) },
+        { Stat(long?.let { s -> percent(gmi(s)) } ?: NONE, long?.gmiPercent ?: 0.0, stringResource(R.string.nivela_gmi_days, longDays), colors.ink, it) },
+        { Stat(long?.let { s -> percent(s.cvPercent.roundToInt()) } ?: NONE, long?.cvPercent ?: 0.0, stringResource(R.string.nivela_cv_days, longDays), colors.ink, it) },
+    )
+    Card(modifier) {
+        if (LocalDensity.current.fontScale > 1.3f) Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { for (stat in stats) stat(Modifier.fillMaxWidth()) }
+        else Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { for (stat in stats) stat(Modifier.weight(1f)) }
+        Spacer(Modifier.height(14.dp))
+        RangeBar(zoneShares(day))
+        if (day != null && dayCoverage < ENOUGH_COVERAGE) {
+            Text(stringResource(R.string.nivela_coverage, (dayCoverage * 100).roundToInt()), NivelaType.small, colors.muted, Modifier.padding(top = 10.dp))
         }
     }
 }
 
 @Composable
-private fun RangeBar(shares: List<ZoneShare>) {
+private fun Stat(text: String, value: Double, note: String, color: Color, modifier: Modifier) {
+    Column(modifier.semantics(mergeDescendants = true) { }) {
+        Roll(text, value, NivelaType.metric, color)
+        Text(note, NivelaType.small, NivelaTheme.colors.muted)
+    }
+}
+
+@Composable
+fun RangeBar(shares: List<ZoneShare>, modifier: Modifier = Modifier) {
+    val colors = NivelaTheme.colors
     val spec = tween<Float>(380, easing = Motion.EaseInOut)
     val starts = shares.map { animateFloatAsState(it.start, spec, label = "start") }
     val ends = shares.map { animateFloatAsState(it.end, spec, label = "end") }
     Box(
-        Modifier.fillMaxWidth().height(20.dp).clip(CircleShape).drawBehind {
+        modifier.fillMaxWidth().height(14.dp).clip(CircleShape).background(colors.surfaceSubtle).drawBehind {
             val gap = 2.dp.toPx()
             shares.forEachIndexed { i, share ->
                 val from = size.width * starts[i].value
                 val to = size.width * ends[i].value - if (ends[i].value < 0.999f) gap else 0f
-                if (to > from) drawRect(ZonesOnDark[share.zone], Offset(from, 0f), Size(to - from, size.height))
+                if (to > from) drawRect(colors.zones[share.zone], Offset(from, 0f), Size(to - from, size.height))
             }
         },
     )
 }
 
+/** Las zonas con algo de tiempo, de muy alta a muy baja. */
+@Composable
+fun ZoneList(stats: ClinicalStats, modifier: Modifier = Modifier) {
+    val colors = NivelaTheme.colors
+    Column(modifier) {
+        for (share in zoneShares(stats).asReversed()) {
+            if (share.end <= share.start) continue
+            Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).semantics(mergeDescendants = true) { }, verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(12.dp).background(colors.zones[share.zone], CircleShape))
+                Spacer(Modifier.width(10.dp))
+                Text(stringResource(share.zone.label), NivelaType.small, colors.ink, Modifier.weight(1f))
+                Text(percent(share.whole), NivelaType.smallStrong.copy(fontFeatureSettings = "tnum"), colors.ink)
+            }
+        }
+    }
+}
+
 private class Metric(val name: String, val text: String, val value: Double, val note: String)
 
-/**
- * Dos por fila; con letra muy grande, una, para que ninguna cifra se parta.
- * @param fill reparte entre las filas todo el alto disponible
- */
+/** Dos por fila; con letra muy grande, una, para que ninguna cifra se parta. */
 @Composable
-fun Metrics(stats: ClinicalStats?, unit: GlucoseUnit, modifier: Modifier = Modifier, fill: Boolean = false) {
-    val none = "--"
+fun Metrics(stats: ClinicalStats?, unit: GlucoseUnit, modifier: Modifier = Modifier) {
     val fmt = { v: Double -> formatGlucose(v, unit) }
     val metrics = listOf(
-        Metric(stringResource(R.string.nivela_average), stats?.let { fmt(it.averageMgdl) } ?: none, stats?.averageMgdl ?: 0.0, unit.label),
-        Metric(
-            stringResource(R.string.nivela_gmi),
-            stats?.let { stringResource(R.string.nivela_percent, String.format(Locale.US, "%.1f", it.gmiPercent)) } ?: none,
-            stats?.gmiPercent ?: 0.0, stringResource(R.string.nivela_gmi_note),
-        ),
-        Metric(
-            stringResource(R.string.nivela_cv),
-            stats?.let { stringResource(R.string.nivela_percent, "${it.cvPercent.roundToInt()}") } ?: none,
-            stats?.cvPercent ?: 0.0, stringResource(R.string.nivela_cv_note),
-        ),
-        Metric(
-            stringResource(R.string.nivela_min_max), stats?.let { "${fmt(it.minMgdl)}–${fmt(it.maxMgdl)}" } ?: none,
-            stats?.maxMgdl ?: 0.0, unit.label,
-        ),
+        Metric(stringResource(R.string.nivela_average), stats?.let { fmt(it.averageMgdl) } ?: NONE, stats?.averageMgdl ?: 0.0, unit.label),
+        Metric(stringResource(R.string.nivela_gmi), stats?.let { percent(gmi(it)) } ?: NONE, stats?.gmiPercent ?: 0.0, stringResource(R.string.nivela_gmi_note)),
+        Metric(stringResource(R.string.nivela_cv), stats?.let { percent(it.cvPercent.roundToInt()) } ?: NONE, stats?.cvPercent ?: 0.0, stringResource(R.string.nivela_cv_note)),
+        Metric(stringResource(R.string.nivela_min_max), stats?.let { "${fmt(it.minMgdl)}–${fmt(it.maxMgdl)}" } ?: NONE, stats?.maxMgdl ?: 0.0, unit.label),
     )
     val perRow = if (LocalDensity.current.fontScale > 1.5f) 1 else 2
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         for (row in metrics.chunked(perRow)) {
-            val height = if (fill) Modifier.weight(1f) else Modifier.height(IntrinsicSize.Max)
-            Row(Modifier.fillMaxWidth().then(height), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 for (metric in row) MetricCard(metric, Modifier.weight(1f).fillMaxHeight())
             }
         }
@@ -153,11 +144,11 @@ fun Metrics(stats: ClinicalStats?, unit: GlucoseUnit, modifier: Modifier = Modif
 private fun MetricCard(metric: Metric, modifier: Modifier = Modifier) {
     val colors = NivelaTheme.colors
     Column(
-        modifier.background(colors.surface, PanelShape).padding(18.dp).semantics(mergeDescendants = true) { },
+        modifier.background(colors.surface, CardShape).padding(18.dp).semantics(mergeDescendants = true) { },
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
         Text(metric.name, NivelaType.body.copy(fontSize = 16.sp), colors.ink)
-        Column(Modifier.padding(top = 14.dp)) {
+        Column(Modifier.padding(top = 10.dp)) {
             Roll(metric.text, metric.value, NivelaType.metric, colors.ink)
             Text(metric.note, NivelaType.small, colors.muted, Modifier.padding(top = 2.dp))
         }

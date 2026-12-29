@@ -7,12 +7,18 @@ import dev.dawnt.nivela.domain.formatGlucose
 import dev.dawnt.nivela.domain.MGDL_PER_MMOL
 import dev.dawnt.nivela.domain.mergeSensors
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import tk.glucodata.NivelaBridge
+
+/** De dónde vienen las lecturas: del sensor de este teléfono o del servidor de casa. */
+enum class Origin { Phone, Home }
 
 data class GlucoseSnapshot(
     /** De la más antigua a la más reciente. */
@@ -22,24 +28,37 @@ data class GlucoseSnapshot(
     val sensor: String? = null,
     /** El motor no arrancó: no hay datos ni los habrá hasta resolverlo. */
     val engineFailed: Boolean = false,
+    val origin: Origin = Origin.Phone,
 )
 
 /** De dónde salen las lecturas. Hoy el motor de Juggluco; más adelante, nivela-core por UniFFI. */
 interface GlucoseRepository {
     /** Fría: solo lee mientras alguien la colecta. Emite al empezar y con cada cambio. */
     val snapshots: Flow<GlucoseSnapshot>
+
+    /** Lecturas desde [fromMs], de la más antigua a la más reciente. */
+    suspend fun history(fromMs: Long): List<GlucoseReading>
 }
 
 /**
- * Lee el historial nativo. El motor no avisa de lecturas nuevas fuera de sus propias pantallas, así que
- * se le pregunta cada pocos segundos si cambió el número de lecturas; solo entonces se lee el historial.
+ * Lee el historial nativo cuando cambia el número de lecturas. El motor avisa de las que llegan por
+ * Bluetooth; además se le pregunta cada pocos segundos, por las que llegan de otro modo.
+ *
+ * @param mmolFallback unidad elegida en Ajustes, para cuando el motor no arrancó
  */
-class JugglucoRepository : GlucoseRepository {
+class JugglucoRepository(private val mmolFallback: Flow<Boolean>) : GlucoseRepository {
+    private val arrivals = Channel<Unit>(Channel.CONFLATED)
+
+    /** Llegó una lectura o cambió la unidad: no esperar al siguiente turno. */
+    fun refresh() {
+        arrivals.trySend(Unit)
+    }
+
     private data class Version(val sensors: List<Long>, val counts: List<Int>, val mmol: Boolean)
 
     override val snapshots: Flow<GlucoseSnapshot> = flow {
         if (!NivelaBridge.ready) {
-            emit(GlucoseSnapshot(engineFailed = true))
+            emitAll(mmolFallback.map { GlucoseSnapshot(engineFailed = true, unit = if (it) GlucoseUnit.MmolL else GlucoseUnit.MgDl) })
             return@flow
         }
         var seen: Version? = null
@@ -50,21 +69,13 @@ class JugglucoRepository : GlucoseRepository {
                 emit(read(sensors, version.mmol))
                 seen = version
             }
-            delay(POLL_MS)
+            withTimeoutOrNull(POLL_MS) { arrivals.receive() }
         }
     }.flowOn(Dispatchers.Default)
 
     private fun read(sensors: LongArray, mmol: Boolean): GlucoseSnapshot {
         val unit = if (mmol) GlucoseUnit.MmolL else GlucoseUnit.MgDl
-        val from = System.currentTimeMillis() / 1000 - HISTORY_SECONDS
-        val history = mergeSensors(
-            sensors.map { sensor ->
-                val h = NivelaBridge.history(sensor, from)
-                List(h.timesMs.size) { GlucoseReading(h.timesMs[it], h.mgdl[it].toDouble()) }
-                    .sortedBy { it.timeMs }
-                    .distinctBy { it.timeMs }
-            }
-        )
+        val history = historyOf(sensors, System.currentTimeMillis() / 1000 - HISTORY_SECONDS)
         val latest = NivelaBridge.latest()
         return GlucoseSnapshot(
             readings = withEngineText(history, latest?.timeMs, latest?.text, unit),
@@ -73,6 +84,21 @@ class JugglucoRepository : GlucoseRepository {
             sensor = latest?.sensor,
         )
     }
+
+    override suspend fun history(fromMs: Long): List<GlucoseReading> {
+        if (!NivelaBridge.ready) return emptyList()
+        val sensors = withContext(Dispatchers.Main.immediate) { NivelaBridge.activeSensors() }
+        return withContext(Dispatchers.Default) { historyOf(sensors, fromMs / 1000) }
+    }
+
+    private fun historyOf(sensors: LongArray, fromSeconds: Long) = mergeSensors(
+        sensors.map { sensor ->
+            val h = NivelaBridge.history(sensor, fromSeconds)
+            List(h.timesMs.size) { GlucoseReading(h.timesMs[it], h.mgdl[it].toDouble()) }
+                .sortedBy { it.timeMs }
+                .distinctBy { it.timeMs }
+        }
+    )
 
     private companion object {
         const val POLL_MS = 5_000L
