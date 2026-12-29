@@ -7,6 +7,7 @@ import dev.dawnt.nivela.domain.chartRange
 import dev.dawnt.nivela.domain.chartRuns
 import dev.dawnt.nivela.domain.hourTicks
 import dev.dawnt.nivela.domain.isLate
+import dev.dawnt.nivela.domain.mainSensor
 import dev.dawnt.nivela.domain.mergeSensors
 import dev.dawnt.nivela.domain.monotoneSlopes
 import dev.dawnt.nivela.domain.nearestIndex
@@ -44,6 +45,24 @@ class SeriesTest {
         val new = listOf(at(8, 150.0), at(13, 151.0), at(18, 152.0))
         assertEquals(listOf(90.0, 91.0, 150.0, 151.0, 152.0), mergeSensors(listOf(old, emptyList(), new)).map { it.mgdl })
         assertEquals(emptyList<GlucoseReading>(), mergeSensors(emptyList()))
+    }
+
+    @Test
+    fun `con dos sensores a la vez manda siempre el mismo`() {
+        val first = listOf(at(0, 100.0), at(5, 101.0), at(10, 102.0))
+        val second = listOf(at(4, 130.0), at(9, 131.0), at(11, 132.0))
+        assertEquals(listOf(100.0, 101.0, 102.0), mergeSensors(listOf(first, second), first).map { it.mgdl })
+        assertEquals(listOf(100.0, 130.0, 131.0, 132.0), mergeSensors(listOf(first, second), second).map { it.mgdl })
+
+        val now = 60 * MIN
+        // Sin elegir, el primero que se puso, aunque el otro acabe de leer
+        assertEquals(0, mainSensor(listOf(now - 4 * MIN, now), -1, now))
+        assertEquals(1, mainSensor(listOf(now - 4 * MIN, now - 5 * MIN), 1, now))
+        // El elegido calla: releva el otro. Uno recién puesto no manda hasta que lee
+        assertEquals(1, mainSensor(listOf(now - 16 * MIN, now), 0, now))
+        assertEquals(0, mainSensor(listOf(now - MIN, 0), 1, now))
+        assertEquals(1, mainSensor(listOf(now - 40 * MIN, now - 20 * MIN), -1, now))
+        assertEquals(-1, mainSensor(listOf(0, 0), 0, now))
     }
 
     @Test

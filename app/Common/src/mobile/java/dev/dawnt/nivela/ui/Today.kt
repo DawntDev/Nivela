@@ -188,7 +188,7 @@ private fun Warnings(ui: NivelaUi, state: DashboardState, nav: Nav) {
         state.latest != null && none -> WarnCard(R.string.nivela_alarms_off, R.string.nivela_alarms_off_note, settings)
         mutingProblems(ui).isNotEmpty() -> WarnCard(R.string.nivela_muted_title, R.string.nivela_muted_note, settings)
     }
-    val sensor = ui.sensors.maxByOrNull { it.lastReadingMs }
+    val sensor = ui.sensors.firstOrNull { it.name == state.main } ?: ui.sensors.maxByOrNull { it.lastReadingMs }
     if (!state.fromHome && sensor?.daysLeft(state.nowMs) == 0) WarnCard(R.string.nivela_sensor_ended, R.string.nivela_sensor_ended_note, { nav.tab = Tab.Sensor })
 }
 

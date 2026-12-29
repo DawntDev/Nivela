@@ -32,17 +32,32 @@ fun List<GlucoseReading>.between(fromMs: Long, toMs: Long): List<GlucoseReading>
 }
 
 /**
- * Une el historial de varios sensores sin mezclarlos: manda el que tiene la lectura más reciente, y los
- * demás solo rellenan el tiempo anterior a su primera lectura. Dos sensores intercalados darían una
- * curva en zigzag y un TIR falso.
+ * Une el historial de varios sensores sin mezclarlos: manda [main] o, si no se dice, el que tiene la lectura
+ * más reciente, y los demás solo rellenan el tiempo anterior a su primera lectura. Dos sensores intercalados
+ * darían una curva en zigzag y un TIR falso.
  */
-fun mergeSensors(sensors: List<List<GlucoseReading>>): List<GlucoseReading> {
+fun mergeSensors(sensors: List<List<GlucoseReading>>, main: List<GlucoseReading>? = null): List<GlucoseReading> {
     var merged = emptyList<GlucoseReading>()
-    for (history in sensors.filter { it.isNotEmpty() }.sortedByDescending { it.last().timeMs }) {
+    val order = compareByDescending<List<GlucoseReading>> { it === main }.thenByDescending { it.last().timeMs }
+    for (history in sensors.filter { it.isNotEmpty() }.sortedWith(order)) {
         val start = merged.firstOrNull()?.timeMs ?: Long.MAX_VALUE
         merged = history.takeWhile { it.timeMs < start } + merged
     }
     return merged
+}
+
+/**
+ * Con varios sensores puestos manda siempre el mismo: si mandara el de la última lectura, la cifra y las alarmas
+ * saltarían de uno a otro cada minuto. Es el elegido o, si no hay, el primero que se puso; otro toma el relevo
+ * solo cuando ese lleva sin dar lecturas lo que tarda en saltar «sin datos».
+ *
+ * @param lastMs hora de la última lectura de cada sensor, en el orden en que se pusieron; 0 si aún no da
+ * @return su posición, o -1 si ninguno dio lecturas
+ */
+fun mainSensor(lastMs: List<Long>, chosen: Int, nowMs: Long): Int {
+    fun fresh(i: Int) = lastMs[i] > 0 && nowMs - lastMs[i] <= STALE_MS
+    if (chosen in lastMs.indices && fresh(chosen)) return chosen
+    return lastMs.indices.firstOrNull(::fresh) ?: lastMs.indices.filter { lastMs[it] > 0 }.maxByOrNull { lastMs[it] } ?: -1
 }
 
 /**

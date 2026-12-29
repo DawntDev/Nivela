@@ -348,7 +348,10 @@ class NivelaScreenTest {
         rule.onAllNodesWithText(text(R.string.nivela_from_home)).onFirst().assertIsDisplayed()
         nav.tab = Tab.Sensor
         settle()
-        rule.onNodeWithText(text(R.string.nivela_calibrate_now)).performScrollTo().assertIsNotEnabled()
+        rule.onNodeWithContentDescription(text(R.string.nivela_calibrate)).performClick()
+        settle()
+        rule.onNodeWithText(text(R.string.nivela_calibrate_old)).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.nivela_calibrate_now)).assertIsNotEnabled()
     }
 
     @Test
@@ -753,6 +756,36 @@ class NivelaScreenTest {
         rule.onNodeWithText("24 lecturas").performScrollTo().assertIsDisplayed()
         rule.onNodeWithText(text(R.string.nivela_connection_lost)).assertExists()
         shoot("sensor-log")
+    }
+
+    @Test
+    fun `se agrega otro sensor y se elige cual da la cifra`() {
+        nav.tab = Tab.Sensor
+        val other = libre.copy(name = "3MH00ZZZZZZ", startMs = NOW - 60 * MIN, endMs = NOW + 14 * DAY, lastReadingMs = NOW - MIN)
+        ui = ui.copy(sensors = listOf(libre))
+        show()
+        rule.onNodeWithText(text(R.string.nivela_sensor_in_use)).assertDoesNotExist()
+        shoot("sensor-add")
+        scrollAndTap(R.string.nivela_add_sensor)
+        assertEquals(Sheet.Pair, nav.sheet)
+        nav.close()
+        ui = ui.copy(sensors = listOf(libre, other), snapshot = ui.snapshot!!.copy(main = libre.name))
+        settle()
+        rule.onNodeWithText(text(R.string.nivela_sensor_in_use)).performScrollTo().assertIsDisplayed()
+        shoot("sensor-two")
+        // Cada ficha lleva a calibrar, y la hoja dice que la medición vale para todos
+        rule.onAllNodesWithContentDescription(text(R.string.nivela_calibrate)).assertCountEquals(2).onFirst().performScrollTo().performClick()
+        settle()
+        rule.onNodeWithText(text(R.string.nivela_calibrate_note_all)).assertIsDisplayed()
+        shoot("sensor-calibrate")
+        rule.onNodeWithText(text(R.string.nivela_calibrate_now)).performClick()
+        settle()
+        assertEquals(listOf(Screen.Calibrate), opened)
+        assertEquals(null, nav.sheet)
+        // La cifra solo sale en la ficha del que manda
+        rule.onAllNodesWithText("142 mg/dL", substring = true).assertCountEquals(1)
+        scrollAndTap(R.string.nivela_sensor_use)
+        assertEquals(other.name, ui.settings.mainSensor)
     }
 
     @Test

@@ -119,10 +119,13 @@
     <string name="nivela_signal_unknown">This sensor doesn’t report signal strength</string>
     <string name="nivela_calibrate">Calibrate</string>
     <string name="nivela_calibrate_note">Compare with a fingerstick reading.</string>
+    <string name="nivela_calibrate_note_all">One finger measurement calibrates all your sensors, each with its own adjustment.</string>
     <string name="nivela_calibrate_old">You need a recent reading from this phone’s sensor.</string>
     <string name="nivela_calibrate_fast">Wait a moment: your glucose is changing fast.</string>
     <string name="nivela_calibrate_now">Calibrate now</string>
-    <string name="nivela_change_sensor">Change sensor</string>
+    <string name="nivela_add_sensor">Add another sensor</string>
+    <string name="nivela_sensor_use">Use this one</string>
+    <string name="nivela_sensor_in_use">In use</string>
     <string name="nivela_sensor_details">Technical details</string>
     <string name="nivela_bluetooth_off">Bluetooth isn’t available</string>
     <string name="nivela_bluetooth_off_note">Without it there are no sensor readings</string>

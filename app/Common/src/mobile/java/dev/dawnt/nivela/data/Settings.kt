@@ -54,6 +54,8 @@ data class Settings(
     val foodCountry: String? = null,
     /** Último rango elegido en la gráfica principal (1, 3, 6, 12, 24 o 72 h). */
     val chartHours: Int = 6,
+    /** Con varios sensores puestos, el que da la cifra; null para seguir con el primero que se puso. */
+    val mainSensor: String? = null,
 )
 
 /** Único lugar donde viven los ajustes de Nivela. Los lee también el servicio, aunque no haya pantalla. */
@@ -109,6 +111,7 @@ class SettingsStore(context: Context) {
                 .distinct(),
             foodCountry = prefs.getString("food.country", null),
             chartHours = prefs.getInt("chart.hours", default.chartHours).takeIf { it in CHART_HOURS } ?: default.chartHours,
+            mainSensor = prefs.getString("sensor.main", null),
         )
     }
 
@@ -139,6 +142,7 @@ class SettingsStore(context: Context) {
         )
         putString("food.country", s.foodCountry)
         putInt("chart.hours", s.chartHours)
+        putString("sensor.main", s.mainSensor)
         if (s.server == null) {
             remove("server.url")
             remove("server.secret")

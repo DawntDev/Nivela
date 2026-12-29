@@ -275,6 +275,11 @@ class NivelaDashboardActivity : ComponentActivity(), NivelaActions {
         return name
     }
 
+    override fun useSensor(name: String) {
+        super.useSensor(name)
+        graph.repository.refresh()
+    }
+
     override suspend fun connect(config: ServerConfig): ServerProblem? = try {
         graph.hub.check(config)
         update { it.copy(server = config, embeddedServer = false) }

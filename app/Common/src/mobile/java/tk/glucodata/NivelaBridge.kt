@@ -60,7 +60,7 @@ object NivelaBridge {
         SuperGattCallback.onreading = listener?.let { Runnable(it) }
     }
 
-    /** Sensores activos, en el orden del motor. Hilo principal, como [activeSensors]. */
+    /** Sensores activos, en el orden del motor: del más nuevo al más viejo. Hilo principal, como [activeSensors]. */
     fun sensors(): List<Sensor> {
         if (!ready) return emptyList()
         val connections = SensorBluetooth.mygatts()?.toList().orEmpty()
@@ -76,7 +76,7 @@ object NivelaBridge {
                 startMs = startMs,
                 endMs = end,
                 rssi = connection?.readrssi?.takeIf { it < 0 },
-                lastReadingMs = lastTime(pointer),
+                lastReadingMs = lastReadingMs(pointer),
                 connectedMs = connection?.constatchange?.get(0) ?: 0,
                 lostMs = connection?.constatchange?.get(1) ?: 0,
             )
@@ -93,7 +93,10 @@ object NivelaBridge {
         if (ready) Notify.unshare()
     }
 
-    private fun lastTime(sensor: Long): Long {
+    /** El mismo nombre que da [sensors]. */
+    fun nameOf(sensor: Long): String = Natives.namefromSensorptr(sensor)
+
+    fun lastReadingMs(sensor: Long): Long {
         val count = readingCount(sensor)
         return if (count > 0) seconds(Natives.streamfromSensorptr(sensor, count - 1)) * 1000 else 0
     }
