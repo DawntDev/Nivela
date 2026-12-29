@@ -126,6 +126,7 @@ class NivelaDashboardActivity : ComponentActivity(), NivelaActions {
 
     override fun onStart() {
         super.onStart()
+        NivelaBridge.ensureBluetooth(this)
         graph.visibleScreens++
         graph.hub.poke()
         NivelaMonitorService.sync(this)
