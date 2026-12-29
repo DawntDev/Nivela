@@ -514,4 +514,176 @@ mod tests {
 
         cleanup(&db_path);
     }
+
+    #[tokio::test]
+    async fn mesh_topology_optimal_source_and_leader_handoff_lifecycle() {
+        let (app, db_path) = test_router(true);
+
+        // Node 1 (laptop-sala, gatt-capable) reports weak RSSI (-78)
+        let hb1 = json!({
+            "nodeId": "laptop-sala",
+            "name": "Laptop Sala",
+            "room": "Sala",
+            "platform": "linux-bluez",
+            "capabilities": "passive,gatt",
+            "uptimeSecs": 120,
+            "version": "0.1.0",
+            "sightings": [{
+                "sensorId": "x22222PKYVE",
+                "sensorType": "aidex-x",
+                "mac": "AA:BB:CC:11:22:33",
+                "name": "AiDEX X-22222PKYVE",
+                "rssi": -78
+            }]
+        });
+        let resp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method(Method::POST)
+                    .uri("/api/nivela/mesh/heartbeat")
+                    .header("content-type", "application/json")
+                    .header("api-secret", "super-secret-key")
+                    .body(Body::from(hb1.to_string()))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::OK);
+
+        // Node 2 (rpi-cuarto, gatt-capable) reports stronger RSSI (-54)
+        let hb2 = json!({
+            "nodeId": "rpi-cuarto",
+            "name": "Raspberry Cuarto",
+            "room": "Recámara",
+            "platform": "linux-bluez",
+            "capabilities": "passive,gatt",
+            "uptimeSecs": 300,
+            "version": "0.1.0",
+            "sightings": [{
+                "sensorId": "x22222PKYVE",
+                "sensorType": "aidex-x",
+                "mac": "AA:BB:CC:11:22:33",
+                "name": "AiDEX X-22222PKYVE",
+                "rssi": -54
+            }]
+        });
+        let resp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method(Method::POST)
+                    .uri("/api/nivela/mesh/heartbeat")
+                    .header("content-type", "application/json")
+                    .header("api-secret", "super-secret-key")
+                    .body(Body::from(hb2.to_string()))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::OK);
+        let hb2_json: Value = serde_json::from_slice(&read_body(resp).await).unwrap();
+        assert_eq!(hb2_json["directives"][0]["role"], "leader");
+
+        // Topology picks rpi-cuarto as recommended optimal source
+        let resp = app
+            .clone()
+            .oneshot(Request::builder().uri("/api/nivela/mesh/topology").body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::OK);
+        let topo: Value = serde_json::from_slice(&read_body(resp).await).unwrap();
+        assert_eq!(topo["onlineNodes"].as_u64(), Some(2));
+        assert_eq!(topo["sensors"][0]["recommendedNodeId"], "rpi-cuarto");
+        assert_eq!(topo["sensors"][0]["candidates"].as_array().unwrap().len(), 2);
+
+        // rpi-cuarto acquires GATT lease -> granted
+        let resp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method(Method::POST)
+                    .uri("/api/nivela/mesh/lease/acquire")
+                    .header("content-type", "application/json")
+                    .header("api-secret", "super-secret-key")
+                    .body(Body::from(r#"{"nodeId":"rpi-cuarto","sensorId":"x22222PKYVE","rssi":-54}"#))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::OK);
+        let dec1: Value = serde_json::from_slice(&read_body(resp).await).unwrap();
+        assert_eq!(dec1["granted"], true);
+
+        // laptop-sala tries to acquire GATT lease -> denied (single active GATT guarantee)
+        let resp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method(Method::POST)
+                    .uri("/api/nivela/mesh/lease/acquire")
+                    .header("content-type", "application/json")
+                    .header("api-secret", "super-secret-key")
+                    .body(Body::from(r#"{"nodeId":"laptop-sala","sensorId":"x22222PKYVE","rssi":-78}"#))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::OK);
+        let dec2: Value = serde_json::from_slice(&read_body(resp).await).unwrap();
+        assert_eq!(dec2["granted"], false);
+        assert_eq!(dec2["leaderNodeId"], "rpi-cuarto");
+
+        // rpi-cuarto releases lease -> voluntary handoff succeeds
+        let resp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method(Method::POST)
+                    .uri("/api/nivela/mesh/lease/release")
+                    .header("content-type", "application/json")
+                    .header("api-secret", "super-secret-key")
+                    .body(Body::from(r#"{"nodeId":"rpi-cuarto","sensorId":"x22222PKYVE"}"#))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::OK);
+
+        // Clean delete of node
+        let resp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method(Method::DELETE)
+                    .uri("/api/nivela/mesh/nodes/rpi-cuarto")
+                    .header("api-secret", "super-secret-key")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::OK);
+
+        // Now laptop-sala is sole node and can acquire lease cleanly
+        let resp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method(Method::POST)
+                    .uri("/api/nivela/mesh/lease/acquire")
+                    .header("content-type", "application/json")
+                    .header("api-secret", "super-secret-key")
+                    .body(Body::from(r#"{"nodeId":"laptop-sala","sensorId":"x22222PKYVE","rssi":-78}"#))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::OK);
+        let dec3: Value = serde_json::from_slice(&read_body(resp).await).unwrap();
+        assert_eq!(dec3["granted"], true);
+        assert_eq!(dec3["leaderNodeId"], "laptop-sala");
+
+        cleanup(&db_path);
+    }
 }

@@ -15,6 +15,10 @@ use tokio_stream::StreamExt;
 
 use crate::api::{authorize_read, check_admin_secret, AppState};
 use crate::db::random_hex;
+use crate::mesh::{
+    build_topology, directives_for_node, evaluate_lease_request, node_has_gatt,
+    MeshSightingInput, LEASE_TTL_MS, SIGHTING_FRESH_MS,
+};
 use crate::model::{
     compute_agp, compute_daily_summaries, compute_stats, entries_to_csv, GlucoseEntry,
     OverviewResponse, ReportResponse, Treatment,
@@ -44,7 +48,12 @@ pub fn routes() -> Router<AppState> {
         .route("/api/nivela/push/test", post(handle_push_test))
         .route("/api/nivela/push/subscriptions", get(handle_push_list_subscriptions))
         .route("/api/nivela/mesh/ingest", post(handle_mesh_ingest))
+        .route("/api/nivela/mesh/heartbeat", post(handle_mesh_heartbeat))
         .route("/api/nivela/mesh/nodes", get(handle_list_mesh_nodes))
+        .route("/api/nivela/mesh/nodes/{node_id}", delete(handle_delete_mesh_node))
+        .route("/api/nivela/mesh/topology", get(handle_mesh_topology))
+        .route("/api/nivela/mesh/lease/acquire", post(handle_mesh_lease_acquire))
+        .route("/api/nivela/mesh/lease/release", post(handle_mesh_lease_release))
 }
 
 #[derive(Deserialize, Default)]
@@ -550,11 +559,33 @@ struct MeshIngestReq {
     node_id: String,
     #[serde(default)]
     name: String,
+    #[serde(default)]
+    room: String,
+    #[serde(default)]
+    platform: String,
+    #[serde(default)]
+    capabilities: String,
+    #[serde(rename = "uptimeSecs", default)]
+    uptime_secs: i64,
+    #[serde(default)]
+    version: String,
     #[serde(rename = "sensorId")]
     sensor_id: Option<String>,
     rssi: Option<i32>,
     #[serde(default)]
+    sightings: Vec<MeshSightingInput>,
+    #[serde(default)]
     entries: Vec<GlucoseEntry>,
+}
+
+fn current_mesh_topology(state: &AppState, now_ms: i64) -> crate::mesh::MeshTopologyResponse {
+    let nodes = state.db.list_mesh_nodes().unwrap_or_default();
+    let sightings = state
+        .db
+        .list_mesh_sightings(now_ms - SIGHTING_FRESH_MS * 4, now_ms)
+        .unwrap_or_default();
+    let leases = state.db.list_mesh_leases().unwrap_or_default();
+    build_topology(nodes, sightings, leases, now_ms)
 }
 
 async fn handle_mesh_ingest(
@@ -566,31 +597,289 @@ async fn handle_mesh_ingest(
     if !check_admin_secret(&state, &headers, q.secret.as_deref()) {
         return (StatusCode::UNAUTHORIZED, Json(json!({"error": "invalid api-secret"}))).into_response();
     }
+    let node_id = req.node_id.trim().to_string();
+    if node_id.is_empty() {
+        return (StatusCode::BAD_REQUEST, Json(json!({"error": "nodeId is required"}))).into_response();
+    }
+
+    let now_ms = Utc::now().timestamp_millis();
     let node_name = if req.name.trim().is_empty() {
-        req.node_id.clone()
+        node_id.clone()
     } else {
-        req.name.clone()
+        req.name.trim().to_string()
     };
-    let _ = state
-        .db
-        .upsert_mesh_node(&req.node_id, &node_name, req.sensor_id.as_deref(), req.rssi);
+
+    // If caller passed top-level sensorId + rssi without sightings[], synthesize a sighting
+    if req.sightings.is_empty() {
+        if let (Some(sid), Some(rssi)) = (req.sensor_id.as_deref(), req.rssi) {
+            if !sid.trim().is_empty() {
+                req.sightings.push(MeshSightingInput {
+                    sensor_id: sid.trim().to_string(),
+                    sensor_type: String::new(),
+                    mac: String::new(),
+                    name: String::new(),
+                    rssi,
+                    connected: false,
+                    seen_at_ms: Some(now_ms),
+                });
+            }
+        }
+    }
+
+    let strongest = req.sightings.iter().max_by_key(|s| s.rssi);
+    let top_sensor = req
+        .sensor_id
+        .as_deref()
+        .filter(|s| !s.trim().is_empty())
+        .or_else(|| strongest.map(|s| s.sensor_id.as_str()));
+    let top_rssi = req.rssi.or_else(|| strongest.map(|s| s.rssi));
 
     for e in &mut req.entries {
         if e.node_id.is_empty() {
-            e.node_id = req.node_id.clone();
+            e.node_id = node_id.clone();
         }
         if e.rssi.is_none() {
-            e.rssi = req.rssi;
+            e.rssi = top_rssi;
         }
         e.source = "mesh".into();
     }
 
+    let sightings_saved = state
+        .db
+        .upsert_mesh_sightings(&node_id, &req.sightings, now_ms)
+        .unwrap_or(0);
+
     match state.db.upsert_entries(req.entries) {
         Ok(stored) => {
+            let _ = state.db.upsert_mesh_node_full(
+                &node_id,
+                &node_name,
+                &req.room,
+                &req.platform,
+                &req.capabilities,
+                top_sensor,
+                top_rssi,
+                req.uptime_secs,
+                &req.version,
+                stored as i64,
+                sightings_saved as i64,
+            );
             if stored > 0 {
                 let _ = state.tx.send("entries".into());
+            } else if sightings_saved > 0 {
+                let _ = state.tx.send("mesh".into());
             }
-            Json(json!({"ok": true, "nodeId": req.node_id, "stored": stored})).into_response()
+            let topology = current_mesh_topology(&state, now_ms);
+            let node_gatt = state
+                .db
+                .get_mesh_node(&node_id)
+                .ok()
+                .flatten()
+                .map(|n| node_has_gatt(&n.capabilities))
+                .unwrap_or_else(|| node_has_gatt(&req.capabilities));
+            let directives = directives_for_node(&node_id, node_gatt, &topology);
+
+            Json(json!({
+                "ok": true,
+                "serverTime": now_ms,
+                "nodeId": node_id,
+                "stored": stored,
+                "sightingsUpdated": sightings_saved,
+                "directives": directives
+            }))
+            .into_response()
+        }
+        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"error": e.to_string()}))).into_response(),
+    }
+}
+
+#[derive(Deserialize)]
+struct MeshHeartbeatReq {
+    #[serde(rename = "nodeId")]
+    node_id: String,
+    #[serde(default)]
+    name: String,
+    #[serde(default)]
+    room: String,
+    #[serde(default)]
+    platform: String,
+    #[serde(default)]
+    capabilities: String,
+    #[serde(rename = "uptimeSecs", default)]
+    uptime_secs: i64,
+    #[serde(default)]
+    version: String,
+    #[serde(default)]
+    sightings: Vec<MeshSightingInput>,
+}
+
+async fn handle_mesh_heartbeat(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<QueryParams>,
+    Json(req): Json<MeshHeartbeatReq>,
+) -> Response {
+    if !check_admin_secret(&state, &headers, q.secret.as_deref()) {
+        return (StatusCode::UNAUTHORIZED, Json(json!({"error": "invalid api-secret"}))).into_response();
+    }
+    let node_id = req.node_id.trim().to_string();
+    if node_id.is_empty() {
+        return (StatusCode::BAD_REQUEST, Json(json!({"error": "nodeId is required"}))).into_response();
+    }
+    let now_ms = Utc::now().timestamp_millis();
+    let node_name = if req.name.trim().is_empty() {
+        node_id.clone()
+    } else {
+        req.name.trim().to_string()
+    };
+
+    let strongest = req.sightings.iter().max_by_key(|s| s.rssi);
+    let sightings_saved = match state.db.upsert_mesh_sightings(&node_id, &req.sightings, now_ms) {
+        Ok(n) => n,
+        Err(e) => return (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"error": e.to_string()}))).into_response(),
+    };
+
+    if let Err(e) = state.db.upsert_mesh_node_full(
+        &node_id,
+        &node_name,
+        &req.room,
+        &req.platform,
+        &req.capabilities,
+        strongest.map(|s| s.sensor_id.as_str()),
+        strongest.map(|s| s.rssi),
+        req.uptime_secs,
+        &req.version,
+        0,
+        sightings_saved as i64,
+    ) {
+        return (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"error": e.to_string()}))).into_response();
+    }
+
+    let topology = current_mesh_topology(&state, now_ms);
+    let node_gatt = state
+        .db
+        .get_mesh_node(&node_id)
+        .ok()
+        .flatten()
+        .map(|n| node_has_gatt(&n.capabilities))
+        .unwrap_or_else(|| node_has_gatt(&req.capabilities));
+    let directives = directives_for_node(&node_id, node_gatt, &topology);
+
+    Json(json!({
+        "ok": true,
+        "serverTime": now_ms,
+        "nodeId": node_id,
+        "sightingsUpdated": sightings_saved,
+        "directives": directives
+    }))
+    .into_response()
+}
+
+#[derive(Deserialize)]
+struct MeshLeaseAcquireReq {
+    #[serde(rename = "nodeId")]
+    node_id: String,
+    #[serde(rename = "sensorId")]
+    sensor_id: String,
+    #[serde(default)]
+    name: String,
+    rssi: Option<i32>,
+    #[serde(rename = "ttlSeconds")]
+    ttl_seconds: Option<i64>,
+}
+
+async fn handle_mesh_lease_acquire(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<QueryParams>,
+    Json(req): Json<MeshLeaseAcquireReq>,
+) -> Response {
+    if !check_admin_secret(&state, &headers, q.secret.as_deref()) {
+        return (StatusCode::UNAUTHORIZED, Json(json!({"error": "invalid api-secret"}))).into_response();
+    }
+    let node_id = req.node_id.trim();
+    let sensor_id = req.sensor_id.trim();
+    if node_id.is_empty() || sensor_id.is_empty() {
+        return (StatusCode::BAD_REQUEST, Json(json!({"error": "nodeId and sensorId are required"}))).into_response();
+    }
+    let now_ms = Utc::now().timestamp_millis();
+
+    let node = state.db.get_mesh_node(node_id).ok().flatten();
+    let requester_name = if !req.name.trim().is_empty() {
+        req.name.trim().to_string()
+    } else if let Some(ref n) = node {
+        n.name.clone()
+    } else {
+        node_id.to_string()
+    };
+    let requester_gatt = node
+        .as_ref()
+        .map(|n| node_has_gatt(&n.capabilities))
+        .unwrap_or(true);
+
+    let ttl_ms = req
+        .ttl_seconds
+        .map(|s| s * 1000)
+        .unwrap_or(LEASE_TTL_MS);
+
+    let all_sightings = state
+        .db
+        .list_mesh_sightings(now_ms - SIGHTING_FRESH_MS * 2, now_ms)
+        .unwrap_or_default();
+    let candidates: Vec<_> = all_sightings
+        .into_iter()
+        .filter(|s| s.sensor_id == sensor_id)
+        .collect();
+    let existing = state.db.get_mesh_lease(sensor_id).ok().flatten();
+
+    let (decision, new_lease) = evaluate_lease_request(
+        sensor_id,
+        node_id,
+        &requester_name,
+        req.rssi,
+        requester_gatt,
+        ttl_ms,
+        &candidates,
+        existing.as_ref(),
+        now_ms,
+    );
+
+    if let Some(lease) = new_lease {
+        if let Err(e) = state.db.upsert_mesh_lease(&lease) {
+            return (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"error": e.to_string()}))).into_response();
+        }
+        let _ = state.tx.send("mesh".into());
+    }
+
+    Json(decision).into_response()
+}
+
+#[derive(Deserialize)]
+struct MeshLeaseReleaseReq {
+    #[serde(rename = "nodeId")]
+    node_id: String,
+    #[serde(rename = "sensorId")]
+    sensor_id: String,
+}
+
+async fn handle_mesh_lease_release(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<QueryParams>,
+    Json(req): Json<MeshLeaseReleaseReq>,
+) -> Response {
+    if !check_admin_secret(&state, &headers, q.secret.as_deref()) {
+        return (StatusCode::UNAUTHORIZED, Json(json!({"error": "invalid api-secret"}))).into_response();
+    }
+    match state
+        .db
+        .release_mesh_lease(req.sensor_id.trim(), req.node_id.trim())
+    {
+        Ok(released) => {
+            if released {
+                let _ = state.tx.send("mesh".into());
+            }
+            Json(json!({"ok": true, "released": released})).into_response()
         }
         Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"error": e.to_string()}))).into_response(),
     }
@@ -608,6 +897,37 @@ async fn handle_list_mesh_nodes(
         Ok(list) => Json(list).into_response(),
         Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"error": e.to_string()}))).into_response(),
     }
+}
+
+async fn handle_delete_mesh_node(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<QueryParams>,
+    Path(node_id): Path<String>,
+) -> Response {
+    if !check_admin_secret(&state, &headers, q.secret.as_deref()) {
+        return (StatusCode::UNAUTHORIZED, Json(json!({"error": "unauthorized"}))).into_response();
+    }
+    match state.db.delete_mesh_node(&node_id) {
+        Ok(true) => {
+            let _ = state.tx.send("mesh".into());
+            Json(json!({"ok": true})).into_response()
+        }
+        Ok(false) => (StatusCode::NOT_FOUND, Json(json!({"error": "node not found"}))).into_response(),
+        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"error": e.to_string()}))).into_response(),
+    }
+}
+
+async fn handle_mesh_topology(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<QueryParams>,
+) -> Response {
+    if let Err(code) = authorize_read(&state, &headers, q.token.as_deref(), q.secret.as_deref()) {
+        return (code, Json(json!({"error": "unauthorized"}))).into_response();
+    }
+    let now_ms = Utc::now().timestamp_millis();
+    Json(current_mesh_topology(&state, now_ms)).into_response()
 }
 
 async fn handle_push_vapid_key(

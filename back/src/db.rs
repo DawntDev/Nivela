@@ -5,6 +5,10 @@ use chrono::{DateTime, Duration, Utc};
 use rand::RngCore;
 use rusqlite::{params, Connection, OptionalExtension};
 
+use crate::mesh::{
+    node_has_gatt, signal_quality, smooth_rssi, MeshLease, MeshSighting, MeshSightingInput,
+    ONLINE_WINDOW_MS,
+};
 use crate::model::{direction_from_rate, GlucoseEntry, MeshNode, SensorSummary, ShareLink, Treatment};
 use crate::push::PushSubscription;
 
@@ -70,11 +74,43 @@ impl Db {
             );
 
             CREATE TABLE IF NOT EXISTS mesh_nodes (
-                node_id        TEXT PRIMARY KEY,
-                name           TEXT NOT NULL,
-                last_seen_ms   INTEGER NOT NULL,
-                last_sensor_id TEXT,
-                last_rssi      INTEGER
+                node_id         TEXT PRIMARY KEY,
+                name            TEXT NOT NULL,
+                room            TEXT NOT NULL DEFAULT '',
+                platform        TEXT NOT NULL DEFAULT '',
+                capabilities    TEXT NOT NULL DEFAULT 'passive',
+                last_seen_ms    INTEGER NOT NULL,
+                last_sensor_id  TEXT,
+                last_rssi       INTEGER,
+                entries_relayed INTEGER NOT NULL DEFAULT 0,
+                sightings_count INTEGER NOT NULL DEFAULT 0,
+                uptime_secs     INTEGER NOT NULL DEFAULT 0,
+                version         TEXT NOT NULL DEFAULT ''
+            );
+
+            CREATE TABLE IF NOT EXISTS mesh_sightings (
+                node_id         TEXT NOT NULL,
+                sensor_id       TEXT NOT NULL,
+                sensor_type     TEXT NOT NULL DEFAULT '',
+                mac_address     TEXT NOT NULL DEFAULT '',
+                device_name     TEXT NOT NULL DEFAULT '',
+                rssi            INTEGER NOT NULL,
+                rssi_avg        REAL NOT NULL,
+                seen_at_ms      INTEGER NOT NULL,
+                connected       INTEGER NOT NULL DEFAULT 0,
+                PRIMARY KEY (node_id, sensor_id)
+            );
+            CREATE INDEX IF NOT EXISTS idx_mesh_sightings_sensor ON mesh_sightings(sensor_id, seen_at_ms DESC);
+
+            CREATE TABLE IF NOT EXISTS mesh_leases (
+                sensor_id       TEXT PRIMARY KEY,
+                leader_node_id  TEXT NOT NULL,
+                leader_name     TEXT NOT NULL,
+                rssi            INTEGER,
+                acquired_at_ms  INTEGER NOT NULL,
+                expires_at_ms   INTEGER NOT NULL,
+                handoff_count   INTEGER NOT NULL DEFAULT 0,
+                last_reason     TEXT NOT NULL DEFAULT ''
             );
 
             CREATE TABLE IF NOT EXISTS server_meta (
@@ -102,6 +138,8 @@ impl Db {
             );
             "#,
         )?;
+
+        ensure_mesh_node_columns(&conn)?;
 
         Ok(Self {
             conn: Arc::new(Mutex::new(conn)),
@@ -194,7 +232,16 @@ impl Db {
                     sgv = excluded.sgv,
                     direction = CASE WHEN excluded.direction != 'NONE' THEN excluded.direction ELSE glucose_entries.direction END,
                     delta = CASE WHEN excluded.delta != 0.0 THEN excluded.delta ELSE glucose_entries.delta END,
-                    rssi = COALESCE(excluded.rssi, glucose_entries.rssi)
+                    node_id = CASE
+                        WHEN excluded.rssi IS NOT NULL AND (glucose_entries.rssi IS NULL OR excluded.rssi > glucose_entries.rssi)
+                        THEN excluded.node_id
+                        ELSE glucose_entries.node_id
+                    END,
+                    rssi = CASE
+                        WHEN excluded.rssi IS NOT NULL AND (glucose_entries.rssi IS NULL OR excluded.rssi > glucose_entries.rssi)
+                        THEN excluded.rssi
+                        ELSE COALESCE(glucose_entries.rssi, excluded.rssi)
+                    END
                 "#,
                 params![
                     e.id,
@@ -598,6 +645,7 @@ impl Db {
         Ok(changed > 0)
     }
 
+    #[allow(dead_code)]
     pub fn upsert_mesh_node(
         &self,
         node_id: &str,
@@ -605,38 +653,281 @@ impl Db {
         sensor_id: Option<&str>,
         rssi: Option<i32>,
     ) -> rusqlite::Result<()> {
+        self.upsert_mesh_node_full(node_id, name, "", "", "passive", sensor_id, rssi, 0, "", 0, 0)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn upsert_mesh_node_full(
+        &self,
+        node_id: &str,
+        name: &str,
+        room: &str,
+        platform: &str,
+        capabilities: &str,
+        sensor_id: Option<&str>,
+        rssi: Option<i32>,
+        uptime_secs: i64,
+        version: &str,
+        entries_added: i64,
+        sightings_added: i64,
+    ) -> rusqlite::Result<()> {
         let now_ms = Utc::now().timestamp_millis();
+        let cap = if capabilities.trim().is_empty() {
+            "passive"
+        } else {
+            capabilities.trim()
+        };
         let conn = self.conn.lock().expect("db mutex poisoned");
         conn.execute(
             r#"
-            INSERT INTO mesh_nodes (node_id, name, last_seen_ms, last_sensor_id, last_rssi)
-            VALUES (?1, ?2, ?3, ?4, ?5)
+            INSERT INTO mesh_nodes (
+                node_id, name, room, platform, capabilities, last_seen_ms,
+                last_sensor_id, last_rssi, entries_relayed, sightings_count, uptime_secs, version
+            )
+            VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)
             ON CONFLICT(node_id) DO UPDATE SET
-                name = excluded.name,
+                name = CASE WHEN excluded.name != '' THEN excluded.name ELSE mesh_nodes.name END,
+                room = CASE WHEN excluded.room != '' THEN excluded.room ELSE mesh_nodes.room END,
+                platform = CASE WHEN excluded.platform != '' THEN excluded.platform ELSE mesh_nodes.platform END,
+                capabilities = CASE WHEN excluded.capabilities != '' THEN excluded.capabilities ELSE mesh_nodes.capabilities END,
                 last_seen_ms = excluded.last_seen_ms,
                 last_sensor_id = COALESCE(excluded.last_sensor_id, mesh_nodes.last_sensor_id),
-                last_rssi = COALESCE(excluded.last_rssi, mesh_nodes.last_rssi)
+                last_rssi = COALESCE(excluded.last_rssi, mesh_nodes.last_rssi),
+                entries_relayed = mesh_nodes.entries_relayed + excluded.entries_relayed,
+                sightings_count = mesh_nodes.sightings_count + excluded.sightings_count,
+                uptime_secs = CASE WHEN excluded.uptime_secs > 0 THEN excluded.uptime_secs ELSE mesh_nodes.uptime_secs END,
+                version = CASE WHEN excluded.version != '' THEN excluded.version ELSE mesh_nodes.version END
             "#,
-            params![node_id, name, now_ms, sensor_id, rssi],
+            params![
+                node_id,
+                name,
+                room.trim(),
+                platform.trim(),
+                cap,
+                now_ms,
+                sensor_id,
+                rssi,
+                entries_added.max(0),
+                sightings_added.max(0),
+                uptime_secs.max(0),
+                version.trim()
+            ],
         )?;
         Ok(())
     }
 
+    pub fn get_mesh_node(&self, node_id: &str) -> rusqlite::Result<Option<MeshNode>> {
+        let now_ms = Utc::now().timestamp_millis();
+        let conn = self.conn.lock().expect("db mutex poisoned");
+        conn.query_row(
+            r#"
+            SELECT node_id, name, room, platform, capabilities, last_seen_ms,
+                   last_sensor_id, last_rssi, entries_relayed, sightings_count, uptime_secs, version
+            FROM mesh_nodes
+            WHERE node_id = ?1
+            "#,
+            params![node_id],
+            |row| row_to_mesh_node(row, now_ms),
+        )
+        .optional()
+    }
+
     pub fn list_mesh_nodes(&self) -> rusqlite::Result<Vec<MeshNode>> {
+        let now_ms = Utc::now().timestamp_millis();
         let conn = self.conn.lock().expect("db mutex poisoned");
         let mut stmt = conn.prepare(
-            "SELECT node_id, name, last_seen_ms, last_sensor_id, last_rssi FROM mesh_nodes ORDER BY last_seen_ms DESC",
+            r#"
+            SELECT node_id, name, room, platform, capabilities, last_seen_ms,
+                   last_sensor_id, last_rssi, entries_relayed, sightings_count, uptime_secs, version
+            FROM mesh_nodes
+            ORDER BY last_seen_ms DESC
+            "#,
         )?;
-        let rows = stmt.query_map([], |row| {
-            Ok(MeshNode {
+        let rows = stmt.query_map([], |row| row_to_mesh_node(row, now_ms))?;
+        rows.collect()
+    }
+
+    pub fn delete_mesh_node(&self, node_id: &str) -> rusqlite::Result<bool> {
+        let mut conn = self.conn.lock().expect("db mutex poisoned");
+        let tx = conn.transaction()?;
+        tx.execute("DELETE FROM mesh_sightings WHERE node_id = ?1", params![node_id])?;
+        tx.execute("DELETE FROM mesh_leases WHERE leader_node_id = ?1", params![node_id])?;
+        let changed = tx.execute("DELETE FROM mesh_nodes WHERE node_id = ?1", params![node_id])?;
+        tx.commit()?;
+        Ok(changed > 0)
+    }
+
+    pub fn upsert_mesh_sightings(
+        &self,
+        node_id: &str,
+        sightings: &[MeshSightingInput],
+        now_ms: i64,
+    ) -> rusqlite::Result<usize> {
+        if sightings.is_empty() {
+            return Ok(0);
+        }
+        let mut conn = self.conn.lock().expect("db mutex poisoned");
+        let tx = conn.transaction()?;
+        let mut updated = 0usize;
+        for s in sightings {
+            let sid = s.sensor_id.trim();
+            if sid.is_empty() {
+                continue;
+            }
+            let prev_avg: Option<f64> = tx
+                .query_row(
+                    "SELECT rssi_avg FROM mesh_sightings WHERE node_id = ?1 AND sensor_id = ?2",
+                    params![node_id, sid],
+                    |row| row.get(0),
+                )
+                .optional()?;
+            let avg = smooth_rssi(prev_avg, s.rssi);
+            let seen_at = s.seen_at_ms.filter(|&t| t > 0).unwrap_or(now_ms);
+            tx.execute(
+                r#"
+                INSERT INTO mesh_sightings
+                    (node_id, sensor_id, sensor_type, mac_address, device_name, rssi, rssi_avg, seen_at_ms, connected)
+                VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+                ON CONFLICT(node_id, sensor_id) DO UPDATE SET
+                    sensor_type = CASE WHEN excluded.sensor_type != '' THEN excluded.sensor_type ELSE mesh_sightings.sensor_type END,
+                    mac_address = CASE WHEN excluded.mac_address != '' THEN excluded.mac_address ELSE mesh_sightings.mac_address END,
+                    device_name = CASE WHEN excluded.device_name != '' THEN excluded.device_name ELSE mesh_sightings.device_name END,
+                    rssi = excluded.rssi,
+                    rssi_avg = excluded.rssi_avg,
+                    seen_at_ms = excluded.seen_at_ms,
+                    connected = excluded.connected
+                "#,
+                params![
+                    node_id,
+                    sid,
+                    s.sensor_type.trim(),
+                    s.mac.trim(),
+                    s.name.trim(),
+                    s.rssi.clamp(-120, -10),
+                    avg,
+                    seen_at,
+                    if s.connected { 1 } else { 0 }
+                ],
+            )?;
+            updated += 1;
+        }
+        tx.commit()?;
+        Ok(updated)
+    }
+
+    pub fn list_mesh_sightings(&self, since_ms: i64, now_ms: i64) -> rusqlite::Result<Vec<MeshSighting>> {
+        let conn = self.conn.lock().expect("db mutex poisoned");
+        let mut stmt = conn.prepare(
+            r#"
+            SELECT
+                s.node_id,
+                COALESCE(n.name, s.node_id) AS node_name,
+                COALESCE(n.room, '') AS room,
+                COALESCE(n.capabilities, 'passive') AS capabilities,
+                s.sensor_id,
+                s.sensor_type,
+                s.mac_address,
+                s.device_name,
+                s.rssi,
+                s.rssi_avg,
+                s.seen_at_ms,
+                s.connected
+            FROM mesh_sightings s
+            LEFT JOIN mesh_nodes n ON n.node_id = s.node_id
+            WHERE s.seen_at_ms >= ?1
+            ORDER BY s.rssi_avg DESC, s.seen_at_ms DESC
+            "#,
+        )?;
+        let rows = stmt.query_map(params![since_ms], |row| {
+            let caps: String = row.get(3)?;
+            let rssi_avg: f64 = row.get(9)?;
+            let seen_at_ms: i64 = row.get(10)?;
+            Ok(MeshSighting {
                 node_id: row.get(0)?,
-                name: row.get(1)?,
-                last_seen_ms: row.get(2)?,
-                last_sensor_id: row.get(3)?,
-                last_rssi: row.get(4)?,
+                node_name: row.get(1)?,
+                room: row.get(2)?,
+                gatt_capable: node_has_gatt(&caps),
+                sensor_id: row.get(4)?,
+                sensor_type: row.get(5)?,
+                mac: row.get(6)?,
+                name: row.get(7)?,
+                rssi: row.get(8)?,
+                rssi_avg,
+                quality: signal_quality(rssi_avg).into(),
+                seen_at_ms,
+                age_seconds: ((now_ms - seen_at_ms) / 1000).max(0),
+                connected: row.get::<_, i32>(11)? != 0,
             })
         })?;
         rows.collect()
+    }
+
+    pub fn get_mesh_lease(&self, sensor_id: &str) -> rusqlite::Result<Option<MeshLease>> {
+        let conn = self.conn.lock().expect("db mutex poisoned");
+        conn.query_row(
+            r#"
+            SELECT sensor_id, leader_node_id, leader_name, rssi,
+                   acquired_at_ms, expires_at_ms, handoff_count, last_reason
+            FROM mesh_leases
+            WHERE sensor_id = ?1
+            "#,
+            params![sensor_id],
+            row_to_mesh_lease,
+        )
+        .optional()
+    }
+
+    pub fn list_mesh_leases(&self) -> rusqlite::Result<Vec<MeshLease>> {
+        let conn = self.conn.lock().expect("db mutex poisoned");
+        let mut stmt = conn.prepare(
+            r#"
+            SELECT sensor_id, leader_node_id, leader_name, rssi,
+                   acquired_at_ms, expires_at_ms, handoff_count, last_reason
+            FROM mesh_leases
+            ORDER BY sensor_id ASC
+            "#,
+        )?;
+        let rows = stmt.query_map([], row_to_mesh_lease)?;
+        rows.collect()
+    }
+
+    pub fn upsert_mesh_lease(&self, lease: &MeshLease) -> rusqlite::Result<()> {
+        let conn = self.conn.lock().expect("db mutex poisoned");
+        conn.execute(
+            r#"
+            INSERT INTO mesh_leases
+                (sensor_id, leader_node_id, leader_name, rssi, acquired_at_ms, expires_at_ms, handoff_count, last_reason)
+            VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+            ON CONFLICT(sensor_id) DO UPDATE SET
+                leader_node_id = excluded.leader_node_id,
+                leader_name = excluded.leader_name,
+                rssi = COALESCE(excluded.rssi, mesh_leases.rssi),
+                acquired_at_ms = excluded.acquired_at_ms,
+                expires_at_ms = excluded.expires_at_ms,
+                handoff_count = excluded.handoff_count,
+                last_reason = excluded.last_reason
+            "#,
+            params![
+                lease.sensor_id,
+                lease.leader_node_id,
+                lease.leader_name,
+                lease.rssi,
+                lease.acquired_at_ms,
+                lease.expires_at_ms,
+                lease.handoff_count,
+                lease.last_reason
+            ],
+        )?;
+        Ok(())
+    }
+
+    pub fn release_mesh_lease(&self, sensor_id: &str, node_id: &str) -> rusqlite::Result<bool> {
+        let conn = self.conn.lock().expect("db mutex poisoned");
+        let changed = conn.execute(
+            "DELETE FROM mesh_leases WHERE sensor_id = ?1 AND leader_node_id = ?2",
+            params![sensor_id, node_id],
+        )?;
+        Ok(changed > 0)
     }
 
     pub fn get_meta(&self, key: &str) -> rusqlite::Result<Option<String>> {
@@ -782,6 +1073,64 @@ impl Db {
         )?;
         Ok(changed > 0)
     }
+}
+
+fn ensure_mesh_node_columns(conn: &Connection) -> rusqlite::Result<()> {
+    let mut stmt = conn.prepare("PRAGMA table_info(mesh_nodes)")?;
+    let existing: Vec<String> = stmt
+        .query_map([], |row| row.get::<_, String>(1))?
+        .collect::<rusqlite::Result<_>>()?;
+    drop(stmt);
+
+    let additions = [
+        ("room", "TEXT NOT NULL DEFAULT ''"),
+        ("platform", "TEXT NOT NULL DEFAULT ''"),
+        ("capabilities", "TEXT NOT NULL DEFAULT 'passive'"),
+        ("entries_relayed", "INTEGER NOT NULL DEFAULT 0"),
+        ("sightings_count", "INTEGER NOT NULL DEFAULT 0"),
+        ("uptime_secs", "INTEGER NOT NULL DEFAULT 0"),
+        ("version", "TEXT NOT NULL DEFAULT ''"),
+    ];
+    for (col, def) in additions {
+        if !existing.iter().any(|c| c == col) {
+            conn.execute(&format!("ALTER TABLE mesh_nodes ADD COLUMN {col} {def}"), [])?;
+        }
+    }
+    Ok(())
+}
+
+fn row_to_mesh_node(row: &rusqlite::Row<'_>, now_ms: i64) -> rusqlite::Result<MeshNode> {
+    let last_seen_ms: i64 = row.get(5)?;
+    let age_ms = (now_ms - last_seen_ms).max(0);
+    Ok(MeshNode {
+        node_id: row.get(0)?,
+        name: row.get(1)?,
+        room: row.get(2)?,
+        platform: row.get(3)?,
+        capabilities: row.get(4)?,
+        last_seen_ms,
+        age_seconds: age_ms / 1000,
+        online: age_ms <= ONLINE_WINDOW_MS,
+        last_sensor_id: row.get(6)?,
+        last_rssi: row.get(7)?,
+        entries_relayed: row.get(8)?,
+        sightings_count: row.get(9)?,
+        uptime_secs: row.get(10)?,
+        version: row.get(11)?,
+    })
+}
+
+fn row_to_mesh_lease(row: &rusqlite::Row<'_>) -> rusqlite::Result<MeshLease> {
+    Ok(MeshLease {
+        sensor_id: row.get(0)?,
+        leader_node_id: row.get(1)?,
+        leader_name: row.get(2)?,
+        rssi: row.get(3)?,
+        acquired_at_ms: row.get(4)?,
+        expires_at_ms: row.get(5)?,
+        handoff_count: row.get(6)?,
+        last_reason: row.get(7)?,
+    })
 }
 
 fn row_to_push_sub(row: &rusqlite::Row<'_>) -> rusqlite::Result<PushSubscription> {
