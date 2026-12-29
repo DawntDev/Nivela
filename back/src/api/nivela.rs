@@ -13,7 +13,9 @@ use serde_json::{json, Value};
 use tokio_stream::wrappers::BroadcastStream;
 use tokio_stream::StreamExt;
 
-use crate::api::{authorize_read, check_admin_secret, AppState};
+use crate::api::{
+    authorize_read, check_device_secret, check_master_admin, check_mesh_secret, AppState,
+};
 use crate::db::random_hex;
 use crate::mesh::{
     build_topology, directives_for_node, evaluate_lease_request, node_has_gatt,
@@ -139,7 +141,7 @@ async fn handle_push_entries(
     Query(q): Query<QueryParams>,
     Json(payload): Json<Value>,
 ) -> Response {
-    if !check_admin_secret(&state, &headers, q.secret.as_deref()) {
+    if !check_device_secret(&state, &headers, q.secret.as_deref()) {
         return (StatusCode::UNAUTHORIZED, Json(json!({"error": "invalid api-secret"}))).into_response();
     }
     let entries: Vec<GlucoseEntry> = if payload.is_array() {
@@ -385,7 +387,7 @@ async fn handle_admin_backup(
     headers: HeaderMap,
     Query(q): Query<QueryParams>,
 ) -> Response {
-    if !check_admin_secret(&state, &headers, q.secret.as_deref()) {
+    if !check_master_admin(&state, &headers, q.secret.as_deref()) {
         return (StatusCode::UNAUTHORIZED, Json(json!({"error": "unauthorized"}))).into_response();
     }
     let tmp = std::env::temp_dir().join(format!("nivela_backup_{}.db", random_hex(8)));
@@ -438,7 +440,7 @@ async fn handle_post_treatments(
     Query(q): Query<QueryParams>,
     Json(payload): Json<Value>,
 ) -> Response {
-    if !check_admin_secret(&state, &headers, q.secret.as_deref()) {
+    if !check_device_secret(&state, &headers, q.secret.as_deref()) {
         return (StatusCode::UNAUTHORIZED, Json(json!({"error": "invalid api-secret"}))).into_response();
     }
     let items: Vec<Treatment> = if payload.is_array() {
@@ -470,7 +472,7 @@ async fn handle_delete_treatment(
     Query(q): Query<QueryParams>,
     Path(id): Path<String>,
 ) -> Response {
-    if !check_admin_secret(&state, &headers, q.secret.as_deref()) {
+    if !check_device_secret(&state, &headers, q.secret.as_deref()) {
         return (StatusCode::UNAUTHORIZED, Json(json!({"error": "unauthorized"}))).into_response();
     }
     match state.db.delete_treatment(&id) {
@@ -520,7 +522,7 @@ async fn handle_list_shares(
     headers: HeaderMap,
     Query(q): Query<QueryParams>,
 ) -> Response {
-    if !check_admin_secret(&state, &headers, q.secret.as_deref()) {
+    if !check_master_admin(&state, &headers, q.secret.as_deref()) {
         return (StatusCode::UNAUTHORIZED, Json(json!({"error": "unauthorized"}))).into_response();
     }
     match state.db.list_shares() {
@@ -535,7 +537,7 @@ async fn handle_create_share(
     Query(q): Query<QueryParams>,
     Json(req): Json<CreateShareReq>,
 ) -> Response {
-    if !check_admin_secret(&state, &headers, q.secret.as_deref()) {
+    if !check_master_admin(&state, &headers, q.secret.as_deref()) {
         return (StatusCode::UNAUTHORIZED, Json(json!({"error": "unauthorized"}))).into_response();
     }
     match state.db.create_share(req.label, req.expire_hours) {
@@ -550,7 +552,7 @@ async fn handle_revoke_share(
     Query(q): Query<QueryParams>,
     Path(token): Path<String>,
 ) -> Response {
-    if !check_admin_secret(&state, &headers, q.secret.as_deref()) {
+    if !check_master_admin(&state, &headers, q.secret.as_deref()) {
         return (StatusCode::UNAUTHORIZED, Json(json!({"error": "unauthorized"}))).into_response();
     }
     match state.db.revoke_share(&token) {
@@ -601,7 +603,7 @@ async fn handle_mesh_ingest(
     Query(q): Query<QueryParams>,
     Json(mut req): Json<MeshIngestReq>,
 ) -> Response {
-    if !check_admin_secret(&state, &headers, q.secret.as_deref()) {
+    if !check_mesh_secret(&state, &headers, q.secret.as_deref()) {
         return (StatusCode::UNAUTHORIZED, Json(json!({"error": "invalid api-secret"}))).into_response();
     }
     let node_id = req.node_id.trim().to_string();
@@ -726,7 +728,7 @@ async fn handle_mesh_heartbeat(
     Query(q): Query<QueryParams>,
     Json(req): Json<MeshHeartbeatReq>,
 ) -> Response {
-    if !check_admin_secret(&state, &headers, q.secret.as_deref()) {
+    if !check_mesh_secret(&state, &headers, q.secret.as_deref()) {
         return (StatusCode::UNAUTHORIZED, Json(json!({"error": "invalid api-secret"}))).into_response();
     }
     let node_id = req.node_id.trim().to_string();
@@ -801,7 +803,7 @@ async fn handle_mesh_lease_acquire(
     Query(q): Query<QueryParams>,
     Json(req): Json<MeshLeaseAcquireReq>,
 ) -> Response {
-    if !check_admin_secret(&state, &headers, q.secret.as_deref()) {
+    if !check_mesh_secret(&state, &headers, q.secret.as_deref()) {
         return (StatusCode::UNAUTHORIZED, Json(json!({"error": "invalid api-secret"}))).into_response();
     }
     let node_id = req.node_id.trim();
@@ -875,7 +877,7 @@ async fn handle_mesh_lease_release(
     Query(q): Query<QueryParams>,
     Json(req): Json<MeshLeaseReleaseReq>,
 ) -> Response {
-    if !check_admin_secret(&state, &headers, q.secret.as_deref()) {
+    if !check_mesh_secret(&state, &headers, q.secret.as_deref()) {
         return (StatusCode::UNAUTHORIZED, Json(json!({"error": "invalid api-secret"}))).into_response();
     }
     match state
@@ -924,7 +926,7 @@ async fn handle_create_pair_code(
     Query(q): Query<QueryParams>,
     Json(req): Json<CreatePairCodeReq>,
 ) -> Response {
-    if !check_admin_secret(&state, &headers, q.secret.as_deref()) {
+    if !check_master_admin(&state, &headers, q.secret.as_deref()) {
         return (StatusCode::UNAUTHORIZED, Json(json!({"error": "unauthorized"}))).into_response();
     }
     let ttl = req.ttl_minutes.unwrap_or(5);
@@ -1007,7 +1009,7 @@ async fn handle_list_devices(
     headers: HeaderMap,
     Query(q): Query<QueryParams>,
 ) -> Response {
-    if !check_admin_secret(&state, &headers, q.secret.as_deref()) {
+    if !check_master_admin(&state, &headers, q.secret.as_deref()) {
         return (StatusCode::UNAUTHORIZED, Json(json!({"error": "unauthorized"}))).into_response();
     }
     match state.db.list_devices() {
@@ -1022,7 +1024,7 @@ async fn handle_revoke_device(
     Query(q): Query<QueryParams>,
     Path(device_id): Path<String>,
 ) -> Response {
-    if !check_admin_secret(&state, &headers, q.secret.as_deref()) {
+    if !check_master_admin(&state, &headers, q.secret.as_deref()) {
         return (StatusCode::UNAUTHORIZED, Json(json!({"error": "unauthorized"}))).into_response();
     }
     match state.db.revoke_device(&device_id) {
@@ -1045,7 +1047,7 @@ async fn handle_rename_mesh_node(
     Path(node_id): Path<String>,
     Json(req): Json<RenameMeshNodeReq>,
 ) -> Response {
-    if !check_admin_secret(&state, &headers, q.secret.as_deref()) {
+    if !check_master_admin(&state, &headers, q.secret.as_deref()) {
         return (StatusCode::UNAUTHORIZED, Json(json!({"error": "unauthorized"}))).into_response();
     }
     match state
@@ -1067,7 +1069,7 @@ async fn handle_delete_mesh_node(
     Query(q): Query<QueryParams>,
     Path(node_id): Path<String>,
 ) -> Response {
-    if !check_admin_secret(&state, &headers, q.secret.as_deref()) {
+    if !check_master_admin(&state, &headers, q.secret.as_deref()) {
         return (StatusCode::UNAUTHORIZED, Json(json!({"error": "unauthorized"}))).into_response();
     }
     match state.db.delete_mesh_node(&node_id) {
@@ -1397,7 +1399,7 @@ async fn handle_push_list_subscriptions(
     headers: HeaderMap,
     Query(q): Query<QueryParams>,
 ) -> Response {
-    if !check_admin_secret(&state, &headers, q.secret.as_deref()) {
+    if !check_master_admin(&state, &headers, q.secret.as_deref()) {
         return (StatusCode::UNAUTHORIZED, Json(json!({"error": "unauthorized"}))).into_response();
     }
     match state.db.list_push_subscriptions() {

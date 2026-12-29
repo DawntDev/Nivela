@@ -7,7 +7,7 @@ use chrono::Utc;
 use serde::Deserialize;
 use serde_json::{json, Value};
 
-use crate::api::{authorize_read, check_admin_secret, AppState};
+use crate::api::{authorize_read, check_device_secret, AppState};
 use crate::model::{GlucoseEntry, Treatment};
 
 /// Decoupled Nightscout Push/Read adapter (`/api/v1/*`, `/sgv.json`, `/status.json`).
@@ -64,7 +64,7 @@ async fn handle_post_entries(
     Query(q): Query<NsQuery>,
     Json(payload): Json<Value>,
 ) -> Response {
-    if !check_admin_secret(&state, &headers, q.secret.as_deref()) {
+    if !check_device_secret(&state, &headers, q.secret.as_deref()) {
         return (StatusCode::UNAUTHORIZED, Json(json!({"error": "invalid api-secret"}))).into_response();
     }
     let entries: Vec<GlucoseEntry> = if payload.is_array() {
@@ -111,7 +111,7 @@ async fn handle_post_treatments(
     Query(q): Query<NsQuery>,
     Json(payload): Json<Value>,
 ) -> Response {
-    if !check_admin_secret(&state, &headers, q.secret.as_deref()) {
+    if !check_device_secret(&state, &headers, q.secret.as_deref()) {
         return (StatusCode::UNAUTHORIZED, Json(json!({"error": "invalid api-secret"}))).into_response();
     }
     let items: Vec<Treatment> = if payload.is_array() {
