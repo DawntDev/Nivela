@@ -1,3 +1,4 @@
+mod aidex_passive;
 mod ble;
 mod handoff;
 mod relay;
@@ -15,6 +16,7 @@ use clap::Parser;
 use tokio::sync::{mpsc, watch, Mutex, Notify};
 use tracing::{debug, info, warn};
 
+use crate::aidex_passive::{AidexPassiveTracker, AIDEX_MFG_COMPANY_ID};
 use crate::ble::{platform_tag, run_passive_scanner};
 use crate::handoff::HandoffManager;
 use crate::relay::{run_local_relay_server, CoordinatorClient, LocalRelayState};
@@ -132,6 +134,9 @@ async fn main() {
         .unwrap_or_else(|| host.clone());
 
     let mut caps = vec!["passive"];
+    if !cli.no_ble {
+        caps.push("passive-cgm");
+    }
     if cli.relay_addr.is_some() {
         caps.push("relay");
     }
@@ -183,26 +188,41 @@ async fn main() {
         });
     }
 
-    // 2) Process incoming passive BLE advertisements & classify all CGM families
+    // 2) Process incoming passive BLE advertisements, classify CGM families, & decode passive readings
     {
         let sightings_ref = sightings.clone();
+        let spool_ref = spool.clone();
+        let flush_ref = flush_notify.clone();
         let watch_list = cli.watch_sensors.clone();
         let log_all = cli.log_all_ble;
         let scan_only = cli.scan_only;
+        let local_node_id = node_id.clone();
+        let local_node_name = node_name.clone();
         tokio::spawn(async move {
+            let mut aidex_tracker = AidexPassiveTracker::new();
             while let Some(ad) = ad_rx.recv().await {
                 if log_all {
+                    let mfg_keys: Vec<String> = ad
+                        .manufacturer_data
+                        .iter()
+                        .map(|(k, v)| format!("0x{k:04X}({}B)", v.len()))
+                        .collect();
                     info!(
                         mac = %ad.mac,
                         name = %ad.name,
                         rssi = ad.rssi,
                         uuids = ?ad.service_uuids,
+                        mfg = ?mfg_keys,
                         "BLE beacon"
                     );
                 }
                 if let Some(sensor) = classify_advertisement(&ad, &watch_list) {
-                    let mut map = sightings_ref.lock().await;
-                    let is_new = !map.contains_key(&sensor.sensor_id);
+                    let is_new = {
+                        let mut map = sightings_ref.lock().await;
+                        let new_flag = !map.contains_key(&sensor.sensor_id);
+                        map.insert(sensor.sensor_id.clone(), sensor.clone());
+                        new_flag
+                    };
                     if is_new || scan_only {
                         info!(
                             sensor_id = %sensor.sensor_id,
@@ -219,7 +239,40 @@ async fn main() {
                             "CGM passive RSSI updated"
                         );
                     }
-                    map.insert(sensor.sensor_id.clone(), sensor);
+
+                    // Decode passive AiDEX X / LinX glucose frames (Nordic 0x0059) without GATT
+                    let can_decode_aidex =
+                        (sensor.sensor_type == "aidex-x" || sensor.sensor_type == "watched-cgm")
+                            && !sensor.sensor_id.eq_ignore_ascii_case(&sensor.mac);
+                    if can_decode_aidex {
+                        if let Some(mfg_bytes) = ad.manufacturer_data.get(&AIDEX_MFG_COMPANY_ID) {
+                            let decoded = aidex_tracker.ingest_payload(
+                                &sensor.sensor_id,
+                                mfg_bytes,
+                                ad.seen_at_ms,
+                                sensor.rssi,
+                                &local_node_id,
+                                &local_node_name,
+                            );
+                            if !decoded.is_empty() {
+                                for entry in &decoded {
+                                    info!(
+                                        sensor_id = %entry.sensor_id,
+                                        sgv = entry.sgv,
+                                        direction = %entry.direction,
+                                        rssi = sensor.rssi,
+                                        "decoded passive AiDEX X glucose reading"
+                                    );
+                                }
+                                if !scan_only {
+                                    let queued = spool_ref.lock().await.push_entries(decoded);
+                                    if queued > 0 {
+                                        flush_ref.notify_one();
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
         });
