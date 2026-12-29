@@ -432,6 +432,17 @@ internal fun readingTrendAndDelta(
     return direction to delta
 }
 
+/**
+ * Devuelve las lecturas dentro de la ventana ([cutoffMs]) que aún no se han subido en esta sesión,
+ * preservando el orden cronológico para que los huecos recuperados por backfill del sensor nunca se omitan.
+ */
+internal fun pendingReadingsToUpload(
+    readings: List<GlucoseReading>,
+    uploadedTimes: Set<Long>,
+    cutoffMs: Long,
+): List<GlucoseReading> =
+    readings.filter { it.timeMs >= cutoffMs && it.timeMs !in uploadedTimes }
+
 internal fun buildPushEntriesPayload(
     readings: List<GlucoseReading>,
     sensor: String?,

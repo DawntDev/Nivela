@@ -293,4 +293,32 @@ class DataTest {
         )
         assertEquals("NONE", solo.getJSONObject(0).getString("direction"))
     }
+
+    @Test
+    fun pendingReadingsIncludesBackfilledGapsAfterNewerPointWasUploaded() {
+        val base = 1_798_580_000_000L
+        val uploaded = mutableSetOf<Long>()
+        // 1) Se suben lecturas antes del corte (min 0 y 1)
+        val before = listOf(GlucoseReading(base, 95.0), GlucoseReading(base + 60_000L, 96.0))
+        val p1 = dev.dawnt.nivela.data.pendingReadingsToUpload(before, uploaded, base - 3_600_000L)
+        assertEquals(2, p1.size)
+        uploaded.addAll(p1.map { it.timeMs })
+
+        // 2) Al volver a rango llega primero la lectura en vivo (min 30) y se sube
+        val liveOnly = before + GlucoseReading(base + 30 * 60_000L, 163.0)
+        val p2 = dev.dawnt.nivela.data.pendingReadingsToUpload(liveOnly, uploaded, base - 3_600_000L)
+        assertEquals(listOf(base + 30 * 60_000L), p2.map { it.timeMs })
+        uploaded.addAll(p2.map { it.timeMs })
+
+        // 3) Segundos después el sensor descarga el historial faltante (min 15 y 20): deben subirse aunque sean menores a min 30
+        val withBackfill = listOf(
+            GlucoseReading(base, 95.0),
+            GlucoseReading(base + 60_000L, 96.0),
+            GlucoseReading(base + 15 * 60_000L, 120.0),
+            GlucoseReading(base + 20 * 60_000L, 140.0),
+            GlucoseReading(base + 30 * 60_000L, 163.0),
+        )
+        val p3 = dev.dawnt.nivela.data.pendingReadingsToUpload(withBackfill, uploaded, base - 3_600_000L)
+        assertEquals(listOf(base + 15 * 60_000L, base + 20 * 60_000L), p3.map { it.timeMs })
+    }
 }

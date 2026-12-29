@@ -188,23 +188,97 @@ export function PairDevicePanel({ source, onSecret }: { source: Source; onSecret
     }
   };
 
-  const removeNode = async (nodeId: string) => {
-    setError('');
-    try {
-      await deleteMeshNode(source, nodeId);
-      setMeshNodes((prev) => prev.filter((n) => n.nodeId !== nodeId));
-    } catch (e) {
-      if (e instanceof UnauthorizedError) setLocked(true);
-      else setError(message(e));
-    }
-  };
-
   const activePair = pair && isMeshRole(pair.role) === (role === 'mesh') ? pair : null;
   const expired = Boolean(activePair && new Date(activePair.expiresAt).getTime() <= nowMs);
   const pairIsMesh = isMeshRole(activePair?.role);
   const phoneDevices = devices?.filter((d) => !isMeshRole(d.role)) ?? [];
   const meshDevices = devices?.filter((d) => isMeshRole(d.role)) ?? [];
-  const meshCount = meshDevices.length || meshNodes.length;
+
+  // Unifica nodos Mesh en vivo + tokens Mesh vinculados en una sola lista sin duplicados
+  const matchedDeviceIds = new Set<string>();
+  const norm = (s?: string) => (s ?? '').trim().toLowerCase();
+  const unifiedMeshes: Array<{
+    key: string;
+    title: string;
+    detail: string;
+    status: 'sending' | 'online' | 'offline';
+    nodeId?: string;
+    deviceId?: string;
+  }> = [];
+
+  for (const n of meshNodes) {
+    const match =
+      meshDevices.find(
+        (d) =>
+          !matchedDeviceIds.has(d.deviceId) &&
+          norm(d.label) === norm(n.name) &&
+          norm(d.room) === norm(n.room)
+      ) ??
+      meshDevices.find(
+        (d) =>
+          !matchedDeviceIds.has(d.deviceId) &&
+          (d.deviceId === n.nodeId || (norm(d.label) !== '' && norm(d.label) === norm(n.name)))
+      );
+    if (match) matchedDeviceIds.add(match.deviceId);
+    const ageSec = n.ageSeconds ?? Math.max(0, (Date.now() - n.lastSeenMs) / 1000);
+    const online = n.online ?? ageSec < 120;
+    const sending =
+      online &&
+      ageSec <= 30 &&
+      (Boolean(n.lastSensorId) || (n.entriesRelayed ?? 0) > 0 || (n.sightingsCount ?? 0) > 0);
+    const status: 'sending' | 'online' | 'offline' = sending ? 'sending' : online ? 'online' : 'offline';
+    unifiedMeshes.push({
+      key: `node:${n.nodeId}`,
+      title: n.room || n.name || n.nodeId,
+      detail: [
+        n.name && n.name !== n.room ? n.name : '',
+        n.platform,
+        n.lastRssi != null ? `${n.lastRssi} dBm` : '',
+        !online ? 'Sin conexión' : '',
+      ]
+        .filter(Boolean)
+        .join(' · '),
+      status,
+      nodeId: n.nodeId,
+      deviceId: match?.deviceId,
+    });
+  }
+
+  for (const d of meshDevices) {
+    if (matchedDeviceIds.has(d.deviceId)) continue;
+    unifiedMeshes.push({
+      key: `dev:${d.deviceId}`,
+      title: d.room || d.label || 'Nodo Mesh',
+      detail: [
+        d.label && d.label !== d.room ? d.label : '',
+        'Sin conexión',
+        `Último uso: ${formatShortDate(d.lastUsedAt ?? d.createdAt)}`,
+      ]
+        .filter(Boolean)
+        .join(' · '),
+      status: 'offline',
+      deviceId: d.deviceId,
+    });
+  }
+
+  const meshCount = unifiedMeshes.length;
+
+  const removeUnifiedMesh = async (item: (typeof unifiedMeshes)[number]) => {
+    setError('');
+    try {
+      if (item.nodeId) {
+        await deleteMeshNode(source, item.nodeId);
+        setMeshNodes((prev) => prev.filter((n) => n.nodeId !== item.nodeId));
+      }
+      if (item.deviceId) {
+        await revokePairedDevice(source, item.deviceId);
+        setDevices((prev) => prev?.filter((x) => x.deviceId !== item.deviceId) ?? null);
+      }
+    } catch (e) {
+      if (e instanceof UnauthorizedError) setLocked(true);
+      else setError(message(e));
+    }
+  };
 
   return (
     <section aria-labelledby="pair-title" className="mt-6">
@@ -429,22 +503,21 @@ export function PairDevicePanel({ source, onSecret }: { source: Source; onSecret
               )}
             </div>
           ) : (
-            <div className="mt-5 space-y-5">
-              {meshNodes.length > 0 && (
-                <div>
-                  <h3 className="text-[1.0625rem] font-semibold">Nodos Mesh activos</h3>
+            <div className="mt-5">
+              <h3 className="text-[1.0625rem] font-semibold">Meshes activas</h3>
+              {devices !== null && unifiedMeshes.length === 0 ? (
+                <p className="mt-2 text-[0.9375rem]" style={{ color: 'var(--muted)' }}>
+                  Todavía no hay meshes activas.
+                </p>
+              ) : (
+                unifiedMeshes.length > 0 && (
                   <ul className="mt-3 space-y-2.5">
-                    {meshNodes.map((n) => {
-                      const ageSec = n.ageSeconds ?? Math.max(0, (Date.now() - n.lastSeenMs) / 1000);
-                      const online = n.online ?? ageSec < 120;
-                      const sending =
-                        online &&
-                        ageSec <= 30 &&
-                        (Boolean(n.lastSensorId) || (n.entriesRelayed ?? 0) > 0 || (n.sightingsCount ?? 0) > 0);
-                      const statusLabel = sending ? 'Mandando datos' : online ? 'Operativa' : 'Sin conexión';
+                    {unifiedMeshes.map((m) => {
+                      const statusLabel =
+                        m.status === 'sending' ? 'Mandando datos' : m.status === 'online' ? 'Operativa' : 'Sin conexión';
                       return (
                         <li
-                          key={n.nodeId}
+                          key={m.key}
                           className="flex items-center justify-between gap-3 rounded-3xl px-[18px] py-3"
                           style={{ backgroundColor: 'var(--canvas)' }}
                         >
@@ -454,23 +527,25 @@ export function PairDevicePanel({ source, onSecret }: { source: Source; onSecret
                               aria-label={statusLabel}
                               title={statusLabel}
                               className={`mesh-dot ${
-                                sending ? 'mesh-dot-sending' : online ? 'mesh-dot-online' : 'mesh-dot-offline'
+                                m.status === 'sending'
+                                  ? 'mesh-dot-sending'
+                                  : m.status === 'online'
+                                    ? 'mesh-dot-online'
+                                    : 'mesh-dot-offline'
                               }`}
                             />
                             <div className="min-w-0">
-                              <p className="truncate text-[1rem] font-semibold">{n.room || n.name || n.nodeId}</p>
+                              <p className="truncate text-[1rem] font-semibold">{m.title}</p>
                               <p className="text-[0.875rem]" style={{ color: 'var(--muted)' }}>
-                                {[n.name !== n.room ? n.name : '', n.platform, n.lastRssi != null ? `${n.lastRssi} dBm` : '']
-                                  .filter(Boolean)
-                                  .join(' · ')}
+                                {m.detail}
                               </p>
                             </div>
                           </div>
                           <button
                             type="button"
                             className="btn-quiet !min-h-9 !px-3 flex items-center gap-1.5 text-sm"
-                            aria-label={`Quitar ${n.room || n.name || n.nodeId}`}
-                            onClick={() => void removeNode(n.nodeId)}
+                            aria-label={`Quitar ${m.title}`}
+                            onClick={() => void removeUnifiedMesh(m)}
                           >
                             <Trash2 aria-hidden="true" className="h-4 w-4" />
                             Quitar
@@ -479,31 +554,7 @@ export function PairDevicePanel({ source, onSecret }: { source: Source; onSecret
                       );
                     })}
                   </ul>
-                </div>
-              )}
-
-              {(meshDevices.length > 0 || (devices !== null && meshNodes.length === 0)) && (
-                <div>
-                  <h3 className="text-[1.0625rem] font-semibold">Meshes vinculadas</h3>
-                  {meshDevices.length === 0 ? (
-                    <p className="mt-2 text-[0.9375rem]" style={{ color: 'var(--muted)' }}>
-                      Todavía no hay nodos Mesh vinculados.
-                    </p>
-                  ) : (
-                    <ul className="mt-3 space-y-3">
-                      {meshDevices.map((d) => (
-                        <PairedDeviceRow
-                          key={d.deviceId}
-                          device={d}
-                          onRevoke={async () => {
-                            await revokePairedDevice(source, d.deviceId);
-                            setDevices((prev) => prev?.filter((x) => x.deviceId !== d.deviceId) ?? null);
-                          }}
-                        />
-                      ))}
-                    </ul>
-                  )}
-                </div>
+                )
               )}
             </div>
           )}

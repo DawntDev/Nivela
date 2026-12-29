@@ -32,6 +32,7 @@ import dev.dawnt.nivela.data.SettingsStore
 import dev.dawnt.nivela.data.TrustedWifiMonitor
 import dev.dawnt.nivela.data.isWifiTrusted
 import dev.dawnt.nivela.data.lanAddress
+import dev.dawnt.nivela.data.pendingReadingsToUpload
 import dev.dawnt.nivela.domain.ConnectionLog
 import dev.dawnt.nivela.domain.DiaryEvent
 import dev.dawnt.nivela.domain.FoodCountry
@@ -209,12 +210,15 @@ class NivelaGraph(
         settings.settings.map { it.server }.distinctUntilChanged().collectLatest { cfg ->
             if (cfg == null) return@collectLatest
             val key = "last.${cfg.url}"
+            // Seguimiento por timestamp (no solo marca máxima) para subir siempre el historial que
+            // el sensor recupera al reconectarse aunque la lectura más reciente ya haya salido antes.
+            val uploaded = HashSet<Long>()
             hub.snapshots.collect { snapshot ->
                 // Solo se suben lecturas del sensor local de este teléfono (nunca el espejo de casa)
                 if (snapshot == null || snapshot.origin != Origin.Phone || snapshot.readings.isEmpty()) return@collect
-                val lastPushed = pushPrefs.getLong(key, 0L)
-                val floor = if (lastPushed > 0L) lastPushed else System.currentTimeMillis() - 24 * 3_600_000L
-                val pending = snapshot.readings.filter { it.timeMs > floor }
+                val cutoff = System.currentTimeMillis() - 24 * 3_600_000L
+                uploaded.removeAll { it < cutoff - 3_600_000L }
+                val pending = pendingReadingsToUpload(snapshot.readings, uploaded, cutoff)
                 if (pending.isEmpty()) return@collect
                 val ok = withContext(Dispatchers.IO) {
                     runCatching {
@@ -225,7 +229,9 @@ class NivelaGraph(
                     }.getOrDefault(false)
                 }
                 if (ok) {
-                    pushPrefs.edit { putLong(key, pending.last().timeMs) }
+                    for (r in pending) uploaded.add(r.timeMs)
+                    val latest = maxOf(pushPrefs.getLong(key, 0L), pending.last().timeMs)
+                    pushPrefs.edit { putLong(key, latest) }
                 }
             }
         }
