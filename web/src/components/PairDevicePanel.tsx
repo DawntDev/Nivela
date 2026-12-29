@@ -18,6 +18,8 @@ import { SecretField } from './SecretField';
 type MeshPlatform = 'windows' | 'linux' | 'macos';
 
 const isMeshRole = (r?: string) => r === 'mesh' || r === 'mesh-node';
+const isPhoneAdminRole = (r?: string) => r === 'phone-admin' || r === 'admin';
+const roleLabel = (r?: string) => (isMeshRole(r) ? 'Nodo Mesh' : isPhoneAdminRole(r) ? 'Teléfono (Admin)' : 'Teléfono');
 
 function meshInstallCommand(platform: MeshPlatform, serverUrl: string, code: string): string {
   const srv = serverUrl.trim().replace(/\/+$/, '');
@@ -60,6 +62,7 @@ export function PairDevicePanel({ source, onSecret }: { source: Source; onSecret
   const [secretError, setSecretError] = useState('');
   const [error, setError] = useState('');
   const [role, setRole] = useState<'phone' | 'mesh'>('phone');
+  const [phoneAdmin, setPhoneAdmin] = useState(false);
   const [label, setLabel] = useState('');
   const [room, setRoom] = useState('');
   const [busy, setBusy] = useState(false);
@@ -132,7 +135,7 @@ export function PairDevicePanel({ source, onSecret }: { source: Source; onSecret
     setError('');
     try {
       const next = await createPairCode(source, {
-        role,
+        role: role === 'mesh' ? 'mesh' : phoneAdmin ? 'phone-admin' : 'phone',
         label: label.trim(),
         room: role === 'mesh' ? room.trim() : '',
         ttlMinutes: 5,
@@ -263,6 +266,27 @@ export function PairDevicePanel({ source, onSecret }: { source: Source; onSecret
               )}
             </div>
 
+            {role === 'phone' && (
+              <label
+                className="flex cursor-pointer items-start gap-3 rounded-2xl px-4 py-3 text-[0.9375rem]"
+                style={{ backgroundColor: 'var(--canvas)' }}
+              >
+                <input
+                  type="checkbox"
+                  checked={phoneAdmin}
+                  onChange={(e) => setPhoneAdmin(e.target.checked)}
+                  className="mt-1 h-4 w-4 shrink-0 accent-[var(--accent)]"
+                />
+                <span>
+                  <span className="block font-semibold">Permisos de administrador</span>
+                  <span className="block text-[0.875rem]" style={{ color: 'var(--muted)' }}>
+                    Podrá agregar o quitar nodos Mesh sin escribir el secreto del servidor. Puedes revocar este teléfono aquí
+                    cuando quieras.
+                  </span>
+                </span>
+              </label>
+            )}
+
             <button type="submit" className="btn-primary flex items-center gap-2" aria-disabled={busy}>
               <QrCode aria-hidden="true" className="h-5 w-5 shrink-0" />
               {busy ? 'Generando…' : pair ? 'Generar nuevo QR' : 'Mostrar código QR'}
@@ -286,10 +310,12 @@ export function PairDevicePanel({ source, onSecret }: { source: Source; onSecret
                   <p className="mt-1 text-[0.9375rem]" style={{ color: expired ? 'var(--urgent)' : 'var(--muted)' }}>
                     {expired ? 'Este código caducó. Genera uno nuevo.' : `Caduca en ${formatCountdown(pair.expiresAt, nowMs)}`}
                   </p>
-                  <p className={`mt-1 text-[0.875rem] ${pairIsMesh ? '' : 'truncate'}`} style={{ color: 'var(--muted)' }}>
+                  <p className={`mt-1 text-[0.875rem] ${pairIsMesh || isPhoneAdminRole(pair.role) ? '' : 'truncate'}`} style={{ color: 'var(--muted)' }}>
                     {pairIsMesh
                       ? 'Escanea este QR en un teléfono Android viejo con la app Nivela Mesh, o usa el comando abajo en PC/Raspberry.'
-                      : pair.serverUrl}
+                      : isPhoneAdminRole(pair.role)
+                        ? 'Teléfono con permisos de administrador (token propio revocable).'
+                        : pair.serverUrl}
                   </p>
                   <div className="mt-3 flex flex-wrap justify-center gap-2 sm:justify-start">
                     {!expired && (
@@ -430,7 +456,7 @@ function PairedDeviceRow({ device, onRevoke }: { device: PairedDevice; onRevoke:
         {device.label || (isMeshRole(device.role) ? 'Nodo Mesh' : 'Teléfono Nivela')}
       </p>
       <p className="text-[0.9375rem]" style={{ color: 'var(--muted)' }}>
-        {[isMeshRole(device.role) ? 'Nodo Mesh' : 'Teléfono', device.room, `Último uso: ${formatShortDate(device.lastUsedAt ?? device.createdAt)}`]
+        {[roleLabel(device.role), device.room, `Último uso: ${formatShortDate(device.lastUsedAt ?? device.createdAt)}`]
           .filter(Boolean)
           .join(' · ')}
       </p>

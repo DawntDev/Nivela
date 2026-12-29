@@ -83,6 +83,8 @@ fn extract_secret<'a>(headers: &'a HeaderMap, query_secret: Option<&'a str>) -> 
 /// Checks master admin credentials ONLY (`NIVELA_API_SECRET` plain or SHA-1).
 /// Revocable `niv_dev_*` device tokens are NEVER accepted for admin actions
 /// (inviting phones/meshes, revoking devices, managing shares, editing mesh nodes, backups).
+/// Authenticates admin actions: accepts the server master secret (`NIVELA_API_SECRET`, plain or SHA1)
+/// OR an active, revocable `phone-admin` device token (`niv_dev_*`).
 pub fn check_master_admin(state: &AppState, headers: &HeaderMap, query_secret: Option<&str>) -> bool {
     if state.api_secret.is_empty() {
         return true;
@@ -94,7 +96,15 @@ pub fn check_master_admin(state: &AppState, headers: &HeaderMap, query_secret: O
     let mut hasher = Sha1::new();
     hasher.update(state.api_secret.as_bytes());
     let expected_sha1 = hex::encode(hasher.finalize());
-    candidate.eq_ignore_ascii_case(&expected_sha1)
+    if candidate.eq_ignore_ascii_case(&expected_sha1) {
+        return true;
+    }
+    if candidate.starts_with("niv_dev_") {
+        if let Ok(Some(dev)) = state.db.validate_device_token(&candidate) {
+            return dev.role == "phone-admin";
+        }
+    }
+    false
 }
 
 /// Authenticates a Mesh node strictly via an active, admin-invited Mesh node token
@@ -1088,6 +1098,115 @@ mod tests {
                     .header("content-type", "application/json")
                     .header("x-device-token", &dev_token)
                     .body(Body::from(r#"{"sgv":116,"sensorId":"x22000DEMO1"}"#))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::UNAUTHORIZED);
+
+        // Phone-admin role: revocable admin token without exposing master NIVELA_API_SECRET
+        let resp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method(Method::POST)
+                    .uri("/api/nivela/devices/pair-code")
+                    .header("content-type", "application/json")
+                    .header("api-secret", "super-secret-key")
+                    .body(Body::from(r#"{"role":"phone-admin","label":"Mi Telefono Admin"}"#))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::CREATED);
+        let admin_pair: Value = serde_json::from_slice(&read_body(resp).await).unwrap();
+        assert_eq!(admin_pair["role"], "phone-admin");
+
+        let resp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method(Method::POST)
+                    .uri("/api/nivela/devices/redeem")
+                    .header("content-type", "application/json")
+                    .body(Body::from(json!({"code": admin_pair["code"]}).to_string()))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::OK);
+        let redeemed_admin: Value = serde_json::from_slice(&read_body(resp).await).unwrap();
+        assert_eq!(redeemed_admin["role"], "phone-admin");
+        let admin_phone_tok = redeemed_admin["deviceToken"].as_str().unwrap().to_string();
+        let admin_phone_id = redeemed_admin["deviceId"].as_str().unwrap().to_string();
+
+        // Phone-admin can list devices & issue mesh codes without NIVELA_API_SECRET
+        let resp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri("/api/nivela/devices")
+                    .header("api-secret", &admin_phone_tok)
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::OK);
+
+        let resp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method(Method::POST)
+                    .uri("/api/nivela/devices/pair-code")
+                    .header("content-type", "application/json")
+                    .header("api-secret", &admin_phone_tok)
+                    .body(Body::from(r#"{"role":"mesh","room":"Sala"}"#))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::CREATED);
+
+        // Phone-admin STILL cannot impersonate a mesh-node on /mesh/heartbeat
+        let resp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method(Method::POST)
+                    .uri("/api/nivela/mesh/heartbeat")
+                    .header("content-type", "application/json")
+                    .header("api-secret", &admin_phone_tok)
+                    .body(Body::from(r#"{"nodeId":"spoof"}"#))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::UNAUTHORIZED);
+
+        // Master admin revokes phone-admin -> loses admin & read access immediately
+        let resp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method(Method::DELETE)
+                    .uri(format!("/api/nivela/devices/{admin_phone_id}"))
+                    .header("api-secret", "super-secret-key")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::OK);
+
+        let resp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri("/api/nivela/devices")
+                    .header("api-secret", &admin_phone_tok)
+                    .body(Body::empty())
                     .unwrap(),
             )
             .await
