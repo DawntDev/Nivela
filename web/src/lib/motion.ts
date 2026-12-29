@@ -61,6 +61,31 @@ export function useViewTween(target: View, ready: boolean, ms = 380): { view: Vi
   return { view, moving };
 }
 
+/** Lo que dura `.reveal` en CSS, con un cuadro de margen. */
+const REVEAL_MS = 300;
+
+/**
+ * Conserva lo último que se mostró mientras se anima su salida. Con `open` en false el contenido
+ * sigue montado hasta que termina; si vuelve a aparecer a medio camino, la transición se revierte.
+ */
+export function useLinger<T>(value: T | null): { shown: T | null; open: boolean } {
+  const last = useRef<T | null>(null);
+  const [, refresh] = useState(0);
+  const open = value !== null;
+  useLayoutEffect(() => {
+    if (value !== null) last.current = value;
+  });
+  useEffect(() => {
+    if (open) return;
+    const id = window.setTimeout(() => {
+      last.current = null;
+      refresh((n) => n + 1);
+    }, REVEAL_MS);
+    return () => window.clearTimeout(id);
+  }, [open]);
+  return { shown: value ?? last.current, open };
+}
+
 /** Pasa a true la primera vez que el elemento entra en pantalla, y ahí se queda. */
 export function useSeen(ref: RefObject<HTMLElement | null>): boolean {
   const [seen, setSeen] = useState(false);

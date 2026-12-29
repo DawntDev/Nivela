@@ -60,7 +60,11 @@ function loadInitialConfig(): { config: ConnectionConfig; unit: GlucoseUnit } {
   }
 
   // Antes la web hospedada leía a través de /juggluco; ahora habla con el servidor Nivela.
-  if (isHttpsHosted && config.mode === 'juggluco' && config.baseUrl === `${origin}/juggluco`) {
+  if (
+    isHttpsHosted &&
+    config.mode === 'juggluco' &&
+    (config.baseUrl === `${origin}/juggluco` || config.baseUrl === origin)
+  ) {
     config = { ...config, mode: 'nivela', baseUrl: origin };
   }
 
@@ -251,18 +255,23 @@ export function App() {
   const stats = useMemo(() => computeStats(windowPoints, low, high), [windowPoints, low, high]);
   const agp = useMemo(() => computeAgp(points), [points]);
 
+  const isLive = live && config.mode !== 'demo' && !error;
+  const activeSensor = sensors[0] ?? latest?.sensor;
+  const isStale = Boolean(latest && now - latest.timestamp > STALE_MS);
   const status =
     config.mode === 'demo'
-      ? 'Datos de demostración.'
+      ? 'Datos de demostración'
       : error
-        ? 'Sin conexión.'
-        : live && latest && now - latest.timestamp > STALE_MS
-          ? 'El servidor responde, pero el sensor no envía datos.'
-        : live
-          ? `En vivo${sensors[0] ? ` desde ${sensors[0]}` : ''}.`
-          : sensors[0]
-            ? `Sensor ${sensors[0]}.`
-            : '';
+        ? 'Sin conexión'
+        : isStale
+          ? ''
+          : isLive && !latest
+            ? 'Esperando lecturas'
+            : isLive
+              ? ''
+              : activeSensor
+                ? `Sensor ${activeSensor}`
+                : '';
   const pct = (v: number) => `${Math.round(v)} %`;
   const zones = [
     { name: 'Muy alta', pct: stats.veryHighPct, color: 'var(--very-high)' },
@@ -302,6 +311,8 @@ export function App() {
         low={low}
         high={high}
         dark={dark}
+        live={isLive}
+        sensor={activeSensor}
         status={status}
         onUnit={setUnit}
         onToggleTheme={toggleTheme}
