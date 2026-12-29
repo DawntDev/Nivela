@@ -81,7 +81,7 @@ private val Tab.icon: Int
 
 /** Toda la app: cuatro destinos, las hojas que se abren encima y el modo mesita. */
 @Composable
-fun NivelaScreen(ui: NivelaUi, nowMs: Long, dark: Boolean, actions: NivelaActions, nav: Nav = rememberNav()) {
+fun NivelaScreen(ui: NivelaUi, nowMs: Long, dark: Boolean, actions: NivelaActions, nav: Nav = rememberNav(ui.settings.chartHours)) {
     val state = remember(ui.snapshot, nowMs, nav.hours, ui.settings.range) { dashboardState(ui.snapshot, nowMs, nav.hours, ui.settings.range) }
     NivelaTheme(dark) {
         Crossfade(nav.bedside, animationSpec = tween(250), label = "bedside") { night ->

@@ -151,7 +151,7 @@ class NivelaDashboardActivity : ComponentActivity(), NivelaActions {
     private fun Content() {
         val ui by model.ui.collectAsStateWithLifecycle()
         val now by rememberNow(ui.snapshot)
-        val nav = rememberNav()
+        val nav = rememberNav(ui.settings.chartHours)
         val dark = when (ui.settings.theme) {
             ThemeChoice.System -> isSystemInDarkTheme()
             ThemeChoice.Electric -> false
