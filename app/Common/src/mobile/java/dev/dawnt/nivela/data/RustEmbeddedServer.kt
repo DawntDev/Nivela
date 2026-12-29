@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import uniffi.nivela_core.GlucoseReading as CoreReading
+import uniffi.nivela_core.embeddedServerSetStatePath
 import uniffi.nivela_core.embeddedServerStart
 import uniffi.nivela_core.embeddedServerStatus
 import uniffi.nivela_core.embeddedServerStop
@@ -22,9 +23,12 @@ class RustEmbeddedServer private constructor() : EmbeddedServerController {
     private val _status = MutableStateFlow<EmbeddedServerStatus>(EmbeddedServerStatus.Stopped)
     override val status: StateFlow<EmbeddedServerStatus> = _status.asStateFlow()
 
-    override fun start(port: Int, secret: String, range: TargetRange) {
+    override fun start(port: Int, secret: String, range: TargetRange, statePath: String?) {
         val tzOffsetSecs = TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 1000
         _status.value = runCatching {
+            if (!statePath.isNullOrBlank()) {
+                embeddedServerSetStatePath(statePath)
+            }
             embeddedServerStart(
                 bindAddr = "0.0.0.0:$port",
                 apiSecret = secret,
@@ -43,6 +47,11 @@ class RustEmbeddedServer private constructor() : EmbeddedServerController {
         }.getOrElse { err ->
             EmbeddedServerStatus.Failed(err.message ?: err.javaClass.simpleName)
         }
+    }
+
+    override fun pauseUntrustedWifi(currentSsid: String?) {
+        runCatching { embeddedServerStop() }
+        _status.value = EmbeddedServerStatus.PausedUntrustedWifi(currentSsid)
     }
 
     override fun publish(readings: List<GlucoseReading>, sensor: String?) {

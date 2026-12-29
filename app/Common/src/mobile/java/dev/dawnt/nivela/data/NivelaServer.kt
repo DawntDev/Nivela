@@ -51,6 +51,26 @@ data class MeshNode(
         }
 }
 
+data class PairedDevice(
+    val deviceId: String,
+    val label: String,
+    val role: String,
+    val room: String,
+    val createdAt: String,
+    val lastUsedAt: String?,
+    val active: Boolean,
+)
+
+data class MeshPairCode(
+    val code: String,
+    val role: String,
+    val label: String,
+    val room: String,
+    val serverUrl: String,
+    val qrUri: String,
+    val expiresAt: String,
+)
+
 /** Por qué no se pudo hablar con el servidor, en términos que la pantalla puede explicar. */
 enum class ServerProblem { Unreachable, Unauthorized, NotNivela, Failed, BadCode }
 
@@ -75,6 +95,23 @@ interface NivelaServer {
 
     /** Borra un evento previamente subido (p. ej. al pulsar «Deshacer»). */
     suspend fun deleteEvent(server: ServerConfig, id: String) = Unit
+
+    /** Lista los dispositivos vinculados (requiere clave de administrador). */
+    suspend fun listDevices(adminServer: ServerConfig): List<PairedDevice> = emptyList()
+
+    /** Crea un código de un solo uso para vincular un Nodo Mesh (requiere clave de administrador). */
+    suspend fun createMeshPairCode(
+        adminServer: ServerConfig,
+        label: String,
+        room: String,
+        advertisedServerUrl: String? = null,
+    ): MeshPairCode = throw ServerException(ServerProblem.Failed)
+
+    /** Revoca el token de un dispositivo vinculado (requiere clave de administrador). */
+    suspend fun revokeDevice(adminServer: ServerConfig, deviceId: String) = Unit
+
+    /** Quita un nodo Mesh del servidor (requiere clave de administrador). */
+    suspend fun deleteMeshNode(adminServer: ServerConfig, nodeId: String) = Unit
 }
 
 class HttpNivelaServer : NivelaServer {
@@ -149,6 +186,55 @@ class HttpNivelaServer : NivelaServer {
 
     override suspend fun deleteEvent(server: ServerConfig, id: String) {
         request(server, "treatments/${java.net.URLEncoder.encode(id, "UTF-8")}", method = "DELETE") { it.readLimited() }
+    }
+
+    override suspend fun listDevices(adminServer: ServerConfig): List<PairedDevice> =
+        get(adminServer, "devices") { body ->
+            JSONArray(body).objects().map {
+                PairedDevice(
+                    deviceId = it.getString("deviceId"),
+                    label = it.optString("label").trim(),
+                    role = it.optString("role").trim(),
+                    room = it.optString("room").trim(),
+                    createdAt = it.optString("createdAt").trim(),
+                    lastUsedAt = it.text("lastUsedAt"),
+                    active = it.optBoolean("active", true),
+                )
+            }
+        }
+
+    override suspend fun createMeshPairCode(
+        adminServer: ServerConfig,
+        label: String,
+        room: String,
+        advertisedServerUrl: String?,
+    ): MeshPairCode {
+        val obj = JSONObject()
+            .put("role", "mesh-node")
+            .put("label", label.trim())
+            .put("room", room.trim())
+            .put("ttlMinutes", 5)
+        advertisedServerUrl?.takeIf { it.isNotBlank() }?.let { obj.put("serverUrl", it) }
+        return request(adminServer, "devices/pair-code", obj.toString()) { stream ->
+            val j = JSONObject(stream.readLimited())
+            MeshPairCode(
+                code = j.getString("code"),
+                role = j.optString("role", "mesh-node"),
+                label = j.optString("label"),
+                room = j.optString("room"),
+                serverUrl = j.optString("serverUrl", advertisedServerUrl ?: adminServer.url),
+                qrUri = j.optString("qrUri"),
+                expiresAt = j.optString("expiresAt"),
+            )
+        }
+    }
+
+    override suspend fun revokeDevice(adminServer: ServerConfig, deviceId: String) {
+        request(adminServer, "devices/${java.net.URLEncoder.encode(deviceId, "UTF-8")}", method = "DELETE") { it.readLimited() }
+    }
+
+    override suspend fun deleteMeshNode(adminServer: ServerConfig, nodeId: String) {
+        request(adminServer, "mesh/nodes/${java.net.URLEncoder.encode(nodeId, "UTF-8")}", method = "DELETE") { it.readLimited() }
     }
 
     private suspend fun <T> get(server: ServerConfig, path: String, parse: (String) -> T): T = request(server, path) { parse(it.readLimited()) }

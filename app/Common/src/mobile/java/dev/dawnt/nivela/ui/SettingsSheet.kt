@@ -569,7 +569,7 @@ private fun Server(ui: NivelaUi, state: DashboardState, nav: Nav, actions: Nivel
             },
         )
     }
-    if (Setting.Embedded in found) EmbeddedCard(ui, actions)
+    if (Setting.Embedded in found) EmbeddedCard(ui, nav, actions)
 }
 
 /** Plegado de entrada; una búsqueda que encuentra algo aquí dentro lo abre. */

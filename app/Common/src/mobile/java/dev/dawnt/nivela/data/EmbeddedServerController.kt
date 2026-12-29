@@ -12,6 +12,8 @@ sealed interface EmbeddedServerStatus {
     /** Esta versión de la app no trae nivela-core. */
     data object Unavailable : EmbeddedServerStatus
     data object Stopped : EmbeddedServerStatus
+    /** Activado por el usuario, pero pausado automáticamente por estar fuera de las redes Wi-Fi seguras. */
+    data class PausedUntrustedWifi(val currentSsid: String?) : EmbeddedServerStatus
     data class Running(val port: Int, val storedReadings: Int = 0) : EmbeddedServerStatus
     data class Failed(val reason: String) : EmbeddedServerStatus
 }
@@ -28,9 +30,12 @@ interface EmbeddedServerController {
     val status: StateFlow<EmbeddedServerStatus>
 
     /** Escucha en todas las redes del teléfono. Si ya estaba en marcha, se reinicia con estos valores. */
-    fun start(port: Int = DEFAULT_PORT, secret: String, range: TargetRange)
+    fun start(port: Int = DEFAULT_PORT, secret: String, range: TargetRange, statePath: String? = null)
 
     fun stop()
+
+    /** Detiene el servidor y muestra estado pausado porque la red Wi-Fi actual no está en la lista segura. */
+    fun pauseUntrustedWifi(currentSsid: String?) = stop()
 
     /** Añade o corrige lecturas; repetir una ya enviada no la duplica. */
     fun publish(readings: List<GlucoseReading>, sensor: String?)
@@ -43,8 +48,9 @@ interface EmbeddedServerController {
 /** Hasta que la app incluya nivela-core. No finge funcionar: la pantalla dice que aún no está disponible. */
 object MissingEmbeddedServer : EmbeddedServerController {
     override val status = MutableStateFlow<EmbeddedServerStatus>(EmbeddedServerStatus.Unavailable)
-    override fun start(port: Int, secret: String, range: TargetRange) = Unit
+    override fun start(port: Int, secret: String, range: TargetRange, statePath: String?) = Unit
     override fun stop() = Unit
+    override fun pauseUntrustedWifi(currentSsid: String?) = Unit
     override fun publish(readings: List<GlucoseReading>, sensor: String?) = Unit
 }
 
