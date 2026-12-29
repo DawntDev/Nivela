@@ -97,9 +97,21 @@ export function ConnectionModal({ config, onClose, onSecret }: ConnectionModalPr
                   Desbloquear este dispositivo
                 </h2>
                 <p className="mt-2 text-[0.9375rem]" style={{ color: 'var(--muted)' }}>
-                  Escribe la contraseña del servidor una sola vez. Quedará guardada en este navegador para conectar teléfonos
-                  por QR, crear enlaces compartidos y registrar comidas, insulina o calibraciones sin volverla a pedir.
+                  Sin el secreto solo puedes ver tu glucosa y reportes. Al escribirlo{' '}
+                  <strong className="font-semibold" style={{ color: 'var(--ink)' }}>
+                    una sola vez
+                  </strong>{' '}
+                  queda guardado en este navegador para:
                 </p>
+                <ul
+                  className="mt-3 list-disc space-y-1 rounded-3xl py-3.5 pl-9 pr-5 text-[0.9375rem]"
+                  style={{ backgroundColor: 'var(--surface-subtle)' }}
+                >
+                  <li>Subir o borrar eventos (comidas, insulina, ejercicio y calibraciones).</li>
+                  <li>Conectar teléfonos o nodos Mesh por QR y revocar su acceso.</li>
+                  <li>Crear o revocar enlaces compartidos para familia o médico.</li>
+                  <li>Administrar sensores y nodos conectados a tu servidor.</li>
+                </ul>
                 <form onSubmit={(e) => void unlock(e)} noValidate className="mt-4 space-y-4">
                   <SecretField
                     id="settings-secret"
