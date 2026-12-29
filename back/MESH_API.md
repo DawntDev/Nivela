@@ -105,9 +105,9 @@ La mayoría de los sensores CGM (Libre, Dexcom, AiDEX X, Sibionics, Accu-Chek) s
 
 Pensado para emparejar teléfonos Android/iOS y nodos Mesh domésticos con un solo escaneo (sin escribir URLs ni secretos manualmente):
 
-- `POST /api/nivela/devices/pair-code` (requiere `api-secret`) — genera un código de un solo uso (`ttlSeconds`, por defecto `300`, máximo `900`) y devuelve `code`, `expiresAtMs`, `serverUrl` y `qrPayload` (`nivela://pair?url=...&code=...`).
-- `POST /api/nivela/devices/redeem` (público, protegido por el código de un solo uso) — canjea `{ "code": "...", "deviceName": "Galaxy S25", "platform": "android", "role": "mobile" }` por un token revocable `niv_dev_*` guardado como hash SHA-256 en SQLite.
-- `GET /api/nivela/devices` (requiere `api-secret` o token de dispositivo) — lista los dispositivos vinculados con su plataforma, rol y `lastSeenMs`.
+- `POST /api/nivela/devices/pair-code` (requiere `api-secret`) — genera un código de un solo uso (`role`, `room`, `label`, `ttlMinutes`, por defecto `5`) y devuelve `code`, `createdAt`, `expiresAt`, `serverUrl` y `qrUri` (`nivela://pair?server=...&code=...&role=...`).
+- `POST /api/nivela/devices/redeem` (público, protegido por el código de un solo uso) — canjea `{ "code": "...", "label": "SM-S948B", "room": "" }` por un token revocable `deviceToken` (`niv_dev_*`) guardado como hash SHA-256 en SQLite.
+- `GET /api/nivela/devices` (requiere `api-secret` o token de dispositivo) — lista los dispositivos vinculados con su rol, habitación, `createdAt` y `lastSeen`.
 - `DELETE /api/nivela/devices/{device_id}` (requiere `api-secret` o token de dispositivo) — revoca inmediatamente el token del dispositivo.
 
 Los tokens `niv_dev_*` se aceptan en los headers `x-device-token`, `api-secret`, `x-api-secret` o `Authorization: Bearer <token>`.
