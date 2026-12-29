@@ -85,7 +85,7 @@ fun Hero(ui: NivelaUi, state: DashboardState, colors: HeroColors, width: Dp, sho
                 if (state.fromHome) HomeBadge(colors)
             }
             if (short) {
-                RoundButton(R.drawable.nivela_ic_plus, stringResource(R.string.nivela_log), colors.ink, { nav.show(Sheet.Log) }, background = colors.tint)
+                RoundButton(R.drawable.nivela_ic_plus, stringResource(R.string.nivela_log), colors.ink, { nav.log() }, background = colors.tint)
                 Spacer(Modifier.width(8.dp))
             }
             RoundButton(R.drawable.nivela_ic_moon_star, stringResource(R.string.nivela_bedside), colors.ink, { nav.bedside = true }, background = colors.tint)

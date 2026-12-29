@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -33,24 +35,35 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.dawnt.nivela.alarm.Notifications
 import dev.dawnt.nivela.data.Problem
 import dev.dawnt.nivela.data.Settings
 import dev.dawnt.nivela.domain.DiaryEvent
+import dev.dawnt.nivela.domain.AlarmLimits
 import dev.dawnt.nivela.domain.EventKind
 import dev.dawnt.nivela.domain.GlucoseUnit
 import dev.dawnt.nivela.domain.between
 import dev.dawnt.nivela.domain.computeStats
 import dev.dawnt.nivela.domain.coverage
+import dev.dawnt.nivela.domain.dayParts
+import dev.dawnt.nivela.domain.formatGlucose
+import dev.dawnt.nivela.domain.recentDays
 import kotlinx.coroutines.flow.map
 import tk.glucodata.R
 
 private const val DAY_MS = 24 * 3_600_000L
+
+/** Periodo de GMI y CV: el que recomienda el consenso, aunque haya un mes cargado. */
+private const val LONG_DAYS = 14
 
 /** Los avisos que de verdad dejan mudas las alarmas: son los únicos que interrumpen la pantalla principal. */
 fun mutingProblems(ui: NivelaUi): Set<Problem> = ui.problems intersect setOf(Problem.Volume, Problem.DndMutesAlarms, Problem.Notifications)
@@ -79,18 +92,26 @@ fun Today(ui: NivelaUi, state: DashboardState, nav: Nav, actions: NivelaActions)
             ) {
                 if (!state.engineFailed && mutingProblems(ui).isNotEmpty()) MutedCard(nav)
                 val readings = remember(ui.history, ui.snapshot) { ui.allReadings() }
+                val range = state.range
+                val today = remember(state.nowMs / 60_000) { recentDays(state.nowMs, 1).single() }
                 if (readings.isNotEmpty()) {
-                    val range = state.range
                     val from = state.toMs - DAY_MS
                     val day = remember(readings, from, range) { readings.between(from, state.toMs) }
                     val stats = remember(day, range) { computeStats(day, range) }
                     val covered = remember(day, from) { coverage(day, from, state.toMs) }
-                    val long = remember(readings, range) { computeStats(readings, range) }
-                    val days = ((state.toMs - readings.first().timeMs + DAY_MS - 1) / DAY_MS).toInt().coerceIn(1, 14)
-                    SummaryCard(stats, covered, long, days)
+                    val recent = remember(readings, from) { readings.between(state.toMs - LONG_DAYS * DAY_MS, state.toMs) }
+                    val long = remember(recent, range) { computeStats(recent, range) }
+                    val first = recent.firstOrNull()?.timeMs ?: state.toMs
+                    val days = ((state.toMs - first + DAY_MS - 1) / DAY_MS).toInt().coerceIn(1, LONG_DAYS)
+                    val sinceMidnight = remember(readings, today) { readings.between(today.fromMs, today.toMs - 1) }
+                    val todays = remember(sinceMidnight, range) { computeStats(sinceMidnight, range) }
+                    SummaryCard(stats, covered, todays, long, days, state.unit)
+                    val parts = remember(sinceMidnight, range) { dayParts(sinceMidnight, range) }
+                    DayPartsCard(stringResource(R.string.nivela_parts_today), parts, state.unit, range)
                 }
-                val recent = remember(ui.events, state.nowMs) { ui.events.filter { it.timeMs > state.nowMs - DAY_MS }.asReversed() }
-                if (recent.isNotEmpty()) EventsCard(recent, state.unit)
+                val events = remember(ui.events, today) { ui.events.filter { it.timeMs in today.fromMs until today.toMs }.asReversed() }
+                DiaryCard(events, state.unit, nav)
+                LiveCard(ui, state, nav)
             }
         }
         // La barra de estado conserva el color de la cabecera al desplazarse, para que la hora se lea
@@ -98,7 +119,7 @@ fun Today(ui: NivelaUi, state: DashboardState, nav: Nav, actions: NivelaActions)
         val log = stringResource(R.string.nivela_log)
         // Con el teléfono acostado taparía la curva: allí el botón está en la cabecera
         if (!short) Pressable(
-            { nav.show(Sheet.Log) }, colors.accent, colors.ink,
+            { nav.log() }, colors.accent, colors.ink,
             Modifier.align(Alignment.BottomEnd).windowInsetsPadding(sideInsets()).padding(gutter, 16.dp)
                 .shadow(8.dp, RoundedCornerShape(20.dp)).border(2.dp, colors.surface, RoundedCornerShape(20.dp)).size(60.dp).semantics { contentDescription = log },
             RoundedCornerShape(20.dp),
@@ -119,29 +140,109 @@ private fun MutedCard(nav: Nav) {
     }
 }
 
+private fun NivelaColors.of(kind: EventKind) = when (kind) {
+    EventKind.Carbs -> carbs
+    EventKind.Insulin -> accent
+    EventKind.Exercise -> zones.inRange
+    else -> muted
+}
+
+/** @param dates con registros de varios días, para que cada uno diga el suyo */
 @Composable
-fun EventsCard(events: List<DiaryEvent>, unit: GlucoseUnit, modifier: Modifier = Modifier) {
+fun EventsCard(events: List<DiaryEvent>, unit: GlucoseUnit, modifier: Modifier = Modifier, dates: Dates? = null) = RowsCard(
+    *events.map<DiaryEvent, @Composable () -> Unit> { event -> { EventRow(event, unit, dates) } }.toTypedArray(),
+    modifier = modifier,
+)
+
+@Composable
+private fun EventRow(event: DiaryEvent, unit: GlucoseUnit, dates: Dates? = null) {
     val colors = NivelaTheme.colors
-    val context = LocalContext.current
-    val clock = rememberClock()
-    RowsCard(
-        *events.map<DiaryEvent, @Composable () -> Unit> { event ->
-            {
-                Row(Modifier.fillMaxWidth().padding(vertical = 12.dp).semantics(mergeDescendants = true) { }, verticalAlignment = Alignment.CenterVertically) {
-                    val color = when (event.kind) {
-                        EventKind.Carbs -> colors.carbs
-                        EventKind.Insulin -> colors.accent
-                        EventKind.Exercise -> colors.zones.inRange
-                        else -> colors.muted
-                    }
-                    Box(Modifier.size(12.dp).background(color, CircleShape))
-                    Column(Modifier.padding(start = 14.dp)) {
-                        Text(context.eventText(event, unit), NivelaType.label, colors.ink)
-                        Text(clock.time(event.timeMs), NivelaType.small, colors.muted)
-                    }
+    val time = rememberClock().time(event.timeMs)
+    Row(Modifier.fillMaxWidth().padding(vertical = 12.dp).semantics(mergeDescendants = true) { }, verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(12.dp).background(colors.of(event.kind), CircleShape))
+        Column(Modifier.padding(start = 14.dp)) {
+            Text(LocalContext.current.eventText(event, unit), NivelaType.label, colors.ink)
+            Text(if (dates == null) time else stringResource(R.string.nivela_event_amount, dates.day(event.timeMs), time), NivelaType.small, colors.muted)
+        }
+    }
+}
+
+private val QUICK = listOf(
+    EventKind.Carbs to R.string.nivela_quick_meal,
+    EventKind.Insulin to R.string.nivela_event_insulin,
+    EventKind.Exercise to R.string.nivela_event_exercise,
+    EventKind.Note to R.string.nivela_event_note,
+)
+
+/** Registrar en un toque y, debajo, lo que ya se registró hoy. */
+@Composable
+private fun DiaryCard(events: List<DiaryEvent>, unit: GlucoseUnit, nav: Nav) {
+    val colors = NivelaTheme.colors
+    val perRow = if (LocalDensity.current.fontScale > 1.15f || LocalConfiguration.current.screenWidthDp < 380) 2 else 4
+    Card {
+        Text(stringResource(R.string.nivela_diary_today), NivelaType.label, colors.ink, Modifier.semantics { heading() })
+        for (row in QUICK.chunked(perRow)) Row(Modifier.fillMaxWidth().padding(top = 10.dp), Arrangement.spacedBy(8.dp)) {
+            for ((kind, name) in row) Pressable(
+                { nav.log(kind) }, colors.surfaceSubtle, colors.ink, Modifier.weight(1f).heightIn(min = 60.dp), RoundedCornerShape(16.dp),
+            ) {
+                Column(Modifier.padding(horizontal = 4.dp, vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(Modifier.size(12.dp).background(colors.of(kind), CircleShape))
+                    Text(stringResource(name), NivelaType.smallStrong, colors.ink, Modifier.padding(top = 6.dp), maxLines = 1)
                 }
             }
-        }.toTypedArray(),
-        modifier = modifier,
+        }
+        if (events.isEmpty()) Text(stringResource(R.string.nivela_diary_empty), NivelaType.small, colors.muted, Modifier.padding(top = 12.dp))
+        else Column(Modifier.padding(top = 6.dp)) {
+            events.forEachIndexed { i, event ->
+                if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(colors.border))
+                EventRow(event, unit)
+            }
+        }
+    }
+}
+
+/** De dónde vienen las lecturas, si las alarmas están listas y el modo mesita. Cada fila lleva a su sitio. */
+@Composable
+private fun LiveCard(ui: NivelaUi, state: DashboardState, nav: Nav) = RowsCard(
+    { SourceRow(ui, state, nav) },
+    { AlarmsRow(ui, state, nav) },
+    { OpenRow(R.drawable.nivela_ic_moon_star, stringResource(R.string.nivela_bedside), stringResource(R.string.nivela_bedside_note), { nav.bedside = true }) },
+)
+
+@Composable
+private fun SourceRow(ui: NivelaUi, state: DashboardState, nav: Nav) {
+    val colors = NivelaTheme.colors
+    val sensor = ui.sensors.maxByOrNull { it.lastReadingMs }
+    if (state.fromHome) {
+        val note = listOfNotNull(ui.settings.server?.host, state.latest?.let { ageText(it.timeMs, state.nowMs) }).joinToString(", ")
+        return OpenRow(R.drawable.nivela_ic_home, stringResource(R.string.nivela_from_home), note, { nav.tab = Tab.Home })
+    }
+    val open = { nav.tab = Tab.Sensor }
+    if (sensor == null) return OpenRow(R.drawable.nivela_ic_target, stringResource(R.string.nivela_no_sensor), stringResource(R.string.nivela_no_sensor_note), open, tint = colors.muted)
+    val left = sensor.daysLeft(state.nowMs)
+    val note = when (left) {
+        null -> sensor.name
+        0 -> stringResource(R.string.nivela_sensor_ended)
+        else -> pluralStringResource(R.plurals.nivela_days_left, left, left)
+    }
+    OpenRow(R.drawable.nivela_ic_target, sensor.family.label, note, open, tint = if (left == 0) colors.zones.high else colors.accent)
+}
+
+/** Solo dice «activas» si de verdad van a sonar. */
+@Composable
+private fun AlarmsRow(ui: NivelaUi, state: DashboardState, nav: Nav) {
+    val colors = NivelaTheme.colors
+    val on = ui.settings.alarms
+    val fmt = { mgdl: Int -> formatGlucose(mgdl.toDouble(), state.unit) }
+    val levels = listOfNotNull(
+        "<${fmt(AlarmLimits.URGENT)}".takeIf { on.urgent }, "<${fmt(AlarmLimits.LOW)}".takeIf { on.low }, ">${fmt(AlarmLimits.HIGH)}".takeIf { on.high },
+        stringResource(R.string.nivela_alarm_lost).lowercase().takeIf { on.lost },
     )
+    val (title, note, fine) = when {
+        !ui.settings.monitor -> Triple(R.string.nivela_alarms_off, stringResource(R.string.nivela_warn_monitor), false)
+        levels.isEmpty() -> Triple(R.string.nivela_alarms_off, stringResource(R.string.nivela_alarms_off_note), false)
+        mutingProblems(ui).isNotEmpty() -> Triple(R.string.nivela_alarms_problem, stringResource(R.string.nivela_muted_note), false)
+        else -> Triple(R.string.nivela_alarms_on, levels.joinToString(" / "), true)
+    }
+    OpenRow(if (fine) R.drawable.nivela_ic_bell else R.drawable.nivela_ic_warn, stringResource(title), note, { nav.show(Sheet.Settings) }, tint = if (fine) colors.accent else colors.zones.high)
 }

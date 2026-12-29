@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dev.dawnt.nivela
 
+import android.app.Activity
 import android.app.Application
+import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -18,6 +20,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -36,6 +39,8 @@ import dev.dawnt.nivela.alarm.AlarmState
 import dev.dawnt.nivela.data.EmbeddedServerStatus
 import dev.dawnt.nivela.data.GlucoseSnapshot
 import dev.dawnt.nivela.data.Origin
+import dev.dawnt.nivela.data.PairCode
+import dev.dawnt.nivela.data.PairResult
 import dev.dawnt.nivela.data.Problem
 import dev.dawnt.nivela.data.ServerConfig
 import dev.dawnt.nivela.data.ServerProblem
@@ -51,16 +56,20 @@ import dev.dawnt.nivela.domain.SensorInfo
 import dev.dawnt.nivela.domain.TargetRange
 import dev.dawnt.nivela.domain.Trend
 import dev.dawnt.nivela.ui.AlarmScreen
+import dev.dawnt.nivela.ui.Dates
 import dev.dawnt.nivela.ui.Nav
 import dev.dawnt.nivela.ui.NivelaActions
 import dev.dawnt.nivela.ui.NivelaScreen
 import dev.dawnt.nivela.ui.NivelaTheme
 import dev.dawnt.nivela.ui.NivelaUi
+import dev.dawnt.nivela.ui.Sheet
 import dev.dawnt.nivela.ui.Tab
 import java.io.File
+import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.sin
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.ExternalResource
@@ -74,6 +83,7 @@ import tk.glucodata.NivelaBridge.Screen
 import tk.glucodata.R
 
 private const val MIN = 60_000L
+private const val DAY = 24 * 60 * MIN
 private const val NOW = 1_767_024_000_000L
 
 /** Un día con comida, bajada nocturna y un hueco de señal; termina en [last]. */
@@ -136,7 +146,17 @@ class NivelaScreenTest {
             update { it.copy(server = config) }
             return null
         }
+        override suspend fun pair(code: PairCode): PairResult {
+            pairs += code
+            if (code.code == "CADUCO") return PairResult(false, ServerProblem.BadCode)
+            update { it.copy(server = ServerConfig(code.server, "niv_dev_1")) }
+            return PairResult(true, null)
+        }
+        override fun shareText(text: String) { shared += text }
+        override fun shareFile(name: String, content: () -> String) { shared += "$name\n${content()}" }
     }
+    private val pairs = mutableListOf<PairCode>()
+    private val shared = mutableListOf<String>()
 
     private fun text(id: Int, vararg args: Any) = rule.activity.getString(id, *args)
     private val chart get() = rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress))
@@ -289,7 +309,7 @@ class NivelaScreenTest {
     fun `las lecturas de casa llevan su distintivo y no se calibran`() {
         ui = ui.copy(snapshot = ui.snapshot!!.copy(origin = Origin.Home), sensors = listOf(libre))
         show()
-        rule.onNodeWithText(text(R.string.nivela_from_home)).assertIsDisplayed()
+        rule.onAllNodesWithText(text(R.string.nivela_from_home)).onFirst().assertIsDisplayed()
         nav.tab = Tab.Sensor
         settle()
         rule.onNodeWithText(text(R.string.nivela_calibrate_now)).performScrollTo().assertIsNotEnabled()
@@ -344,11 +364,215 @@ class NivelaScreenTest {
         assertEquals(false, nav.bedside)
     }
 
+    /** Un mes de datos, con el día 5 hacia atrás sin sensor y comidas repartidas. */
+    private fun month() {
+        val readings = List(30 * 96) { i ->
+            val x = (i % 96) / 96.0
+            GlucoseReading(NOW - 2 * MIN - (30 * 96 - 1 - i) * 15 * MIN, 132 + 48 * sin(x * 4 * PI) + 34 * sin(i / 37.0) + 12 * sin(i * 1.7))
+        }.filter { NOW - it.timeMs !in 5 * DAY..6 * DAY }
+        ui = ui.copy(
+            snapshot = ui.snapshot!!.copy(readings = readings.filter { it.timeMs > NOW - 25 * 60 * MIN }), history = readings, sensors = listOf(libre),
+            events = List(12) { DiaryEvent("e$it", NOW - (12 - it) * 14 * 60 * MIN, if (it % 2 == 0) EventKind.Carbs else EventKind.Insulin, 10.0 + it) },
+        )
+    }
+
+    private fun day(ago: Int) = rule.onNode(
+        // La gráfica también nombra el día; solo los de la tira se pueden elegir
+        hasContentDescription(Dates(Locale("es")).day(NOW - ago * DAY), substring = true) and SemanticsMatcher.keyIsDefined(SemanticsProperties.Role),
+    )
+
+    @Test
+    fun `Hoy ensena el resumen, las franjas, el registro y el estado`() {
+        month()
+        show()
+        for (id in listOf(
+            R.string.nivela_average_today, R.string.nivela_min_today, R.string.nivela_max_today, R.string.nivela_parts_today, R.string.nivela_part_dawn,
+            R.string.nivela_part_night, R.string.nivela_diary_today, R.string.nivela_alarms_on, R.string.nivela_bedside,
+        )) rule.onNodeWithText(text(id)).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("<54 / <70 / >250", substring = true).assertExists()
+        shoot("today-rich")
+        scrollAndTap(R.string.nivela_bedside)
+        assertEquals(true, nav.bedside)
+    }
+
+    @Test
+    fun `las filas de estado llevan a su sitio y no prometen alarmas que no suenan`() {
+        ui = ui.copy(sensors = listOf(libre))
+        show()
+        rule.onNodeWithText("FreeStyle Libre").performScrollTo().performClick()
+        settle()
+        assertEquals(Tab.Sensor, nav.tab)
+        nav.tab = Tab.Today
+        ui = ui.copy(snapshot = ui.snapshot!!.copy(origin = Origin.Home), settings = ui.settings.copy(monitor = false, server = ServerConfig("https://casa.example", "x")))
+        settle()
+        rule.onNodeWithText("casa.example", substring = true).performScrollTo().performClick()
+        settle()
+        assertEquals(Tab.Home, nav.tab)
+        nav.tab = Tab.Today
+        settle()
+        rule.onNodeWithText(text(R.string.nivela_alarms_on)).assertDoesNotExist()
+        scrollAndTap(R.string.nivela_alarms_off)
+        assertEquals(Sheet.Settings, nav.sheet)
+    }
+
+    @Test
+    fun `cada ficha de registro abre la hoja con su tipo y lo guardado aparece en Hoy`() {
+        show()
+        rule.onNodeWithText(text(R.string.nivela_diary_empty)).performScrollTo().assertIsDisplayed()
+        for ((chip, kind) in listOf(
+            R.string.nivela_quick_meal to EventKind.Carbs, R.string.nivela_event_insulin to EventKind.Insulin,
+            R.string.nivela_event_exercise to EventKind.Exercise, R.string.nivela_event_note to EventKind.Note,
+        )) {
+            scrollAndTap(chip)
+            assertEquals(kind, nav.logKind)
+            // El tipo ya está elegido: se ve su formulario sin tocar nada más
+            rule.onNodeWithText(text(R.string.nivela_save)).assertExists()
+            if (kind == EventKind.Insulin) shoot("log-insulin")
+            nav.close()
+            settle()
+        }
+        scrollAndTap(R.string.nivela_quick_meal)
+        scrollAndTap(R.string.nivela_save)
+        assertEquals(15.0, ui.events.single().amount!!, 0.0)
+        rule.onNodeWithText(text(R.string.nivela_diary_empty)).assertDoesNotExist()
+        rule.onNodeWithText("Carbohidratos, 15 g").assertExists()
+        rule.onNodeWithContentDescription(text(R.string.nivela_log)).performClick()
+        settle()
+        assertEquals("el botón + no elige por nadie", null, nav.logKind)
+    }
+
+    @Test
+    fun `Historial elige un dia, junta varios y vuelve a uno`() {
+        month()
+        nav.tab = Tab.History
+        show()
+        rule.onNodeWithText(text(R.string.nivela_parts_day)).assertExists()
+        rule.onNodeWithText(text(R.string.nivela_pattern)).assertDoesNotExist()
+        shoot("history-day")
+        day(2).performClick()
+        settle()
+        day(2).assertIsSelected()
+        tap(R.string.nivela_join_days)
+        day(0).performClick()
+        day(4).performClick()
+        settle()
+        rule.onNodeWithText(text(R.string.nivela_joined_days, 3)).assertExists()
+        for (id in listOf(R.string.nivela_agp_median, R.string.nivela_pattern, R.string.nivela_time_in_range, R.string.nivela_time_with_sensor)) rule.onNodeWithText(text(id)).assertExists()
+        rule.onNodeWithText(text(R.string.nivela_parts_day)).assertDoesNotExist()
+        shoot("history-joined")
+        tap(R.string.nivela_join_days)
+        day(1).performClick()
+        settle()
+        rule.onNodeWithText(text(R.string.nivela_parts_day)).assertExists()
+    }
+
+    @Test
+    fun `los periodos rapidos juntan sus dias y se llega hasta 30 dias atras`() {
+        month()
+        nav.tab = Tab.History
+        show()
+        rule.onNodeWithText(text(R.string.nivela_days_short, 14)).performClick()
+        settle()
+        rule.onNodeWithText(text(R.string.nivela_last_days, 14)).assertExists()
+        rule.onNodeWithText(text(R.string.nivela_all_events, 12)).assertExists()
+        chart.performScrollTo().performTouchInput { click(center) }
+        settle()
+        rule.onNodeWithText("mediana", substring = true).assertExists()
+        shoot("history-14")
+        rule.onNodeWithContentDescription(text(R.string.nivela_week_after)).performScrollTo().assertIsNotEnabled()
+        repeat(4) { rule.onNodeWithContentDescription(text(R.string.nivela_week_before)).performClick(); settle() }
+        rule.onNodeWithContentDescription(text(R.string.nivela_week_before)).assertIsNotEnabled()
+        day(29).performClick()
+        settle()
+        day(29).assertIsSelected()
+        shoot("history-oldest")
+    }
+
+    @Test
+    fun `comparte el resumen y el CSV de lo elegido`() {
+        month()
+        nav.tab = Tab.History
+        show()
+        rule.onNodeWithText(text(R.string.nivela_days_short, 7)).performClick()
+        settle()
+        scrollAndTap(R.string.nivela_share_summary)
+        scrollAndTap(R.string.nivela_share_csv)
+        val (summary, csv) = shared
+        for (part in listOf("Últimos 7 días", "En rango: ", "GMI: ", "Madrugada (00–06 h): ", "Carbohidratos: ")) assertTrue("$part\n$summary", summary.contains(part))
+        assertTrue(csv.lineSequence().first(), csv.startsWith("nivela-") && csv.lineSequence().first().endsWith(".csv"))
+        assertTrue(csv.lineSequence().count() > 500)
+        System.getenv("NIVELA_SHOTS")?.let { File(it, "summary.txt").writeText(summary) }
+    }
+
+    @Test
+    fun `sin lecturas ese dia Historial no ofrece compartir`() {
+        ui = NivelaUi(GlucoseSnapshot(), history = emptyList())
+        nav.tab = Tab.History
+        show()
+        rule.onNodeWithText(text(R.string.nivela_share_summary)).assertDoesNotExist()
+        rule.onNodeWithText(text(R.string.nivela_days_short, 30)).performClick()
+        settle()
+        rule.onNodeWithText(text(R.string.nivela_last_days, 30)).assertExists()
+        rule.onNodeWithText(text(R.string.nivela_pattern)).assertDoesNotExist()
+    }
+
+    private fun scan(content: String?) {
+        tap(R.string.nivela_link_scan)
+        val request = shadowOf(rule.activity).nextStartedActivityForResult
+        assertEquals("tk.glucodata.MyCaptureActivity", request.intent.component!!.className)
+        rule.runOnUiThread {
+            shadowOf(rule.activity).receiveResult(request.intent, if (content == null) Activity.RESULT_CANCELED else Activity.RESULT_OK, Intent().putExtra("SCAN_RESULT", content))
+        }
+        settle()
+    }
+
+    @Test
+    fun `vincular con QR ensena el servidor antes de canjear`() {
+        nav.tab = Tab.Home
+        show()
+        tap(R.string.nivela_link_qr)
+        shoot("link")
+        scan("https://example.com")
+        rule.onNodeWithText(text(R.string.nivela_link_bad_qr)).assertExists()
+        scan("nivela://pair?server=https%3A%2F%2Fnivela.example.com&code=ES5XPY&role=phone")
+        rule.onNodeWithText(text(R.string.nivela_link_confirm, "nivela.example.com")).assertIsDisplayed()
+        assertEquals("nada se canjea sin confirmar", emptyList<PairCode>(), pairs)
+        shoot("link-confirm")
+        tap(R.string.nivela_link_do)
+        assertEquals(listOf(PairCode("https://nivela.example.com", "ES5XPY")), pairs)
+        assertEquals("niv_dev_1", ui.settings.server!!.secret)
+        rule.onNodeWithText(text(R.string.nivela_link_done, "nivela.example.com")).assertIsDisplayed()
+        shoot("link-done")
+        tap(R.string.nivela_link_finish)
+        assertEquals(null, nav.sheet)
+    }
+
+    @Test
+    fun `sin camara se escribe el codigo, y si caduco se dice`() {
+        nav.show(Sheet.Link)
+        show()
+        scan(null)
+        val code = rule.onNodeWithContentDescription(text(R.string.nivela_link_code_field))
+        code.performTextInput("es5")
+        rule.onNodeWithContentDescription(text(R.string.nivela_server_address)).performTextInput("nivela.example.com")
+        scrollAndTap(R.string.nivela_link_do)
+        rule.onNodeWithText(text(R.string.nivela_link_code_length)).assertExists()
+        code.performTextReplacement("caduco")
+        scrollAndTap(R.string.nivela_link_do)
+        rule.onNodeWithText(text(R.string.nivela_link_bad_code)).assertExists()
+        assertEquals(null, ui.settings.server)
+        code.performTextReplacement("es5-xpy")
+        scrollAndTap(R.string.nivela_link_do)
+        assertEquals("ES5XPY", pairs.last().code)
+        rule.onNodeWithText(text(R.string.nivela_link_done, "nivela.example.com")).assertExists()
+    }
+
     @Test
     @Config(qualifiers = "+w320dp-h3400dp")
     fun `pantalla estrecha con letra al doble`() {
         RuntimeEnvironment.setFontScale(2f)
-        ui = ui.copy(sensors = listOf(libre), problems = setOf(Problem.Battery, Problem.Dnd))
+        month()
+        ui = ui.copy(problems = setOf(Problem.Battery, Problem.Dnd))
         show()
         shoot("large-today")
         for (tab in Tab.entries.drop(1)) {

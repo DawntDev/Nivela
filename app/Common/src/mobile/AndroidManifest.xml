@@ -136,6 +136,16 @@
             android:name="dev.dawnt.nivela.alarm.NivelaMonitorService"
             android:exported="false"
             android:foregroundServiceType="connectedDevice" />
+        <!-- Presta a otras apps solo el reporte que se comparte. -->
+        <provider
+            android:name="dev.dawnt.nivela.data.ReportProvider"
+            android:authorities="${applicationId}.nivela.reports"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/nivela_report_paths" />
+        </provider>
         <receiver
             android:name="dev.dawnt.nivela.alarm.NivelaReceiver"
             android:exported="false">
@@ -144,13 +154,6 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
-<activity
-    android:name="tk.glucodata.MyCaptureActivity"
-    android:exported="false"
-    android:screenOrientation="sensor"
-    android:stateNotNeeded="true"
-    android:theme="@style/zxing_CaptureTheme" />
-
   <activity-alias
       android:name="ViewPermissionUsageActivity"
       android:exported="true"

@@ -156,3 +156,33 @@ fun chartRange(readings: List<GlucoseReading>, range: TargetRange = TargetRange.
     val hi = maxOf(range.high + 24.0, (readings.maxOfOrNull { it.mgdl } ?: 0.0) + 12)
     return lo..hi
 }
+
+/** Hora del reloj local, de 0 a 23. */
+fun hourOfDay(timeMs: Long, zone: TimeZone = TimeZone.getDefault()): Int =
+    ((timeMs + zone.getOffset(timeMs)).mod(24 * 60 * MINUTE) / (60 * MINUTE)).toInt()
+
+/** Franjas de seis horas en que se reparte el día. */
+enum class DayPart(val hours: String) { Dawn("00–06"), Morning("06–12"), Afternoon("12–18"), Night("18–24") }
+
+/** Cifras de una franja; null si no hubo lecturas o todavía no llega. */
+data class PartStats(val part: DayPart, val stats: ClinicalStats?)
+
+/** Siempre las cuatro franjas, en orden. Si hay lecturas de varios días, se juntan por hora del reloj. */
+fun dayParts(readings: List<GlucoseReading>, range: TargetRange = TargetRange.Standard, zone: TimeZone = TimeZone.getDefault()): List<PartStats> {
+    val byPart = readings.groupBy { hourOfDay(it.timeMs, zone) / 6 }
+    return DayPart.entries.map { PartStats(it, computeStats(byPart[it.ordinal].orEmpty(), range)) }
+}
+
+/** Cobertura de varios días juntos; del día de hoy solo cuenta lo que ya pasó. */
+fun joinedCoverage(days: List<Day>, byDay: List<List<GlucoseReading>>, nowMs: Long): Double {
+    val lengths = days.map { (minOf(it.toMs, nowMs) - it.fromMs).coerceAtLeast(1) }
+    val covered = days.indices.sumOf { coverage(byDay[it], days[it].fromMs, days[it].fromMs + lengths[it]) * lengths[it] }
+    return if (days.isEmpty()) 0.0 else covered / lengths.sum()
+}
+
+/** Marca o desmarca un día al juntar varios. Se cuentan hacia atrás desde hoy, y siempre queda uno. */
+fun toggleDay(picked: List<Int>, ago: Int): List<Int> = when {
+    ago !in picked -> (picked + ago).sorted()
+    picked.size == 1 -> picked
+    else -> picked - ago
+}

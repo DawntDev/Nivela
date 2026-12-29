@@ -13,6 +13,14 @@
         android:name="com.google.mlkit.vision.DEPENDENCIES"
         android:value="barcode_ui"/>
 
+    <!-- Aquí y no en mobile: su tema viene con ZXing, que las variantes sin Sibionics no incluyen. -->
+    <activity
+        android:name="tk.glucodata.MyCaptureActivity"
+        android:exported="false"
+        android:screenOrientation="sensor"
+        android:stateNotNeeded="true"
+        android:theme="@style/zxing_CaptureTheme" />
+
     </application>
 
 </manifest>

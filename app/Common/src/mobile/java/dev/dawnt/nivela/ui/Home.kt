@@ -27,6 +27,7 @@ import dev.dawnt.nivela.data.Settings
 import dev.dawnt.nivela.data.lanAddress
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import tk.glucodata.NivelaQr
 import tk.glucodata.R
 
 @Composable
@@ -39,12 +40,14 @@ fun Home(ui: NivelaUi, state: DashboardState, nav: Nav, actions: NivelaActions) 
             RowsCard(
                 { ServerRow(server, ui.server, state.nowMs) { nav.show(Sheet.Server) } },
                 { MirrorRow(ui.settings, actions) },
+                { LinkRow(nav) },
             )
             if (state.fromHome) Text(stringResource(R.string.nivela_mirroring), NivelaType.small, colors.muted, Modifier.padding(horizontal = 4.dp))
         } else Card {
             Text(stringResource(R.string.nivela_no_server), NivelaType.title, colors.ink)
             Text(stringResource(R.string.nivela_no_server_note), NivelaType.body, colors.muted, Modifier.padding(top = 4.dp, bottom = 14.dp))
-            WideButton(stringResource(R.string.nivela_server_connect), { nav.show(Sheet.Server) })
+            WideButton(linkTitle(), { nav.show(Sheet.Link) }, icon = R.drawable.nivela_ic_scan)
+            WideButton(stringResource(R.string.nivela_server_connect), { nav.show(Sheet.Server) }, Modifier.padding(top = 10.dp), primary = false)
         }
         EmbeddedCard(ui, actions)
     }
@@ -114,6 +117,13 @@ fun ServerRow(server: ServerConfig, status: ServerStatus, nowMs: Long, onEdit: (
         status.problem?.let { Text(serverProblemText(it), NivelaType.small, colors.ink, Modifier.padding(top = 8.dp)) }
     }
 }
+
+/** Sin cámara o sin escáner en esta variante, no se promete un QR. */
+@Composable
+fun linkTitle() = stringResource(if (NivelaQr.contract() != null) R.string.nivela_link_qr else R.string.nivela_link_code)
+
+@Composable
+fun LinkRow(nav: Nav) = OpenRow(R.drawable.nivela_ic_scan, linkTitle(), stringResource(R.string.nivela_link_note), { nav.show(Sheet.Link) })
 
 @Composable
 fun MirrorRow(settings: Settings, actions: NivelaActions) = SwitchRow(

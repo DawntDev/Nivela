@@ -26,7 +26,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.withContext
 import tk.glucodata.NivelaBridge
 
-private const val HISTORY_DAYS = 14
+private const val HISTORY_DAYS = 30
 
 /** Junta todo lo que pinta la pantalla. Deja de preguntar 5 s después de que se oculta; el margen cubre los giros. */
 class NivelaViewModel(app: Application) : AndroidViewModel(app) {

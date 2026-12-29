@@ -207,7 +207,8 @@ fun LogSheet(state: DashboardState, nav: Nav, actions: NivelaActions) {
         nav.toast = Toast(saved.format(context.eventText(DiaryEvent(id, 0, kind, amount, name), state.unit))) { actions.removeEvent(id) }
     }
     SheetFrame(stringResource(R.string.nivela_log), nav) {
-        for (row in FAVORITES.chunked(if (LocalDensity.current.fontScale > 1.5f) 1 else 2)) {
+        val favorites = FAVORITES.filter { nav.logKind == null || it.kind == nav.logKind }
+        for (row in favorites.chunked(if (LocalDensity.current.fontScale > 1.5f) 1 else 2)) {
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 for (favorite in row) {
                     val name = stringResource(favorite.name)
@@ -223,16 +224,16 @@ fun LogSheet(state: DashboardState, nav: Nav, actions: NivelaActions) {
                 }
             }
         }
-        CustomEvent(state.unit, log)
+        CustomEvent(state.unit, nav.logKind, log)
         Text(stringResource(R.string.nivela_log_note), NivelaType.small, colors.muted)
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun CustomEvent(unit: GlucoseUnit, log: (EventKind, Double?, String?) -> Unit) {
+private fun CustomEvent(unit: GlucoseUnit, initial: EventKind?, log: (EventKind, Double?, String?) -> Unit) {
     val colors = NivelaTheme.colors
-    var kind by rememberSaveable { mutableStateOf<EventKind?>(null) }
+    var kind by rememberSaveable(initial) { mutableStateOf(initial) }
     Text(stringResource(R.string.nivela_log_other), NivelaType.label, colors.ink, Modifier.padding(top = 4.dp).semantics { heading() })
     FlowRow(Modifier.selectableGroup(), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) {
         for (option in EventKind.entries) {
@@ -302,12 +303,13 @@ fun PairSheet(nav: Nav, actions: NivelaActions) {
 }
 
 @get:StringRes
-private val ServerProblem.message: Int
+val ServerProblem.message: Int
     get() = when (this) {
         ServerProblem.Unreachable -> R.string.nivela_server_unreachable
         ServerProblem.Unauthorized -> R.string.nivela_server_unauthorized
         ServerProblem.NotNivela -> R.string.nivela_server_not_nivela
         ServerProblem.Failed -> R.string.nivela_server_failed
+        ServerProblem.BadCode -> R.string.nivela_link_bad_code
     }
 
 @Composable

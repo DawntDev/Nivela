@@ -119,6 +119,7 @@ private fun Shell(ui: NivelaUi, state: DashboardState, nav: Nav, actions: Nivela
                 Sheet.Log -> LogSheet(state, nav, actions)
                 Sheet.Pair -> PairSheet(nav, actions)
                 Sheet.Server -> ServerSheet(ui.settings, nav, actions)
+                Sheet.Link -> LinkSheet(ui.settings, nav, actions)
             }
         }
         ToastHost(nav, Modifier.align(Alignment.BottomCenter))

@@ -11,6 +11,8 @@ import dev.dawnt.nivela.data.MeshNode
 import dev.dawnt.nivela.data.NivelaServer
 import dev.dawnt.nivela.data.Origin
 import dev.dawnt.nivela.data.Overview
+import dev.dawnt.nivela.data.PairCode
+import dev.dawnt.nivela.data.Past
 import dev.dawnt.nivela.data.ServerConfig
 import dev.dawnt.nivela.data.ServerException
 import dev.dawnt.nivela.data.ServerProblem
@@ -76,6 +78,8 @@ class DataTest {
     private class FakeServer(private val answer: () -> Overview) : NivelaServer {
         override suspend fun overview(server: ServerConfig, hours: Int) = answer()
         override suspend fun topology(server: ServerConfig) = emptyList<MeshNode>()
+        override suspend fun history(server: ServerConfig, days: Int) = answer().let { Past(it.readings, it.events) }
+        override suspend fun redeem(pair: PairCode, label: String) = error("no se usa")
     }
 
     private val noSensor = object : GlucoseRepository {
