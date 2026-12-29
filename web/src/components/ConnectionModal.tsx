@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import type { ConnectionConfig } from '../types';
 import { Dialog } from './Dialog';
+import { PairDevicePanel } from './PairDevicePanel';
 import { DevicesPanel, SharePanel } from './SharePanel';
 
 interface ConnectionModalProps {
@@ -21,6 +22,7 @@ export function ConnectionModal({ config, onClose, onSecret }: ConnectionModalPr
         </p>
       ) : (
         <>
+          {!config.shareToken && <PairDevicePanel source={config} onSecret={onSecret} />}
           {!config.shareToken && <SharePanel source={config} onSecret={onSecret} />}
           <DevicesPanel source={config} />
         </>

@@ -138,6 +138,36 @@ export async function isPublic(src: Source): Promise<boolean> {
   return Boolean(res?.ok);
 }
 
+export interface PairedDevice {
+  deviceId: string;
+  label: string;
+  role: string;
+  room?: string;
+  createdAt: string;
+  lastUsedAt?: string;
+  active: boolean;
+}
+export interface PairCodeResponse {
+  code: string;
+  role: string;
+  room: string;
+  label: string;
+  createdAt: string;
+  expiresAt: string;
+  serverUrl: string;
+  qrUri: string;
+}
+export const createPairCode = (src: Source, opts: { role?: string; room?: string; label?: string; ttlMinutes?: number }) =>
+  request<PairCodeResponse>(src, 'POST', 'devices/pair-code', {
+    role: opts.role ?? 'phone',
+    room: opts.room ?? '',
+    label: opts.label ?? '',
+    ttlMinutes: opts.ttlMinutes ?? 5,
+  });
+export const listPairedDevices = (src: Source) => request<PairedDevice[]>(src, 'GET', 'devices');
+export const revokePairedDevice = (src: Source, deviceId: string) =>
+  request(src, 'DELETE', `devices/${encodeURIComponent(deviceId)}`);
+
 export interface Sensor {
   sensorId: string;
   device: string;
