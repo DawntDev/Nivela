@@ -66,6 +66,15 @@ interface NivelaServer {
 
     /** Cambia un código de un solo uso por la clave propia de este teléfono. */
     suspend fun redeem(pair: PairCode, label: String): String
+
+    /** Sube lecturas locales del sensor al servidor central (deduplicadas por el backend). */
+    suspend fun pushEntries(server: ServerConfig, readings: List<GlucoseReading>, sensor: String?) = Unit
+
+    /** Sube un evento del diario (comida, insulina, ejercicio, nota o capilar). */
+    suspend fun pushEvent(server: ServerConfig, event: DiaryEvent) = Unit
+
+    /** Borra un evento previamente subido (p. ej. al pulsar «Deshacer»). */
+    suspend fun deleteEvent(server: ServerConfig, id: String) = Unit
 }
 
 class HttpNivelaServer : NivelaServer {
@@ -94,13 +103,61 @@ class HttpNivelaServer : NivelaServer {
         }
     }
 
+    override suspend fun pushEntries(server: ServerConfig, readings: List<GlucoseReading>, sensor: String?) {
+        if (readings.isEmpty()) return
+        val sensorId = sensor?.takeIf { it.isNotBlank() } ?: "phone-local"
+        val array = JSONArray()
+        readings.forEachIndexed { idx, r ->
+            val prev = readings.getOrNull(idx - 1)
+            val dtMin = if (prev != null && r.timeMs > prev.timeMs) (r.timeMs - prev.timeMs) / 60_000.0 else 0.0
+            val delta = if (prev != null && dtMin in 0.5..10.0) r.mgdl - prev.mgdl else 0.0
+            val rate = if (dtMin in 0.5..10.0) delta / dtMin else 0.0
+            array.put(
+                JSONObject()
+                    .put("_id", "${sensorId}_${r.timeMs}")
+                    .put("type", "sgv")
+                    .put("sgv", Math.round(r.mgdl).toInt())
+                    .put("date", r.timeMs)
+                    .put("direction", directionOf(rate))
+                    .put("delta", delta)
+                    .put("device", "Nivela Android")
+                    .put("sensorId", sensorId)
+                    .put("sensorType", "cgm")
+                    .put("source", "upload"),
+            )
+        }
+        request(server, "entries", array.toString()) { it.readLimited() }
+    }
+
+    override suspend fun pushEvent(server: ServerConfig, event: DiaryEvent) {
+        val obj = JSONObject()
+            .put("_id", event.id)
+            .put("eventType", eventTypeOf(event.kind))
+            .put("timestamp", event.timeMs)
+            .put("enteredBy", "Nivela Android")
+            .put("source", "android")
+        when (event.kind) {
+            EventKind.Carbs -> event.amount?.let { obj.put("carbs", it) }
+            EventKind.Insulin -> event.amount?.let { obj.put("insulin", it) }
+            EventKind.Exercise -> event.amount?.let { obj.put("duration", Math.round(it).toInt()) }
+            EventKind.Fingerstick -> event.amount?.let { obj.put("glucose", it) }
+            EventKind.Note -> Unit
+        }
+        event.name?.takeIf { it.isNotBlank() }?.let { obj.put("notes", it) }
+        request(server, "treatments", obj.toString()) { it.readLimited() }
+    }
+
+    override suspend fun deleteEvent(server: ServerConfig, id: String) {
+        request(server, "treatments/${java.net.URLEncoder.encode(id, "UTF-8")}", method = "DELETE") { it.readLimited() }
+    }
+
     private suspend fun <T> get(server: ServerConfig, path: String, parse: (String) -> T): T = request(server, path) { parse(it.readLimited()) }
 
-    /** Con [body] es un POST; sin él, un GET. */
-    private suspend fun <T> request(server: ServerConfig, path: String, body: String? = null, read: (InputStream) -> T): T =
-        runInterruptible(Dispatchers.IO) { fetch(server, path, body, read) }
+    /** Con [body] es un POST; sin él, un GET (o [method] si se indica, p. ej. DELETE). */
+    private suspend fun <T> request(server: ServerConfig, path: String, body: String? = null, method: String? = null, read: (InputStream) -> T): T =
+        runInterruptible(Dispatchers.IO) { fetch(server, path, body, method, read) }
 
-    private fun <T> fetch(server: ServerConfig, path: String, body: String?, read: (InputStream) -> T): T {
+    private fun <T> fetch(server: ServerConfig, path: String, body: String?, method: String?, read: (InputStream) -> T): T {
         val connection = try {
             URL("${server.url}/api/nivela/$path").openConnection() as HttpURLConnection
         } catch (e: IOException) {
@@ -113,8 +170,9 @@ class HttpNivelaServer : NivelaServer {
             connection.instanceFollowRedirects = false
             connection.setRequestProperty("Accept", "application/json")
             if (server.secret.isNotEmpty()) connection.setRequestProperty("api-secret", server.secret)
+            if (method != null) connection.requestMethod = method
             if (body != null) {
-                connection.requestMethod = "POST"
+                connection.requestMethod = method ?: "POST"
                 connection.doOutput = true
                 connection.setRequestProperty("Content-Type", "application/json")
                 connection.outputStream.use { it.write(body.toByteArray()) }
@@ -122,7 +180,7 @@ class HttpNivelaServer : NivelaServer {
             val code = connection.responseCode
             if (code == 401 || code == 403) throw ServerException(ServerProblem.Unauthorized)
             if (code == 404 || code in 300..399) throw ServerException(ServerProblem.NotNivela)
-            if (code != 200) throw ServerException(ServerProblem.Failed)
+            if (code !in 200..299) throw ServerException(ServerProblem.Failed)
             if (connection.contentType?.contains("json") != true) throw ServerException(ServerProblem.NotNivela)
             return connection.inputStream.use(read)
         } catch (e: ServerException) {
@@ -235,6 +293,24 @@ private fun rateOf(direction: String): Float? = when (direction) {
     "SingleDown" -> -2.5f
     "DoubleDown" -> -3.5f
     else -> null
+}
+
+private fun directionOf(mgdlPerMin: Double): String = when {
+    mgdlPerMin >= 3.0 -> "DoubleUp"
+    mgdlPerMin >= 2.0 -> "SingleUp"
+    mgdlPerMin >= 1.0 -> "FortyFiveUp"
+    mgdlPerMin <= -3.0 -> "DoubleDown"
+    mgdlPerMin <= -2.0 -> "SingleDown"
+    mgdlPerMin <= -1.0 -> "FortyFiveDown"
+    else -> "Flat"
+}
+
+private fun eventTypeOf(kind: EventKind): String = when (kind) {
+    EventKind.Carbs -> "Meal Bolus"
+    EventKind.Insulin -> "Correction Bolus"
+    EventKind.Exercise -> "Exercise"
+    EventKind.Fingerstick -> "BG Check"
+    EventKind.Note -> "Note"
 }
 
 private fun parseEvent(json: JSONObject): DiaryEvent? {

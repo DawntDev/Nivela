@@ -23,6 +23,7 @@ import dev.dawnt.nivela.data.Origin
 import dev.dawnt.nivela.data.RustEmbeddedServer
 import dev.dawnt.nivela.data.SettingsStore
 import dev.dawnt.nivela.domain.ConnectionLog
+import dev.dawnt.nivela.domain.DiaryEvent
 import dev.dawnt.nivela.domain.FoodCountry
 import dev.dawnt.nivela.domain.LinkEvent
 import dev.dawnt.nivela.domain.SensorInfo
@@ -51,6 +52,7 @@ class NivelaGraph(
     val embeddedServer: EmbeddedServerController = MissingEmbeddedServer,
 ) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val serverClient = server
     val settings = SettingsStore(context)
     val repository = JugglucoRepository(settings.settings.map { it.mmol }.distinctUntilChanged())
     val hub = GlucoseHub(scope, repository, server, settings.settings)
@@ -76,6 +78,7 @@ class NivelaGraph(
     /** Conexiones, cortes y lecturas de los sensores de este teléfono, del más antiguo al más reciente. */
     val connectionLog: StateFlow<List<LinkEvent>> = links.asStateFlow()
     private val notices = context.getSharedPreferences("nivela.sensor", Context.MODE_PRIVATE)
+    private val pushPrefs = context.getSharedPreferences("nivela.push", Context.MODE_PRIVATE)
 
     /** Los sensores del motor. De paso apunta lo que cambió y avisa si a uno le queda poco. Hilo principal. */
     fun checkSensors(): List<SensorInfo> {
@@ -108,6 +111,49 @@ class NivelaGraph(
             scope.launch { checkSensors() }
         }
         if (embeddedServer !== MissingEmbeddedServer) scope.launch { runEmbeddedServer() }
+        scope.launch { runServerPush() }
+    }
+
+    /** Sube un evento nuevo al servidor de casa si está configurado; en silencio si no hay red. */
+    fun pushEventToServer(event: DiaryEvent) {
+        val cfg = settings.settings.value.server ?: return
+        scope.launch(Dispatchers.IO) {
+            runCatching { serverClient.pushEvent(cfg, event) }
+        }
+    }
+
+    /** Borra en el servidor un evento que la persona deshizo. */
+    fun deleteEventFromServer(id: String) {
+        val cfg = settings.settings.value.server ?: return
+        scope.launch(Dispatchers.IO) {
+            runCatching { serverClient.deleteEvent(cfg, id) }
+        }
+    }
+
+    private suspend fun runServerPush() {
+        settings.settings.map { it.server }.distinctUntilChanged().collectLatest { cfg ->
+            if (cfg == null) return@collectLatest
+            val key = "last.${cfg.url}"
+            hub.snapshots.collect { snapshot ->
+                // Solo se suben lecturas del sensor local de este teléfono (nunca el espejo de casa)
+                if (snapshot == null || snapshot.origin != Origin.Phone || snapshot.readings.isEmpty()) return@collect
+                val lastPushed = pushPrefs.getLong(key, 0L)
+                val floor = if (lastPushed > 0L) lastPushed else System.currentTimeMillis() - 24 * 3_600_000L
+                val pending = snapshot.readings.filter { it.timeMs > floor }
+                if (pending.isEmpty()) return@collect
+                val ok = withContext(Dispatchers.IO) {
+                    runCatching {
+                        for (batch in pending.chunked(500)) {
+                            serverClient.pushEntries(cfg, batch, snapshot.sensor)
+                        }
+                        true
+                    }.getOrDefault(false)
+                }
+                if (ok) {
+                    pushPrefs.edit { putLong(key, pending.last().timeMs) }
+                }
+            }
+        }
     }
 
     private suspend fun runEmbeddedServer() {

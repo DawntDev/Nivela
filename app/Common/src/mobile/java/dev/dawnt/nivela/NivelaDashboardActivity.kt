@@ -254,8 +254,16 @@ class NivelaDashboardActivity : ComponentActivity(), NivelaActions {
         }
     }
 
-    override fun addEvent(kind: EventKind, amount: Double?, name: String?) = graph.events.add(kind, amount, name).id
-    override fun removeEvent(id: String) = graph.events.remove(id)
+    override fun addEvent(kind: EventKind, amount: Double?, name: String?): String {
+        val event = graph.events.add(kind, amount, name)
+        graph.pushEventToServer(event)
+        return event.id
+    }
+
+    override fun removeEvent(id: String) {
+        graph.events.remove(id)
+        graph.deleteEventFromServer(id)
+    }
     override fun open(screen: Screen) = NivelaBridge.open(this, screen)
 
     override suspend fun connect(config: ServerConfig): ServerProblem? = try {
