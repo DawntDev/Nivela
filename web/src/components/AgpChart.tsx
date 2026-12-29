@@ -11,6 +11,9 @@ interface AgpChartProps {
   lowLimit: number;
   highLimit: number;
   now: number;
+  /** Solo el dibujo, a este ancho si se indica: para el reporte y su versión impresa. */
+  still?: boolean;
+  width?: number;
 }
 
 const STEP_MS = 10 * 60_000;
@@ -54,9 +57,11 @@ function splitDays(points: GlucosePoint[], now: number): Day[] {
     }));
 }
 
-export function AgpChart({ points, buckets, unit, lowLimit, highLimit, now }: AgpChartProps) {
-  const [ref, W, scale] = useWidth<HTMLDivElement>(600);
-  const seen = useSeen(ref);
+export function AgpChart({ points, buckets, unit, lowLimit, highLimit, now, still, width }: AgpChartProps) {
+  const [ref, measured, textScale] = useWidth<HTMLDivElement>(600);
+  const W = width ?? measured;
+  const scale = width ? 1 : textScale;
+  const seen = useSeen(ref) || Boolean(still);
   const [pinned, setPinned] = useState<number | null>(null);
   const [hover, setHover] = useState<number | null>(null);
   const [dayKey, setDayKey] = useState<string | null>(null);
@@ -91,7 +96,7 @@ export function AgpChart({ points, buckets, unit, lowLimit, highLimit, now }: Ag
   }
 
   const PAD = { top: 14, right: 10, bottom: 32 * scale, left: 12 + 32 * scale };
-  const H = W > 520 ? 400 : 280;
+  const H = width ? 250 : W > 520 ? 400 : 280;
   const innerW = W - PAD.left - PAD.right;
   const innerH = H - PAD.top - PAD.bottom;
   const xOf = (hour: number) => PAD.left + (hour / 23) * innerW;
@@ -187,6 +192,8 @@ export function AgpChart({ points, buckets, unit, lowLimit, highLimit, now }: Ag
 
   return (
     <div>
+      {!still && (
+      <>
       <div className="no-print mb-5 flex flex-wrap items-center gap-2" role="group" aria-label="Comparar un día con tu patrón">
         <span className="w-full text-[0.9375rem]" style={{ color: 'var(--muted)' }}>
           Compara un día con lo habitual
@@ -247,6 +254,8 @@ export function AgpChart({ points, buckets, unit, lowLimit, highLimit, now }: Ag
           </div>
         )}
       </div>
+      </>
+      )}
 
       <div ref={ref} className="relative">
         <svg
@@ -341,7 +350,7 @@ export function AgpChart({ points, buckets, unit, lowLimit, highLimit, now }: Ag
             </g>
           )}
         </svg>
-        <div
+        {!still && <div
           role="slider"
           tabIndex={0}
           aria-label="Recorrer las horas del día"
@@ -360,7 +369,7 @@ export function AgpChart({ points, buckets, unit, lowLimit, highLimit, now }: Ag
           onPointerCancel={onEnd}
           onPointerLeave={onEnd}
           onKeyDown={onKey}
-        />
+        />}
       </div>
     </div>
   );

@@ -1,4 +1,4 @@
-import { ArrowRight, Moon, Plus, Printer, SlidersHorizontal, Sun, Bell, BellRing } from 'lucide-react';
+import { ArrowRight, Moon, Plus, FileText, SlidersHorizontal, Sun, Bell, BellRing } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { GlucosePoint, GlucoseUnit } from '../types';
 import {
@@ -31,6 +31,7 @@ interface HeroProps {
   onOpenAlerts: () => void;
   /** Falta cuando la conexión no permite registrar eventos. */
   onRecord?: () => void;
+  onOpenReport: () => void;
   /** La gráfica principal. */
   children: ReactNode;
 }
@@ -70,8 +71,8 @@ export function Hero(p: HeroProps) {
             >
               {unit}
             </button>
-            <IconButton label="Imprimir informe" onClick={() => window.print()} className="hidden sm:flex">
-              <Printer className="h-5 w-5" />
+            <IconButton label="Reportes" onClick={p.onOpenReport} className="hidden sm:flex">
+              <FileText className="h-5 w-5" />
             </IconButton>
             <IconButton label={p.dark ? 'Usar tema claro' : 'Usar tema oscuro'} onClick={p.onToggleTheme}>
               {p.dark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}

@@ -1,5 +1,7 @@
 import type { ConnectionConfig, GlucosePoint, TreatmentEvent } from '../types';
+import type { ReportData } from './report';
 import { ENTERED_BY, eventName } from './events';
+import { STANDARD } from './glucose';
 import { normalizePoints, parseDirection, type FetchResult } from './juggluco';
 
 /** El servidor respondió, pero no es un backend de Nivela (p. ej. nginx devolviendo la SPA). */
@@ -63,7 +65,7 @@ async function getOverview(src: Source, hours: number): Promise<ApiOverview> {
 }
 
 /** Cualquier otra ruta de la API. Traduce los fallos a algo que se pueda mostrar tal cual. */
-async function request<T>(src: Source, method: 'GET' | 'POST' | 'DELETE', path: string, body?: unknown): Promise<T> {
+async function send(src: Source, method: 'GET' | 'POST' | 'DELETE', path: string, body?: unknown): Promise<Response> {
   const headers: Record<string, string> = {};
   if (src.apiSecret.trim()) headers['api-secret'] = src.apiSecret.trim();
   if (body) headers['content-type'] = 'application/json';
@@ -75,9 +77,27 @@ async function request<T>(src: Source, method: 'GET' | 'POST' | 'DELETE', path: 
   } catch {
     throw new Error('No hay respuesta del servidor. Revisa tu conexión e inténtalo de nuevo.');
   }
-  if (res.status === 401) throw new UnauthorizedError('Ese secreto no es el de tu servidor.');
+  if (res.status === 401) 
+    throw new UnauthorizedError(
+      src.shareToken ? 'El enlace compartido caducó o fue revocado.' : 'Ese secreto no es el de tu servidor.'
+    );
   if (!res.ok) throw new Error(`El servidor respondió con un error ${res.status}. Inténtalo de nuevo.`);
-  return (await res.json()) as T;
+  return res;
+}
+const request = async <T>(...args: Parameters<typeof send>) => (await (await send(...args)).json()) as T;
+
+export const fetchReport = (src: Source, days: number) =>
+  request<ReportData>(src, 'GET', `report?days=${days}&low=${STANDARD.low}&high=${STANDARD.high}`);
+
+/** Se pide con fetch y no con un enlace para que el secreto vaya en la cabecera y no en la dirección. */
+export async function downloadExport(src: Source, format: 'csv' | 'json', days: number): Promise<void> {
+  const blob = await (await send(src, 'GET', `export.${format}?days=${days}`)).blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `nivela-${days}-dias-${new Date().toLocaleDateString('sv-SE')}.${format}`;
+  a.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
 /** Con el id puesto desde aquí, reintentar tras un corte no lo registra dos veces. */
