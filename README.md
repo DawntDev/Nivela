@@ -17,6 +17,7 @@ Nivela/
 ├── back/         # Backend central en Rust + Axum + SQLite WAL (SSE, Web Push, QR, Mesh, reportes)
 ├── web/          # Interfaz web PWA (React + TypeScript + Tailwind + Vite)
 ├── mesh/         # Nodos Mesh BLE pasivos (Windows, Linux/Pi, macOS, Android y diseño ESP32)
+├── docs/         # Sitio de documentación en Astro 5 con recorridos en video y búsqueda
 ├── TODO.md       # Arquitectura detallada y estado por fases
 └── LICENSE.txt   # Licencia GPLv3
 ```

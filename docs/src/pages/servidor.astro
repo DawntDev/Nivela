@@ -1,0 +1,131 @@
+---
+import DocsLayout from '../layouts/DocsLayout.astro';
+import CodeBlock from '../components/CodeBlock.astro';
+import { VideoWalkthrough } from '../components/VideoWalkthrough';
+import { WALKTHROUGHS } from '../data/nav';
+
+const headings = [
+  { id: 'despliegue', label: 'Despliegue con Docker Compose' },
+  { id: 'variables', label: 'Variables de entorno' },
+  { id: 'permisos', label: '3 niveles de permisos' },
+  { id: 'vincular-qr', label: 'Video: vincular teléfono por QR' },
+  { id: 'respaldos', label: 'Respaldos automáticos WAL-safe' },
+];
+
+const composeSnippet = `# 1. Compila la web PWA
+cd web && pnpm install && pnpm build && cd ..
+cp -r web/dist ./dist
+
+# 2. Define tu secreto maestro en .env (nunca lo subas a Git)
+cat > .env <<'EOF'
+NIVELA_API_SECRET=cambia-esto-por-un-secreto-largo-y-unico
+EOF
+
+# 3. Levanta el backend Rust + SQLite WAL (sirve API y web/dist en :8088)
+docker compose up -d --build`;
+
+const backupSnippet = `# Respaldo en caliente sin bloquear lecturas (VACUUM INTO)
+NIVELA_URL="http://127.0.0.1:8088" bash back/scripts/backup.sh
+
+# Ejemplo en cron (todos los días a las 04:00, retiene 30 días)
+0 4 * * * NIVELA_DIR="$HOME/nivela" bash "$HOME/nivela/back/scripts/backup.sh" >> "$HOME/nivela/backup.log" 2>&1`;
+---
+
+<DocsLayout
+  title="Servidor propio (Backend)"
+  eyebrow="Self-hosting · Rust + SQLite"
+  description="Un solo contenedor ligero en Rust (Axum + Tokio + SQLite WAL) que guarda años de historial, sirve Nivela Web sin nginx, gestiona Web Push y coordina tu red Mesh."
+  headings={headings}
+>
+  <h2 id="despliegue">Despliegue en 3 pasos con Docker Compose</h2>
+  <p>
+    El contenedor de <code>back/</code> sirve tanto la API nativa (<code>/api/nivela/*</code>) como los archivos
+    estáticos de <code>web/dist</code> en el puerto <code>8088</code>. Solo necesitas colocarlo detrás de tu reverse
+    proxy HTTPS preferido (Traefik, Caddy, Nginx, Tailscale o Cloudflare Tunnel).
+  </p>
+
+  <CodeBlock code={composeSnippet} label="Shell · Despliegue inicial" />
+
+  <h2 id="variables">Variables de entorno clave</h2>
+  <div class="my-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+    <div class="panel p-4">
+      <code>NIVELA_API_SECRET</code>
+      <p class="mt-1.5 text-sm" style="margin-bottom: 0;">
+        Secreto maestro de administración. Solo este secreto puede generar QRs, revocar dispositivos, administrar
+        enlaces o descargar backups.
+      </p>
+    </div>
+    <div class="panel p-4">
+      <code>NIVELA_PUBLIC_READ</code>
+      <p class="mt-1.5 text-sm" style="margin-bottom: 0;">
+        <code>true</code> permite ver la web en tu red local sin token; ponlo en <code>false</code> si el servidor
+        será accesible públicamente.
+      </p>
+    </div>
+    <div class="panel p-4">
+      <code>NIVELA_TZ_OFFSET_HOURS</code>
+      <p class="mt-1.5 text-sm" style="margin-bottom: 0;">
+        Desfase horario (p. ej. <code>-6</code>) para agrupar correctamente las horas locales en el perfil AGP y los
+        reportes diarios.
+      </p>
+    </div>
+    <div class="panel p-4">
+      <code>NIVELA_VAPID_SUBJECT</code>
+      <p class="mt-1.5 text-sm" style="margin-bottom: 0;">
+        Identificador de contacto para Web Push (por defecto <code>mailto:alerts@nivela.local</code>). Las llaves VAPID
+        se generan y guardan solas en SQLite.
+      </p>
+    </div>
+  </div>
+
+  <h2 id="permisos">Separación estricta de 3 niveles de permisos</h2>
+  <p>
+    Cada dispositivo recibe únicamente los permisos que necesita, de modo que si pierdes un teléfono puedes revocar su
+    token desde la web sin cambiar tu secreto maestro:
+  </p>
+
+  <div class="my-5 grid grid-cols-1 gap-4 md:grid-cols-3">
+    <div class="panel p-5">
+      <span class="rounded-full px-2.5 py-1 text-xs font-bold" style="background-color: var(--accent-soft); color: var(--accent);">
+        Nivel 1 · Admin maestro
+      </span>
+      <h3 style="margin-top: 0.75rem;">NIVELA_API_SECRET</h3>
+      <p class="text-sm" style="margin-bottom: 0;">
+        Genera QRs de invitación, lista y revoca teléfonos, crea/revoca enlaces compartibles, renombra o elimina nodos
+        Mesh y descarga backups.
+      </p>
+    </div>
+    <div class="panel p-5">
+      <span class="rounded-full px-2.5 py-1 text-xs font-bold" style="background-color: var(--surface-subtle); color: var(--ink);">
+        Nivel 2 · Nodo Mesh
+      </span>
+      <h3 style="margin-top: 0.75rem;">Token rol mesh-node</h3>
+      <p class="text-sm" style="margin-bottom: 0;">
+        Envía heartbeats BLE, avistamientos RSSI, ingesta de lecturas y gestiona leases GATT. No puede invitar
+        dispositivos ni tocar enlaces.
+      </p>
+    </div>
+    <div class="panel p-5">
+      <span class="rounded-full px-2.5 py-1 text-xs font-bold" style="background-color: rgba(23, 128, 90, 0.14); color: var(--in-range);">
+        Nivel 3 · Teléfono
+      </span>
+      <h3 style="margin-top: 0.75rem;">Token rol phone</h3>
+      <p class="text-sm" style="margin-bottom: 0;">
+        Lee tu historial, sube lecturas de tu sensor y registra/elimina eventos del diario. No puede crear invitaciones
+        ni modificar nodos Mesh.
+      </p>
+    </div>
+  </div>
+
+  <h2 id="vincular-qr">Video: vincular tu teléfono por QR</h2>
+  <VideoWalkthrough client:visible video={WALKTHROUGHS[2]} compact />
+
+  <h2 id="respaldos">Respaldos automáticos WAL-safe</h2>
+  <p>
+    SQLite en modo WAL no debe copiarse con un simple <code>cp</code> mientras recibe lecturas. Nivela expone
+    <code>GET /api/nivela/admin/backup</code> usando <code>VACUUM INTO</code> atómico y un script listo para
+    <code>cron</code>:
+  </p>
+
+  <CodeBlock code={backupSnippet} label="Shell · Respaldos diarios" />
+</DocsLayout>

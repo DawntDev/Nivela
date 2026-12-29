@@ -1,0 +1,89 @@
+---
+import DocsLayout from '../layouts/DocsLayout.astro';
+import CodeBlock from '../components/CodeBlock.astro';
+
+const headings = [
+  { id: 'mapa', label: 'Mapa del monorepo' },
+  { id: 'core', label: 'nivela-core en Rust + UniFFI' },
+  { id: 'migracion', label: 'Estado real de la migración' },
+  { id: 'ios', label: 'Plan para iOS (SwiftUI + CoreBluetooth)' },
+  { id: 'compatibilidad', label: 'Compatibilidad Nightscout / Juggluco' },
+];
+
+const buildCore = `# Correr los 23 golden tests y generar bindings Kotlin + Swift
+docker build --progress=plain ./core
+
+# Cross-compilar libnivela_core.so (arm64-v8a, alineado a 16 KB) directo en app/
+./core/scripts/build-android.sh`;
+---
+
+<DocsLayout
+  title="Arquitectura y Roadmap"
+  eyebrow="Cómo está construido"
+  description="Cómo se conectan las 5 piezas de Nivela, qué ya está reescrito en Kotlin/Rust, qué sigue detrás de NivelaBridge.kt y cómo llega la app nativa de iOS."
+  headings={headings}
+>
+  <h2 id="mapa">Mapa del monorepo</h2>
+  <div class="my-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+    <div class="panel p-5">
+      <h3 style="margin-top: 0;"><code>app/</code> — Android (com.dawnt.nivela)</h3>
+      <p class="text-sm" style="margin-bottom: 0;">
+        Interfaz 100 % Jetpack Compose, alarmas DND, widgets, alimentos con OCR, QR y enlace JNI/UniFFI hacia
+        <code>libnivela_core.so</code>.
+      </p>
+    </div>
+    <div class="panel p-5">
+      <h3 style="margin-top: 0;"><code>core/</code> — Núcleo compartido Rust</h3>
+      <p class="text-sm" style="margin-bottom: 0;">
+        Modelos clínicos, 13 familias de drivers CGM portados, servidor HTTP embebido (<code>:17580</code>) y bindings
+        automáticos Kotlin/Swift con UniFFI.
+      </p>
+    </div>
+    <div class="panel p-5">
+      <h3 style="margin-top: 0;"><code>back/</code> — Backend Rust + SQLite WAL</h3>
+      <p class="text-sm" style="margin-bottom: 0;">
+        Axum + Tokio, SSE en vivo, permisos en 3 niveles, Web Push VAPID, coordinador Mesh y adaptadores desacoplados.
+      </p>
+    </div>
+    <div class="panel p-5">
+      <h3 style="margin-top: 0;"><code>web/</code> + <code>mesh/</code> + <code>docs/</code></h3>
+      <p class="text-sm" style="margin-bottom: 0;">
+        Visor PWA en React + TypeScript, agentes BLE nativos en Rust/Kotlin y este sitio de documentación en Astro.
+      </p>
+    </div>
+  </div>
+
+  <h2 id="core">nivela-core en Rust + UniFFI</h2>
+  <p>
+    Toda la lógica delicada de protocolos, cifrado (AES-128-CFB/OFB/ECB/CBC, RC4, P-256 EC-JPAKE), cálculo clínico y
+    el servidor HTTP embebido viven una sola vez en <code>core/</code> para compartirlos entre Android, iOS, backend y
+    nodos Mesh.
+  </p>
+
+  <CodeBlock code={buildCore} label="Compilación de nivela-core" />
+
+  <h2 id="migracion">Estado real de la migración (transparencia)</h2>
+  <ul>
+    <li><strong>Producto usable diario (~90–95 %):</strong> Web, Backend, Mesh, servidor embebido y toda la UI de Android son 100 % Nivela.</li>
+    <li><strong>Corte final de código heredado en <code>app/</code> (Fase 4.5, ~35–40 % restante):</strong> todo el motor BLE/NFC en vivo y el almacenamiento binario C++ de Juggluco quedaron aislados detrás de un único puente de 184 líneas (<code>NivelaBridge.kt</code>). La siguiente fase conecta los drivers ya portados en <code>core/src/drivers/</code> a un motor BLE/GATT nativo en Kotlin (empezando con AiDEX X) y SQLite local para poder retirar el código legado sin arriesgar lecturas.</li>
+  </ul>
+
+  <h2 id="ios">Plan para la app nativa de iOS (Fase 5)</h2>
+  <p>
+    Gracias a que <code>core/</code> ya genera bindings Swift (<code>NivelaCore.xcframework</code>), la app iOS se
+    construye en dos etapas sin necesitar Mac local (compilando en GitHub Actions <code>macos-latest</code> con
+    XcodeGen):
+  </p>
+  <ol>
+    <li><strong>Etapa 5A — Cliente nativo SwiftUI:</strong> escanea el mismo QR, ofrece Widgets, <strong>Live Activities / Dynamic Island</strong> y Apple Watch.</li>
+    <li><strong>Etapa 5B — Lectura directa CoreBluetooth / CoreNFC:</strong> enlaza los 13 drivers de <code>NivelaCore.xcframework</code> para leer sensores directo desde el iPhone.</li>
+  </ol>
+
+  <h2 id="compatibilidad">Compatibilidad con Nightscout y Juggluco</h2>
+  <p>
+    Aunque la interfaz principal de Nivela no depende de Nightscout, <code>back/src/adapters/</code> mantiene
+    adaptadores opcionales (<code>ENABLE_NIGHTSCOUT_ADAPTER</code> y <code>ENABLE_JUGGLUCO_COMPAT</code>) para
+    recibir o entregar datos a aplicaciones externas compatibles (como relojes, seguidores o bombas que consuman
+    <code>/api/v1/entries</code> y <code>/sgv.json</code>).
+  </p>
+</DocsLayout>

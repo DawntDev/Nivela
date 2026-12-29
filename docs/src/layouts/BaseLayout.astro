@@ -1,0 +1,279 @@
+---
+import { ClientRouter } from 'astro:transitions';
+import '../styles/global.css';
+import { SearchModal } from '../components/SearchModal';
+
+interface Props {
+  title: string;
+  description?: string;
+}
+
+const {
+  title,
+  description = 'Documentación oficial y recorridos interactivos de Nivela: app Android, visor web PWA, servidor Rust y red Mesh multi-sensor.',
+} = Astro.props;
+
+const path = Astro.url.pathname.replace(/\/+$/, '') || '/';
+const topLinks = [
+  { label: 'Recorridos', href: '/recorridos' },
+  { label: 'Empezar', href: '/empezar' },
+  { label: 'App', href: '/app' },
+  { label: 'Sensores', href: '/sensores' },
+  { label: 'Servidor', href: '/servidor' },
+  { label: 'Mesh', href: '/mesh' },
+];
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title} · Nivela Docs</title>
+    <meta name="description" content={description} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#1f3bff" />
+    <ClientRouter />
+    <script is:inline>
+      (function () {
+        const apply = () => {
+          try {
+            const saved = localStorage.getItem('nivela.docs.theme');
+            const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+            document.documentElement.classList.toggle('dark', dark);
+            document
+              .querySelector('meta[name="theme-color"]')
+              ?.setAttribute('content', dark ? '#0a1238' : '#1f3bff');
+          } catch {}
+        };
+        apply();
+        document.addEventListener('astro:after-swap', apply);
+      })();
+    </script>
+  </head>
+  <body>
+    <header
+      class="sticky top-0 z-40 h-[68px] border-b backdrop-blur-md"
+      style="background-color: color-mix(in srgb, var(--canvas) 84%, transparent); border-color: var(--border);"
+    >
+      <div class="mx-auto flex h-full max-w-[1400px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+        <a href="/" class="group flex items-center gap-2.5 rounded-full py-1 pr-2">
+          <svg viewBox="0 0 256 256" class="h-8 w-8 text-[var(--accent)]" aria-hidden="true">
+            <path
+              class="logo-stem"
+              d="M47 57 L47 199"
+              pathLength="100"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="46"
+              stroke-linecap="round"
+            />
+            <path
+              class="logo-arch"
+              d="M47 129 C47 82 70 57 101 57 C134 57 153 82 155 124 C157 168 171 199 209 199"
+              pathLength="100"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="46"
+              stroke-linecap="round"
+            />
+          </svg>
+          <span class="font-display text-xl font-bold tracking-tight">nivela</span>
+          <span
+            class="hidden rounded-full px-2.5 py-0.5 text-xs font-semibold sm:inline-block"
+            style="background-color: var(--surface-subtle); color: var(--muted);"
+          >
+            Docs
+          </span>
+        </a>
+
+        <nav aria-label="Navegación principal" class="hidden items-center gap-1 lg:flex">
+          {
+            topLinks.map((link) => {
+              const active = path === link.href;
+              return (
+                <a
+                  href={link.href}
+                  aria-current={active ? 'page' : undefined}
+                  class="rounded-full px-3.5 py-2 text-[0.9375rem] font-semibold whitespace-nowrap transition-colors"
+                  style={
+                    active
+                      ? 'background-color: var(--accent); color: var(--on-accent);'
+                      : 'color: var(--ink);'
+                  }
+                >
+                  {link.label}
+                </a>
+              );
+            })
+          }
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <SearchModal client:load />
+
+          <button
+            id="theme-toggle"
+            type="button"
+            aria-label="Cambiar tema claro u oscuro"
+            class="flex h-10 w-10 items-center justify-center rounded-full border transition-transform active:scale-95"
+            style="background-color: var(--surface); border-color: var(--border); color: var(--ink);"
+          >
+            <svg class="h-5 w-5 dark:hidden" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
+              <path d="M233.54,142.23a8,8,0,0,0-8-2,88.08,88.08,0,0,1-109.8-109.8,8,8,0,0,0-10-10,104.84,104.84,0,0,0-52.91,37A104,104,0,0,0,136,224a103.09,103.09,0,0,0,62.52-20.88,104.84,104.84,0,0,0,37-52.91A8,8,0,0,0,233.54,142.23ZM188.9,190.34A88,88,0,0,1,65.66,67.11a89,89,0,0,1,31.4-26A106,106,0,0,0,96,56,104.11,104.11,0,0,0,200,160a106,106,0,0,0,14.92-1.06A89,89,0,0,1,188.9,190.34Z" />
+            </svg>
+            <svg class="hidden h-5 w-5 dark:block" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
+              <path d="M120,40V16a8,8,0,0,1,16,0V40a8,8,0,0,1-16,0Zm72,88a64,64,0,1,1-64-64A64.07,64.07,0,0,1,192,128Zm-16,0a48,48,0,1,0-48,48A48.05,48.05,0,0,0,176,128ZM58.34,69.66A8,8,0,0,0,69.66,58.34l-16-16A8,8,0,0,0,42.34,53.66Zm0,116.68-16,16a8,8,0,0,0,11.32,11.32l16-16a8,8,0,0,0-11.32-11.32ZM192,72a8,8,0,0,0,5.66-2.34l16-16a8,8,0,0,0-11.32-11.32l-16,16A8,8,0,0,0,192,72Zm5.66,114.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32-11.32ZM48,128a8,8,0,0,0-8-8H16a8,8,0,0,0,0,16H40A8,8,0,0,0,48,128Zm80,80a8,8,0,0,0-8,8v24a8,8,0,0,0,16,0V216A8,8,0,0,0,128,208Zm112-88H216a8,8,0,0,0,0,16h24a8,8,0,0,0,0-16Z" />
+            </svg>
+          </button>
+
+          <a
+            href="https://github.com/DawntDev/Nivela"
+            target="_blank"
+            rel="noreferrer"
+            class="hidden h-10 items-center gap-2 rounded-full border px-3.5 text-sm font-semibold sm:inline-flex"
+            style="background-color: var(--surface); border-color: var(--border); color: var(--ink);"
+          >
+            GitHub
+          </a>
+
+          <button
+            id="mobile-menu-btn"
+            type="button"
+            aria-label="Abrir menú"
+            aria-expanded="false"
+            class="flex h-10 w-10 items-center justify-center rounded-full border lg:hidden"
+            style="background-color: var(--surface); border-color: var(--border); color: var(--ink);"
+          >
+            <svg class="h-5 w-5" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
+              <path d="M224,128a8,8,0,0,1-8,8H40a8,8,0,0,1,0-16H216A8,8,0,0,1,224,128ZM40,72H216a8,8,0,0,0,0-16H40a8,8,0,0,0,0,16ZM216,184H40a8,8,0,0,0,0,16H216a8,8,0,0,0,0-16Z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div
+      id="mobile-menu"
+      class="hidden border-b px-4 py-4 lg:hidden"
+      style="background-color: var(--surface); border-color: var(--border);"
+    >
+      <nav class="flex flex-wrap gap-2">
+        {
+          topLinks.map((link) => {
+            const active = path === link.href;
+            return (
+              <a
+                href={link.href}
+                class="rounded-full px-4 py-2 text-sm font-semibold"
+                style={
+                  active
+                    ? 'background-color: var(--accent); color: var(--on-accent);'
+                    : 'background-color: var(--surface-subtle); color: var(--ink);'
+                }
+              >
+                {link.label}
+              </a>
+            );
+          })
+        }
+        <a
+          href="/web"
+          class="rounded-full px-4 py-2 text-sm font-semibold"
+          style="background-color: var(--surface-subtle); color: var(--ink);"
+        >
+          Web PWA
+        </a>
+        <a
+          href="/arquitectura"
+          class="rounded-full px-4 py-2 text-sm font-semibold"
+          style="background-color: var(--surface-subtle); color: var(--ink);"
+        >
+          Arquitectura
+        </a>
+      </nav>
+    </div>
+
+    <slot />
+
+    <footer class="mt-20 border-t" style="border-color: var(--border);">
+      <div class="mx-auto flex max-w-[1400px] flex-col gap-6 px-4 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+        <div>
+          <p class="font-display text-lg font-bold">Nivela</p>
+          <p class="mt-1 max-w-xl text-sm" style="color: var(--muted);">
+            Código abierto bajo licencia GPLv3, basado en Juggluco. Es una herramienta informativa y no sustituye el
+            consejo de tu equipo médico.
+          </p>
+        </div>
+        <div class="flex flex-wrap gap-4 text-sm font-semibold">
+          <a href="/recorridos" class="hover:underline">Recorridos</a>
+          <a href="/empezar" class="hover:underline">Empezar</a>
+          <a href="/sensores" class="hover:underline">Sensores</a>
+          <a href="/arquitectura" class="hover:underline">Arquitectura</a>
+          <a href="https://github.com/DawntDev/Nivela" target="_blank" rel="noreferrer" class="hover:underline">
+            GitHub
+          </a>
+        </div>
+      </div>
+    </footer>
+
+    <script is:inline>
+      function initChrome() {
+        const themeBtn = document.getElementById('theme-toggle');
+        if (themeBtn && !themeBtn.dataset.bound) {
+          themeBtn.dataset.bound = '1';
+          themeBtn.addEventListener('click', () => {
+            const nextDark = !document.documentElement.classList.contains('dark');
+            const apply = () => {
+              document.documentElement.classList.toggle('dark', nextDark);
+              document
+                .querySelector('meta[name="theme-color"]')
+                ?.setAttribute('content', nextDark ? '#0a1238' : '#1f3bff');
+            };
+            const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+            if ('startViewTransition' in document && !reduced) document.startViewTransition(apply);
+            else apply();
+            try {
+              localStorage.setItem('nivela.docs.theme', nextDark ? 'dark' : 'light');
+            } catch {}
+          });
+        }
+
+        const menuBtn = document.getElementById('mobile-menu-btn');
+        const menu = document.getElementById('mobile-menu');
+        if (menuBtn && menu && !menuBtn.dataset.bound) {
+          menuBtn.dataset.bound = '1';
+          menuBtn.addEventListener('click', () => {
+            const open = menu.classList.toggle('hidden');
+            menuBtn.setAttribute('aria-expanded', String(!open));
+          });
+        }
+
+        // Scroll reveal con IntersectionObserver (sin window scroll listeners)
+        const reveals = document.querySelectorAll('.reveal-up');
+        if (reveals.length) {
+          if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            reveals.forEach((el) => el.setAttribute('data-visible', 'true'));
+          } else {
+            const io = new IntersectionObserver(
+              (entries) => {
+                entries.forEach((entry) => {
+                  if (entry.isIntersecting) {
+                    entry.target.setAttribute('data-visible', 'true');
+                    io.unobserve(entry.target);
+                  }
+                });
+              },
+              { threshold: 0.12, rootMargin: '0px 0px -30px 0px' }
+            );
+            reveals.forEach((el) => io.observe(el));
+          }
+        }
+      }
+      initChrome();
+      document.addEventListener('astro:page-load', initChrome);
+    </script>
+  </body>
+</html>

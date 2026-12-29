@@ -1,0 +1,79 @@
+---
+import DocsLayout from '../layouts/DocsLayout.astro';
+import CodeBlock from '../components/CodeBlock.astro';
+import { MeshFlowDiagram } from '../components/MeshFlowDiagram';
+
+const headings = [
+  { id: 'que-es', label: 'Qué resuelve la Red Mesh' },
+  { id: 'simulador', label: 'Cómo funciona el relevo automático' },
+  { id: 'instalar', label: 'Instalar nodos sin Docker' },
+  { id: 'esp32', label: 'Nodos dedicados con ESP32' },
+];
+
+const linuxInstall = `sudo bash mesh/scripts/install-linux.sh \\
+  --server https://nivela.example.com \\
+  --secret "<TOKEN_MESH_O_SECRET>" \\
+  --room "Oficina"`;
+
+const winInstall = `.\\mesh\\scripts\\install-windows.ps1 \`
+  -Server "https://nivela.example.com" \`
+  -Secret "<TOKEN_MESH_O_SECRET>" \`
+  -Room "Estudio"`;
+
+const macInstall = `bash mesh/scripts/install-macos.sh \\
+  --server https://nivela.example.com \\
+  --secret "<TOKEN_MESH_O_SECRET>" \\
+  --room "Sala"`;
+---
+
+<DocsLayout
+  title="Red Mesh doméstica"
+  eyebrow="Cobertura BLE en casa"
+  description="Elimina zonas muertas de Bluetooth convirtiendo laptops, Raspberry Pi, teléfonos Android viejos o ESP32 en nodos pasivos silenciosos (~5 MB de RAM, sin Docker)."
+  headings={headings}
+>
+  <h2 id="que-es">Qué resuelve la Red Mesh</h2>
+  <p>
+    Cuando dejas tu teléfono cargando en otro cuarto, el Bluetooth del sensor pierde alcance. Con
+    <strong>Nivela Mesh</strong> repartes nodos ligeros por tus habitaciones: escuchan anuncios BLE de forma pasiva
+    (sin interferir con tu teléfono), reportan la intensidad de señal (RSSI) a <code>back/</code> y reenvían lecturas
+    con deduplicación automática por <code>(sensorId, bucket_15s)</code>.
+  </p>
+
+  <h2 id="simulador">Cómo funciona el relevo automático</h2>
+  <p>
+    Como casi todos los sensores CGM solo admiten una conexión GATT activa a la vez, el servidor aplica suavizado EMA
+    al RSSI, histéresis de <strong>+8 dB</strong> y una permanencia mínima (<em>dwell</em>) de <strong>45 segundos</strong>
+    para evitar saltos constantes entre cuartos.
+  </p>
+
+  <MeshFlowDiagram client:visible />
+
+  <h2 id="instalar">Instalar nodos nativos (sin Docker)</h2>
+  <p>
+    GitHub Actions compila binarios listos para descargar en <strong>GitHub Releases</strong> para Linux x86_64/ARM64
+    (Raspberry Pi), Windows <code>.exe</code> silencioso, macOS y Android <code>.apk</code>.
+  </p>
+
+  <h3>Linux / Raspberry Pi (servicio systemd)</h3>
+  <CodeBlock code={linuxInstall} label="Linux · systemd" />
+
+  <h3>Windows 10 / 11 (segundo plano sin ventana de consola)</h3>
+  <CodeBlock code={winInstall} label="Windows · PowerShell" />
+
+  <h3>macOS (LaunchAgent)</h3>
+  <CodeBlock code={macInstall} label="macOS · Terminal" />
+
+  <h3>Teléfonos Android viejos</h3>
+  <p>
+    Instala <code>nivela-mesh-android.apk</code>, pega la dirección de tu servidor, tu token y el nombre del cuarto, y
+    toca <strong>Iniciar servicio Mesh</strong>. Arranca automáticamente tras cada reinicio.
+  </p>
+
+  <h2 id="esp32">Nodos dedicados de bajo costo (ESP32)</h2>
+  <p>
+    En <code>mesh/esp32/README.md</code> tienes la guía de hardware y firmware en Rust (<code>esp-rs</code> + NimBLE)
+    para placas <strong>ESP32-C3</strong> (~$4 USD, escucha pasiva) y <strong>ESP32-S3</strong> (~$6 USD, con RAM
+    suficiente para futuros drivers GATT de <code>nivela-core</code>).
+  </p>
+</DocsLayout>

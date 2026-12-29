@@ -1,0 +1,219 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { HeroGlucoseCard } from '../components/HeroGlucoseCard';
+import { VideoWalkthrough } from '../components/VideoWalkthrough';
+import { WALKTHROUGHS } from '../data/nav';
+
+const featuredVideo = WALKTHROUGHS[0];
+const otherVideos = WALKTHROUGHS.slice(1);
+---
+
+<BaseLayout
+  title="Documentación y recorridos guiados"
+  description="Aprende a configurar y usar Nivela paso a paso: app Android multi-sensor, visor web PWA, servidor propio en Rust y red Mesh."
+>
+  <main class="mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-8">
+    <!-- Hero asimétrico que cabe en el viewport inicial -->
+    <section class="grid grid-cols-1 items-center gap-10 pb-14 pt-10 lg:grid-cols-12 lg:gap-12 lg:pt-16">
+      <div class="lg:col-span-6">
+        <p class="mb-3 text-xs font-bold uppercase tracking-[0.16em]" style="color: var(--accent);">
+          Documentación oficial · GPLv3
+        </p>
+        <h1 class="font-display text-4xl font-bold leading-[1.03] tracking-[-0.035em] sm:text-5xl lg:text-6xl">
+          Tu glucosa clara, en tu teléfono y en casa.
+        </h1>
+        <p class="mt-5 max-w-[46ch] text-lg leading-relaxed" style="color: var(--muted);">
+          Recorridos en video y guías claras para conectar tu sensor, activar el servidor embebido o desplegar tu
+          propio servidor Nivela.
+        </p>
+        <div class="mt-7 flex flex-wrap items-center gap-3">
+          <a href="/recorridos" class="btn-primary">
+            Ver recorridos en video
+          </a>
+          <a href="/empezar" class="btn-quiet">
+            Empezar paso a paso
+          </a>
+        </div>
+      </div>
+
+      <div class="lg:col-span-6">
+        <HeroGlucoseCard client:load />
+      </div>
+    </section>
+
+    <!-- Selector de camino: dos superficies contrastadas -->
+    <section class="reveal-up py-10">
+      <h2 class="font-display text-3xl font-bold tracking-tight sm:text-4xl">
+        Elige cómo quieres empezar
+      </h2>
+      <p class="mt-2 max-w-[60ch] text-base" style="color: var(--muted);">
+        No necesitas un servidor para usar Nivela. Puedes empezar solo con tu teléfono y crecer después si quieres acceso
+        web o red Mesh.
+      </p>
+
+      <div class="mt-7 grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <a href="/app#embebido" class="panel card-lift flex flex-col justify-between gap-6 p-7 sm:p-9">
+          <div>
+            <span
+              class="inline-block rounded-full px-3 py-1 text-xs font-bold"
+              style="background-color: var(--surface-subtle); color: var(--ink);"
+            >
+              Camino 1 · Sin servidor externo
+            </span>
+            <h3 class="font-display mt-4 text-2xl font-bold sm:text-3xl">Solo en tu teléfono Android</h3>
+            <p class="mt-2.5 text-base leading-relaxed" style="color: var(--muted);">
+              Empareja tu sensor por Bluetooth o NFC y usa alarmas DND, predicción a 30 min, historial de 30 días y
+              alimentos con OCR. Si quieres verlo desde otra pantalla en tu Wi-Fi, enciende el servidor embebido
+              (<code>:17580</code>) con un toque.
+            </p>
+          </div>
+          <div class="flex items-center justify-between border-t pt-4 text-sm font-bold" style="border-color: var(--border); color: var(--accent);">
+            <span>Configurar app + servidor embebido</span>
+            <span>→</span>
+          </div>
+        </a>
+
+        <a
+          href="/servidor"
+          class="card-lift flex flex-col justify-between gap-6 rounded-[24px] p-7 text-white sm:p-9"
+          style="background-color: var(--block); border: 1px solid rgba(125, 184, 255, 0.25);"
+        >
+          <div>
+            <span
+              class="inline-block rounded-full px-3 py-1 text-xs font-bold"
+              style="background-color: rgba(125, 184, 255, 0.18); color: #7db8ff;"
+            >
+              Camino 2 · Ecosistema completo
+            </span>
+            <h3 class="font-display mt-4 text-2xl font-bold sm:text-3xl">Con tu propio servidor + Web PWA</h3>
+            <p class="mt-2.5 text-base leading-relaxed" style="color: var(--on-block-muted);">
+              Levanta el backend en Rust con Docker Compose, vincula tu teléfono con un código QR de un solo uso y abre
+              Nivela Web desde cualquier iPhone, PC o tablet con alertas Push, enlaces para tu médico y nodos Mesh.
+            </p>
+          </div>
+          <div class="flex items-center justify-between border-t pt-4 text-sm font-bold" style="border-color: rgba(191, 208, 255, 0.22); color: #7db8ff;">
+            <span>Desplegar servidor y vincular por QR</span>
+            <span>→</span>
+          </div>
+        </a>
+      </div>
+    </section>
+
+    <!-- Video destacado + acceso directo a los demás recorridos -->
+    <section class="reveal-up py-12">
+      <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h2 class="font-display text-3xl font-bold tracking-tight sm:text-4xl">Recorridos guiados en video</h2>
+          <p class="mt-2 max-w-[58ch] text-base" style="color: var(--muted);">
+            Mira exactamente qué tocar en cada pantalla. Haz clic en cualquier paso debajo del video para saltar a ese
+            momento.
+          </p>
+        </div>
+        <a href="/recorridos" class="btn-quiet">Ver los 5 recorridos →</a>
+      </div>
+
+      <VideoWalkthrough client:visible video={featuredVideo} compact />
+
+      <div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {
+          otherVideos.map((v, i) => (
+            <a
+              href={`/recorridos#${v.id}`}
+              class="panel card-lift reveal-up overflow-hidden"
+              style={`--reveal-delay: ${i * 60}ms`}
+            >
+              <div class="relative aspect-[16/10] overflow-hidden bg-[#070c24]">
+                <img
+                  src={v.poster}
+                  alt={v.title}
+                  loading="lazy"
+                  class="h-full w-full object-cover transition-transform duration-300 hover:scale-[1.03]"
+                />
+                <span class="tnum absolute bottom-2 right-2 rounded-full bg-[#0a1238]/85 px-2.5 py-0.5 text-xs font-bold text-white">
+                  {v.duration}
+                </span>
+              </div>
+              <div class="p-4">
+                <p class="text-xs font-bold" style="color: var(--accent);">
+                  {v.badge}
+                </p>
+                <h3 class="font-display mt-1 text-base font-bold leading-snug">{v.title}</h3>
+              </div>
+            </a>
+          ))
+        }
+      </div>
+    </section>
+
+    <!-- Bento asimétrico de 5 celdas exactas (sin huecos, diversidad de fondos) -->
+    <section class="reveal-up py-12">
+      <h2 class="font-display text-3xl font-bold tracking-tight sm:text-4xl">Todo el ecosistema en un lugar</h2>
+      <p class="mt-2 max-w-[60ch] text-base" style="color: var(--muted);">
+        Cada módulo está diseñado para funcionar solo o conectado con el resto sin duplicar configuración.
+      </p>
+
+      <div class="mt-7 grid grid-cols-1 gap-5 md:grid-cols-6">
+        <a
+          href="/app"
+          class="card-lift flex flex-col justify-between gap-4 rounded-[24px] p-7 text-white md:col-span-4"
+          style="background: linear-gradient(135deg, #1f3bff 0%, #0c1452 100%);"
+        >
+          <div>
+            <span class="rounded-full bg-white/15 px-3 py-1 text-xs font-bold">Android · Jetpack Compose</span>
+            <h3 class="font-display mt-3 text-2xl font-bold sm:text-3xl">App Nivela (com.dawnt.nivela)</h3>
+            <p class="mt-2 max-w-xl text-sm leading-relaxed text-[#d6e0ff] sm:text-base">
+              4 pestañas pensadas para usarlas con una mano: Hoy con predicción y rango guardado, Historial de 30 días
+              con AGP y PDF, estado de Sensor con vida útil y Hogar con fuente de verdad clara.
+            </p>
+          </div>
+          <span class="text-sm font-bold text-[#8be0ff]">Explorar guía de la app →</span>
+        </a>
+
+        <a href="/sensores" class="panel card-lift flex flex-col justify-between gap-4 p-7 md:col-span-2">
+          <div>
+            <span class="font-display tnum text-4xl font-bold" style="color: var(--accent);">13</span>
+            <h3 class="font-display mt-1 text-xl font-bold">Familias de sensores CGM</h3>
+            <p class="mt-2 text-sm leading-relaxed" style="color: var(--muted);">
+              AiDEX X, Libre 2/3, Dexcom G7/ONE+, Sibionics, Accu-Chek, CareSens y 5 drivers abiertos en Rust.
+            </p>
+          </div>
+          <span class="text-sm font-bold" style="color: var(--accent);">Ver catálogo interactivo →</span>
+        </a>
+
+        <a
+          href="/web"
+          class="panel-subtle card-lift flex flex-col justify-between gap-4 border p-7 md:col-span-2"
+          style="border-color: var(--border);"
+        >
+          <div>
+            <h3 class="font-display text-xl font-bold">Visor Web (PWA)</h3>
+            <p class="mt-2 text-sm leading-relaxed" style="color: var(--muted);">
+              Tiempo real por SSE, curva interactiva, medición de tramos, Web Push y modo mesita para iPhone o laptop.
+            </p>
+          </div>
+          <span class="text-sm font-bold" style="color: var(--accent);">Guía de la Web →</span>
+        </a>
+
+        <a href="/mesh" class="panel card-lift flex flex-col justify-between gap-4 p-7 md:col-span-2">
+          <div>
+            <h3 class="font-display text-xl font-bold">Red Mesh doméstica</h3>
+            <p class="mt-2 text-sm leading-relaxed" style="color: var(--muted);">
+              Recicla laptops, Raspberry Pi, teléfonos viejos o ESP32 como nodos pasivos sin zonas muertas de Bluetooth.
+            </p>
+          </div>
+          <span class="text-sm font-bold" style="color: var(--accent);">Armar tu red Mesh →</span>
+        </a>
+
+        <a href="/arquitectura" class="panel card-lift flex flex-col justify-between gap-4 p-7 md:col-span-2">
+          <div>
+            <h3 class="font-display text-xl font-bold">Core Rust &amp; futuro iOS</h3>
+            <p class="mt-2 text-sm leading-relaxed" style="color: var(--muted);">
+              Un solo núcleo en Rust con bindings UniFFI para Android (Kotlin) e iOS (SwiftUI + CoreBluetooth).
+            </p>
+          </div>
+          <span class="text-sm font-bold" style="color: var(--accent);">Ver arquitectura →</span>
+        </a>
+      </div>
+    </section>
+  </main>
+</BaseLayout>

@@ -1,0 +1,106 @@
+---
+import DocsLayout from '../layouts/DocsLayout.astro';
+import { VideoWalkthrough } from '../components/VideoWalkthrough';
+import { WALKTHROUGHS } from '../data/nav';
+
+const headings = [
+  { id: 'pestanas', label: 'Las 4 pestañas principales' },
+  { id: 'prediccion', label: 'Predicción a 30 min y rangos' },
+  { id: 'alarmas', label: 'Alarmas que rompen silencio' },
+  { id: 'alimentos', label: 'Base de alimentos y OCR con diff' },
+  { id: 'embebido', label: 'Servidor embebido (:17580)' },
+  { id: 'widgets', label: 'Widgets y modo mesita' },
+];
+---
+
+<DocsLayout
+  title="App Android"
+  eyebrow="Guía de usuario"
+  description="Todo lo que ofrece la app nativa en Jetpack Compose (com.dawnt.nivela): gráficas con predicción, historial clínico de 30 días, alarmas críticas, alimentos por país y servidor embebido."
+  headings={headings}
+>
+  <h2 id="pestanas">Las 4 pestañas principales</h2>
+  <div class="my-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+    <div class="panel p-5">
+      <h3 style="margin-top: 0;">Hoy</h3>
+      <p class="text-sm" style="margin-bottom: 0;">
+        Lectura gigante, flecha animada con resorte, indicador en vivo, gráfica interactiva con predicción a 30 min,
+        insulina/carbohidratos activos (IOB/COB), franjas del día y últimas lecturas.
+      </p>
+    </div>
+    <div class="panel p-5">
+      <h3 style="margin-top: 0;">Historial</h3>
+      <p class="text-sm" style="margin-bottom: 0;">
+        Hasta 30 días de datos con selector multi-día, perfil ambulatorio <strong>AGP de 24 h</strong> interactivo,
+        Mediana/SD/IQR, tiempo real por zona y exportación directa en <strong>PDF, CSV o texto</strong>.
+      </p>
+    </div>
+    <div class="panel p-5">
+      <h3 style="margin-top: 0;">Sensor</h3>
+      <p class="text-sm" style="margin-bottom: 0;">
+        Estado del sensor activo, barra de vida útil restante, intensidad de señal Bluetooth (RSSI), registro de
+        conexión y acceso rápido para emparejar o cambiar de sensor.
+      </p>
+    </div>
+    <div class="panel p-5">
+      <h3 style="margin-top: 0;">Hogar</h3>
+      <p class="text-sm" style="margin-bottom: 0;">
+        Tarjeta de <strong>fuente de verdad</strong>, conexión por QR al servidor propio, servidor embebido Rust
+        (<code>:17580</code>) con QR propio y estado de nodos Mesh en casa.
+      </p>
+    </div>
+  </div>
+
+  <h2 id="prediccion">Predicción a 30 min y rango guardado</h2>
+  <p>
+    En ventanas de <strong>1 h, 3 h, 6 h y 12 h</strong>, Nivela proyecta tu tendencia amortiguada hacia los próximos
+    30 minutos con una curva punteada que hereda el color de la zona y una banda de incertidumbre. La proyección usa
+    solo lecturas ya recibidas (no asume comida ni insulina) y se oculta si pasan más de 10 minutos sin señal.
+  </p>
+  <p>
+    El último rango de tiempo que elijas (<code>1 h</code>, <code>3 h</code>, <code>6 h</code>, <code>12 h</code>,
+    <code>24 h</code> o <code>3 d</code>) se guarda automáticamente en el teléfono y se restaura al reabrir la app.
+  </p>
+
+  <h2 id="alarmas">Alarmas que rompen silencio</h2>
+  <ul>
+    <li><strong>Baja urgente y baja/alta normal:</strong> puedes activar que ignoren el modo silencio y <strong>No Molestar (DND)</strong>.</li>
+    <li><strong>Baja en camino (predictiva):</strong> avisa antes de llegar a hipoglucemia si tu tendencia cruza tu límite en menos de 30 minutos.</li>
+    <li><strong>Cambio rápido, pérdida de señal y fin de sensor:</strong> alertas dedicadas para no enterarte tarde.</li>
+    <li><strong>Abrir la app al sonar:</strong> al dispararse una alarma, Nivela abre la pantalla principal automáticamente (y sobre otras apps si otorgas el permiso) con botones grandes de silenciar o posponer.</li>
+    <li><strong>Vibrar primero y voz en alto (TTS):</strong> opcionales para despertarte progresivamente o escuchar tu cifra sin mirar la pantalla.</li>
+  </ul>
+
+  <h2 id="alimentos">Base de alimentos por país y OCR con diff</h2>
+  <p>
+    Al registrar una comida puedes buscar en el catálogo offline descargable por país (11 países desde Open Food Facts
+    + alimentos regionales base), escanear el <strong>código de barras</strong> o tomar una foto de la
+    <strong>tabla nutrimental</strong> con reconocimiento local sin subir fotos a internet.
+  </p>
+  <p>
+    Cuando actualizas un alimento existente con una nueva foto, Nivela muestra una <strong>vista diff con casillas</strong>
+    para que compares valor por valor y decidas exactamente qué nutrientes actualizar.
+  </p>
+
+  <VideoWalkthrough client:visible video={WALKTHROUGHS[4]} compact />
+
+  <h2 id="embebido">Servidor embebido en Rust (:17580)</h2>
+  <p>
+    Integrado dentro de la app a través de <code>nivela-core</code> (Rust puro, sin dependencias externas). Al activarlo
+    en <strong>Hogar</strong>:
+  </p>
+  <ul>
+    <li>Genera una clave de 12 caracteres y un QR <code>nivela://connect?...</code> para vincular otros dispositivos Nivela en tu red Wi-Fi.</li>
+    <li>Sirve un visor web en vivo en <code>http://&lt;ip-del-telefono&gt;:17580</code> que pide la clave una sola vez.</li>
+    <li>Desactiva «Conectar a un servidor» con un aviso claro mientras esté encendido, para evitar conflictos de fuente de verdad.</li>
+  </ul>
+
+  <VideoWalkthrough client:visible video={WALKTHROUGHS[1]} compact />
+
+  <h2 id="widgets">Widgets y modo mesita</h2>
+  <p>
+    Nivela incluye dos widgets de pantalla de inicio (<strong>2×1 compacto</strong> y <strong>4×2 con mini-curva</strong>)
+    y un <strong>Modo mesita</strong> nocturno con fondo casi negro, tipografía gigante y pantalla activa mientras cargas
+    el teléfono junto a la cama.
+  </p>
+</DocsLayout>
