@@ -62,7 +62,7 @@ export function Hero(p: HeroProps) {
       : `${formatDelta(latest.deltaMgdl, unit)}, ${age}`;
 
   return (
-    <header className="hero pb-6 sm:pb-9" data-state={state}>
+    <header className="hero overflow-x-clip pb-6 sm:pb-9" data-state={state}>
       <div className="gutter mx-auto max-w-6xl 2xl:max-w-7xl">
         <div className="safe-top flex flex-wrap items-center justify-between gap-x-2 gap-y-3">
           <Logo className="h-7 w-auto min-[380px]:h-8 sm:h-11" />
