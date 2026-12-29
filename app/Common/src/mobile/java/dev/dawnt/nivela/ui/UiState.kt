@@ -95,7 +95,7 @@ interface NivelaActions {
     fun open(screen: Screen)
 
     /** Conecta un sensor detectado por Bluetooth (AiDEX X / LinX / Lumi / Smart); devuelve el id o null si falló. */
-    fun pairBleSensor(deviceName: String): String? = null
+    fun pairBleSensor(deviceName: String, address: String? = null): String? = null
 
     /** Comprueba el servidor y, si responde, lo guarda. Devuelve el problema, o null si quedó conectado. */
     suspend fun connect(config: ServerConfig): ServerProblem?

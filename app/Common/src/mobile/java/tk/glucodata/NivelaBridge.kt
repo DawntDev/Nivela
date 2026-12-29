@@ -143,7 +143,7 @@ object NivelaBridge {
     }
 
     /** Conecta un sensor AiDEX X / LinX / Lumi / Smart directo por su nombre Bluetooth, sin QR. */
-    fun pairBleSensor(context: Context, deviceName: String): String? {
+    fun pairBleSensor(context: Context, deviceName: String, address: String? = null): String? {
         if (!ready) return null
         val name = Natives.aidexXaddSensorByDeviceName(deviceName)
         if (name.isNullOrEmpty()) return null
@@ -152,6 +152,13 @@ object NivelaBridge {
             Applic.setbluetooth(context.applicationContext, true)
         }
         SensorBluetooth.updateDevices()
+        if (!address.isNullOrEmpty() && android.bluetooth.BluetoothAdapter.checkBluetoothAddress(address)) {
+            val cb = SensorBluetooth.mygatts()?.firstOrNull { it.SerialNumber == name }
+            if (cb != null) {
+                cb.setDeviceAddress(address)
+                SensorBluetooth.updateDevices()
+            }
+        }
         SuperGattCallback.glucosealarms?.setLossAlarm()
         Applic.wakemirrors()
         return name
