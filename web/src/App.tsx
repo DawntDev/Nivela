@@ -1,55 +1,43 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { flushSync } from 'react-dom';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import type { ConnectionConfig, GlucoseUnit } from './types';
+import { computeAgp, computeStats, formatGlucose } from './lib/glucose';
+import { fetchFromJuggluco, generateDemoDataset, type FetchResult } from './lib/juggluco';
 import {
-  Activity,
-  AlertCircle,
-  Clock,
-  Droplets,
-  Moon,
-  Printer,
-  Radio,
-  RefreshCw,
-  SlidersHorizontal,
-  Sun,
-  Utensils,
-  Zap,
-} from 'lucide-react';
-import type { ConnectionConfig, GlucosePoint, GlucoseUnit, TreatmentEvent } from './types';
-import {
-  computeAgp,
-  computeStats,
-  formatAge,
-  formatDelta,
-  formatGlucose,
-  getGlucoseZone,
-  getTrendMeta,
-  getZoneColorVar,
-  getZoneLabel,
-} from './lib/glucose';
-import { fetchFromJuggluco, generateDemoDataset } from './lib/juggluco';
+  fetchNivelaFull,
+  fetchNivelaRecent,
+  mergeResults,
+  NotNivelaError,
+  subscribeNivela,
+} from './lib/nivela';
 import { GlucoseChart } from './components/GlucoseChart';
 import { AgpChart } from './components/AgpChart';
 import { ConnectionModal } from './components/ConnectionModal';
+import { Hero } from './components/Hero';
+import { Roll } from './components/Roll';
+import { prefersReducedMotion } from './lib/motion';
 
 const STORAGE_KEY = 'nivela.config.v1';
-const WINDOW_OPTIONS = [
-  { label: '3 h', hours: 3 },
-  { label: '6 h', hours: 6 },
-  { label: '12 h', hours: 12 },
-  { label: '24 h', hours: 24 },
-  { label: '7 d', hours: 168 },
-];
+const THEME_KEY = 'nivela.theme';
+const DARK_QUERY = '(prefers-color-scheme: dark)';
+const STALE_MS = 15 * 60_000;
+const EMPTY: FetchResult = { points: [], treatments: [], sensors: [], fetchedAt: 0 };
+
+function readTheme(): string | null {
+  try {
+    return localStorage.getItem(THEME_KEY);
+  } catch {
+    return null;
+  }
+}
 
 function loadInitialConfig(): { config: ConnectionConfig; unit: GlucoseUnit } {
-  const isHttpsHosted =
-    typeof window !== 'undefined' &&
-    window.location.protocol === 'https:' &&
-    window.location.hostname !== 'localhost';
+  const { origin, protocol, hostname, search } = window.location;
+  const isHttpsHosted = protocol === 'https:' && hostname !== 'localhost';
 
   const fallback: ConnectionConfig = {
-    mode: isHttpsHosted ? 'juggluco' : 'demo',
-    baseUrl: isHttpsHosted
-      ? `${window.location.origin}/juggluco`
-      : 'http://127.0.0.1:17580',
+    mode: isHttpsHosted ? 'nivela' : 'demo',
+    baseUrl: isHttpsHosted ? origin : 'http://127.0.0.1:8080',
     apiSecret: '',
     lowLimitMgdl: 70,
     highLimitMgdl: 180,
@@ -58,635 +46,412 @@ function loadInitialConfig(): { config: ConnectionConfig; unit: GlucoseUnit } {
 
   let config = fallback;
   let unit: GlucoseUnit = 'mg/dL';
-
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved) {
-      const parsed = JSON.parse(saved) as Partial<ConnectionConfig> & { unit?: GlucoseUnit };
-      config = { ...fallback, ...parsed };
-      if (parsed.unit === 'mmol/L' || parsed.unit === 'mg/dL') {
-        unit = parsed.unit;
-      }
+      const { unit: savedUnit, ...rest } = JSON.parse(saved) as Partial<ConnectionConfig> & {
+        unit?: GlucoseUnit;
+      };
+      config = { ...fallback, ...rest };
+      if (savedUnit === 'mmol/L') unit = savedUnit;
     }
   } catch {
-    // Ignore storage errors
+    // Configuración dañada: se usan los valores por defecto
   }
 
-  // URL parameters allow sharing a direct live view link (?url=...&unit=mgdl)
-  const params = new URLSearchParams(window.location.search);
-  const urlParam = params.get('url');
-  const secretParam = params.get('secret');
-  const unitParam = params.get('unit');
-  if (urlParam) {
+  // Antes la web hospedada leía a través de /juggluco; ahora habla con el servidor Nivela.
+  if (isHttpsHosted && config.mode === 'juggluco' && config.baseUrl === `${origin}/juggluco`) {
+    config = { ...config, mode: 'nivela', baseUrl: origin };
+  }
+
+  // Enlaces directos: ?token=… (Nivela) o ?url=…&secret=… (Juggluco)
+  const params = new URLSearchParams(search);
+  const token = params.get('token');
+  const url = params.get('url');
+  if (token) {
+    config = { ...config, mode: 'nivela', baseUrl: origin, apiSecret: '', shareToken: token };
+  } else if (url) {
     config = {
       ...config,
       mode: 'juggluco',
-      baseUrl: urlParam,
-      apiSecret: secretParam ?? config.apiSecret,
+      baseUrl: url,
+      apiSecret: params.get('secret') ?? config.apiSecret,
     };
   }
-  if (unitParam === 'mmol') unit = 'mmol/L';
-  if (unitParam === 'mgdl') unit = 'mg/dL';
+  if (params.get('unit') === 'mmol') unit = 'mmol/L';
+  if (params.get('unit') === 'mgdl') unit = 'mg/dL';
 
-  // Prevent HTTPS Mixed Content if a stale http:// URL was saved or passed
-  if (isHttpsHosted && config.mode === 'juggluco' && config.baseUrl.startsWith('http://')) {
-    config = {
-      ...config,
-      baseUrl: `${window.location.origin}/juggluco`,
-    };
+  // El navegador bloquea http:// dentro de una página https://
+  if (isHttpsHosted && config.mode !== 'demo' && config.baseUrl.startsWith('http://')) {
+    config = { ...config, mode: 'nivela', baseUrl: origin };
   }
-
   return { config, unit };
 }
+
+const isFromShareLink = () => new URLSearchParams(window.location.search).has('token');
 
 export function App() {
   const initial = useMemo(() => loadInitialConfig(), []);
   const [config, setConfig] = useState<ConnectionConfig>(initial.config);
   const [unit, setUnit] = useState<GlucoseUnit>(initial.unit);
-  const [dark, setDark] = useState<boolean>(() =>
-    window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false
-  );
-  const [windowHours, setWindowHours] = useState<number>(6);
-  const [points, setPoints] = useState<GlucosePoint[]>([]);
-  const [treatments, setTreatments] = useState<TreatmentEvent[]>([]);
-  const [sensors, setSensors] = useState<string[]>([]);
-  const [loading, setLoading] = useState<boolean>(false);
+  const [dark, setDark] = useState(() => document.documentElement.classList.contains('dark'));
+  const [windowHours, setWindowHours] = useState(6);
+  /** Fin de la vista cuando se mira el pasado; null = sigue al momento actual. */
+  const [viewEnd, setViewEnd] = useState<number | null>(null);
+  const [data, setData] = useState<FetchResult>(EMPTY);
   const [error, setError] = useState<string | null>(null);
-  const [lastSync, setLastSync] = useState<number>(Date.now());
-  const [nowTick, setNowTick] = useState<number>(Date.now());
-  const [modalOpen, setModalOpen] = useState<boolean>(false);
+  const [live, setLive] = useState(false);
+  const [now, setNow] = useState(Date.now());
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  /** Cambia con cada conexión para descartar respuestas de la anterior. */
+  const session = useRef(0);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark);
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute('content', dark ? '#0a1238' : '#1f3bff');
   }, [dark]);
 
+  // Sin elección propia, el tema sigue al sistema aunque cambie con la página abierta
   useEffect(() => {
+    const mq = window.matchMedia(DARK_QUERY);
+    const sync = () => {
+      const saved = readTheme();
+      setDark(saved ? saved === 'dark' : mq.matches);
+    };
+    mq.addEventListener('change', sync);
+    window.addEventListener('storage', sync);
+    return () => {
+      mq.removeEventListener('change', sync);
+      window.removeEventListener('storage', sync);
+    };
+  }, []);
+
+  const toggleTheme = () => {
+    // Fundido entre temas; la clase se cambia aquí para que la captura ya la incluya
+    const apply = () => {
+      document.documentElement.classList.toggle('dark', !dark);
+      flushSync(() => setDark(!dark));
+    };
+    if ('startViewTransition' in document && !prefersReducedMotion()) document.startViewTransition(apply);
+    else apply();
+    try {
+      // Si vuelve a coincidir con el sistema, se olvida la elección para seguirlo otra vez
+      if (!dark === window.matchMedia(DARK_QUERY).matches) localStorage.removeItem(THEME_KEY);
+      else localStorage.setItem(THEME_KEY, dark ? 'light' : 'dark');
+    } catch {
+      // Sin almacenamiento: el tema dura lo que la pestaña
+    }
+  };
+
+  useEffect(() => {
+    if (isFromShareLink()) return; // un enlace ajeno no debe pisar la configuración propia
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...config, unit }));
     } catch {
-      // Ignore storage errors
+      // Sin almacenamiento
     }
   }, [config, unit]);
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      if (config.mode === 'demo') {
-        const demo = generateDemoDataset();
-        setPoints(demo.points);
-        setTreatments(demo.treatments);
-        setSensors(demo.sensors);
-        setLastSync(demo.fetchedAt);
-      } else {
-        const res = await fetchFromJuggluco(config.baseUrl, config.apiSecret, windowHours);
-        setPoints(res.points);
-        setTreatments(res.treatments);
-        setSensors(res.sensors);
-        setLastSync(res.fetchedAt);
+  const load = useCallback(
+    async (full: boolean) => {
+      const id = session.current;
+      try {
+        let next: FetchResult;
+        let merge = false;
+        if (config.mode === 'demo') {
+          next = generateDemoDataset();
+        } else if (config.mode === 'juggluco') {
+          next = await fetchFromJuggluco(config.baseUrl, config.apiSecret, 168);
+        } else {
+          try {
+            next = full ? await fetchNivelaFull(config) : await fetchNivelaRecent(config);
+            merge = !full;
+          } catch (err) {
+            // Despliegue anterior sin back/: el proxy /juggluco del mismo dominio aún sirve
+            if (!(err instanceof NotNivelaError) || config.baseUrl !== window.location.origin) throw err;
+            next = await fetchFromJuggluco(`${config.baseUrl}/juggluco`, config.apiSecret, 168);
+          }
+        }
+        if (id !== session.current) return;
+        setData((prev) => {
+          if (config.mode !== 'nivela' || !prev.fetchedAt) return next;
+          // Una carga completa que tarda no debe borrar lecturas llegadas mientras tanto
+          const merged = mergeResults(prev, next);
+          return merge ? merged : { ...merged, treatments: next.treatments };
+        });
+        setError(null);
+        setNow(Date.now());
+      } catch (err) {
+        if (id !== session.current) return;
+        setError(
+          err instanceof TypeError || !(err instanceof Error)
+            ? 'No hay respuesta. Revisa que el servidor esté encendido y en la misma red.'
+            : err.message
+        );
       }
-    } catch (err) {
-      const msg =
-        err instanceof Error
-          ? err.message
-          : 'No se pudo conectar con el servidor web de Juggluco.';
-      setError(msg);
-    } finally {
-      setLoading(false);
-    }
-  }, [config, windowHours]);
-
-  useEffect(() => {
-    void loadData();
-  }, [loadData]);
-
-  useEffect(() => {
-    const id = window.setInterval(() => {
-      setNowTick(Date.now());
-    }, 15_000);
-    return () => window.clearInterval(id);
-  }, []);
-
-  useEffect(() => {
-    if (config.mode !== 'juggluco') return;
-    const ms = Math.max(15, config.refreshSeconds) * 1000;
-    const id = window.setInterval(() => {
-      void loadData();
-    }, ms);
-    return () => window.clearInterval(id);
-  }, [config.mode, config.refreshSeconds, loadData]);
-
-  const latest = points.length > 0 ? points[points.length - 1] : null;
-  const windowPoints = useMemo(() => {
-    const cutoff =
-      (latest ? Math.max(nowTick, latest.timestamp) : nowTick) -
-      windowHours * 3600 * 1000;
-    return points.filter((p) => p.timestamp >= cutoff);
-  }, [points, latest, nowTick, windowHours]);
-
-  const stats = useMemo(
-    () => computeStats(windowPoints, config.lowLimitMgdl, config.highLimitMgdl),
-    [windowPoints, config.lowLimitMgdl, config.highLimitMgdl]
+    },
+    [config]
   );
 
+  // Conexión nueva: carga completa + avisos en tiempo real
+  useEffect(() => {
+    session.current += 1;
+    setData(EMPTY);
+    setError(null);
+    setLive(false);
+    void load(true);
+    if (config.mode !== 'nivela') return;
+    return subscribeNivela(
+      config,
+      (kind) => void load(kind !== 'entries'),
+      setLive,
+      () => void load(true)
+    );
+  }, [config, load]);
+
+  // Respaldo por si el tiempo real se corta (y única vía con Juggluco)
+  useEffect(() => {
+    if (config.mode === 'demo') return;
+    const seconds = live ? 120 : Math.max(15, config.refreshSeconds);
+    const id = window.setInterval(() => void load(false), seconds * 1000);
+    return () => window.clearInterval(id);
+  }, [config.mode, config.refreshSeconds, live, load]);
+
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 15_000);
+    const onVisible = () => {
+      if (document.visibilityState !== 'visible') return;
+      setNow(Date.now());
+      if (config.mode !== 'demo') void load(false);
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [config.mode, load]);
+
+  const { points, treatments, sensors } = data;
+  const low = config.lowLimitMgdl;
+  const high = config.highLimitMgdl;
+  const latest = points.length > 0 ? points[points.length - 1] : null;
+  const present = Math.max(now, latest?.timestamp ?? 0);
+  const to = viewEnd ?? present;
+  const from = to - windowHours * 3600_000;
+  const windowPoints = useMemo(
+    () => points.filter((p) => p.timestamp >= from && p.timestamp <= to),
+    [points, from, to]
+  );
+  const move = (direction: -1 | 1) => {
+    const next = to + direction * windowHours * 1800_000; // media ventana, para no perder el hilo
+    setViewEnd(next >= present ? null : next);
+  };
+  const stats = useMemo(() => computeStats(windowPoints, low, high), [windowPoints, low, high]);
   const agp = useMemo(() => computeAgp(points), [points]);
 
-  const latestZone = latest
-    ? getGlucoseZone(latest.mgdl, config.lowLimitMgdl, config.highLimitMgdl)
-    : 'in-range';
-  const latestColor = getZoneColorVar(latestZone);
-  const trendMeta = getTrendMeta(latest?.direction ?? 'NONE');
+  const status =
+    config.mode === 'demo'
+      ? 'Datos de demostración.'
+      : error
+        ? 'Sin conexión.'
+        : live && latest && now - latest.timestamp > STALE_MS
+          ? 'El servidor responde, pero el sensor no envía datos.'
+        : live
+          ? `En vivo${sensors[0] ? ` desde ${sensors[0]}` : ''}.`
+          : sensors[0]
+            ? `Sensor ${sensors[0]}.`
+            : '';
+  const pct = (v: number) => `${Math.round(v)} %`;
+  const zones = [
+    { name: 'Muy alta', pct: stats.veryHighPct, color: 'var(--very-high)' },
+    { name: 'Alta', pct: stats.highPct, color: 'var(--high)' },
+    { name: 'En rango', pct: stats.inRangePct, color: 'var(--in-range)' },
+    { name: 'Baja', pct: stats.lowPct, color: 'var(--low)' },
+    { name: 'Muy baja', pct: stats.veryLowPct, color: 'var(--very-low)' },
+  ];
+
+  // Porcentajes enteros que siempre suman 100: lo que sobra al redondear hacia abajo se
+  // reparte entre las zonas con el decimal más alto
+  const whole = zones.map((z) => Math.floor(z.pct));
+  if (stats.count) {
+    zones
+      .map((z, i) => ({ i, rest: z.pct - whole[i] }))
+      .sort((a, b) => b.rest - a.rest)
+      .slice(0, 100 - whole.reduce((a, b) => a + b, 0))
+      .forEach(({ i }) => whole[i]++);
+  }
+
+  // Barra de tiempo en rango: cada zona ocupa de start a end, con un hueco entre vecinas.
+  // Una zona con algo de tiempo siempre se ve, aunque sea menos del 1.5 %.
+  const widths = zones.map((z) => (z.pct > 0 ? Math.max(1.5, z.pct) : 0));
+  const total = widths.reduce((a, b) => a + b, 0) || 1;
+  const shares = zones.map((z, i) => {
+    const start = (widths.slice(i + 1).reduce((a, b) => a + b, 0) / total) * 100;
+    const end = start + (widths[i] / total) * 100;
+    return { ...z, whole: whole[i], start, end: widths[i] ? Math.max(start, end - (end < 99.9 ? 0.6 : 0)) : start };
+  });
 
   return (
-    <div className="min-h-screen pb-14">
-      {/* Slim clinical top bar */}
-      <header
-        className="sticky top-0 z-30 border-b backdrop-blur-md"
-        style={{
-          backgroundColor: 'color-mix(in srgb, var(--surface) 88%, transparent)',
-          borderColor: 'var(--border)',
-        }}
+    <div className="min-h-screen">
+      <Hero
+        latest={latest}
+        now={now}
+        unit={unit}
+        low={low}
+        high={high}
+        dark={dark}
+        status={status}
+        onUnit={setUnit}
+        onToggleTheme={toggleTheme}
+        onOpenSettings={() => setSettingsOpen(true)}
       >
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-3">
-            <div
-              className="flex h-9 w-9 items-center justify-center rounded-xl font-extrabold text-white shadow-sm"
-              style={{ backgroundColor: 'var(--accent)' }}
-            >
-              N
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-base font-extrabold tracking-tight">Nivela</span>
-                <span
-                  className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold"
-                  style={{
-                    backgroundColor:
-                      config.mode === 'juggluco' ? 'var(--accent-soft)' : 'var(--surface-subtle)',
-                    color: config.mode === 'juggluco' ? 'var(--accent)' : 'var(--muted)',
-                  }}
-                >
-                  <span
-                    className="h-1.5 w-1.5 rounded-full"
-                    style={{
-                      backgroundColor:
-                        config.mode === 'juggluco' && !error ? 'var(--accent)' : 'var(--high)',
-                    }}
-                  />
-                  {config.mode === 'juggluco' ? 'Juggluco en vivo' : 'Modo demo'}
-                </span>
-              </div>
-              <p className="hidden text-[11px] sm:block" style={{ color: 'var(--muted)' }}>
-                Monitor continuo multi-sensor · {sensors[0] ?? 'Sin sensor activo'}
-              </p>
-            </div>
-          </div>
+        <GlucoseChart
+          points={points}
+          treatments={treatments}
+          unit={unit}
+          low={low}
+          high={high}
+          hours={windowHours}
+          from={from}
+          to={to}
+          now={now}
+          atNow={viewEnd === null}
+          onHours={setWindowHours}
+          onMove={move}
+          onNow={() => setViewEnd(null)}
+        />
+      </Hero>
 
-          <div className="no-print flex items-center gap-2">
-            {/* Unit switch */}
-            <div
-              className="flex rounded-xl p-0.5 text-xs font-semibold"
-              style={{ backgroundColor: 'var(--surface-subtle)' }}
-            >
-              {(['mg/dL', 'mmol/L'] as GlucoseUnit[]).map((u) => (
-                <button
-                  key={u}
-                  type="button"
-                  onClick={() => setUnit(u)}
-                  className="rounded-lg px-2.5 py-1.5 transition"
-                  style={{
-                    backgroundColor: unit === u ? 'var(--surface)' : 'transparent',
-                    color: unit === u ? 'var(--ink)' : 'var(--muted)',
-                  }}
-                >
-                  {u}
-                </button>
-              ))}
-            </div>
-
-            <button
-              type="button"
-              onClick={() => void loadData()}
-              className="rounded-xl border p-2 transition hover:opacity-80"
-              style={{ borderColor: 'var(--border)', backgroundColor: 'var(--surface)' }}
-              title="Actualizar ahora"
-              aria-label="Actualizar ahora"
-            >
-              <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => window.print()}
-              className="hidden rounded-xl border p-2 transition hover:opacity-80 sm:inline-flex"
-              style={{ borderColor: 'var(--border)', backgroundColor: 'var(--surface)' }}
-              title="Imprimir reporte"
-              aria-label="Imprimir reporte"
-            >
-              <Printer className="h-4 w-4" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setDark((d) => !d)}
-              className="rounded-xl border p-2 transition hover:opacity-80"
-              style={{ borderColor: 'var(--border)', backgroundColor: 'var(--surface)' }}
-              title={dark ? 'Modo día' : 'Modo noche'}
-              aria-label={dark ? 'Modo día' : 'Modo noche'}
-            >
-              {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setModalOpen(true)}
-              className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-white transition hover:brightness-110"
-              style={{ backgroundColor: 'var(--accent)' }}
-            >
-              <SlidersHorizontal className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Conexión</span>
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <main className="mx-auto mt-6 max-w-6xl space-y-5 px-4 sm:px-6">
-        {/* Connected but waiting for first reading (e.g. sensor warmup) */}
-        {!error && config.mode === 'juggluco' && points.length === 0 && (
-          <div
-            className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm"
-            style={{
-              backgroundColor: 'var(--accent-soft)',
-              borderColor: 'color-mix(in srgb, var(--accent) 35%, var(--border))',
-            }}
-          >
-            <div className="flex items-center gap-2.5">
-              <Radio className="h-4 w-4 shrink-0 animate-pulse" style={{ color: 'var(--accent)' }} />
-              <span>
-                <strong>Conectado a Juggluco</strong> (
-                <span className="font-mono-num">{config.baseUrl}</span>) — esperando la primera
-                lectura del sensor. Si acabas de iniciarlo, aparecerá automáticamente al terminar el
-                calentamiento.
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() => void loadData()}
-              className="rounded-lg border px-2.5 py-1 text-xs font-semibold"
-              style={{ borderColor: 'var(--border)', backgroundColor: 'var(--surface)' }}
-            >
-              Comprobar ahora
-            </button>
-          </div>
-        )}
-
-        {/* Connection error banner */}
+      <main className="gutter mx-auto max-w-6xl pt-8 sm:pt-12 2xl:max-w-7xl">
         {error && (
           <div
-            className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm"
-            style={{
-              backgroundColor: 'color-mix(in srgb, var(--low) 10%, var(--surface))',
-              borderColor: 'color-mix(in srgb, var(--low) 35%, var(--border))',
-            }}
+            role="alert"
+            className="mb-8 flex flex-wrap items-center justify-between gap-4 rounded-[28px] p-[24px] text-[1.0625rem]"
+            style={{ backgroundColor: 'var(--surface)' }}
           >
-            <div className="flex items-center gap-2.5">
-              <AlertCircle className="h-4 w-4 shrink-0" style={{ color: 'var(--low)' }} />
-              <span>
-                No se pudo leer <span className="font-mono-num">{config.baseUrl}</span>: {error}
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setModalOpen(true)}
-                className="rounded-lg border px-2.5 py-1 text-xs font-semibold"
-                style={{ borderColor: 'var(--border)', backgroundColor: 'var(--surface)' }}
-              >
-                Revisar URL
+            <p className="min-w-0 max-w-xl">
+              <strong className="font-semibold [overflow-wrap:anywhere]">No se pudo leer {config.baseUrl}.</strong> {error}
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <button type="button" onClick={() => void load(true)} className="btn-primary">
+                Reintentar
               </button>
-              <button
-                type="button"
-                onClick={() => setConfig({ ...config, mode: 'demo' })}
-                className="rounded-lg px-2.5 py-1 text-xs font-semibold text-white"
-                style={{ backgroundColor: 'var(--accent)' }}
-              >
-                Volver a demo
+              <button type="button" onClick={() => setSettingsOpen(true)} className="btn-quiet">
+                Revisar conexión
               </button>
             </div>
           </div>
         )}
 
-        {/* Primary Instrument Row */}
-        <section className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-          {/* Live glucose readout */}
-          <div
-            className="relative overflow-hidden rounded-2xl border p-6 lg:col-span-5"
-            style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
-          >
-            <div
-              className="absolute inset-y-0 left-0 w-1.5"
-              style={{ backgroundColor: latestColor }}
-            />
-            <div className="flex items-center justify-between text-xs" style={{ color: 'var(--muted)' }}>
-              <span className="inline-flex items-center gap-1.5 font-semibold uppercase tracking-wider">
-                <Droplets className="h-3.5 w-3.5" style={{ color: latestColor }} />
-                Glucosa actual
-              </span>
-              <span className="font-mono-num inline-flex items-center gap-1">
-                <Clock className="h-3.5 w-3.5" />
-                {latest ? formatAge(latest.timestamp, nowTick) : 'sin datos'}
-              </span>
-            </div>
-
-            <div className="mt-4 flex items-baseline gap-4">
-              <div
-                className="font-mono-num text-6xl font-bold leading-none tracking-tight sm:text-7xl"
-                style={{ color: latestColor }}
-              >
-                {latest ? formatGlucose(latest.mgdl, unit) : '--'}
-              </div>
-              <div className="flex flex-col">
-                <span className="text-3xl font-bold leading-none" style={{ color: latestColor }}>
-                  {trendMeta.symbol}
-                </span>
-                <span className="mt-1 text-xs font-semibold" style={{ color: 'var(--muted)' }}>
-                  {unit}
-                </span>
-              </div>
-            </div>
-
-            <div className="mt-5 flex flex-wrap items-center gap-2 text-xs">
-              <span
-                className="rounded-full px-2.5 py-1 font-semibold"
-                style={{
-                  backgroundColor: `color-mix(in srgb, ${latestColor} 14%, transparent)`,
-                  color: latestColor,
-                }}
-              >
-                {getZoneLabel(latestZone)} · {trendMeta.label}
-              </span>
-              <span
-                className="font-mono-num rounded-full border px-2.5 py-1 font-medium"
-                style={{ borderColor: 'var(--border)', color: 'var(--ink)' }}
-              >
-                Δ {formatDelta(latest?.deltaMgdl, unit)}
-              </span>
-              {latest?.sensor && (
-                <span
-                  className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1"
-                  style={{ borderColor: 'var(--border)', color: 'var(--muted)' }}
-                >
-                  <Radio className="h-3 w-3" />
-                  {latest.sensor}
-                </span>
-              )}
-            </div>
-          </div>
-
-          {/* Time-in-range & clinical metrics */}
-          <div
-            className="flex flex-col justify-between rounded-2xl border p-6 lg:col-span-7"
-            style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
-          >
-            <div>
-              <div className="flex items-center justify-between gap-2">
-                <span
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider"
-                  style={{ color: 'var(--muted)' }}
-                >
-                  <Activity className="h-3.5 w-3.5" style={{ color: 'var(--accent)' }} />
-                  Tiempo en rango ({formatGlucose(config.lowLimitMgdl, unit)}–
-                  {formatGlucose(config.highLimitMgdl, unit)} {unit})
-                </span>
-                <span className="font-mono-num text-xs" style={{ color: 'var(--muted)' }}>
-                  Últimas {windowHours < 48 ? `${windowHours} h` : `${windowHours / 24} días`} ·{' '}
-                  {stats.count} lecturas
-                </span>
-              </div>
-
-              {/* Stacked horizontal TIR gauge */}
-              <div className="mt-3 flex h-4 w-full overflow-hidden rounded-full bg-black/5">
-                {[
-                  { pct: stats.veryLowPct, color: 'var(--very-low)', title: 'Muy baja' },
-                  { pct: stats.lowPct, color: 'var(--low)', title: 'Baja' },
-                  { pct: stats.inRangePct, color: 'var(--accent)', title: 'En rango' },
-                  { pct: stats.highPct, color: 'var(--high)', title: 'Alta' },
-                  { pct: stats.veryHighPct, color: 'var(--very-high)', title: 'Muy alta' },
-                ].map(
-                  (seg) =>
-                    seg.pct > 0 && (
-                      <div
-                        key={seg.title}
-                        style={{ width: `${seg.pct}%`, backgroundColor: seg.color }}
-                        title={`${seg.title}: ${seg.pct}%`}
-                      />
-                    )
-                )}
-              </div>
-
-              <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-xs">
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-full" style={{ backgroundColor: 'var(--low)' }} />
-                  <span style={{ color: 'var(--muted)' }}>Bajo:</span>
-                  <strong className="font-mono-num">
-                    {(stats.lowPct + stats.veryLowPct).toFixed(1)}%
-                  </strong>
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-full" style={{ backgroundColor: 'var(--accent)' }} />
-                  <span style={{ color: 'var(--muted)' }}>En rango:</span>
-                  <strong className="font-mono-num" style={{ color: 'var(--accent)' }}>
-                    {stats.inRangePct.toFixed(1)}%
-                  </strong>
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-full" style={{ backgroundColor: 'var(--high)' }} />
-                  <span style={{ color: 'var(--muted)' }}>Alto:</span>
-                  <strong className="font-mono-num">
-                    {(stats.highPct + stats.veryHighPct).toFixed(1)}%
-                  </strong>
-                </span>
-              </div>
-            </div>
-
-            {/* 4 crisp clinical KPIs */}
-            <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <div
-                className="rounded-xl border px-3 py-2.5"
-                style={{ borderColor: 'var(--border)', backgroundColor: 'var(--canvas)' }}
-              >
-                <div className="text-[11px] font-medium" style={{ color: 'var(--muted)' }}>
-                  Promedio
-                </div>
-                <div className="font-mono-num mt-0.5 text-lg font-bold">
-                  {stats.count ? formatGlucose(stats.averageMgdl, unit) : '--'}{' '}
-                  <span className="text-[11px] font-normal" style={{ color: 'var(--muted)' }}>
-                    {unit}
-                  </span>
+        <section>
+          <h2 className="sr-only">Resumen del periodo que muestra la gráfica</h2>
+          <div className="grid gap-5 lg:grid-cols-5">
+            <div className="rise block-invert flex flex-col justify-between gap-8 rounded-[28px] p-[24px] sm:rounded-[36px] sm:p-[40px] lg:col-span-3">
+              <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+                <div>
+                  <div className="font-display text-[min(clamp(5.5rem,3.5rem+6vw,9rem),24vw)] font-bold leading-[0.8] tracking-[-0.04em]">
+                    {stats.count ? <Roll value={pct(whole[2])} /> : <span className="text-5xl">Sin datos</span>}
+                  </div>
+                  <p className="mt-5 text-xl">
+                    en rango, entre {formatGlucose(low, unit)} y {formatGlucose(high, unit)} {unit},{' '}
+                    {viewEnd !== null
+                      ? 'en el periodo que estás viendo'
+                      : windowHours === 168
+                        ? 'en los últimos 7 días'
+                        : `en las últimas ${windowHours} horas`}
+                  </p>
                 </div>
               </div>
-
-              <div
-                className="rounded-xl border px-3 py-2.5"
-                style={{ borderColor: 'var(--border)', backgroundColor: 'var(--canvas)' }}
-              >
-                <div className="text-[11px] font-medium" style={{ color: 'var(--muted)' }}>
-                  GMI (HbA1c est.)
-                </div>
-                <div className="font-mono-num mt-0.5 text-lg font-bold">
-                  {stats.count ? `${stats.gmiPercent.toFixed(1)}%` : '--'}
-                </div>
-              </div>
-
-              <div
-                className="rounded-xl border px-3 py-2.5"
-                style={{ borderColor: 'var(--border)', backgroundColor: 'var(--canvas)' }}
-              >
-                <div className="text-[11px] font-medium" style={{ color: 'var(--muted)' }}>
-                  Variabilidad (CV)
-                </div>
-                <div className="font-mono-num mt-0.5 text-lg font-bold">
-                  {stats.count ? `${stats.cvPercent.toFixed(1)}%` : '--'}
-                </div>
-              </div>
-
-              <div
-                className="rounded-xl border px-3 py-2.5"
-                style={{ borderColor: 'var(--border)', backgroundColor: 'var(--canvas)' }}
-              >
-                <div className="text-[11px] font-medium" style={{ color: 'var(--muted)' }}>
-                  Mín / Máx
-                </div>
-                <div className="font-mono-num mt-0.5 text-lg font-bold">
-                  {stats.count
-                    ? `${formatGlucose(stats.minMgdl, unit)}–${formatGlucose(stats.maxMgdl, unit)}`
-                    : '--'}
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Main Interactive Glucose Trajectory Chart */}
-        <section
-          className="rounded-2xl border p-5 sm:p-6"
-          style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
-        >
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h1 className="text-base font-bold tracking-tight">Tendencia de glucosa</h1>
-              <p className="text-xs" style={{ color: 'var(--muted)' }}>
-                Pasa el cursor o arrastra sobre la curva para inspeccionar cada lectura.
-              </p>
-            </div>
-            <div
-              className="no-print flex rounded-xl p-1 text-xs font-semibold"
-              style={{ backgroundColor: 'var(--surface-subtle)' }}
-            >
-              {WINDOW_OPTIONS.map((opt) => (
-                <button
-                  key={opt.hours}
-                  type="button"
-                  onClick={() => setWindowHours(opt.hours)}
-                  className="rounded-lg px-3 py-1.5 transition"
-                  style={{
-                    backgroundColor: windowHours === opt.hours ? 'var(--surface)' : 'transparent',
-                    color: windowHours === opt.hours ? 'var(--ink)' : 'var(--muted)',
-                  }}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <GlucoseChart
-            points={points}
-            treatments={treatments}
-            unit={unit}
-            windowHours={windowHours}
-            lowLimit={config.lowLimitMgdl}
-            highLimit={config.highLimitMgdl}
-          />
-        </section>
-
-        {/* Secondary Band: AGP 24h + Recent Treatments */}
-        <section className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-          <div
-            className="rounded-2xl border p-5 sm:p-6 lg:col-span-7"
-            style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
-          >
-            <div className="mb-3 flex items-center justify-between gap-2">
               <div>
-                <h2 className="text-base font-bold tracking-tight">Perfil ambulatorio (AGP 24 h)</h2>
-                <p className="text-xs" style={{ color: 'var(--muted)' }}>
-                  Mediana (P50) y bandas de percentiles P25–P75 y P10–P90 agrupadas por hora del día.
-                </p>
+                <div className="relative h-5 overflow-hidden rounded-full" aria-hidden="true">
+                  {shares.map((z) => (
+                    <div
+                      key={z.name}
+                      className="share-clip absolute inset-0"
+                      style={{ backgroundColor: z.color, clipPath: `inset(0 ${100 - z.end}% 0 ${z.start}%)` }}
+                    />
+                  ))}
+                </div>
+                <ul className="mt-5 flex flex-col gap-x-6 gap-y-2 text-base sm:flex-row sm:flex-wrap">
+                  {[...shares].reverse().map((z) => (
+                    <li key={z.name} className="flex items-center gap-2">
+                      <span className="h-3 w-3 rounded-full" style={{ backgroundColor: z.color }} />
+                      {z.name} <strong className="tnum ml-auto whitespace-nowrap font-semibold sm:ml-0">{stats.count ? pct(z.whole) : '--'}</strong>
+                    </li>
+                  ))}
+                </ul>
               </div>
             </div>
-            <AgpChart
-              buckets={agp}
-              unit={unit}
-              lowLimit={config.lowLimitMgdl}
-              highLimit={config.highLimitMgdl}
-            />
+
+            <dl className="rise grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(8rem,calc(50%-1.25rem))),1fr))] gap-3 sm:gap-5 lg:col-span-2" style={{ '--delay': '50ms' } as CSSProperties}>
+              <Metric name="Promedio" value={stats.count ? formatGlucose(stats.averageMgdl, unit) : '--'} note={unit} />
+              <Metric
+                name="GMI"
+                value={stats.count ? `${stats.gmiPercent.toFixed(1)} %` : '--'}
+                note="HbA1c estimada"
+              />
+              <Metric
+                name="Variabilidad"
+                value={stats.count ? pct(stats.cvPercent) : '--'}
+                note="CV"
+              />
+              <Metric
+                name="Mínima y máxima"
+                value={
+                  stats.count ? `${formatGlucose(stats.minMgdl, unit)}–${formatGlucose(stats.maxMgdl, unit)}` : '--'
+                }
+                note={unit}
+              />
+            </dl>
+          </div>
+        </section>
+
+        <section className="mt-14 grid gap-5 lg:grid-cols-5">
+          <div className="rise panel p-[24px] sm:p-[32px] lg:col-span-3" style={{ '--delay': '90ms' } as CSSProperties}>
+            <h2 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">Tu patrón de 24 horas</h2>
+            <p className="mb-6 mt-2 text-base" style={{ color: 'var(--muted)' }}>
+              Tus últimos 7 días, hora por hora. La línea es lo habitual (la mediana); la franja de adentro reúne la mitad de tus lecturas y la de afuera, 8 de cada 10.
+            </p>
+            <AgpChart points={points} now={now} buckets={agp} unit={unit} lowLimit={low} highLimit={high} />
           </div>
 
-          <div
-            className="rounded-2xl border p-5 sm:p-6 lg:col-span-5"
-            style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
-          >
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-base font-bold tracking-tight">Eventos recientes</h2>
-              <span className="font-mono-num text-xs" style={{ color: 'var(--muted)' }}>
-                {treatments.length} registrados
-              </span>
-            </div>
-
+          <div className="rise panel p-[24px] sm:p-[32px] lg:col-span-2" style={{ '--delay': '120ms' } as CSSProperties}>
+            <h2 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">Eventos</h2>
             {treatments.length === 0 ? (
-              <p className="py-8 text-center text-xs" style={{ color: 'var(--muted)' }}>
-                No hay comidas, insulina ni notas en este rango.
+              <p className="mt-4 text-base" style={{ color: 'var(--muted)' }}>
+                Aún no hay comidas, insulina ni notas en los últimos 7 días.
               </p>
             ) : (
-              <ul className="divide-y" style={{ borderColor: 'var(--border)' }}>
+              <ul className="mt-5 space-y-5">
                 {treatments.slice(0, 6).map((t) => (
-                  <li
-                    key={t.id}
-                    className="flex items-start justify-between gap-3 py-2.5 text-xs"
-                    style={{ borderColor: 'var(--border)' }}
-                  >
-                    <div className="flex items-start gap-2.5">
-                      <span
-                        className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg"
-                        style={{ backgroundColor: 'var(--surface-subtle)', color: 'var(--accent)' }}
-                      >
-                        {t.carbs ? (
-                          <Utensils className="h-3.5 w-3.5" />
-                        ) : (
-                          <Zap className="h-3.5 w-3.5" />
-                        )}
-                      </span>
-                      <div>
-                        <div className="font-semibold">
-                          {t.eventType}
-                          {t.carbs ? ` · ${t.carbs} g CH` : ''}
-                          {t.insulin ? ` · ${t.insulin} U` : ''}
-                          {t.duration ? ` · ${t.duration} min` : ''}
-                        </div>
-                        {t.notes && (
-                          <div className="mt-0.5" style={{ color: 'var(--muted)' }}>
-                            {t.notes}
-                          </div>
-                        )}
+                  <li key={t.id} className="flex gap-3.5">
+                    <span
+                      aria-hidden="true"
+                      className="mt-1.5 h-3 w-3 shrink-0 rounded-full"
+                      style={{
+                        backgroundColor: t.carbs ? 'var(--carbs)' : t.insulin ? 'var(--insulin)' : 'var(--muted)',
+                      }}
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap justify-between gap-x-3">
+                        <span className="text-[1.0625rem] font-semibold">{t.eventType}</span>
+                        <time className="tnum shrink-0 text-[0.9375rem]" style={{ color: 'var(--muted)' }}>
+                          {eventTime(t.timestamp)}
+                        </time>
                       </div>
+                      <p className="text-base" style={{ color: 'var(--muted)' }}>
+                        {[
+                          t.carbs && `${t.carbs} g de carbohidratos`,
+                          t.insulin && `${t.insulin} U de insulina`,
+                          t.duration && `${t.duration} min`,
+                        ]
+                          .filter(Boolean)
+                          .join(', ')}
+                        {t.notes && <span className="block">{t.notes}</span>}
+                      </p>
                     </div>
-                    <span className="font-mono-num shrink-0" style={{ color: 'var(--muted)' }}>
-                      {new Date(t.timestamp).toLocaleTimeString('es-MX', {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                        hour12: false,
-                      })}
-                    </span>
                   </li>
                 ))}
               </ul>
@@ -694,30 +459,42 @@ export function App() {
           </div>
         </section>
 
-        {/* Subtle footer */}
-        <footer
-          className="flex flex-wrap items-center justify-between gap-2 pt-2 text-[11px]"
-          style={{ color: 'var(--muted)' }}
-        >
-          <span>
-            Nivela · Interfaz abierta sobre Juggluco (multi-sensor) · Última actualización{' '}
-            <span className="font-mono-num">
-              {new Date(lastSync).toLocaleTimeString('es-MX', { hour12: false })}
-            </span>
-          </span>
-          <span>Uso informativo; no sustituye indicaciones médicas.</span>
-        </footer>
       </main>
 
-      <ConnectionModal
-        open={modalOpen}
-        config={config}
-        unit={unit}
-        onClose={() => setModalOpen(false)}
-        onSave={(next) => setConfig(next)}
-      />
+      <footer
+        className="gutter safe-bottom mx-auto mt-12 max-w-6xl text-[0.9375rem] 2xl:max-w-7xl"
+        style={{ color: 'var(--muted)' }}
+      >
+        Nivela es código abierto (GPLv3), basado en Juggluco. Es informativo y no sustituye el consejo de tu equipo
+        médico.
+      </footer>
+
+      {settingsOpen && (
+        <ConnectionModal config={config} unit={unit} onClose={() => setSettingsOpen(false)} onSave={setConfig} />
+      )}
     </div>
   );
 }
 
-export default App;
+function Metric(props: { name: string; value: string; note: string }) {
+  return (
+    <div className="panel flex flex-col justify-between gap-4 p-[16px] sm:p-[24px]">
+      <dt className="text-base font-medium">{props.name}</dt>
+      <dd>
+        <span className="font-display tnum block whitespace-nowrap text-[clamp(1.4rem,0.75rem+3.2vw,1.875rem)] font-semibold tracking-tight sm:text-[min(2.25rem,6vw)] lg:text-[min(1.875rem,3vw)] xl:text-[min(2.25rem,3.4vw)]">
+          <Roll value={props.value} />
+        </span>
+        <span className="mt-1 block text-[0.9375rem]" style={{ color: 'var(--muted)' }}>
+          {props.note}
+        </span>
+      </dd>
+    </div>
+  );
+}
+
+function eventTime(ts: number): string {
+  const d = new Date(ts);
+  const time = d.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: false });
+  if (d.toDateString() === new Date().toDateString()) return time;
+  return `${d.toLocaleDateString('es-MX', { weekday: 'short' })} ${time}`;
+}

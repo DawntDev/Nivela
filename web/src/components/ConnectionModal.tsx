@@ -1,268 +1,230 @@
-import { useState } from 'react';
-import { Check, Copy, Link2, Radio, Sparkles, X } from 'lucide-react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { X } from 'lucide-react';
 import type { ConnectionConfig, GlucoseUnit } from '../types';
 
 interface ConnectionModalProps {
-  open: boolean;
   config: ConnectionConfig;
   unit: GlucoseUnit;
   onClose: () => void;
   onSave: (next: ConnectionConfig) => void;
 }
 
-export function ConnectionModal({
-  open,
-  config,
-  unit,
-  onClose,
-  onSave,
-}: ConnectionModalProps) {
+const SOURCES: { mode: ConnectionConfig['mode']; name: string; hint: string }[] = [
+  { mode: 'nivela', name: 'Servidor Nivela', hint: 'Tiempo real e historial guardado.' },
+  { mode: 'juggluco', name: 'Juggluco en el teléfono', hint: 'Directo, dentro de tu red.' },
+  { mode: 'demo', name: 'Demostración', hint: 'Datos inventados para probar.' },
+];
+
+export function ConnectionModal({ config, unit, onClose, onSave }: ConnectionModalProps) {
+  const ref = useRef<HTMLDialogElement | null>(null);
   const [draft, setDraft] = useState<ConnectionConfig>(config);
+  const [low, setLow] = useState(String(config.lowLimitMgdl));
+  const [high, setHigh] = useState(String(config.highLimitMgdl));
   const [copied, setCopied] = useState(false);
 
-  if (!open) return null;
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (!el.open) {
+      // El foco entra en la opción elegida, no en el botón de cerrar
+      el.querySelector('input:checked')?.setAttribute('autofocus', '');
+      el.showModal();
+    }
+    if ('closedBy' in HTMLDialogElement.prototype) return;
+    // Safari aún no cierra al tocar fuera (closedby)
+    const outside = (e: PointerEvent) => {
+      const r = el.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+    let pressed = false;
+    const down = (e: PointerEvent) => {
+      pressed = outside(e);
+    };
+    const up = (e: PointerEvent) => {
+      if (pressed && outside(e)) el.close();
+    };
+    el.addEventListener('pointerdown', down);
+    el.addEventListener('pointerup', up);
+    return () => {
+      el.removeEventListener('pointerdown', down);
+      el.removeEventListener('pointerup', up);
+    };
+  }, []);
 
-  const shareUrl = (() => {
-    if (typeof window === 'undefined') return '';
-    const u = new URL(window.location.href);
-    u.search = '';
-    if (draft.mode === 'juggluco' && draft.baseUrl.trim()) {
-      u.searchParams.set('url', draft.baseUrl.trim());
-    }
-    if (draft.apiSecret.trim()) {
-      u.searchParams.set('secret', draft.apiSecret.trim());
-    }
+  const pickMode = (mode: ConnectionConfig['mode']) => {
+    if (mode === draft.mode) return;
+    const hosted = window.location.protocol === 'https:';
+    const baseUrl =
+      mode === config.mode
+        ? config.baseUrl
+        : mode === 'nivela'
+          ? hosted
+            ? window.location.origin
+            : 'http://127.0.0.1:8080'
+          : mode === 'juggluco'
+            ? hosted
+              ? `${window.location.origin}/juggluco`
+              : 'http://192.168.1.50:17580'
+            : draft.baseUrl;
+    setDraft({ ...draft, mode, baseUrl });
+  };
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    onSave({
+      ...draft,
+      baseUrl: draft.baseUrl.trim().replace(/\/+$/, ''),
+      lowLimitMgdl: Number(low),
+      highLimitMgdl: Number(high),
+    });
+    ref.current?.close(); // al cerrarse así, el navegador devuelve el foco al botón
+  };
+
+  // El enlace nunca incluye el secreto: quien lo abra tendría permiso de escritura.
+  const shareUrl = () => {
+    const u = new URL(window.location.origin + window.location.pathname);
+    u.searchParams.set('url', draft.baseUrl.trim());
     u.searchParams.set('unit', unit === 'mmol/L' ? 'mmol' : 'mgdl');
     return u.toString();
-  })();
+  };
 
-  const handleCopyShare = async () => {
+  const copy = async () => {
     try {
-      await navigator.clipboard.writeText(shareUrl);
+      await navigator.clipboard.writeText(shareUrl());
       setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
     } catch {
-      // Fallback ignored
+      window.prompt('Copia este enlace:', shareUrl());
     }
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
-      style={{ backgroundColor: 'rgba(10, 17, 15, 0.56)', backdropFilter: 'blur(4px)' }}
-      onClick={onClose}
+    <dialog
+      ref={ref}
+      onClose={(e) => {
+        // Se desmonta al terminar la salida, no antes
+        const running = e.currentTarget.getAnimations().map((a) => a.finished);
+        void Promise.allSettled(running).then(onClose);
+      }}
+      {...{ closedby: 'any' }}
+      aria-labelledby="settings-title"
+      className="m-auto w-[calc(100%-2rem)] max-w-xl rounded-[36px] p-0"
+      style={{ backgroundColor: 'var(--surface)', color: 'var(--ink)' }}
     >
-      <div
-        className="w-full max-w-lg rounded-2xl border p-6 shadow-xl"
-        style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)' }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between gap-4">
-          <div>
-            <h2 className="text-lg font-bold tracking-tight">Conexión y enlace compartible</h2>
-            <p className="mt-0.5 text-xs" style={{ color: 'var(--muted)' }}>
-              Compatible con cualquier sensor conectado a Juggluco (Libre, Dexcom, Sibionics, AiDEX X, Accu-Chek…).
-            </p>
-          </div>
+      <form onSubmit={submit} className="p-[20px] sm:p-[36px]">
+        <div className="flex items-start justify-between gap-4">
+          <h1 id="settings-title" className="font-display min-w-0 text-[min(1.875rem,9.4vw)] font-semibold tracking-tight">
+            Conexión y rango
+          </h1>
           <button
             type="button"
-            onClick={onClose}
-            className="rounded-lg p-1.5 transition hover:opacity-75"
-            style={{ color: 'var(--muted)' }}
+            onClick={() => ref.current?.close()}
             aria-label="Cerrar"
+            className="-mr-2 -mt-1 flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full"
           >
-            <X className="h-5 w-5" />
+            <X className="h-6 w-6" />
           </button>
         </div>
 
-        {/* Source switch */}
-        <div
-          className="mt-5 grid grid-cols-2 gap-2 rounded-xl p-1"
-          style={{ backgroundColor: 'var(--surface-subtle)' }}
-        >
-          <button
-            type="button"
-            onClick={() => setDraft({ ...draft, mode: 'juggluco' })}
-            className="flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition"
-            style={{
-              backgroundColor: draft.mode === 'juggluco' ? 'var(--surface)' : 'transparent',
-              color: draft.mode === 'juggluco' ? 'var(--ink)' : 'var(--muted)',
-              boxShadow: draft.mode === 'juggluco' ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
-            }}
-          >
-            <Radio className="h-4 w-4" />
-            Juggluco en vivo
-          </button>
-          <button
-            type="button"
-            onClick={() => setDraft({ ...draft, mode: 'demo' })}
-            className="flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition"
-            style={{
-              backgroundColor: draft.mode === 'demo' ? 'var(--surface)' : 'transparent',
-              color: draft.mode === 'demo' ? 'var(--ink)' : 'var(--muted)',
-              boxShadow: draft.mode === 'demo' ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
-            }}
-          >
-            <Sparkles className="h-4 w-4" />
-            Modo demo
-          </button>
-        </div>
-
-        {draft.mode === 'juggluco' && (
-          <div className="mt-4 space-y-3">
-            <label className="block">
-              <span className="text-xs font-semibold" style={{ color: 'var(--muted)' }}>
-                URL del servidor web de Juggluco
-              </span>
-              <input
-                type="url"
-                value={draft.baseUrl}
-                onChange={(e) => setDraft({ ...draft, baseUrl: e.target.value })}
-                placeholder="http://192.168.1.50:17580"
-                className="font-mono-num mt-1 w-full rounded-xl border px-3 py-2 text-sm outline-none focus:ring-2"
-                style={{
-                  backgroundColor: 'var(--canvas)',
-                  borderColor: 'var(--border)',
-                  color: 'var(--ink)',
-                }}
-              />
-            </label>
-
-            <label className="block">
-              <span className="text-xs font-semibold" style={{ color: 'var(--muted)' }}>
-                api_secret (opcional)
-              </span>
-              <input
-                type="password"
-                value={draft.apiSecret}
-                onChange={(e) => setDraft({ ...draft, apiSecret: e.target.value })}
-                placeholder="Déjalo vacío si no configuraste secreto"
-                className="font-mono-num mt-1 w-full rounded-xl border px-3 py-2 text-sm outline-none"
-                style={{
-                  backgroundColor: 'var(--canvas)',
-                  borderColor: 'var(--border)',
-                  color: 'var(--ink)',
-                }}
-              />
-            </label>
-
-            <div
-              className="rounded-xl border p-3 text-xs leading-relaxed"
+        <fieldset className="mt-6 min-w-0 space-y-2.5">
+          <legend className="mb-2.5 text-[1.0625rem] font-semibold">¿De dónde vienen las lecturas?</legend>
+          {SOURCES.map((s) => (
+            <label
+              key={s.mode}
+              className="flex cursor-pointer items-center gap-4 rounded-3xl px-[20px] py-3.5"
               style={{
-                backgroundColor: 'var(--surface-subtle)',
-                borderColor: 'var(--border)',
-                color: 'var(--muted)',
+                backgroundColor: draft.mode === s.mode ? 'var(--surface-subtle)' : 'var(--canvas)',
               }}
             >
-              <strong style={{ color: 'var(--ink)' }}>En Juggluco (Android):</strong> Menú izquierdo →
-              Ajustes → Intercambio de datos → <em>Servidor web</em> → Activar (puerto{' '}
-              <span className="font-mono-num">17580</span>). Desmarca <em>Solo local</em> para abrirlo
-              desde otros dispositivos en tu red.
-            </div>
+              <input
+                type="radio"
+                name="source"
+                checked={draft.mode === s.mode}
+                onChange={() => pickMode(s.mode)}
+                className="h-5 w-5 shrink-0"
+                style={{ accentColor: 'var(--accent)' }}
+              />
+              <span className="min-w-0">
+                <span className="block text-[1.0625rem] font-semibold">{s.name}</span>
+                <span className="block text-[0.9375rem]" style={{ color: 'var(--muted)' }}>
+                  {s.hint}
+                </span>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+
+        {draft.mode !== 'demo' && (
+          <div className="mt-6 space-y-4">
+            <label className="block text-[1.0625rem] font-semibold">
+              Dirección
+              <input
+                type="url"
+                required
+                value={draft.baseUrl}
+                onChange={(e) => setDraft({ ...draft, baseUrl: e.target.value })}
+                className="field font-normal"
+              />
+            </label>
+            <label className="block text-[1.0625rem] font-semibold">
+              Secreto, si configuraste uno
+              <input
+                type="password"
+                autoComplete="off"
+                value={draft.apiSecret}
+                onChange={(e) => setDraft({ ...draft, apiSecret: e.target.value })}
+                className="field font-normal"
+              />
+            </label>
+            {draft.mode === 'juggluco' && (
+              <p className="text-[0.9375rem] leading-relaxed" style={{ color: 'var(--muted)' }}>
+                En Juggluco: menú izquierdo, Ajustes, Intercambio de datos, Servidor web. Actívalo y desmarca «Solo
+                local» para verlo desde otros dispositivos de tu red.
+              </p>
+            )}
           </div>
         )}
 
-        {/* Target range */}
-        <div className="mt-4 grid grid-cols-2 gap-3">
-          <label className="block">
-            <span className="text-xs font-semibold" style={{ color: 'var(--muted)' }}>
-              Límite bajo (mg/dL)
-            </span>
-            <input
-              type="number"
-              min={50}
-              max={110}
-              value={draft.lowLimitMgdl}
-              onChange={(e) =>
-                setDraft({ ...draft, lowLimitMgdl: Number(e.target.value) || 70 })
-              }
-              className="font-mono-num mt-1 w-full rounded-xl border px-3 py-2 text-sm"
-              style={{
-                backgroundColor: 'var(--canvas)',
-                borderColor: 'var(--border)',
-                color: 'var(--ink)',
-              }}
-            />
-          </label>
-          <label className="block">
-            <span className="text-xs font-semibold" style={{ color: 'var(--muted)' }}>
-              Límite alto (mg/dL)
-            </span>
-            <input
-              type="number"
-              min={130}
-              max={300}
-              value={draft.highLimitMgdl}
-              onChange={(e) =>
-                setDraft({ ...draft, highLimitMgdl: Number(e.target.value) || 180 })
-              }
-              className="font-mono-num mt-1 w-full rounded-xl border px-3 py-2 text-sm"
-              style={{
-                backgroundColor: 'var(--canvas)',
-                borderColor: 'var(--border)',
-                color: 'var(--ink)',
-              }}
-            />
-          </label>
-        </div>
-
-        {/* Shareable URL */}
-        {draft.mode === 'juggluco' && draft.baseUrl.trim() && (
-          <div className="mt-4">
-            <span className="text-xs font-semibold" style={{ color: 'var(--muted)' }}>
-              Enlace directo para compartir esta vista
-            </span>
-            <div className="mt-1 flex items-center gap-2">
-              <div
-                className="font-mono-num flex-1 truncate rounded-xl border px-3 py-2 text-xs"
-                style={{
-                  backgroundColor: 'var(--canvas)',
-                  borderColor: 'var(--border)',
-                  color: 'var(--muted)',
-                }}
-              >
-                <Link2 className="mr-1.5 inline h-3.5 w-3.5" />
-                {shareUrl}
-              </div>
-              <button
-                type="button"
-                onClick={handleCopyShare}
-                className="flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition"
-                style={{
-                  borderColor: 'var(--border)',
-                  backgroundColor: 'var(--surface-subtle)',
-                  color: 'var(--ink)',
-                }}
-              >
-                {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                {copied ? 'Copiado' : 'Copiar'}
-              </button>
-            </div>
+        <fieldset className="mt-6 min-w-0">
+          <legend className="text-[1.0625rem] font-semibold">Tu rango, en mg/dL</legend>
+          <div className="mt-1 grid grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-4">
+            <label className="text-[0.9375rem]" style={{ color: 'var(--muted)' }}>
+              Desde
+              <input
+                type="number"
+                required
+                min={55}
+                max={110}
+                value={low}
+                onChange={(e) => setLow(e.target.value)}
+                className="field tnum"
+              />
+            </label>
+            <label className="text-[0.9375rem]" style={{ color: 'var(--muted)' }}>
+              Hasta
+              <input
+                type="number"
+                required
+                min={130}
+                max={250}
+                value={high}
+                onChange={(e) => setHigh(e.target.value)}
+                className="field tnum"
+              />
+            </label>
           </div>
-        )}
+        </fieldset>
 
-        <div className="mt-6 flex justify-end gap-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-xl border px-4 py-2 text-sm font-semibold"
-            style={{ borderColor: 'var(--border)', color: 'var(--muted)' }}
-          >
-            Cancelar
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              onSave(draft);
-              onClose();
-            }}
-            className="rounded-xl px-4 py-2 text-sm font-semibold text-white transition hover:brightness-110"
-            style={{ backgroundColor: 'var(--accent)' }}
-          >
+        <div className="mt-8 flex flex-wrap items-center gap-3">
+          <button type="submit" className="btn-primary">
             Guardar cambios
           </button>
+          {draft.mode === 'juggluco' && (
+            <button type="button" onClick={copy} className="btn-quiet">
+              {copied ? 'Enlace copiado' : 'Copiar enlace'}
+            </button>
+          )}
         </div>
-      </div>
-    </div>
+      </form>
+    </dialog>
   );
 }

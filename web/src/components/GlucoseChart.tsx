@@ -1,358 +1,741 @@
-import { useMemo, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight, Footprints, StickyNote, Syringe, Utensils, X } from 'lucide-react';
+import { memo, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import type { GlucosePoint, GlucoseUnit, TreatmentEvent } from '../types';
+import { describeEffect, EFFECT_MS, nearestIndex } from '../lib/effect';
 import {
+  computeStats,
+  formatDelta,
   formatGlucose,
   getGlucoseZone,
-  getZoneColorVar,
   getZoneLabel,
 } from '../lib/glucose';
+import { useViewTween } from '../lib/motion';
+import { useWidth } from '../lib/useWidth';
 
-interface GlucoseChartProps {
+const MIN = 60_000;
+const HOUR = 60 * MIN;
+const GAP_MS = 25 * MIN;
+const PERIODS = [3, 6, 12, 24, 168];
+
+type Selection =
+  | { kind: 'point'; ts: number }
+  | { kind: 'range'; a: number; b: number; open: boolean }
+  | { kind: 'event'; id: string }
+  | null;
+
+interface Props {
   points: GlucosePoint[];
   treatments: TreatmentEvent[];
   unit: GlucoseUnit;
-  windowHours: number;
-  lowLimit: number;
-  highLimit: number;
+  low: number;
+  high: number;
+  hours: number;
+  from: number;
+  to: number;
+  now: number;
+  /** La vista termina en el momento actual. */
+  atNow: boolean;
+  onHours: (h: number) => void;
+  onMove: (direction: -1 | 1) => void;
+  onNow: () => void;
 }
 
-const CHART_W = 960;
-const CHART_H = 340;
-const PAD = { top: 18, right: 20, bottom: 38, left: 52 };
+const clock = (ts: number) =>
+  new Date(ts).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: false });
+const sameDay = (a: number, b: number) => new Date(a).toDateString() === new Date(b).toDateString();
+const dayClock = (ts: number, now: number) => {
+  if (sameDay(ts, now)) return clock(ts);
+  const yesterday = new Date(now);
+  yesterday.setDate(yesterday.getDate() - 1);
+  const day = sameDay(ts, yesterday.getTime())
+    ? 'ayer'
+    : new Date(ts).toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric' });
+  return `${day}, ${clock(ts)}`;
+};
+const interval = (a: number, b: number, now: number) =>
+  `${dayClock(a, now)} a ${sameDay(a, b) ? clock(b) : dayClock(b, now)}`;
+const span = (ms: number) => {
+  const m = Math.round(Math.abs(ms) / MIN);
+  // Espacios duros para que la cifra no se separe de su unidad al partir el renglón
+  if (m < 60) return `${m}\u00a0min`;
+  return m % 60 ? `${Math.floor(m / 60)}\u00a0h ${m % 60}\u00a0min` : `${m / 60}\u00a0h`;
+};
 
-export function GlucoseChart({
-  points,
-  treatments,
-  unit,
-  windowHours,
-  lowLimit,
-  highLimit,
-}: GlucoseChartProps) {
-  const svgRef = useRef<SVGSVGElement | null>(null);
-  const [hoverIdx, setHoverIdx] = useState<number | null>(null);
+export function GlucoseChart(p: Props) {
+  const { points, unit, low, high, from, to, now } = p;
+  const [boxRef, W, scale] = useWidth<HTMLDivElement>(1088);
+  const [hover, setHover] = useState<number | null>(null);
+  const [sel, setSel] = useState<Selection>(null);
+  const [byKeyboard, setByKeyboard] = useState(false);
+  const drag = useRef<{ x: number; ts: number; moved: boolean } | null>(null);
 
-  const nowMs = points.length > 0 ? Math.max(Date.now(), points[points.length - 1].timestamp) : Date.now();
-  const minTime = nowMs - windowHours * 3600 * 1000;
-  const maxTime = nowMs;
+  const small = W < 640;
+  const H = small ? 270 : 340;
+  const left = 10 + 32 * scale;
+  const right = W - (small ? 14 : 18);
+  const top = 34 * scale;
+  const lane = p.treatments.length > 0 ? 46 : 8;
+  const bottom = H - 24 * scale - lane;
 
-  const visiblePoints = useMemo(
-    () => points.filter((p) => p.timestamp >= minTime && p.timestamp <= maxTime),
-    [points, minTime, maxTime]
+  const visible = useMemo(
+    () => points.filter((q) => q.timestamp >= from && q.timestamp <= to),
+    [points, from, to]
+  );
+  const events = useMemo(
+    () => p.treatments.filter((t) => t.timestamp >= from && t.timestamp <= to).sort((a, b) => a.timestamp - b.timestamp),
+    [p.treatments, from, to]
   );
 
-  const visibleTreatments = useMemo(
-    () => treatments.filter((t) => t.timestamp >= minTime && t.timestamp <= maxTime),
-    [treatments, minTime, maxTime]
-  );
-
-  const { yMin, yMax, yTicks } = useMemo(() => {
-    let lo = 45;
-    let hi = Math.max(highLimit + 45, 225);
-    for (const p of visiblePoints) {
-      if (p.mgdl - 12 < lo) lo = Math.max(30, p.mgdl - 12);
-      if (p.mgdl + 20 > hi) hi = Math.min(400, p.mgdl + 20);
+  const [yMin, yMax] = useMemo(() => {
+    let lo = low - 16;
+    let hi = high + 24;
+    for (const q of visible) {
+      lo = Math.min(lo, q.mgdl - 8);
+      hi = Math.max(hi, q.mgdl + 12);
     }
-    const ticks = unit === 'mmol/L'
-      ? [54, 72, 108, 144, 180, 216, 252, 288, 324].filter((v) => v >= lo && v <= hi)
-      : [50, 70, 100, 140, 180, 220, 260, 300, 350].filter((v) => v >= lo && v <= hi);
-    return { yMin: lo, yMax: hi, yTicks: ticks };
-  }, [visiblePoints, highLimit, unit]);
+    return [lo, hi];
+  }, [visible, low, high]);
 
-  const innerW = CHART_W - PAD.left - PAD.right;
-  const innerH = CHART_H - PAD.top - PAD.bottom;
+  // Encuadre que se está pintando: coincide con el pedido salvo durante la transición
+  const { view, moving } = useViewTween([from, to, yMin, yMax], points.length > 0);
+  const [vFrom, vTo, vMin, vMax] = view;
+  const inView = (ts: number) => ts >= vFrom && ts <= vTo;
+  const x = (ts: number) => left + ((ts - vFrom) / (vTo - vFrom)) * (right - left);
+  const y = (v: number) => top + (1 - (v - vMin) / (vMax - vMin)) * (bottom - top);
 
-  const xOf = (ts: number) =>
-    PAD.left + ((ts - minTime) / Math.max(1, maxTime - minTime)) * innerW;
-  const yOf = (mgdl: number) =>
-    PAD.top + (1 - (mgdl - yMin) / Math.max(1, yMax - yMin)) * innerH;
-
-  // Build contiguous line segments (split on gaps > 25 min)
-  const segments = useMemo(() => {
-    const segs: { x1: number; y1: number; x2: number; y2: number; color: string }[] = [];
-    for (let i = 1; i < visiblePoints.length; i++) {
-      const a = visiblePoints[i - 1];
-      const b = visiblePoints[i];
-      if (b.timestamp - a.timestamp > 25 * 60_000) continue;
-      const midVal = (a.mgdl + b.mgdl) / 2;
-      const zone = getGlucoseZone(midVal, lowLimit, highLimit);
-      segs.push({
-        x1: xOf(a.timestamp),
-        y1: yOf(a.mgdl),
-        x2: xOf(b.timestamp),
-        y2: yOf(b.mgdl),
-        color: getZoneColorVar(zone),
-      });
-    }
-    return segs;
-  }, [visiblePoints, lowLimit, highLimit, minTime, maxTime, yMin, yMax]);
-
-  const xTicks = useMemo(() => {
-    const count = windowHours <= 6 ? 6 : windowHours <= 24 ? 6 : 7;
-    const step = (maxTime - minTime) / count;
-    const arr: { x: number; label: string }[] = [];
-    for (let i = 0; i <= count; i++) {
-      const ts = minTime + i * step;
-      const d = new Date(ts);
-      const label =
-        windowHours > 48
-          ? d.toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric' })
-          : d.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: false });
-      arr.push({ x: xOf(ts), label });
-    }
-    return arr;
-  }, [minTime, maxTime, windowHours]);
-
-  const handlePointer = (clientX: number) => {
-    if (!svgRef.current || visiblePoints.length === 0) return;
-    const rect = svgRef.current.getBoundingClientRect();
-    const relX = ((clientX - rect.left) / rect.width) * CHART_W;
-    const targetTs =
-      minTime + ((relX - PAD.left) / innerW) * (maxTime - minTime);
-
-    let bestIdx = 0;
-    let bestDist = Infinity;
-    for (let i = 0; i < visiblePoints.length; i++) {
-      const dist = Math.abs(visiblePoints[i].timestamp - targetTs);
-      if (dist < bestDist) {
-        bestDist = dist;
-        bestIdx = i;
-      }
-    }
-    setHoverIdx(bestIdx);
+  const pointAt = (clientX: number, el: Element) => {
+    const px = clientX - el.getBoundingClientRect().left;
+    const ts = vFrom + ((px - left) / (right - left)) * (vTo - vFrom);
+    return visible[nearestIndex(visible, ts)].timestamp;
   };
 
-  const hovered = hoverIdx !== null ? visiblePoints[hoverIdx] : null;
-  const bandTop = yOf(Math.min(highLimit, yMax));
-  const bandBottom = yOf(Math.max(lowLimit, yMin));
+  // ---- Ratón y dedo
+  const onDown = (e: PointerEvent<HTMLDivElement>) => {
+    setByKeyboard(false);
+    if (!visible.length || e.button !== 0) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    drag.current = { x: e.clientX, ts: pointAt(e.clientX, e.currentTarget), moved: false };
+  };
+  const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    if (!visible.length) return;
+    const ts = pointAt(e.clientX, e.currentTarget);
+    const d = drag.current;
+    if (d && Math.abs(e.clientX - d.x) > 6) d.moved = true;
+    const measuring = sel?.kind === 'range' && sel.open;
+    if (e.pointerType === 'mouse') {
+      setByKeyboard(false);
+      setHover(ts);
+      if (d?.moved) setSel({ kind: 'range', a: d.ts, b: ts, open: true });
+      else if (measuring && !d) setSel({ ...sel, b: ts });
+    } else if (d?.moved) {
+      setSel(measuring ? { ...sel, b: ts } : { kind: 'point', ts });
+    }
+  };
+  const onUp = (e: PointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    drag.current = null;
+    if (!d || !visible.length) return;
+    const measuring = sel?.kind === 'range' && sel.open;
+    if (e.pointerType === 'mouse') {
+      if (measuring) setSel({ ...sel, open: false });
+      else if (!d.moved) setSel(sel && sel.kind !== 'point' ? null : { kind: 'point', ts: d.ts });
+    } else if (!d.moved) {
+      setSel(measuring ? { ...sel, b: d.ts } : { kind: 'point', ts: d.ts });
+    }
+  };
+
+  // ---- Teclado
+  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (!visible.length) return;
+    const measuring = sel?.kind === 'range' && sel.open;
+    const current = measuring ? sel.b : sel?.kind === 'point' ? sel.ts : visible[visible.length - 1].timestamp;
+    const go = (ts: number) => setSel(measuring ? { ...sel, b: ts } : { kind: 'point', ts });
+    const step = (dir: number) => {
+      const i = nearestIndex(visible, current);
+      const j = nearestIndex(visible, current + dir * ((to - from) / (e.shiftKey ? 12 : 72)));
+      go(visible[Math.min(visible.length - 1, Math.max(0, j === i ? i + dir : j))].timestamp);
+    };
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') step(-1);
+    else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') step(1);
+    else if (e.key === 'Home') go(visible[0].timestamp);
+    else if (e.key === 'End') go(visible[visible.length - 1].timestamp);
+    else if (e.key === 'Enter' || e.key === ' ') {
+      setSel(measuring ? { ...sel, open: false } : { kind: 'range', a: current, b: current, open: true });
+    } else if (e.key === 'Escape') setSel(null);
+    else return;
+    setByKeyboard(true);
+    e.preventDefault();
+  };
+
+  // ---- Lo que está señalado
+  const at = (ts: number) => points[nearestIndex(points, ts)];
+  const cursorTs = sel?.kind === 'range' && sel.open ? sel.b : (hover ?? (sel?.kind === 'point' ? sel.ts : null));
+  const cursor =
+    cursorTs !== null && visible.length && cursorTs >= from && cursorTs <= to ? at(cursorTs) : null;
+  const event = sel?.kind === 'event' ? p.treatments.find((t) => t.id === sel.id) : undefined;
+  const effect = useMemo(
+    () => (event ? describeEffect(event, points, p.treatments, now) : null),
+    [event, points, p.treatments, now]
+  );
+  const range = sel?.kind === 'range' ? [Math.min(sel.a, sel.b), Math.max(sel.a, sel.b)] : null;
+  const shade = range ?? (event ? [event.timestamp, event.timestamp + EFFECT_MS] : null);
+  const clampX = (ts: number) => Math.min(right, Math.max(left, x(ts)));
+
+  const last = points[points.length - 1];
+  const fmt = (v: number) => formatGlucose(v, unit);
+  const clear = () => setSel(null);
+
+  let readout: ReactNode;
+  if (range) {
+    const [a, b] = [at(range[0]), at(range[1])];
+    const s = computeStats(
+      points.filter((q) => q.timestamp >= range[0] && q.timestamp <= range[1]),
+      low,
+      high
+    );
+    readout =
+      a === b ? (
+        <Readout
+          lead={fmt(a.mgdl)}
+          title={`Midiendo desde las ${clock(a.timestamp)}`}
+          detail="Muévete por la curva hasta donde quieras medir."
+          onClear={clear}
+        />
+      ) : (
+        <Readout
+          lead={`${fmt(a.mgdl)} → ${fmt(b.mgdl)}`}
+          title={`${formatDelta(b.mgdl - a.mgdl, unit)} en ${span(b.timestamp - a.timestamp)}`}
+          detail={`${interval(a.timestamp, b.timestamp, now)}. Promedio ${fmt(s.averageMgdl)}, mínima ${fmt(s.minMgdl)}, máxima ${fmt(s.maxMgdl)}, ${Math.round(s.inRangePct)} % en rango.`}
+          onClear={clear}
+        />
+      );
+  } else if (event) {
+    const what = [event.carbs && `${event.carbs} g`, event.insulin && `${event.insulin} U`].filter(Boolean).join(', ');
+    readout = (
+      <Readout
+        lead={effect ? `${fmt(effect.before.mgdl)} → ${fmt(effect.extreme.mgdl)}` : undefined}
+        title={`${event.eventType}${what ? ` (${what})` : ''}, ${dayClock(event.timestamp, now)}`}
+        detail={
+          effect
+            ? [
+                `${effect.isPeak ? 'Máximo' : 'Mínimo'}${effect.ongoing ? ' hasta ahora' : ''}: ${span(effect.extreme.timestamp - event.timestamp)} después (${formatDelta(effect.extreme.mgdl - effect.before.mgdl, unit)}).`,
+                effect.after2h && `A las 2\u00a0h, ${fmt(effect.after2h.mgdl)}.`,
+                effect.overlaps &&
+                  `En ese tiempo también hubo: ${effect.overlaps.eventType.toLowerCase()}, ${clock(effect.overlaps.timestamp)}.`,
+              ]
+                .filter(Boolean)
+                .join(' ')
+            : 'Todavía no hay lecturas suficientes para ver qué pasó después.'
+        }
+        onClear={clear}
+      />
+    );
+  } else if (cursor) {
+    readout = (
+      <Readout
+        lead={fmt(cursor.mgdl)}
+        title={`${getZoneLabel(getGlucoseZone(cursor.mgdl, low, high))}, ${dayClock(cursor.timestamp, now)}`}
+        detail={
+          last && last !== cursor
+            ? `Hace ${span(now - cursor.timestamp)}. ${
+                Math.round(last.mgdl - cursor.mgdl) === 0
+                  ? 'Igual que ahora'
+                  : `${formatDelta(last.mgdl - cursor.mgdl, unit)} desde entonces`
+              }.`
+            : 'Es la lectura más reciente.'
+        }
+        onClear={sel ? clear : undefined}
+        action={
+          sel ? { label: 'Medir desde aquí', run: () => setSel({ kind: 'range', a: cursor.timestamp, b: cursor.timestamp, open: true }) } : undefined
+        }
+      />
+    );
+  } else {
+    readout = (
+      <p className="text-[0.9375rem] sm:self-center" style={{ color: 'var(--hero-soft)' }}>
+        {visible.length === 0
+          ? 'No hay lecturas en este periodo.'
+          : small
+            ? 'Desliza el dedo por la curva para ver cada lectura.'
+            : 'Pasa por la curva para ver cada lectura, o arrastra para medir un tramo.'}
+        {events.length > 0 && ' Toca una comida o insulina para ver qué pasó después.'}
+      </p>
+    );
+  }
+
+  // Eventos muy juntos comparten botón; cada toque pasa al siguiente
+  const groups: { left: number; items: TreatmentEvent[] }[] = [];
+  for (const t of moving ? p.treatments.filter((e) => inView(e.timestamp)).reverse() : events) {
+    const g = groups[groups.length - 1];
+    if (g && x(t.timestamp) - g.left < 46) g.items.push(t);
+    else groups.push({ left: x(t.timestamp), items: [t] });
+  }
+  const pick = (items: TreatmentEvent[]) => {
+    const i = items.findIndex((t) => sel?.kind === 'event' && t.id === sel.id);
+    setSel(i === items.length - 1 ? null : { kind: 'event', id: items[i + 1].id });
+  };
+
+  const labelW = 122 * scale;
+  const glide = byKeyboard || moving ? undefined : 'glide';
+  // La entrada escalonada es solo de la primera carga
+  const first = useRef(true);
+  const loaded = points.length > 0;
+  useLayoutEffect(() => {
+    if (!loaded) return;
+    const id = window.setTimeout(() => (first.current = false), 1200);
+    return () => window.clearTimeout(id);
+  }, [loaded]);
+  const title = p.atNow
+    ? p.hours === 168
+      ? 'Últimos 7 días'
+      : `Últimas ${p.hours} horas`
+    : interval(from, to, now);
 
   return (
-    <div className="relative w-full select-none">
-      <svg
-        ref={svgRef}
-        viewBox={`0 0 ${CHART_W} ${CHART_H}`}
-        className="w-full h-auto overflow-visible touch-none"
-        role="img"
-        aria-label="Gráfica de glucosa en el tiempo"
-        onMouseMove={(e) => handlePointer(e.clientX)}
-        onMouseLeave={() => setHoverIdx(null)}
-        onTouchMove={(e) => {
-          if (e.touches[0]) handlePointer(e.touches[0].clientX);
-        }}
-        onTouchEnd={() => setHoverIdx(null)}
-      >
-        {/* In-range corridor */}
-        <rect
-          x={PAD.left}
-          y={bandTop}
-          width={innerW}
-          height={Math.max(0, bandBottom - bandTop)}
-          fill="var(--band-fill)"
+    <section aria-label="Gráfica de glucosa" className="pt-7 sm:pt-10">
+      <div className="no-print flex flex-wrap items-center justify-between gap-3">
+        <Periods hours={p.hours} onHours={p.onHours} layoutKey={`${W}/${scale}`} />
+        <div className="flex w-full items-center justify-between gap-1 sm:w-auto">
+          <NavButton label="Ver antes" disabled={!points.length || points[0].timestamp >= from} onClick={() => p.onMove(-1)}>
+            <ChevronLeft aria-hidden="true" className="h-6 w-6" />
+          </NavButton>
+          <span key={title.replace(/\d+:\d+/g, '')} className="swap min-w-0 text-center text-[0.9375rem] font-semibold">{title}</span>
+          <NavButton label="Ver después" disabled={p.atNow} onClick={() => p.onMove(1)}>
+            <ChevronRight aria-hidden="true" className="h-6 w-6" />
+          </NavButton>
+          {!p.atNow && (
+            <button type="button" onClick={p.onNow} className="min-h-11 rounded-full bg-(--hero-tint) px-4 text-[0.9375rem] font-semibold">
+              Ahora
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="no-print mt-4 flex min-h-[10.75rem] items-start min-[380px]:min-h-[9rem] sm:min-h-[5.75rem] xl:min-h-[4.5rem]">
+        <div key={sel?.kind === 'event' ? sel.id : range ? 'range' : cursor ? 'point' : 'idle'} className="swap flex w-full self-stretch">
+          {readout}
+        </div>
+      </div>
+
+      <div ref={boxRef} className="relative select-none" style={{ height: H }}>
+        <svg width={W} height={H} className="block" role="img" aria-label={
+          visible.length
+            ? `${title}: mínima ${fmt(Math.min(...visible.map((q) => q.mgdl)))}, máxima ${fmt(Math.max(...visible.map((q) => q.mgdl)))}, última ${fmt(visible[visible.length - 1].mgdl)} ${unit}`
+            : `${title}: sin lecturas`
+        }>
+          <Plot
+            key={points.length ? 'data' : 'empty'}
+            {...{ points, unit, low, high, W, scale, left, right, top, bottom, small }}
+            from={vFrom}
+            to={vTo}
+            yMin={vMin}
+            yMax={vMax}
+            axisY={H - 6}
+          />
+          {shade && shade[1] > vFrom && shade[0] < vTo && (
+            <rect
+              key={event?.id ?? 'range'}
+              className={event ? 'wipe' : undefined}
+              x={clampX(shade[0])}
+              y={top}
+              width={Math.max(1, clampX(shade[1]) - clampX(shade[0]))}
+              height={bottom - top}
+              fill="var(--hero-ink)"
+              fillOpacity={0.14}
+            />
+          )}
+          {effect && [effect.before, effect.extreme].map((q, i) => (
+            inView(q.timestamp) && <Dot key={`${event?.id}${i}`} cx={x(q.timestamp)} cy={y(q.mgdl)} r={8} delay={i * 80 + 60} />
+          ))}
+          {range && range.map((ts, i) => inView(ts) && <Dot key={i} cx={x(ts)} cy={y(at(ts).mgdl)} r={8} />)}
+          {last && inView(last.timestamp) && (
+            <g>
+              {/* Una onda por lectura nueva: dice que sigue llegando sin moverse todo el tiempo */}
+              <circle
+                key={last.id}
+                className="ping"
+                style={delay(first.current ? 800 : 0)}
+                cx={x(last.timestamp)}
+                cy={y(last.mgdl)}
+                r={small ? 9 : 12}
+                fill="var(--hero-dot)"
+              />
+              <circle className="pop" style={delay(first.current ? 760 : 0)} cx={x(last.timestamp)} cy={y(last.mgdl)} r={small ? 9 : 12} fill="var(--hero-dot)" />
+            </g>
+          )}
+          {cursor && (
+            <g>
+              <g className={glide} style={shift(x(cursor.timestamp), 0)}>
+                <line y1={top} y2={bottom} stroke="var(--hero-ink)" strokeWidth={1.5} />
+              </g>
+              <g className={glide} style={shift(x(cursor.timestamp), y(cursor.mgdl))}>
+                <Dot cx={0} cy={0} r={9} />
+              </g>
+              <g className={glide} style={shift(Math.min(right - labelW, Math.max(left, x(cursor.timestamp) - labelW / 2)), 0)}>
+                <rect width={labelW} height={29 * scale} rx={14.5 * scale} fill="var(--hero-ink)" />
+                <text x={labelW / 2} y={20 * scale} textAnchor="middle" fontSize={15 * scale} fontWeight={700} fill="var(--hero)" className="tnum">
+                  {fmt(cursor.mgdl)}
+                  <tspan fontWeight={500}>{`  a las ${clock(cursor.timestamp)}`}</tspan>
+                </text>
+              </g>
+            </g>
+          )}
+        </svg>
+
+        <div
+          role="slider"
+          tabIndex={visible.length ? 0 : -1}
+          aria-label="Recorrer la curva"
+          aria-disabled={!visible.length}
+          aria-valuemin={0}
+          aria-valuemax={Math.max(0, visible.length - 1)}
+          aria-valuenow={visible.length ? nearestIndex(visible, cursor?.timestamp ?? to) : 0}
+          aria-valuetext={
+            cursor
+              ? `${fmt(cursor.mgdl)} ${unit}, ${getZoneLabel(getGlucoseZone(cursor.mgdl, low, high)).toLowerCase()}, ${dayClock(cursor.timestamp, now)}`
+              : 'Usa las flechas para recorrer las lecturas y Enter para medir un tramo'
+          }
+          className="absolute inset-x-0 top-0 cursor-crosshair touch-pan-y rounded-2xl"
+          style={{ height: bottom }}
+          onPointerDown={onDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onUp}
+          onPointerCancel={() => (drag.current = null)}
+          onPointerLeave={() => setHover(null)}
+          onKeyDown={onKey}
         />
 
-        {/* Horizontal gridlines & Y ticks */}
-        {yTicks.map((val) => {
-          const y = yOf(val);
-          const isThreshold = val === lowLimit || val === highLimit;
+        {groups.map((g, i) => {
+          const active = g.items.find((t) => t.id === event?.id);
+          const t = active ?? g.items[0];
+          const Icon = t.carbs ? Utensils : t.insulin ? Syringe : /ejerc|exerc/i.test(t.eventType) ? Footprints : StickyNote;
           return (
-            <g key={val}>
-              <line
-                x1={PAD.left}
-                x2={CHART_W - PAD.right}
-                y1={y}
-                y2={y}
-                stroke={isThreshold ? 'var(--accent)' : 'var(--grid-line)'}
-                strokeOpacity={isThreshold ? 0.35 : 1}
-                strokeDasharray={isThreshold ? '5 4' : undefined}
-                strokeWidth={isThreshold ? 1.2 : 1}
-              />
-              <text
-                x={PAD.left - 10}
-                y={y + 4}
-                textAnchor="end"
-                className="font-mono-num"
-                fill="var(--muted)"
-                fontSize="11"
+            <button
+              key={g.items[0].id}
+              type="button"
+              aria-pressed={Boolean(active)}
+              aria-label={`${g.items.map((i) => `${i.eventType} ${clock(i.timestamp)}`).join(', ')}. Ver qué pasó después`}
+              onClick={() => pick(g.items)}
+              className="pop absolute left-0 flex h-[44px] w-[44px] items-center justify-center"
+              style={{ ...delay(first.current ? 500 + i * 50 : 0), translate: `${Math.round(Math.min(W - 44, Math.max(0, g.left - 22)))}px`, top: bottom + 2 }}
+            >
+              <span
+                className="event-dot relative flex h-8 w-8 max-w-full items-center justify-center rounded-full"
+                style={active ? { backgroundColor: 'var(--hero-ink)', color: 'var(--hero)' } : { backgroundColor: 'color-mix(in srgb, var(--hero-ink) 20%, transparent)' }}
               >
-                {formatGlucose(val, unit)}
-              </text>
-            </g>
+                <Icon aria-hidden="true" className="h-4 w-4" />
+                {g.items.length > 1 && (
+                  <span
+                    data-badge="" className="tnum absolute -right-1.5 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[13px] font-bold leading-none"
+                    style={{ backgroundColor: 'var(--hero-dot)', color: 'var(--hero-on-dot)' }}
+                  >
+                    {g.items.length}
+                  </span>
+                )}
+              </span>
+            </button>
           );
         })}
+      </div>
+    </section>
+  );
+}
 
-        {/* Exact threshold lines if not already on ticks */}
-        {[lowLimit, highLimit].map((lim) => {
-          const y = yOf(lim);
-          return (
-            <line
-              key={`lim-${lim}`}
-              x1={PAD.left}
-              x2={CHART_W - PAD.right}
-              y1={y}
-              y2={y}
-              stroke={lim === lowLimit ? 'var(--low)' : 'var(--high)'}
-              strokeOpacity={0.45}
-              strokeDasharray="4 4"
-              strokeWidth={1.1}
-            />
-          );
-        })}
+/** A partir de aquí la lectura es «muy alta» y la curva ya va en rojo. */
+const VERY_HIGH = 250;
 
-        {/* X axis ticks */}
-        {xTicks.map((t, idx) => (
-          <g key={idx}>
-            <line
-              x1={t.x}
-              x2={t.x}
-              y1={PAD.top}
-              y2={CHART_H - PAD.bottom}
-              stroke="var(--grid-line)"
-              strokeWidth={1}
-            />
-            <text
-              x={t.x}
-              y={CHART_H - 12}
-              textAnchor={idx === 0 ? 'start' : idx === xTicks.length - 1 ? 'end' : 'middle'}
-              className="font-mono-num"
-              fill="var(--muted)"
-              fontSize="11"
-            >
-              {t.label}
-            </text>
-          </g>
+const delay = (ms: number) => ({ '--delay': `${ms}ms` }) as CSSProperties;
+const shift = (dx: number, dy: number): CSSProperties => ({ transform: `translate(${dx}px, ${dy}px)` });
+
+function Dot({ delay: ms = 0, ...p }: { cx: number; cy: number; r: number; delay?: number }) {
+  return <circle {...p} className="pop" style={delay(ms)} fill="var(--hero-ink)" stroke="var(--hero)" strokeWidth={3} />;
+}
+
+const PERIOD_ROW = 'flex w-full flex-wrap p-1';
+const PERIOD_ITEM =
+  'flex min-h-11 flex-auto items-center justify-center rounded-full px-1.5 text-[0.9375rem] font-semibold whitespace-nowrap sm:flex-none sm:px-5';
+const periodName = (h: number) => (h === 168 ? '7 d' : `${h} h`);
+
+/** La marca se desliza: una copia ya activa de la fila se recorta sobre el periodo elegido. */
+function Periods(p: { hours: number; onHours: (h: number) => void; layoutKey: string }) {
+  const row = useRef<HTMLDivElement | null>(null);
+  const [clip, setClip] = useState('inset(0 100% 0 0)');
+  const [ready, setReady] = useState(false);
+  useLayoutEffect(() => {
+    const el = row.current?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    const box = row.current;
+    if (!el || !box) return;
+    const r = box.offsetWidth - el.offsetLeft - el.offsetWidth;
+    const b = box.offsetHeight - el.offsetTop - el.offsetHeight;
+    setClip(`inset(${el.offsetTop}px ${r}px ${b}px ${el.offsetLeft}px round 999px)`);
+    const id = requestAnimationFrame(() => setReady(true));
+    return () => cancelAnimationFrame(id);
+  }, [p.hours, p.layoutKey]);
+  return (
+    <div className="relative w-full rounded-[1.625rem] bg-(--hero-tint) sm:w-auto">
+      <div ref={row} role="group" aria-label="Periodo" className={PERIOD_ROW}>
+        {PERIODS.map((h) => (
+          <button key={h} type="button" aria-pressed={p.hours === h} onClick={() => p.onHours(h)} className={PERIOD_ITEM}>
+            {periodName(h)}
+          </button>
         ))}
-
-        {/* Treatment markers along bottom */}
-        {visibleTreatments.map((t) => {
-          const tx = xOf(t.timestamp);
-          const ty = CHART_H - PAD.bottom - 7;
-          const isInsulin = Boolean(t.insulin);
-          const isCarbs = Boolean(t.carbs);
-          const color = isCarbs ? '#0D8A6A' : isInsulin ? '#2563EB' : '#8B5CF6';
-          return (
-            <g key={t.id}>
-              <line
-                x1={tx}
-                x2={tx}
-                y1={PAD.top}
-                y2={CHART_H - PAD.bottom}
-                stroke={color}
-                strokeOpacity={0.18}
-                strokeDasharray="2 3"
-              />
-              <circle cx={tx} cy={ty} r={4.5} fill={color} stroke="var(--surface)" strokeWidth={1.5}>
-                <title>
-                  {`${t.eventType}${t.carbs ? ` · ${t.carbs}g CH` : ''}${t.insulin ? ` · ${t.insulin}U` : ''}${t.notes ? ` · ${t.notes}` : ''}`}
-                </title>
-              </circle>
-            </g>
-          );
-        })}
-
-        {/* Colored glucose trajectory */}
-        {segments.map((seg, i) => (
-          <line
-            key={i}
-            x1={seg.x1}
-            y1={seg.y1}
-            x2={seg.x2}
-            y2={seg.y2}
-            stroke={seg.color}
-            strokeWidth={windowHours <= 12 ? 2.6 : 2}
-            strokeLinecap="round"
-          />
+      </div>
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-0 ${PERIOD_ROW} ${ready ? 'slide-clip' : ''}`}
+        style={{ clipPath: clip, backgroundColor: 'var(--hero-ink)', color: 'var(--hero)' }}
+      >
+        {PERIODS.map((h) => (
+          <span key={h} className={PERIOD_ITEM}>
+            {periodName(h)}
+          </span>
         ))}
+      </div>
+    </div>
+  );
+}
 
-        {/* Sparse dots when viewing short windows */}
-        {windowHours <= 6 &&
-          visiblePoints.map((p) => (
-            <circle
-              key={p.id}
-              cx={xOf(p.timestamp)}
-              cy={yOf(p.mgdl)}
-              r={2.4}
-              fill={getZoneColorVar(getGlucoseZone(p.mgdl, lowLimit, highLimit))}
-            />
-          ))}
+function NavButton(p: { label: string; disabled: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-label={p.label}
+      title={p.label}
+      disabled={p.disabled}
+      onClick={p.onClick}
+      className="flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-full enabled:hover:bg-(--hero-tint) disabled:opacity-35"
+    >
+      {p.children}
+    </button>
+  );
+}
 
-        {/* Latest point pulse dot */}
-        {visiblePoints.length > 0 && (() => {
-          const last = visiblePoints[visiblePoints.length - 1];
-          const lx = xOf(last.timestamp);
-          const ly = yOf(last.mgdl);
-          const lc = getZoneColorVar(getGlucoseZone(last.mgdl, lowLimit, highLimit));
-          return (
-            <g>
-              <circle cx={lx} cy={ly} r={9} fill={lc} fillOpacity={0.18} />
-              <circle cx={lx} cy={ly} r={4.5} fill={lc} stroke="var(--surface)" strokeWidth={2} />
-            </g>
-          );
-        })()}
-
-        {/* Hover crosshair */}
-        {hovered && (() => {
-          const hx = xOf(hovered.timestamp);
-          const hy = yOf(hovered.mgdl);
-          const zone = getGlucoseZone(hovered.mgdl, lowLimit, highLimit);
-          const hc = getZoneColorVar(zone);
-          return (
-            <g>
-              <line
-                x1={hx}
-                x2={hx}
-                y1={PAD.top}
-                y2={CHART_H - PAD.bottom}
-                stroke="var(--ink)"
-                strokeOpacity={0.28}
-                strokeDasharray="3 3"
-              />
-              <circle cx={hx} cy={hy} r={6} fill={hc} stroke="var(--surface)" strokeWidth={2.2} />
-            </g>
-          );
-        })()}
-      </svg>
-
-      {/* Floating readout on hover */}
-      {hovered && (
-        <div
-          className="pointer-events-none absolute top-2 right-3 rounded-xl border px-3 py-2 text-xs shadow-sm backdrop-blur-md"
-          style={{
-            backgroundColor: 'color-mix(in srgb, var(--surface) 92%, transparent)',
-            borderColor: 'var(--border)',
-          }}
-        >
-          <div className="flex items-baseline gap-2">
-            <span
-              className="font-mono-num text-base font-bold"
-              style={{
-                color: getZoneColorVar(getGlucoseZone(hovered.mgdl, lowLimit, highLimit)),
-              }}
-            >
-              {formatGlucose(hovered.mgdl, unit)} {unit}
-            </span>
-            <span style={{ color: 'var(--muted)' }}>
-              {getZoneLabel(getGlucoseZone(hovered.mgdl, lowLimit, highLimit))}
-            </span>
-          </div>
-          <div className="font-mono-num mt-0.5 text-[11px]" style={{ color: 'var(--muted)' }}>
-            {new Date(hovered.timestamp).toLocaleString('es-MX', {
-              weekday: 'short',
-              hour: '2-digit',
-              minute: '2-digit',
-              hour12: false,
-            })}
-            {hovered.sensor ? ` · ${hovered.sensor}` : ''}
-          </div>
-        </div>
+function Readout(p: {
+  lead?: string;
+  title: string;
+  detail: string;
+  onClear?: () => void;
+  action?: { label: string; run: () => void };
+}) {
+  return (
+    <div className="flex w-full flex-wrap content-start items-center gap-x-5 gap-y-1 sm:flex-nowrap sm:content-center">
+      <span className="font-display tnum mr-auto text-3xl font-bold whitespace-nowrap sm:mr-0 sm:text-4xl">{p.lead}</span>
+      <div className="order-last w-full min-w-0 sm:order-none sm:w-auto sm:flex-1">
+        <p className="text-[1.0625rem] font-semibold">{p.title}</p>
+        <p className="text-[0.9375rem]" style={{ color: 'var(--hero-soft)' }}>
+          {p.detail}
+        </p>
+      </div>
+      {p.action && (
+        <button type="button" onClick={p.action.run} className="min-h-11 rounded-full bg-(--hero-tint) px-4 text-[0.9375rem] font-semibold whitespace-nowrap">
+          {p.action.label}
+        </button>
       )}
-
-      {visiblePoints.length === 0 && (
-        <div
-          className="absolute inset-0 flex items-center justify-center text-sm"
-          style={{ color: 'var(--muted)' }}
-        >
-          No hay lecturas en esta ventana de tiempo.
-        </div>
+      {p.onClear && (
+        <button type="button" onClick={p.onClear} aria-label="Quitar selección" className="flex h-[44px] w-[44px] items-center justify-center rounded-full hover:bg-(--hero-tint)">
+          <X aria-hidden="true" className="h-5 w-5" />
+        </button>
       )}
     </div>
   );
+}
+
+interface PlotProps {
+  points: GlucosePoint[];
+  unit: GlucoseUnit;
+  low: number;
+  high: number;
+  from: number;
+  to: number;
+  W: number;
+  scale: number;
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+  yMin: number;
+  yMax: number;
+  axisY: number;
+  small: boolean;
+}
+
+/** Ejes y curva. Va aparte y memorizado para que mover el cursor no redibuje miles de puntos. */
+const Plot = memo(function Plot(p: PlotProps) {
+  const { left, right, top, bottom, low, high, from, to, scale } = p;
+  const x = (ts: number) => left + ((ts - from) / (to - from)) * (right - left);
+  const y = (v: number) => top + (1 - (v - p.yMin) / (p.yMax - p.yMin)) * (bottom - top);
+
+  const yTicks = [low, high];
+  const minGap = (20 * scale * (p.yMax - p.yMin)) / (bottom - top);
+  for (const v of p.unit === 'mmol/L' ? [54, 126, 216, 252, 288, 324, 360] : [50, 125, 220, 260, 300, 350]) {
+    if (v > p.yMin && v < p.yMax && yTicks.every((t) => Math.abs(t - v) >= minGap)) yTicks.push(v);
+  }
+
+  // Marcas en horas redondas del reloj local
+  const hours = (to - from) / HOUR;
+  const fits = (right - left) / (62 * scale);
+  const step = (hours > 48 ? [24, 48, 72] : [0.5, 1, 2, 3, 6, 12]).find((s) => hours / s <= fits) ?? (hours > 48 ? 72 : 12);
+  const xTicks: { ts: number; label: string }[] = [];
+  const d = new Date(from);
+  d.setHours(0, 0, 0, 0);
+  while (d.getTime() <= to) {
+    if (d.getTime() >= from) {
+      const midnight = d.getHours() === 0 && d.getMinutes() === 0;
+      xTicks.push({
+        ts: d.getTime(),
+        label: midnight ? d.toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric' }) : clock(d.getTime()),
+      });
+    }
+    if (step >= 24) d.setDate(d.getDate() + step / 24);
+    else d.setMinutes(d.getMinutes() + step * 60);
+  }
+  const half = 24 * scale;
+
+  const runs = useMemo(() => {
+    // Tramos fijos en el reloj, para que la curva no tiemble al deslizarse. Los de 5 min se
+    // promedian; en los más largos se guarda mínimo y máximo para no perder picos
+    const wanted = ((to - from) / (right - left)) * 3;
+    const size = ([5, 10, 20, 40].find((m) => m * MIN >= wanted) ?? 80) * MIN;
+    const lead = Math.max(0, nearestIndex(p.points, from) - 6);
+    const seen = p.points.slice(lead, p.points.length ? nearestIndex(p.points, to) + 7 : 0);
+    const out: GlucosePoint[][] = [];
+    let bucket: GlucosePoint[] = [];
+    const flush = () => {
+      if (!bucket.length) return;
+      const run = out[out.length - 1];
+      if (size > 6 * MIN) {
+        const lo = bucket.reduce((a, q) => (q.mgdl < a.mgdl ? q : a));
+        const hi = bucket.reduce((a, q) => (q.mgdl > a.mgdl ? q : a));
+        run.push(...(lo === hi ? [lo] : lo.timestamp < hi.timestamp ? [lo, hi] : [hi, lo]));
+      } else {
+        const mean = (f: (q: GlucosePoint) => number) => bucket.reduce((s, q) => s + f(q), 0) / bucket.length;
+        run.push({ ...bucket[0], timestamp: mean((q) => q.timestamp), mgdl: mean((q) => q.mgdl) });
+      }
+      bucket = [];
+    };
+    seen.forEach((q, i) => {
+      const prev = seen[i - 1];
+      if (!prev || q.timestamp - prev.timestamp > GAP_MS) {
+        flush();
+        out.push([]);
+      } else if (bucket.length && Math.floor(q.timestamp / size) !== Math.floor(bucket[0].timestamp / size)) flush();
+      bucket.push(q);
+    });
+    flush();
+    const end = seen[seen.length - 1];
+    if (end) out[out.length - 1].push(end);
+    return out;
+  }, [p.points, from, to, left, right]);
+
+  const lines = runs.map((r) => smooth(r.map((q) => ({ x: x(q.timestamp), y: y(q.mgdl) }))));
+  const area = runs
+    .map((r, i) => `${lines[i]}L${x(r[r.length - 1].timestamp).toFixed(1)} EDGE L${x(r[0].timestamp).toFixed(1)} EDGE Z`)
+    .join('');
+
+  // La curva toma el color de la zona por la que pasa: calienta de amarillo a rojo al subir de
+  // rango y se vuelve azul por debajo. Un solo degradado vertical fijado a la escala.
+  const plotH = bottom + 8;
+  const stop = (v: number) => Math.min(1, Math.max(0, y(v) / plotH));
+  const zones = [
+    { at: stop(Math.max(VERY_HIGH, high + 30)), color: 'var(--hero-very-high)' },
+    { at: stop(high), color: 'var(--hero-high)' },
+    { at: stop(high), color: 'var(--hero-line)' },
+    { at: stop(low), color: 'var(--hero-line)' },
+    { at: stop(low), color: 'var(--hero-low)' },
+  ];
+
+  return (
+    <g>
+      <linearGradient id="zone-line" gradientUnits="userSpaceOnUse" x1={0} x2={0} y1={0} y2={plotH}>
+        {zones.map((z, i) => (
+          <stop key={i} offset={z.at} style={{ stopColor: z.color }} />
+        ))}
+      </linearGradient>
+      <clipPath id="above-range">
+        <rect x={left} y={0} width={right - left} height={Math.max(0, y(high))} />
+      </clipPath>
+      <clipPath id="plot-area">
+        <rect x={left - 4} y={0} width={right - left + 8} height={bottom + 8} />
+      </clipPath>
+      <clipPath id="below-range">
+        <rect x={left} y={y(low)} width={right - left} height={Math.max(0, bottom - y(low))} />
+      </clipPath>
+      <rect x={left} y={y(high)} width={right - left} height={y(low) - y(high)} fill="var(--hero-ink)" fillOpacity={0.07} />
+      {yTicks.map((v) => {
+        const limit = v === low || v === high;
+        return (
+          <g key={v}>
+            <line
+              x1={left}
+              x2={right}
+              y1={y(v)}
+              y2={y(v)}
+              stroke="var(--hero-ink)"
+              strokeOpacity={limit ? 0.55 : 0.16}
+              strokeDasharray={limit ? '2 6' : undefined}
+              strokeLinecap="round"
+              strokeWidth={limit ? 1.5 : 1}
+            />
+            <text
+              x={left - 9}
+              y={y(v) + 4.5 * scale}
+              textAnchor="end"
+              fontSize={13 * scale}
+              fontWeight={limit ? 700 : 400}
+              fill={limit ? 'var(--hero-ink)' : 'var(--hero-soft)'}
+              className="tnum"
+            >
+              {formatGlucose(v, p.unit)}
+            </text>
+          </g>
+        );
+      })}
+      {xTicks
+        .filter((t) => x(t.ts) >= left + half * 0.4 && x(t.ts) <= p.W - half)
+        .map((t) => (
+          <text key={t.ts} x={x(t.ts)} y={p.axisY} textAnchor="middle" fontSize={13 * scale} fill="var(--hero-soft)" className="tnum">
+            {t.label}
+          </text>
+        ))}
+      <g className={runs.length ? 'draw' : undefined}>
+      <g clipPath="url(#plot-area)">
+      {/* Relleno solo donde la curva sale del rango: se ve cuánto y por cuánto tiempo */}
+      <path d={area.replaceAll('EDGE', y(high).toFixed(1))} clipPath="url(#above-range)" fill="url(#zone-line)" fillOpacity={0.2} />
+      <path d={area.replaceAll('EDGE', y(low).toFixed(1))} clipPath="url(#below-range)" fill="url(#zone-line)" fillOpacity={0.2} />
+      {lines.map((l, i) => (
+        <path
+          key={i}
+          d={l}
+          fill="none"
+          stroke="url(#zone-line)"
+          strokeWidth={hours > 24 ? 2.5 : p.small ? 5 : 7}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      ))}
+      </g>
+      </g>
+    </g>
+  );
+});
+
+/** Curva cúbica monótona: suaviza sin inventar picos ni valles que no están en los datos. */
+function smooth(pts: { x: number; y: number }[]): string {
+  if (pts.length === 0) return '';
+  if (pts.length === 1) return `M${pts[0].x} ${pts[0].y}h0.01`;
+  const n = pts.length;
+  const d = pts.slice(1).map((q, i) => (q.y - pts[i].y) / Math.max(0.001, q.x - pts[i].x));
+  const m = pts.map((_, i) => {
+    if (i === 0) return d[0];
+    if (i === n - 1) return d[n - 2];
+    return d[i - 1] * d[i] <= 0 ? 0 : (2 * d[i - 1] * d[i]) / (d[i - 1] + d[i]);
+  });
+  let out = `M${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+  for (let i = 1; i < n; i++) {
+    const a = pts[i - 1];
+    const b = pts[i];
+    const h = (b.x - a.x) / 3;
+    out += `C${(a.x + h).toFixed(1)} ${(a.y + m[i - 1] * h).toFixed(1)} ${(b.x - h).toFixed(1)} ${(b.y - m[i] * h).toFixed(1)} ${b.x.toFixed(1)} ${b.y.toFixed(1)}`;
+  }
+  return out;
 }
