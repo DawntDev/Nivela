@@ -294,7 +294,7 @@ mod tests {
             timestamp_ms: ts,
             direction: "Flat".into(),
             delta_mgdl: 0.0,
-            sensor_id: "x22222PKYVE".into(),
+            sensor_id: "x22000DEMO1".into(),
             sensor_type: "aidex-x".into(),
             node_id: "direct".into(),
             rssi: None,

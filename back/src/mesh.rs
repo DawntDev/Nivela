@@ -538,10 +538,10 @@ mod tests {
             node_name: node_id.into(),
             room: "room".into(),
             gatt_capable: gatt,
-            sensor_id: "x22222PKYVE".into(),
+            sensor_id: "x22000DEMO1".into(),
             sensor_type: "aidex-x".into(),
             mac: "AA:BB:CC:DD:EE:FF".into(),
-            name: "AiDEX X-22222PKYVE".into(),
+            name: "AiDEX X-22000DEMO1".into(),
             rssi: rssi_avg as i32,
             rssi_avg,
             quality: signal_quality(rssi_avg).into(),
@@ -560,7 +560,7 @@ mod tests {
 
         let now = 1_000_000;
         let lease = MeshLease {
-            sensor_id: "x22222PKYVE".into(),
+            sensor_id: "x22000DEMO1".into(),
             leader_node_id: "node-sala".into(),
             leader_name: "Sala".into(),
             rssi: Some(-66),
@@ -599,7 +599,7 @@ mod tests {
 
         // node-a acquires first
         let (dec_a, lease_a) = evaluate_lease_request(
-            "x22222PKYVE",
+            "x22000DEMO1",
             "node-a",
             "Node A",
             Some(-60),
@@ -614,7 +614,7 @@ mod tests {
 
         // node-b cannot steal while weaker and lease valid
         let (dec_b, lease_b) = evaluate_lease_request(
-            "x22222PKYVE",
+            "x22000DEMO1",
             "node-b",
             "Node B",
             Some(-74),
@@ -639,7 +639,7 @@ mod tests {
             mk_sighting("node-b", -52.0, true, later - 1_000),
         ];
         let (dec_b2, lease_b2) = evaluate_lease_request(
-            "x22222PKYVE",
+            "x22000DEMO1",
             "node-b",
             "Node B",
             Some(-52),

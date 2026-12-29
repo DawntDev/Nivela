@@ -233,10 +233,10 @@ mod tests {
             let mut sp = EntrySpool::open(Some(tmp.clone()), 100);
             let base = 1_798_528_000_000_i64;
             let added = sp.push_entries(vec![
-                mk("x22222PKYVE", base, 118, Some(-72)),
+                mk("x22000DEMO1", base, 118, Some(-72)),
                 // Same 15s bucket with stronger RSSI -> replaces metadata, stays 1 item
-                mk("x22222PKYVE", base + 2_000, 118, Some(-55)),
-                mk("x22222PKYVE", base + 60_000, 120, Some(-56)),
+                mk("x22000DEMO1", base + 2_000, 118, Some(-55)),
+                mk("x22000DEMO1", base + 60_000, 120, Some(-56)),
             ]);
             assert_eq!(added, 3);
             assert_eq!(sp.len(), 2);

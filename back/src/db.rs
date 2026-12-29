@@ -207,7 +207,7 @@ impl Db {
             if e.node_id.is_empty() {
                 e.node_id = "direct".into();
             }
-            // Extract sensor ID from Juggluco _id ("x22222PKYVE#68") or Nightscout device field ("x22222PKYVE")
+            // Extract sensor ID from Juggluco _id ("x22000DEMO1#68") or Nightscout device field ("x22000DEMO1")
             if e.sensor_id.is_empty() {
                 if let Some((prefix, _)) = e.id.split_once('#') {
                     e.sensor_id = prefix.to_string();
@@ -1442,7 +1442,7 @@ mod tests {
 
         let base = 1_798_519_000_000_i64;
         let e1 = GlucoseEntry {
-            id: "x22222PKYVE#1".into(),
+            id: "x22000DEMO1#1".into(),
             entry_type: "sgv".into(),
             sgv: 110,
             date: base,
@@ -1457,7 +1457,7 @@ mod tests {
             source: "upload".into(),
         };
         let e2 = GlucoseEntry {
-            id: "x22222PKYVE#2".into(),
+            id: "x22000DEMO1#2".into(),
             sgv: 122,
             date: base + 5 * 60_000,
             ..e1.clone()
@@ -1466,7 +1466,7 @@ mod tests {
         let e2_dup = GlucoseEntry {
             id: "mesh_dup".into(),
             date: base + 5 * 60_000 + 3_000,
-            sensor_id: "x22222PKYVE".into(),
+            sensor_id: "x22000DEMO1".into(),
             node_id: "laptop-living".into(),
             ..e2.clone()
         };
@@ -1515,14 +1515,14 @@ mod tests {
         // Sensor A: 100 -> 104 (+4)
         // Sensor B: 150 -> 140 (-10)
         db.upsert_entries(vec![
-            mk("a1", "x22222PKYVE", base, 100),
+            mk("a1", "x22000DEMO1", base, 100),
             mk("b1", "L3-9999", base + 60_000, 150),
-            mk("a2", "x22222PKYVE", base + 5 * 60_000, 104),
+            mk("a2", "x22000DEMO1", base + 5 * 60_000, 104),
             mk("b2", "L3-9999", base + 6 * 60_000, 140),
         ])
         .unwrap();
 
-        let a_entries = db.get_entries_range(0, i64::MAX, Some("x22222PKYVE"), 10).unwrap();
+        let a_entries = db.get_entries_range(0, i64::MAX, Some("x22000DEMO1"), 10).unwrap();
         let b_entries = db.get_entries_range(0, i64::MAX, Some("L3-9999"), 10).unwrap();
         assert_eq!(a_entries.len(), 2);
         assert_eq!(b_entries.len(), 2);
@@ -1533,7 +1533,7 @@ mod tests {
         assert_eq!(sensors.len(), 2);
         assert_eq!(sensors[0].sensor_id, "L3-9999");
         assert_eq!(sensors[0].last_sgv, 140);
-        assert_eq!(sensors[1].sensor_id, "x22222PKYVE");
+        assert_eq!(sensors[1].sensor_id, "x22000DEMO1");
         assert_eq!(sensors[1].last_sgv, 104);
 
         // WAL-safe backup via VACUUM INTO

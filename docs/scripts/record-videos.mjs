@@ -202,7 +202,8 @@ async function recordWebWalkthrough(browser) {
     await page.goto(url, { waitUntil: 'networkidle' });
     // Verificación estricta: jamás grabar datos ni dominios privados
     const bodyText = await page.evaluate(() => document.body.innerText);
-    if (/dawnt-lab|x22222PKYVE/i.test(bodyText)) {
+    const privateGuard = process.env.NIVELA_PRIVATE_GUARD;
+    if (privateGuard && new RegExp(privateGuard, 'i').test(bodyText)) {
       throw new Error('Abortado: la app web no arrancó en Modo Demo');
     }
     // Dejar ver el splash screen completo trazando la "n"
