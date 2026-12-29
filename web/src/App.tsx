@@ -14,6 +14,7 @@ import { GlucoseChart } from './components/GlucoseChart';
 import { AgpChart } from './components/AgpChart';
 import { AlertBar } from './components/AlertBar';
 import { AlertsModal } from './components/AlertsModal';
+import { Bedside } from './components/Bedside';
 import { ConnectionModal } from './components/ConnectionModal';
 import { Hero } from './components/Hero';
 import { Roll } from './components/Roll';
@@ -109,6 +110,7 @@ export function App() {
   const [now, setNow] = useState(Date.now());
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [alertsOpen, setAlertsOpen] = useState(false);
+  const [bedsideOpen, setBedsideOpen] = useState(false);
   /** Cambia con cada conexión para descartar respuestas de la anterior. */
   const session = useRef(0);
 
@@ -149,6 +151,14 @@ export function App() {
     } catch {
       // Sin almacenamiento: el tema dura lo que la pestaña
     }
+  };
+
+  // La pantalla completa va antes que el diálogo: lo último en entrar queda encima. Si tarda o no
+  // existe (iPhone), el modo mesita llena la ventana igual.
+  const openBedside = async () => {
+    const full = document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => undefined);
+    await Promise.race([full, new Promise((r) => setTimeout(r, 1000))]);
+    setBedsideOpen(true);
   };
 
   useEffect(() => {
@@ -494,6 +504,18 @@ export function App() {
           unit={unit}
           demo={config.mode === 'demo'}
           onClose={() => setAlertsOpen(false)}
+          onBedside={() => void openBedside()}
+        />
+      )}
+      {bedsideOpen && (
+        <Bedside
+          latest={latest}
+          now={now}
+          unit={unit}
+          alerts={alerts}
+          demo={config.mode === 'demo'}
+          offline={Boolean(error)}
+          onClose={() => setBedsideOpen(false)}
         />
       )}
       {settingsOpen && (
