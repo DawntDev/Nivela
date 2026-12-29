@@ -34,6 +34,7 @@ class NivelaDashboardActivityTest {
 
     @Test
     fun `sin motor lo explica y lleva a la pantalla clasica`() {
+        rule.mainClock.advanceTimeBy(1_600)
         rule.waitUntil(5_000) { runCatching { rule.onNodeWithText(text(R.string.nivela_engine_failed)).assertIsDisplayed() }.isSuccess }
         // El servicio también arranca al abrir la app; aquí interesa la pantalla
         rule.onNodeWithText(text(R.string.nivela_classic)).performClick()
@@ -43,6 +44,8 @@ class NivelaDashboardActivityTest {
 
     @Test
     fun `el tema elegido y la hoja abierta se conservan al recrear`() {
+        rule.mainClock.advanceTimeBy(1_600)
+        rule.waitForIdle()
         rule.onNodeWithContentDescription(text(R.string.nivela_settings)).performClick()
         rule.onNodeWithText(text(R.string.nivela_theme_midnight)).performScrollTo().performClick()
         rule.activityRule.scenario.recreate()
