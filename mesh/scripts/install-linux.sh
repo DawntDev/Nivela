@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Instalador nativo de Nivela Mesh para Linux (PC, laptop, Raspberry Pi) como servicio systemd.
+# Instalador nativo de Nivela Mesh para Linux (PC, laptop, Raspberry Pi) como servicio systemd + mini CLI `nivela`.
 # Uso:
 #   sudo bash install-linux.sh --server https://nivela.example.com --code "CODIGO6"
 #   sudo bash install-linux.sh --server https://nivela.example.com --token "niv_dev_..."
@@ -49,9 +49,9 @@ fi
 
 if [[ "$UNINSTALL" == "true" ]]; then
   systemctl disable --now nivela-mesh.service 2>/dev/null || true
-  rm -f /etc/systemd/system/nivela-mesh.service /usr/local/bin/nivela-mesh
+  rm -rf /etc/systemd/system/nivela-mesh.service /etc/nivela-mesh.env /var/lib/nivela-mesh /usr/local/bin/nivela-mesh /usr/local/bin/nivela
   systemctl daemon-reload
-  echo "Nivela Mesh desinstalado (se conservó /etc/nivela-mesh.env por si deseas respaldarlo)."
+  echo "Nivela Mesh desinstalado sin dejar rastro."
   exit 0
 fi
 
@@ -140,11 +140,132 @@ RestartSec=5
 WantedBy=multi-user.target
 EOF
 
+# Mini CLI `nivela`
+cat > /usr/local/bin/nivela <<'CLIEOF'
+#!/usr/bin/env bash
+set -euo pipefail
+
+ENV_FILE="/etc/nivela-mesh.env"
+CMD="${1:-help}"
+shift || true
+
+show_help() {
+  cat <<'EOF'
+
+Nivela Mesh CLI
+  nivela status            Muestra si el nodo corre y cuándo llegó su último pulso al servidor
+  nivela log [-f] [-n 50]  Muestra los logs del nodo (-f para seguir en vivo)
+  nivela start             Inicia el servicio
+  nivela stop              Detiene el servicio
+  nivela restart           Reinicia el servicio
+  nivela deactivate        Detiene y borra por completo Nivela Mesh sin dejar rastro
+
+EOF
+}
+
+need_root() {
+  if [[ "${EUID}" -ne 0 ]]; then
+    exec sudo /usr/local/bin/nivela "$CMD" "$@"
+  fi
+}
+
+load_env() {
+  if [[ ! -r "$ENV_FILE" ]]; then
+    if [[ "${EUID}" -ne 0 ]]; then
+      exec sudo /usr/local/bin/nivela "$CMD" "$@"
+    fi
+    echo "No se encontró ${ENV_FILE}." >&2
+    exit 1
+  fi
+  set -a
+  # shellcheck disable=SC1090
+  source "$ENV_FILE"
+  set +a
+}
+
+case "$CMD" in
+  status)
+    load_env
+    STATE="$(systemctl is-active nivela-mesh.service 2>/dev/null || echo inactive)"
+    echo ""
+    echo "=== Nivela Mesh Status ==="
+    echo "  Nodo:       ${NIVELA_NODE_NAME:-$NIVELA_NODE_ID} (${NIVELA_NODE_ID})"
+    [[ -n "${NIVELA_ROOM:-}" ]] && echo "  Habitación: ${NIVELA_ROOM}"
+    echo "  Servidor:   ${NIVELA_SERVER}"
+    echo "  Servicio:   ${STATE}"
+    JSON="$(curl -fsS --max-time 8 -H "api-secret: ${NIVELA_API_SECRET}" "${NIVELA_SERVER}/api/nivela/mesh/nodes" 2>/dev/null || true)"
+    if [[ -z "$JSON" ]]; then
+      echo "  En server:  No se pudo consultar el servidor"
+    elif command -v python3 >/dev/null 2>&1; then
+      python3 - "$NIVELA_NODE_ID" "$JSON" <<'PY'
+import sys, json, time
+from datetime import datetime
+node_id, raw = sys.argv[1], sys.argv[2]
+nodes = json.loads(raw)
+mine = next((n for n in nodes if n.get("nodeId") == node_id), None)
+if not mine:
+    print("  En server:  Conectado, pero este nodo aún no ha enviado pulso")
+else:
+    last_ms = int(mine.get("lastSeenMs", 0))
+    age = max(0, int(time.time() - last_ms / 1000))
+    age_txt = f"hace {age} s" if age < 60 else (f"hace {age // 60} min" if age < 3600 else f"hace {age // 3600} h")
+    dt = datetime.fromtimestamp(last_ms / 1000).strftime("%Y-%m-%d %H:%M:%S")
+    print(f"  En server:  Sí llegó ({'en línea' if age <= 90 else 'sin señal reciente'})")
+    print(f"  Últ. pulso: {dt} ({age_txt})")
+    if mine.get("lastSensorId"):
+        rssi = f" · {mine['lastRssi']} dBm" if mine.get("lastRssi") is not None else ""
+        print(f"  Sensor:     {mine['lastSensorId']}{rssi}")
+    if mine.get("entriesIngested") is not None:
+        print(f"  Lecturas:   {mine['entriesIngested']} recibidas")
+PY
+    else
+      if echo "$JSON" | grep -q "\"nodeId\":\"${NIVELA_NODE_ID}\""; then
+        echo "  En server:  Sí llegó (registrado en el servidor)"
+      else
+        echo "  En server:  Conectado, pero este nodo aún no aparece registrado"
+      fi
+    fi
+    echo ""
+    ;;
+  log|logs)
+    journalctl -u nivela-mesh --no-pager "$@"
+    ;;
+  start)
+    need_root "$@"
+    systemctl start nivela-mesh.service
+    echo "Nivela Mesh iniciado."
+    ;;
+  stop)
+    need_root "$@"
+    systemctl stop nivela-mesh.service
+    echo "Nivela Mesh detenido."
+    ;;
+  restart)
+    need_root "$@"
+    systemctl restart nivela-mesh.service
+    echo "Nivela Mesh reiniciado."
+    ;;
+  deactivate|uninstall)
+    need_root "$@"
+    systemctl disable --now nivela-mesh.service 2>/dev/null || true
+    rm -rf /etc/systemd/system/nivela-mesh.service /etc/nivela-mesh.env /var/lib/nivela-mesh /usr/local/bin/nivela-mesh
+    systemctl daemon-reload
+    rm -f /usr/local/bin/nivela
+    echo "Nivela Mesh desactivado y borrado por completo (servicio, binarios, config y logs)."
+    echo "Tip: si quieres invalidar también su token en el servidor, revócalo desde la web o la app."
+    ;;
+  *)
+    show_help
+    ;;
+esac
+CLIEOF
+chmod 0755 /usr/local/bin/nivela
+
 systemctl daemon-reload
 systemctl enable --now nivela-mesh.service
 
 echo ""
 echo "Nivela Mesh instalado y corriendo en segundo plano."
-echo "  Logs:   journalctl -u nivela-mesh -f"
-echo "  Estado: systemctl status nivela-mesh --no-pager"
-echo "  Config: /etc/nivela-mesh.env"
+echo "  nivela status      Ver si llegó al servidor y cuándo fue el último pulso"
+echo "  nivela log -f      Ver los logs en vivo"
+echo "  nivela deactivate  Desinstalar por completo sin dejar rastro"
