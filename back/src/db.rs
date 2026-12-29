@@ -5,7 +5,7 @@ use chrono::{DateTime, Duration, Utc};
 use rand::RngCore;
 use rusqlite::{params, Connection, OptionalExtension};
 
-use crate::model::{direction_from_rate, GlucoseEntry, MeshNode, ShareLink, Treatment};
+use crate::model::{direction_from_rate, GlucoseEntry, MeshNode, SensorSummary, ShareLink, Treatment};
 
 #[derive(Clone)]
 pub struct Db {
@@ -43,6 +43,7 @@ impl Db {
                 UNIQUE(sensor_id, bucket_15s)
             );
             CREATE INDEX IF NOT EXISTS idx_glucose_ts ON glucose_entries(timestamp_ms DESC);
+            CREATE INDEX IF NOT EXISTS idx_glucose_sensor_ts ON glucose_entries(sensor_id, timestamp_ms DESC);
 
             CREATE TABLE IF NOT EXISTS treatments (
                 id            TEXT PRIMARY KEY,
@@ -131,14 +132,14 @@ impl Db {
                 e.id = format!("niv_{}_{}", e.date, random_hex(4));
             }
 
-            // Compute delta & direction from immediate preceding point (strictly earlier bucket)
+            // Compute delta & direction from immediate preceding point of the same sensor (multi-sensor isolated)
             if e.delta == 0.0 || e.direction.is_empty() || e.direction == "NONE" {
                 let prev: Option<(i64, i32)> = tx
                     .query_row(
                         "SELECT timestamp_ms, sgv FROM glucose_entries
-                         WHERE bucket_15s < ?1 AND timestamp_ms >= ?2
+                         WHERE sensor_id = ?1 AND bucket_15s < ?2 AND timestamp_ms >= ?3
                          ORDER BY timestamp_ms DESC LIMIT 1",
-                        params![bucket_15s, e.date - 15 * 60_000],
+                        params![e.sensor_id, bucket_15s, e.date - 15 * 60_000],
                         |row| Ok((row.get(0)?, row.get(1)?)),
                     )
                     .optional()?;
@@ -209,6 +210,135 @@ impl Db {
         )?;
         let rows = stmt.query_map(params![since_ms, limit as i64], row_to_entry)?;
         rows.collect()
+    }
+
+    pub fn get_entries_range(
+        &self,
+        from_ms: i64,
+        to_ms: i64,
+        sensor_id: Option<&str>,
+        limit: usize,
+    ) -> rusqlite::Result<Vec<GlucoseEntry>> {
+        let conn = self.conn.lock().expect("db mutex poisoned");
+        if let Some(sensor) = sensor_id.filter(|s| !s.trim().is_empty()) {
+            let mut stmt = conn.prepare(
+                r#"
+                SELECT id, timestamp_ms, sgv, direction, delta, device,
+                       sensor_id, sensor_type, node_id, rssi, source, date_string
+                FROM glucose_entries
+                WHERE timestamp_ms >= ?1 AND timestamp_ms <= ?2
+                  AND (sensor_id = ?3 OR device = ?3)
+                ORDER BY timestamp_ms ASC
+                LIMIT ?4
+                "#,
+            )?;
+            let rows = stmt.query_map(params![from_ms, to_ms, sensor.trim(), limit as i64], row_to_entry)?;
+            rows.collect()
+        } else {
+            let mut stmt = conn.prepare(
+                r#"
+                SELECT id, timestamp_ms, sgv, direction, delta, device,
+                       sensor_id, sensor_type, node_id, rssi, source, date_string
+                FROM glucose_entries
+                WHERE timestamp_ms >= ?1 AND timestamp_ms <= ?2
+                ORDER BY timestamp_ms ASC
+                LIMIT ?3
+                "#,
+            )?;
+            let rows = stmt.query_map(params![from_ms, to_ms, limit as i64], row_to_entry)?;
+            rows.collect()
+        }
+    }
+
+    pub fn list_sensors(&self, since_ms: Option<i64>) -> rusqlite::Result<Vec<SensorSummary>> {
+        let conn = self.conn.lock().expect("db mutex poisoned");
+        let min_ts = since_ms.unwrap_or(0);
+        let mut stmt = conn.prepare(
+            r#"
+            WITH labeled AS (
+                SELECT
+                    CASE
+                        WHEN sensor_id != '' THEN sensor_id
+                        WHEN sensor_type != '' THEN sensor_type
+                        ELSE device
+                    END AS sid,
+                    sensor_type,
+                    device,
+                    timestamp_ms,
+                    sgv
+                FROM glucose_entries
+                WHERE timestamp_ms >= ?1
+            ),
+            agg AS (
+                SELECT
+                    sid,
+                    MIN(timestamp_ms) AS first_seen_ms,
+                    MAX(timestamp_ms) AS last_seen_ms,
+                    COUNT(*) AS cnt
+                FROM labeled
+                GROUP BY sid
+            )
+            SELECT
+                a.sid,
+                COALESCE((
+                    SELECT l.sensor_type FROM labeled l
+                    WHERE l.sid = a.sid AND l.sensor_type != ''
+                    ORDER BY l.timestamp_ms DESC LIMIT 1
+                ), '') AS sensor_type,
+                COALESCE((
+                    SELECT l.device FROM labeled l
+                    WHERE l.sid = a.sid
+                    ORDER BY l.timestamp_ms DESC LIMIT 1
+                ), '') AS device,
+                a.first_seen_ms,
+                a.last_seen_ms,
+                COALESCE((
+                    SELECT l.sgv FROM labeled l
+                    WHERE l.sid = a.sid
+                    ORDER BY l.timestamp_ms DESC LIMIT 1
+                ), 0) AS last_sgv,
+                a.cnt
+            FROM agg a
+            ORDER BY a.last_seen_ms DESC
+            "#,
+        )?;
+        let rows = stmt.query_map(params![min_ts], |row| {
+            let first_seen_ms: i64 = row.get(3)?;
+            let last_seen_ms: i64 = row.get(4)?;
+            let span_ms = (last_seen_ms - first_seen_ms).max(0) as f64;
+            let active_days = ((span_ms / 86_400_000.0) * 10.0).round() / 10.0;
+            Ok(SensorSummary {
+                sensor_id: row.get(0)?,
+                sensor_type: row.get(1)?,
+                device: row.get(2)?,
+                first_seen_ms,
+                last_seen_ms,
+                last_sgv: row.get(5)?,
+                count: row.get::<_, i64>(6)? as usize,
+                active_days,
+            })
+        })?;
+        rows.collect()
+    }
+
+    pub fn checkpoint_wal(&self) -> rusqlite::Result<()> {
+        let conn = self.conn.lock().expect("db mutex poisoned");
+        conn.execute_batch("PRAGMA wal_checkpoint(TRUNCATE);")
+    }
+
+    pub fn backup_to(&self, dest: &Path) -> rusqlite::Result<()> {
+        if let Some(parent) = dest.parent() {
+            if !parent.as_os_str().is_empty() {
+                let _ = std::fs::create_dir_all(parent);
+            }
+        }
+        if dest.exists() {
+            let _ = std::fs::remove_file(dest);
+        }
+        let dest_str = dest.to_string_lossy().to_string();
+        let conn = self.conn.lock().expect("db mutex poisoned");
+        conn.execute("VACUUM INTO ?1", params![dest_str])?;
+        Ok(())
     }
 
     pub fn get_recent_entries_desc(&self, count: usize) -> rusqlite::Result<Vec<GlucoseEntry>> {
@@ -320,18 +450,27 @@ impl Db {
     }
 
     pub fn get_treatments_window(&self, since_ms: i64, limit: usize) -> rusqlite::Result<Vec<Treatment>> {
+        self.get_treatments_range(since_ms, i64::MAX, limit)
+    }
+
+    pub fn get_treatments_range(
+        &self,
+        from_ms: i64,
+        to_ms: i64,
+        limit: usize,
+    ) -> rusqlite::Result<Vec<Treatment>> {
         let conn = self.conn.lock().expect("db mutex poisoned");
         let mut stmt = conn.prepare(
             r#"
             SELECT id, timestamp_ms, created_at, event_type, carbs, insulin,
                    duration, glucose, notes, entered_by, source
             FROM treatments
-            WHERE timestamp_ms >= ?1
+            WHERE timestamp_ms >= ?1 AND timestamp_ms <= ?2
             ORDER BY timestamp_ms DESC
-            LIMIT ?2
+            LIMIT ?3
             "#,
         )?;
-        let rows = stmt.query_map(params![since_ms, limit as i64], |row| {
+        let rows = stmt.query_map(params![from_ms, to_ms, limit as i64], |row| {
             Ok(Treatment {
                 id: row.get(0)?,
                 timestamp: row.get(1)?,
@@ -494,7 +633,7 @@ fn row_to_entry(row: &rusqlite::Row<'_>) -> rusqlite::Result<GlucoseEntry> {
     })
 }
 
-fn random_hex(n_bytes: usize) -> String {
+pub(crate) fn random_hex(n_bytes: usize) -> String {
     let mut buf = vec![0u8; n_bytes];
     rand::rng().fill_bytes(&mut buf);
     hex::encode(buf)
@@ -551,5 +690,66 @@ mod tests {
         let _ = std::fs::remove_file(&tmp);
         let _ = std::fs::remove_file(format!("{}-wal", tmp.display()));
         let _ = std::fs::remove_file(format!("{}-shm", tmp.display()));
+    }
+
+    #[test]
+    fn multi_sensor_deltas_are_isolated_and_backup_is_valid() {
+        let tmp: PathBuf = std::env::temp_dir().join(format!("nivela_ms_{}.db", random_hex(6)));
+        let bak: PathBuf = std::env::temp_dir().join(format!("nivela_bak_{}.db", random_hex(6)));
+        let db = Db::open(&tmp).unwrap();
+
+        let base = 1_798_519_000_000_i64;
+        let mk = |id: &str, sid: &str, ts: i64, sgv: i32| GlucoseEntry {
+            id: id.into(),
+            entry_type: "sgv".into(),
+            sgv,
+            date: ts,
+            date_string: String::new(),
+            direction: "NONE".into(),
+            delta: 0.0,
+            device: sid.into(),
+            sensor_id: sid.into(),
+            sensor_type: if sid.starts_with("L3") { "Libre3".into() } else { "AiDEX-X".into() },
+            node_id: "phone".into(),
+            rssi: None,
+            source: "upload".into(),
+        };
+
+        // Interleaved readings from two different sensors:
+        // Sensor A: 100 -> 104 (+4)
+        // Sensor B: 150 -> 140 (-10)
+        db.upsert_entries(vec![
+            mk("a1", "x22222PKYVE", base, 100),
+            mk("b1", "L3-9999", base + 60_000, 150),
+            mk("a2", "x22222PKYVE", base + 5 * 60_000, 104),
+            mk("b2", "L3-9999", base + 6 * 60_000, 140),
+        ])
+        .unwrap();
+
+        let a_entries = db.get_entries_range(0, i64::MAX, Some("x22222PKYVE"), 10).unwrap();
+        let b_entries = db.get_entries_range(0, i64::MAX, Some("L3-9999"), 10).unwrap();
+        assert_eq!(a_entries.len(), 2);
+        assert_eq!(b_entries.len(), 2);
+        assert_eq!(a_entries[1].delta, 4.0);
+        assert_eq!(b_entries[1].delta, -10.0);
+
+        let sensors = db.list_sensors(None).unwrap();
+        assert_eq!(sensors.len(), 2);
+        assert_eq!(sensors[0].sensor_id, "L3-9999");
+        assert_eq!(sensors[0].last_sgv, 140);
+        assert_eq!(sensors[1].sensor_id, "x22222PKYVE");
+        assert_eq!(sensors[1].last_sgv, 104);
+
+        // WAL-safe backup via VACUUM INTO
+        db.backup_to(&bak).unwrap();
+        db.checkpoint_wal().unwrap();
+        let restored = Db::open(&bak).unwrap();
+        assert_eq!(restored.get_entries_window(0, 10).unwrap().len(), 4);
+
+        for p in [&tmp, &bak] {
+            let _ = std::fs::remove_file(p);
+            let _ = std::fs::remove_file(format!("{}-wal", p.display()));
+            let _ = std::fs::remove_file(format!("{}-shm", p.display()));
+        }
     }
 }

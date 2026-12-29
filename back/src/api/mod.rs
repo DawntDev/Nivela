@@ -1,5 +1,6 @@
 pub mod nivela;
 
+use axum::extract::DefaultBodyLimit;
 use axum::http::{HeaderMap, StatusCode};
 use axum::Router;
 use sha1::{Digest, Sha1};
@@ -48,7 +49,10 @@ pub fn build_router(
         router = router.merge(adapters::juggluco_legacy::routes());
     }
 
-    let mut router = router.layer(cors).with_state(state);
+    let mut router = router
+        .layer(DefaultBodyLimit::max(8 * 1024 * 1024))
+        .layer(cors)
+        .with_state(state);
 
     if let Some(dir) = web_dist.filter(|d| !d.trim().is_empty()) {
         let index = format!("{}/index.html", dir.trim_end_matches('/'));
@@ -105,4 +109,308 @@ pub fn authorize_read(
         return Ok((true, Some("Vista local".into())));
     }
     Err(StatusCode::UNAUTHORIZED)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use axum::body::Body;
+    use axum::http::{Method, Request};
+    use http_body_util::BodyExt;
+    use serde_json::{json, Value};
+    use std::path::PathBuf;
+    use tower::ServiceExt;
+
+    fn test_router(public_read: bool) -> (Router, PathBuf) {
+        let tmp = std::env::temp_dir().join(format!(
+            "nivela_http_{}.db",
+            crate::db::random_hex(6)
+        ));
+        let db = Db::open(&tmp).unwrap();
+        let (tx, _) = broadcast::channel::<String>(32);
+        let state = AppState {
+            db,
+            tx,
+            api_secret: "super-secret-key".into(),
+            public_read,
+            low_limit: 70,
+            high_limit: 180,
+            tz_offset_secs: -6 * 3600,
+        };
+        let flags = AdapterFlags {
+            enable_nightscout: true,
+            enable_juggluco_compat: true,
+        };
+        (build_router(state, flags, None), tmp)
+    }
+
+    fn cleanup(path: &PathBuf) {
+        let _ = std::fs::remove_file(path);
+        let _ = std::fs::remove_file(format!("{}-wal", path.display()));
+        let _ = std::fs::remove_file(format!("{}-shm", path.display()));
+    }
+
+    async fn read_body(resp: axum::response::Response) -> Vec<u8> {
+        resp.into_body().collect().await.unwrap().to_bytes().to_vec()
+    }
+
+    #[tokio::test]
+    async fn full_api_lifecycle_entries_reports_export_treatments_shares_mesh_and_backup() {
+        let (app, db_path) = test_router(false);
+        let now_ms = chrono::Utc::now().timestamp_millis();
+
+        // 1) /health is always accessible
+        let resp = app
+            .clone()
+            .oneshot(Request::builder().uri("/health").body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::OK);
+
+        // 2) Unauthorized POST rejected (401)
+        let resp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method(Method::POST)
+                    .uri("/api/nivela/entries")
+                    .header("content-type", "application/json")
+                    .body(Body::from(r#"{"sgv":110}"#))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::UNAUTHORIZED);
+
+        // 3) Push entries with SHA-1 api-secret (like Juggluco / Nightscout Uploader)
+        let mut hasher = Sha1::new();
+        hasher.update(b"super-secret-key");
+        let sha1_secret = hex::encode(hasher.finalize());
+
+        let payload = json!([
+            {"_id": "x22222PKYVE#1", "sgv": 108, "date": now_ms - 15 * 60_000, "device": "x22222PKYVE"},
+            {"_id": "x22222PKYVE#2", "sgv": 118, "date": now_ms - 10 * 60_000, "device": "x22222PKYVE"},
+            {"_id": "x22222PKYVE#3", "sgv": 124, "date": now_ms - 5 * 60_000, "device": "x22222PKYVE"}
+        ]);
+        let resp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method(Method::POST)
+                    .uri("/api/v1/entries")
+                    .header("content-type", "application/json")
+                    .header("api-secret", &sha1_secret)
+                    .body(Body::from(payload.to_string()))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::OK);
+
+        // 4) Mesh ingest registers node and dedups/stores entry
+        let mesh_body = json!({
+            "nodeId": "rpi-bedroom",
+            "name": "Recámara Pi",
+            "sensorId": "x22222PKYVE",
+            "rssi": -58,
+            "entries": [{"sgv": 126, "date": now_ms - 60_000, "sensorId": "x22222PKYVE"}]
+        });
+        let resp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method(Method::POST)
+                    .uri("/api/nivela/mesh/ingest")
+                    .header("content-type", "application/json")
+                    .header("api-secret", "super-secret-key")
+                    .body(Body::from(mesh_body.to_string()))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::OK);
+
+        // 5) Treatments CRUD
+        let trt_body = json!({"_id": "trt_1", "eventType": "Meal Bolus", "carbs": 45.0, "insulin": 4.5, "notes": "Desayuno"});
+        let resp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method(Method::POST)
+                    .uri("/api/nivela/treatments")
+                    .header("content-type", "application/json")
+                    .header("api-secret", "super-secret-key")
+                    .body(Body::from(trt_body.to_string()))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::OK);
+
+        // 6) Create share token, verify read works with ?token= and fails after revoke
+        let resp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method(Method::POST)
+                    .uri("/api/nivela/shares")
+                    .header("content-type", "application/json")
+                    .header("api-secret", "super-secret-key")
+                    .body(Body::from(r#"{"label":"Endocrinóloga","expireHours":24}"#))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::CREATED);
+        let share: Value = serde_json::from_slice(&read_body(resp).await).unwrap();
+        let token = share["token"].as_str().unwrap().to_string();
+
+        // Read entries, sensors, report, export.csv, export.json using share token
+        let resp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri(format!("/api/nivela/entries?days=2&token={token}"))
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::OK);
+        let entries_json: Value = serde_json::from_slice(&read_body(resp).await).unwrap();
+        assert_eq!(entries_json["count"].as_u64(), Some(4));
+
+        let resp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri(format!("/api/nivela/sensors?token={token}"))
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::OK);
+        let sensors_json: Value = serde_json::from_slice(&read_body(resp).await).unwrap();
+        assert_eq!(sensors_json.as_array().unwrap().len(), 1);
+        assert_eq!(sensors_json[0]["sensorId"], "x22222PKYVE");
+
+        let resp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri(format!("/api/nivela/report?days=14&token={token}"))
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::OK);
+        let report_json: Value = serde_json::from_slice(&read_body(resp).await).unwrap();
+        assert_eq!(report_json["days"].as_i64(), Some(14));
+        assert_eq!(report_json["stats"]["count"].as_u64(), Some(4));
+        assert_eq!(report_json["treatmentsCount"].as_u64(), Some(1));
+        assert!(!report_json["daily"].as_array().unwrap().is_empty());
+
+        let resp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri(format!("/api/nivela/export.csv?days=7&token={token}"))
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::OK);
+        let csv_text = String::from_utf8(read_body(resp).await).unwrap();
+        assert!(csv_text.starts_with("timestamp_ms,date_iso,sgv_mgdl"));
+        assert_eq!(csv_text.lines().count(), 5); // header + 4 rows
+
+        let resp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri(format!("/api/nivela/export.json?days=7&token={token}"))
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::OK);
+        let exp_json: Value = serde_json::from_slice(&read_body(resp).await).unwrap();
+        assert_eq!(exp_json["entriesCount"].as_u64(), Some(4));
+
+        // 7) Admin backup returns valid SQLite binary (and rejects share token)
+        let resp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri(format!("/api/nivela/admin/backup?token={token}"))
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::UNAUTHORIZED);
+
+        let resp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri("/api/nivela/admin/backup")
+                    .header("api-secret", "super-secret-key")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::OK);
+        let sqlite_bytes = read_body(resp).await;
+        assert!(sqlite_bytes.starts_with(b"SQLite format 3\0"));
+
+        // 8) Revoke share token -> subsequent read returns 401
+        let resp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method(Method::DELETE)
+                    .uri(format!("/api/nivela/shares/{token}"))
+                    .header("api-secret", "super-secret-key")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::OK);
+
+        let resp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri(format!("/api/nivela/entries?token={token}"))
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::UNAUTHORIZED);
+
+        // 9) Delete treatment
+        let resp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method(Method::DELETE)
+                    .uri("/api/nivela/treatments/trt_1")
+                    .header("api-secret", "super-secret-key")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::OK);
+
+        cleanup(&db_path);
+    }
 }

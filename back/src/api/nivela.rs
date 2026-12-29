@@ -2,26 +2,35 @@ use std::convert::Infallible;
 use std::time::Duration;
 
 use axum::extract::{Path, Query, State};
-use axum::http::{HeaderMap, StatusCode};
+use axum::http::{header, HeaderMap, StatusCode};
 use axum::response::sse::{Event, KeepAlive, Sse};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{delete, get, post};
 use axum::{Json, Router};
-use chrono::Utc;
+use chrono::{DateTime, NaiveDate, Utc};
 use serde::Deserialize;
 use serde_json::{json, Value};
 use tokio_stream::wrappers::BroadcastStream;
 use tokio_stream::StreamExt;
 
 use crate::api::{authorize_read, check_admin_secret, AppState};
-use crate::model::{compute_agp, compute_stats, GlucoseEntry, OverviewResponse, Treatment};
+use crate::db::random_hex;
+use crate::model::{
+    compute_agp, compute_daily_summaries, compute_stats, entries_to_csv, GlucoseEntry,
+    OverviewResponse, ReportResponse, Treatment,
+};
 
 /// Native Nivela API routes — sensor-agnostic, push-first, zero coupling to Juggluco.
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/health", get(handle_health))
         .route("/api/nivela/overview", get(handle_overview))
-        .route("/api/nivela/entries", post(handle_push_entries))
+        .route("/api/nivela/entries", get(handle_get_entries).post(handle_push_entries))
+        .route("/api/nivela/sensors", get(handle_list_sensors))
+        .route("/api/nivela/report", get(handle_report))
+        .route("/api/nivela/export.csv", get(handle_export_csv))
+        .route("/api/nivela/export.json", get(handle_export_json))
+        .route("/api/nivela/admin/backup", get(handle_admin_backup))
         .route("/api/nivela/treatments", get(handle_get_treatments).post(handle_post_treatments))
         .route("/api/nivela/treatments/{id}", delete(handle_delete_treatment))
         .route("/api/nivela/stream", get(handle_sse))
@@ -36,9 +45,60 @@ pub struct QueryParams {
     pub token: Option<String>,
     pub secret: Option<String>,
     pub hours: Option<i64>,
+    pub days: Option<i64>,
+    #[serde(rename = "agpDays")]
+    pub agp_days: Option<i64>,
+    pub from: Option<String>,
+    pub to: Option<String>,
+    pub sensor: Option<String>,
     pub count: Option<usize>,
+    pub limit: Option<usize>,
     pub low: Option<i32>,
     pub high: Option<i32>,
+}
+
+fn parse_time_param(raw: &str, end_of_day: bool) -> Option<i64> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    if let Ok(ms) = trimmed.parse::<i64>() {
+        // Support both epoch seconds (10 digits) and epoch milliseconds (13 digits)
+        return Some(if ms.abs() < 10_000_000_000 { ms * 1000 } else { ms });
+    }
+    if let Ok(dt) = DateTime::parse_from_rfc3339(trimmed) {
+        return Some(dt.timestamp_millis());
+    }
+    if let Ok(date) = NaiveDate::parse_from_str(trimmed, "%Y-%m-%d") {
+        let naive = if end_of_day {
+            date.and_hms_milli_opt(23, 59, 59, 999)?
+        } else {
+            date.and_hms_opt(0, 0, 0)?
+        };
+        return Some(naive.and_utc().timestamp_millis());
+    }
+    None
+}
+
+fn resolve_range(q: &QueryParams, default_days: i64, max_days: i64) -> (i64, i64, i64) {
+    let now_ms = Utc::now().timestamp_millis();
+    let to_ms = q
+        .to
+        .as_deref()
+        .and_then(|s| parse_time_param(s, true))
+        .unwrap_or(now_ms + 5_000);
+    let days = q.days.unwrap_or(default_days).clamp(1, max_days);
+    let from_ms = q
+        .from
+        .as_deref()
+        .and_then(|s| parse_time_param(s, false))
+        .unwrap_or_else(|| now_ms - days * 86_400_000);
+    let span_days = if q.from.is_none() && q.to.is_none() {
+        days
+    } else {
+        (((to_ms - from_ms).max(0) as f64) / 86_400_000.0).ceil().max(1.0) as i64
+    };
+    (from_ms.min(to_ms), to_ms, span_days)
 }
 
 async fn handle_health() -> Json<Value> {
@@ -94,15 +154,19 @@ async fn handle_overview(
     };
 
     let hours = q.hours.unwrap_or(24).clamp(1, 336);
+    let agp_days = q.agp_days.unwrap_or(7).clamp(1, 90);
     let low = q.low.unwrap_or(state.low_limit).clamp(40, 120);
     let high = q.high.unwrap_or(state.high_limit).clamp(120, 350);
 
     let now_ms = Utc::now().timestamp_millis();
     let since_ms = now_ms - hours * 3600 * 1000;
-    let agp_since = now_ms - 7 * 24 * 3600 * 1000;
+    let agp_since = now_ms - agp_days * 24 * 3600 * 1000;
 
     let entries = state.db.get_entries_window(since_ms, 10_000).unwrap_or_default();
-    let agp_entries = state.db.get_entries_window(agp_since, 15_000).unwrap_or_default();
+    let agp_entries = state
+        .db
+        .get_entries_window(agp_since, (agp_days as usize * 2_000).clamp(15_000, 150_000))
+        .unwrap_or_default();
     let treatments = state.db.get_treatments_window(since_ms, 500).unwrap_or_default();
     let latest = state.db.latest_entry().ok().flatten();
     let age_seconds = latest
@@ -130,6 +194,202 @@ async fn handle_overview(
         mesh_nodes,
     })
     .into_response()
+}
+
+async fn handle_get_entries(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<QueryParams>,
+) -> Response {
+    if let Err(code) = authorize_read(&state, &headers, q.token.as_deref(), q.secret.as_deref()) {
+        return (code, Json(json!({"error": "unauthorized"}))).into_response();
+    }
+    let (from_ms, to_ms, _) = resolve_range(&q, 1, 365);
+    let limit = q.limit.or(q.count).unwrap_or(5_000).clamp(1, 100_000);
+    match state
+        .db
+        .get_entries_range(from_ms, to_ms, q.sensor.as_deref(), limit)
+    {
+        Ok(entries) => Json(json!({
+            "fromMs": from_ms,
+            "toMs": to_ms,
+            "count": entries.len(),
+            "entries": entries
+        }))
+        .into_response(),
+        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"error": e.to_string()}))).into_response(),
+    }
+}
+
+async fn handle_list_sensors(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<QueryParams>,
+) -> Response {
+    if let Err(code) = authorize_read(&state, &headers, q.token.as_deref(), q.secret.as_deref()) {
+        return (code, Json(json!({"error": "unauthorized"}))).into_response();
+    }
+    let since_ms = q.days.map(|d| Utc::now().timestamp_millis() - d.clamp(1, 3650) * 86_400_000);
+    match state.db.list_sensors(since_ms) {
+        Ok(sensors) => Json(sensors).into_response(),
+        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"error": e.to_string()}))).into_response(),
+    }
+}
+
+async fn handle_report(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<QueryParams>,
+) -> Response {
+    if let Err(code) = authorize_read(&state, &headers, q.token.as_deref(), q.secret.as_deref()) {
+        return (code, Json(json!({"error": "unauthorized"}))).into_response();
+    }
+    let (from_ms, to_ms, span_days) = resolve_range(&q, 14, 365);
+    let low = q.low.unwrap_or(state.low_limit).clamp(40, 120);
+    let high = q.high.unwrap_or(state.high_limit).clamp(120, 350);
+
+    let entries = match state
+        .db
+        .get_entries_range(from_ms, to_ms, q.sensor.as_deref(), 200_000)
+    {
+        Ok(v) => v,
+        Err(e) => return (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"error": e.to_string()}))).into_response(),
+    };
+    let treatments = state
+        .db
+        .get_treatments_range(from_ms, to_ms, 5_000)
+        .unwrap_or_default();
+    let sensors = state.db.list_sensors(Some(from_ms)).unwrap_or_default();
+
+    let stats = compute_stats(&entries, low, high);
+    let agp = compute_agp(&entries, state.tz_offset_secs);
+    let daily = compute_daily_summaries(&entries, low, high, state.tz_offset_secs);
+
+    Json(ReportResponse {
+        generated_at: Utc::now().to_rfc3339(),
+        days: span_days,
+        from_ms,
+        to_ms,
+        low_limit: low,
+        high_limit: high,
+        stats,
+        agp,
+        daily,
+        sensors,
+        treatments_count: treatments.len(),
+    })
+    .into_response()
+}
+
+async fn handle_export_csv(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<QueryParams>,
+) -> Response {
+    if let Err(code) = authorize_read(&state, &headers, q.token.as_deref(), q.secret.as_deref()) {
+        return (code, Json(json!({"error": "unauthorized"}))).into_response();
+    }
+    let (from_ms, to_ms, _) = resolve_range(&q, 30, 3650);
+    let entries = match state
+        .db
+        .get_entries_range(from_ms, to_ms, q.sensor.as_deref(), 500_000)
+    {
+        Ok(v) => v,
+        Err(e) => return (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"error": e.to_string()}))).into_response(),
+    };
+    let csv = entries_to_csv(&entries);
+    let stamp = Utc::now().format("%Y%m%d").to_string();
+    let disp = format!("attachment; filename=\"nivela-{stamp}.csv\"");
+    (
+        StatusCode::OK,
+        [
+            (header::CONTENT_TYPE, "text/csv; charset=utf-8".to_string()),
+            (header::CONTENT_DISPOSITION, disp),
+        ],
+        csv,
+    )
+        .into_response()
+}
+
+async fn handle_export_json(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<QueryParams>,
+) -> Response {
+    if let Err(code) = authorize_read(&state, &headers, q.token.as_deref(), q.secret.as_deref()) {
+        return (code, Json(json!({"error": "unauthorized"}))).into_response();
+    }
+    let (from_ms, to_ms, _) = resolve_range(&q, 30, 3650);
+    let entries = match state
+        .db
+        .get_entries_range(from_ms, to_ms, q.sensor.as_deref(), 500_000)
+    {
+        Ok(v) => v,
+        Err(e) => return (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"error": e.to_string()}))).into_response(),
+    };
+    let treatments = state
+        .db
+        .get_treatments_range(from_ms, to_ms, 10_000)
+        .unwrap_or_default();
+    let sensors = state.db.list_sensors(Some(from_ms)).unwrap_or_default();
+    let stamp = Utc::now().format("%Y%m%d").to_string();
+    let disp = format!("attachment; filename=\"nivela-{stamp}.json\"");
+    let body = serde_json::to_string(&json!({
+        "generatedAt": Utc::now().to_rfc3339(),
+        "fromMs": from_ms,
+        "toMs": to_ms,
+        "entriesCount": entries.len(),
+        "treatmentsCount": treatments.len(),
+        "sensors": sensors,
+        "entries": entries,
+        "treatments": treatments
+    }))
+    .unwrap_or_else(|_| "{}".into());
+
+    (
+        StatusCode::OK,
+        [
+            (header::CONTENT_TYPE, "application/json; charset=utf-8".to_string()),
+            (header::CONTENT_DISPOSITION, disp),
+        ],
+        body,
+    )
+        .into_response()
+}
+
+async fn handle_admin_backup(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<QueryParams>,
+) -> Response {
+    if !check_admin_secret(&state, &headers, q.secret.as_deref()) {
+        return (StatusCode::UNAUTHORIZED, Json(json!({"error": "unauthorized"}))).into_response();
+    }
+    let tmp = std::env::temp_dir().join(format!("nivela_backup_{}.db", random_hex(8)));
+    if let Err(e) = state.db.backup_to(&tmp) {
+        let _ = std::fs::remove_file(&tmp);
+        return (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"error": e.to_string()}))).into_response();
+    }
+    let bytes = match std::fs::read(&tmp) {
+        Ok(b) => b,
+        Err(e) => {
+            let _ = std::fs::remove_file(&tmp);
+            return (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"error": e.to_string()}))).into_response();
+        }
+    };
+    let _ = std::fs::remove_file(&tmp);
+
+    let stamp = Utc::now().format("%Y%m%d-%H%M%S").to_string();
+    let disp = format!("attachment; filename=\"nivela-backup-{stamp}.db\"");
+    (
+        StatusCode::OK,
+        [
+            (header::CONTENT_TYPE, "application/vnd.sqlite3".to_string()),
+            (header::CONTENT_DISPOSITION, disp),
+        ],
+        bytes,
+    )
+        .into_response()
 }
 
 async fn handle_get_treatments(

@@ -1,3 +1,6 @@
+use std::collections::BTreeMap;
+
+use chrono::{DateTime, FixedOffset};
 use serde::{Deserialize, Serialize};
 
 /// Sensor-agnostic CGM reading (Nightscout-compatible JSON shape).
@@ -139,6 +142,63 @@ pub struct AgpBucket {
     pub p50: f64,
     pub p75: f64,
     pub p90: f64,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct SensorSummary {
+    #[serde(rename = "sensorId")]
+    pub sensor_id: String,
+    #[serde(rename = "sensorType", skip_serializing_if = "String::is_empty")]
+    pub sensor_type: String,
+    pub device: String,
+    #[serde(rename = "firstSeenMs")]
+    pub first_seen_ms: i64,
+    #[serde(rename = "lastSeenMs")]
+    pub last_seen_ms: i64,
+    #[serde(rename = "lastSgv")]
+    pub last_sgv: i32,
+    pub count: usize,
+    #[serde(rename = "activeDays")]
+    pub active_days: f64,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct DailySummary {
+    pub date: String,
+    pub count: usize,
+    #[serde(rename = "averageMgdl")]
+    pub average_mgdl: f64,
+    #[serde(rename = "minMgdl")]
+    pub min_mgdl: i32,
+    #[serde(rename = "maxMgdl")]
+    pub max_mgdl: i32,
+    #[serde(rename = "inRangePct")]
+    pub in_range_pct: f64,
+    #[serde(rename = "lowPct")]
+    pub low_pct: f64,
+    #[serde(rename = "highPct")]
+    pub high_pct: f64,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct ReportResponse {
+    #[serde(rename = "generatedAt")]
+    pub generated_at: String,
+    pub days: i64,
+    #[serde(rename = "fromMs")]
+    pub from_ms: i64,
+    #[serde(rename = "toMs")]
+    pub to_ms: i64,
+    #[serde(rename = "lowLimit")]
+    pub low_limit: i32,
+    #[serde(rename = "highLimit")]
+    pub high_limit: i32,
+    pub stats: ClinicalStats,
+    pub agp: Vec<AgpBucket>,
+    pub daily: Vec<DailySummary>,
+    pub sensors: Vec<SensorSummary>,
+    #[serde(rename = "treatmentsCount")]
+    pub treatments_count: usize,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -285,6 +345,99 @@ pub fn compute_agp(entries: &[GlucoseEntry], tz_offset_secs: i32) -> Vec<AgpBuck
             }
         })
         .collect()
+}
+
+pub fn compute_daily_summaries(
+    entries: &[GlucoseEntry],
+    low_limit: i32,
+    high_limit: i32,
+    tz_offset_secs: i32,
+) -> Vec<DailySummary> {
+    let low = if low_limit > 0 { low_limit } else { 70 };
+    let high = if high_limit > low { high_limit } else { 180 };
+    let tz = FixedOffset::east_opt(tz_offset_secs).unwrap_or_else(|| FixedOffset::east_opt(0).unwrap());
+
+    let mut by_day: BTreeMap<String, Vec<i32>> = BTreeMap::new();
+    for e in entries {
+        if let Some(dt) = DateTime::from_timestamp_millis(e.date) {
+            let day = dt.with_timezone(&tz).format("%Y-%m-%d").to_string();
+            by_day.entry(day).or_default().push(e.sgv);
+        }
+    }
+
+    by_day
+        .into_iter()
+        .map(|(date, vals)| {
+            let n = vals.len();
+            let nf = n as f64;
+            let mut sum = 0.0_f64;
+            let mut min_v = vals[0];
+            let mut max_v = vals[0];
+            let (mut lo, mut in_rng, mut hi) = (0usize, 0, 0);
+            for v in vals {
+                sum += f64::from(v);
+                if v < min_v {
+                    min_v = v;
+                }
+                if v > max_v {
+                    max_v = v;
+                }
+                if v < low {
+                    lo += 1;
+                } else if v <= high {
+                    in_rng += 1;
+                } else {
+                    hi += 1;
+                }
+            }
+            let pct = |c: usize| ((c as f64 / nf) * 1000.0).round() / 10.0;
+            DailySummary {
+                date,
+                count: n,
+                average_mgdl: ((sum / nf) * 10.0).round() / 10.0,
+                min_mgdl: min_v,
+                max_mgdl: max_v,
+                in_range_pct: pct(in_rng),
+                low_pct: pct(lo),
+                high_pct: pct(hi),
+            }
+        })
+        .collect()
+}
+
+fn csv_escape(s: &str) -> String {
+    if s.contains([',', '"', '\n', '\r']) {
+        format!("\"{}\"", s.replace('"', "\"\""))
+    } else {
+        s.to_string()
+    }
+}
+
+pub fn entries_to_csv(entries: &[GlucoseEntry]) -> String {
+    let mut out = String::with_capacity(entries.len() * 96 + 128);
+    out.push_str(
+        "timestamp_ms,date_iso,sgv_mgdl,sgv_mmol,delta_mgdl,direction,sensor_id,sensor_type,device,node_id,rssi,source\n",
+    );
+    for e in entries {
+        let mmol = (f64::from(e.sgv) / 18.0182 * 10.0).round() / 10.0;
+        let rssi_str = e.rssi.map(|r| r.to_string()).unwrap_or_default();
+        out.push_str(&format!(
+            "{},{},{},{:.1},{:.1},{},{},{},{},{},{},{}\n",
+            e.date,
+            csv_escape(&e.date_string),
+            e.sgv,
+            mmol,
+            e.delta,
+            csv_escape(&e.direction),
+            csv_escape(&e.sensor_id),
+            csv_escape(&e.sensor_type),
+            csv_escape(&e.device),
+            csv_escape(&e.node_id),
+            rssi_str,
+            csv_escape(&e.source),
+        ));
+    }
+    out
 }
 
 fn percentile(sorted: &[f64], p: f64) -> f64 {
