@@ -296,8 +296,9 @@ function Show-Status {
       $sig = if ($null -ne $mine.lastRssi) { " · $(Format-Signal ([int]$mine.lastRssi))" } else { "" }
       Write-Row "Sensor" ("{0}{1}" -f $mine.lastSensorId, $sig) "White"
     }
-    if ($null -ne $mine.entriesIngested) {
-      Write-Row "Lecturas" ("{0} recibidas" -f $mine.entriesIngested) "White"
+    $relayed = if ($null -ne $mine.entriesRelayed) { $mine.entriesRelayed } else { $mine.entriesIngested }
+    if ($null -ne $relayed) {
+      Write-Row "Lecturas" ("{0} enviadas" -f $relayed) "White"
     }
   } elseif ($serverErr) {
     Write-Row "Error" $serverErr "Red"

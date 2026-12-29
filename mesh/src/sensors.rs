@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use serde::{Deserialize, Serialize};
 
 /// Known Bluetooth SIG / vendor service UUIDs extracted from Juggluco multi-sensor drivers.
@@ -53,13 +55,14 @@ impl CgmFamily {
     }
 }
 
-/// Raw passive BLE advertisement snapshot from BlueZ (or any future BLE backend).
+/// Raw passive BLE advertisement snapshot from BlueZ, WinRT, or CoreBluetooth.
 #[derive(Debug, Clone)]
 pub struct BleAdvertisement {
     pub mac: String,
     pub name: String,
     pub rssi: i32,
     pub service_uuids: Vec<String>,
+    pub manufacturer_data: HashMap<u16, Vec<u8>>,
     pub connected: bool,
     pub seen_at_ms: i64,
 }
@@ -248,6 +251,7 @@ mod tests {
             name: name.into(),
             rssi,
             service_uuids: uuids.iter().map(|s| s.to_string()).collect(),
+            manufacturer_data: HashMap::new(),
             connected: false,
             seen_at_ms: 1_798_528_000_000,
         }

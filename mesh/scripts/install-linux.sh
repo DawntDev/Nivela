@@ -231,8 +231,9 @@ else:
             q = "excelente" if rssi >= -60 else ("buena" if rssi >= -75 else "débil")
             sig = f" · {rssi} dBm · {q}"
         print(f"  {DIM}{'Sensor':<12}{R}{mine['lastSensorId']}{sig}")
-    if mine.get("entriesIngested") is not None:
-        print(f"  {DIM}{'Lecturas':<12}{R}{mine['entriesIngested']} recibidas")
+    relayed = mine.get("entriesRelayed") if mine.get("entriesRelayed") is not None else mine.get("entriesIngested")
+    if relayed is not None:
+        print(f"  {DIM}{'Lecturas':<12}{R}{relayed} enviadas")
 PY
     elif [[ -z "$JSON" ]]; then
       printf "  ${RED}✗ Sin conexión con el servidor${R}\n"

@@ -18,6 +18,7 @@ struct CachedDevice {
     name: String,
     rssi: Option<i32>,
     service_uuids: Vec<String>,
+    manufacturer_data: HashMap<u16, Vec<u8>>,
     connected: bool,
 }
 
@@ -61,6 +62,16 @@ impl CachedDevice {
                 }
             }
         }
+        if let Some(v) = props.get("ManufacturerData") {
+            if let Ok(raw_map) = v.try_clone().and_then(HashMap::<u16, OwnedValue>::try_from) {
+                for (company_id, val) in raw_map {
+                    if let Ok(bytes) = Vec::<u8>::try_from(val) {
+                        self.manufacturer_data.insert(company_id, bytes);
+                        interesting = true;
+                    }
+                }
+            }
+        }
         if let Some(v) = props.get("Connected") {
             if let Ok(conn) = v.try_clone().and_then(bool::try_from) {
                 self.connected = conn;
@@ -79,6 +90,7 @@ impl CachedDevice {
             name: self.name.clone(),
             rssi,
             service_uuids: self.service_uuids.clone(),
+            manufacturer_data: self.manufacturer_data.clone(),
             connected: self.connected,
             seen_at_ms: now_ms,
         })

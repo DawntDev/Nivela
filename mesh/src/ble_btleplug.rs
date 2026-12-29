@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use btleplug::api::{Central, CentralEvent, Manager as _, Peripheral as _, ScanFilter};
 use btleplug::platform::{Adapter, Manager, PeripheralId};
 use chrono::Utc;
@@ -53,16 +55,18 @@ pub async fn run_btleplug_passive_scanner(
                 }
             }
             Some(ev) = events.next() => {
-                let maybe_id: Option<PeripheralId> = match ev {
+                let (maybe_id, ev_mfg): (Option<PeripheralId>, Option<HashMap<u16, Vec<u8>>>) = match ev {
+                    CentralEvent::ManufacturerDataAdvertisement { id, manufacturer_data } => {
+                        (Some(id), Some(manufacturer_data))
+                    }
                     CentralEvent::DeviceDiscovered(id)
                     | CentralEvent::DeviceUpdated(id)
-                    | CentralEvent::ManufacturerDataAdvertisement { id, .. }
                     | CentralEvent::ServiceDataAdvertisement { id, .. }
-                    | CentralEvent::ServicesAdvertisement { id, .. } => Some(id),
-                    _ => None,
+                    | CentralEvent::ServicesAdvertisement { id, .. } => (Some(id), None),
+                    _ => (None, None),
                 };
                 if let Some(id) = maybe_id {
-                    emit_peripheral(&adapter, &id, &tx).await;
+                    emit_peripheral(&adapter, &id, ev_mfg, &tx).await;
                 }
             }
         }
@@ -94,6 +98,7 @@ async fn select_adapter(adapters: Vec<Adapter>, hint: &str) -> Adapter {
 async fn emit_peripheral(
     adapter: &Adapter,
     id: &PeripheralId,
+    ev_mfg: Option<HashMap<u16, Vec<u8>>>,
     tx: &mpsc::Sender<BleAdvertisement>,
 ) {
     let Ok(peripheral) = adapter.peripheral(id).await else {
@@ -108,6 +113,12 @@ async fn emit_peripheral(
     let mac = props.address.to_string();
     let name = props.local_name.unwrap_or_default();
     let service_uuids: Vec<String> = props.services.iter().map(|u| u.to_string()).collect();
+    let mut manufacturer_data = props.manufacturer_data;
+    if let Some(fresh_mfg) = ev_mfg {
+        for (company_id, bytes) in fresh_mfg {
+            manufacturer_data.insert(company_id, bytes);
+        }
+    }
     let connected = peripheral.is_connected().await.unwrap_or(false);
 
     let _ = tx.try_send(BleAdvertisement {
@@ -115,6 +126,7 @@ async fn emit_peripheral(
         name,
         rssi: i32::from(rssi),
         service_uuids,
+        manufacturer_data,
         connected,
         seen_at_ms: Utc::now().timestamp_millis(),
     });
