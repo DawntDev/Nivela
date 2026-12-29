@@ -1,4 +1,7 @@
-import { Bluetooth, ContactlessPayment, DeviceMobileCamera, MagnifyingGlass } from '@phosphor-icons/react';
+import { Bluetooth } from '@phosphor-icons/react/dist/csr/Bluetooth';
+import { ContactlessPayment } from '@phosphor-icons/react/dist/csr/ContactlessPayment';
+import { DeviceMobileCamera } from '@phosphor-icons/react/dist/csr/DeviceMobileCamera';
+import { MagnifyingGlass } from '@phosphor-icons/react/dist/csr/MagnifyingGlass';
 import { motion, useReducedMotion } from 'motion/react';
 import { useMemo, useState } from 'react';
 

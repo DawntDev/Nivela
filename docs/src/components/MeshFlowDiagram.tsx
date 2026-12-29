@@ -1,4 +1,8 @@
-import { Broadcast, Cpu, DesktopTower, DeviceMobile, Laptop } from '@phosphor-icons/react';
+import { Broadcast } from '@phosphor-icons/react/dist/csr/Broadcast';
+import { Cpu } from '@phosphor-icons/react/dist/csr/Cpu';
+import { DesktopTower } from '@phosphor-icons/react/dist/csr/DesktopTower';
+import { DeviceMobile } from '@phosphor-icons/react/dist/csr/DeviceMobile';
+import { Laptop } from '@phosphor-icons/react/dist/csr/Laptop';
 import { motion, useReducedMotion } from 'motion/react';
 import { useState } from 'react';
 

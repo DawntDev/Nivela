@@ -1,4 +1,7 @@
-import { MagnifyingGlass, PlayCircle, ArrowRight, X } from '@phosphor-icons/react';
+import { ArrowRight } from '@phosphor-icons/react/dist/csr/ArrowRight';
+import { MagnifyingGlass } from '@phosphor-icons/react/dist/csr/MagnifyingGlass';
+import { PlayCircle } from '@phosphor-icons/react/dist/csr/PlayCircle';
+import { X } from '@phosphor-icons/react/dist/csr/X';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { NAV_ITEMS, WALKTHROUGHS } from '../data/nav';
