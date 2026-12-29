@@ -832,6 +832,7 @@ impl Db {
 
         let clean_role = match role.trim().to_ascii_lowercase().as_str() {
             "mesh-node" | "mesh" | "node" => "mesh-node",
+            "phone-admin" | "admin" => "phone-admin",
             _ => "phone",
         };
         let now = Utc::now();

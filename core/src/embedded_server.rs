@@ -803,7 +803,13 @@ fn check_admin_secret(data: &SharedServerData, candidate: &str) -> bool {
     if expected.is_empty() {
         return true;
     }
-    !candidate.is_empty() && candidate == expected
+    if !candidate.is_empty() && candidate == expected {
+        return true;
+    }
+    if let Some(dev) = validate_device_token(data, candidate) {
+        return dev.role == "phone-admin";
+    }
+    false
 }
 
 fn check_read_auth(data: &SharedServerData, candidate: &str) -> bool {
@@ -845,6 +851,7 @@ fn handle_create_pair_code(stream: &mut TcpStream, data: &SharedServerData, body
     let raw_role = req.get("role").and_then(|v| v.as_str()).unwrap_or("phone");
     let clean_role = match raw_role.trim().to_ascii_lowercase().as_str() {
         "mesh-node" | "mesh" | "node" => "mesh-node",
+        "phone-admin" | "admin" => "phone-admin",
         _ => "phone",
     };
     let label = req.get("label").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();

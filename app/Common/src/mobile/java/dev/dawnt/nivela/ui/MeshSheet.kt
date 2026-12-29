@@ -99,12 +99,15 @@ fun MeshSheet(ui: NivelaUi, nav: Nav, actions: NivelaActions) {
     val scope = rememberCoroutineScope()
     val keyboard = LocalSoftwareKeyboardController.current
 
-    val isRemote = ui.settings.server != null
+    val remoteServer = ui.settings.server
+    val isRemote = remoteServer != null
     val unlocked = !isRemote || ui.settings.serverAdminSecret.isNotBlank()
+    val usingOwnPhoneAdmin = remoteServer != null && ui.settings.serverAdminSecret.isNotBlank() && ui.settings.serverAdminSecret == remoteServer.secret
 
     var adminInput by remember { mutableStateOf("") }
     var unlockBusy by remember { mutableStateOf(false) }
     var unlockError by remember { mutableStateOf<Int?>(null) }
+    var checkingOwnAdmin by remember { mutableStateOf(false) }
 
     var nodeName by rememberSaveable { mutableStateOf("") }
     var nodeRoom by rememberSaveable { mutableStateOf("") }
@@ -116,6 +119,16 @@ fun MeshSheet(ui: NivelaUi, nav: Nav, actions: NivelaActions) {
     var hiddenNodeIds by remember { mutableStateOf<Set<String>>(emptySet()) }
 
     val copiedToast = stringResource(R.string.nivela_mesh_copied)
+
+    // Si este teléfono fue vinculado como «Teléfono (Admin)», desbloquea solo usando su propio token revocable
+    LaunchedEffect(ui.settings.server, ui.settings.serverAdminSecret) {
+        val srv = ui.settings.server
+        if (srv != null && ui.settings.serverAdminSecret.isBlank() && srv.secret.isNotBlank()) {
+            checkingOwnAdmin = true
+            actions.verifyAdminSecret(srv.secret)
+            checkingOwnAdmin = false
+        }
+    }
 
     LaunchedEffect(unlocked, ui.settings.server, ui.embedded) {
         if (unlocked) {
@@ -144,6 +157,10 @@ fun MeshSheet(ui: NivelaUi, nav: Nav, actions: NivelaActions) {
 
     SheetFrame(stringResource(R.string.nivela_mesh_sheet_title), nav) {
         if (!unlocked) {
+            if (checkingOwnAdmin) {
+                Text(stringResource(R.string.nivela_server_checking), NivelaType.body, colors.muted)
+                return@SheetFrame
+            }
             AdminNote()
             Field(
                 stringResource(R.string.nivela_mesh_admin_secret),
@@ -326,7 +343,7 @@ fun MeshSheet(ui: NivelaUi, nav: Nav, actions: NivelaActions) {
             )
         }
 
-        if (isRemote && ui.settings.serverAdminSecret.isNotBlank()) {
+        if (isRemote && ui.settings.serverAdminSecret.isNotBlank() && !usingOwnPhoneAdmin) {
             WideButton(stringResource(R.string.nivela_mesh_admin_forget), {
                 actions.update { it.copy(serverAdminSecret = "") }
                 generated = null
