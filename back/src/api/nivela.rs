@@ -5,7 +5,7 @@ use axum::extract::{Path, Query, State};
 use axum::http::{header, HeaderMap, StatusCode};
 use axum::response::sse::{Event, KeepAlive, Sse};
 use axum::response::{IntoResponse, Response};
-use axum::routing::{delete, get, post};
+use axum::routing::{delete, get, patch, post};
 use axum::{Json, Router};
 use chrono::{DateTime, NaiveDate, Utc};
 use serde::Deserialize;
@@ -41,6 +41,10 @@ pub fn routes() -> Router<AppState> {
         .route("/api/nivela/stream", get(handle_sse))
         .route("/api/nivela/shares", get(handle_list_shares).post(handle_create_share))
         .route("/api/nivela/shares/{token}", delete(handle_revoke_share))
+        .route("/api/nivela/devices/pair-code", post(handle_create_pair_code))
+        .route("/api/nivela/devices/redeem", post(handle_redeem_pair_code))
+        .route("/api/nivela/devices", get(handle_list_devices))
+        .route("/api/nivela/devices/{device_id}", delete(handle_revoke_device))
         .route("/api/nivela/push/vapid-key", get(handle_push_vapid_key))
         .route("/api/nivela/push/subscribe", post(handle_push_subscribe).delete(handle_push_unsubscribe))
         .route("/api/nivela/push/unsubscribe", post(handle_push_unsubscribe))
@@ -50,7 +54,10 @@ pub fn routes() -> Router<AppState> {
         .route("/api/nivela/mesh/ingest", post(handle_mesh_ingest))
         .route("/api/nivela/mesh/heartbeat", post(handle_mesh_heartbeat))
         .route("/api/nivela/mesh/nodes", get(handle_list_mesh_nodes))
-        .route("/api/nivela/mesh/nodes/{node_id}", delete(handle_delete_mesh_node))
+        .route(
+            "/api/nivela/mesh/nodes/{node_id}",
+            patch(handle_rename_mesh_node).delete(handle_delete_mesh_node),
+        )
         .route("/api/nivela/mesh/topology", get(handle_mesh_topology))
         .route("/api/nivela/mesh/lease/acquire", post(handle_mesh_lease_acquire))
         .route("/api/nivela/mesh/lease/release", post(handle_mesh_lease_release))
@@ -895,6 +902,161 @@ async fn handle_list_mesh_nodes(
     }
     match state.db.list_mesh_nodes() {
         Ok(list) => Json(list).into_response(),
+        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"error": e.to_string()}))).into_response(),
+    }
+}
+
+#[derive(Deserialize)]
+struct CreatePairCodeReq {
+    #[serde(default)]
+    role: String,
+    #[serde(default)]
+    room: String,
+    #[serde(default)]
+    label: String,
+    #[serde(rename = "ttlMinutes")]
+    ttl_minutes: Option<i64>,
+}
+
+async fn handle_create_pair_code(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<QueryParams>,
+    Json(req): Json<CreatePairCodeReq>,
+) -> Response {
+    if !check_admin_secret(&state, &headers, q.secret.as_deref()) {
+        return (StatusCode::UNAUTHORIZED, Json(json!({"error": "unauthorized"}))).into_response();
+    }
+    let ttl = req.ttl_minutes.unwrap_or(5);
+    match state
+        .db
+        .create_pair_code(&req.role, &req.room, &req.label, ttl)
+    {
+        Ok(info) => {
+            let host = headers
+                .get("x-forwarded-host")
+                .or_else(|| headers.get(header::HOST))
+                .and_then(|v| v.to_str().ok())
+                .unwrap_or("nivela.dawnt-lab.dev");
+            let proto = headers
+                .get("x-forwarded-proto")
+                .and_then(|v| v.to_str().ok())
+                .unwrap_or("https");
+            let server_url = format!("{proto}://{host}");
+            let qr_uri = format!(
+                "nivela://pair?server={}&code={}&role={}",
+                url::form_urlencoded::byte_serialize(server_url.as_bytes()).collect::<String>(),
+                info.code,
+                info.role
+            );
+            (
+                StatusCode::CREATED,
+                Json(json!({
+                    "code": info.code,
+                    "role": info.role,
+                    "room": info.room,
+                    "label": info.label,
+                    "createdAt": info.created_at,
+                    "expiresAt": info.expires_at,
+                    "serverUrl": server_url,
+                    "qrUri": qr_uri
+                })),
+            )
+                .into_response()
+        }
+        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"error": e.to_string()}))).into_response(),
+    }
+}
+
+#[derive(Deserialize)]
+struct RedeemPairCodeReq {
+    code: String,
+    label: Option<String>,
+    room: Option<String>,
+}
+
+async fn handle_redeem_pair_code(
+    State(state): State<AppState>,
+    Json(req): Json<RedeemPairCodeReq>,
+) -> Response {
+    match state
+        .db
+        .redeem_pair_code(&req.code, req.label.as_deref(), req.room.as_deref())
+    {
+        Ok(Some((device, raw_token))) => Json(json!({
+            "ok": true,
+            "deviceId": device.device_id,
+            "deviceToken": raw_token,
+            "label": device.label,
+            "role": device.role,
+            "room": device.room,
+            "createdAt": device.created_at
+        }))
+        .into_response(),
+        Ok(None) => (
+            StatusCode::UNAUTHORIZED,
+            Json(json!({"error": "invalid, used, or expired pair code"})),
+        )
+            .into_response(),
+        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"error": e.to_string()}))).into_response(),
+    }
+}
+
+async fn handle_list_devices(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<QueryParams>,
+) -> Response {
+    if !check_admin_secret(&state, &headers, q.secret.as_deref()) {
+        return (StatusCode::UNAUTHORIZED, Json(json!({"error": "unauthorized"}))).into_response();
+    }
+    match state.db.list_devices() {
+        Ok(list) => Json(list).into_response(),
+        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"error": e.to_string()}))).into_response(),
+    }
+}
+
+async fn handle_revoke_device(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<QueryParams>,
+    Path(device_id): Path<String>,
+) -> Response {
+    if !check_admin_secret(&state, &headers, q.secret.as_deref()) {
+        return (StatusCode::UNAUTHORIZED, Json(json!({"error": "unauthorized"}))).into_response();
+    }
+    match state.db.revoke_device(&device_id) {
+        Ok(true) => Json(json!({"ok": true})).into_response(),
+        Ok(false) => (StatusCode::NOT_FOUND, Json(json!({"error": "device not found"}))).into_response(),
+        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"error": e.to_string()}))).into_response(),
+    }
+}
+
+#[derive(Deserialize)]
+struct RenameMeshNodeReq {
+    name: Option<String>,
+    room: Option<String>,
+}
+
+async fn handle_rename_mesh_node(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<QueryParams>,
+    Path(node_id): Path<String>,
+    Json(req): Json<RenameMeshNodeReq>,
+) -> Response {
+    if !check_admin_secret(&state, &headers, q.secret.as_deref()) {
+        return (StatusCode::UNAUTHORIZED, Json(json!({"error": "unauthorized"}))).into_response();
+    }
+    match state
+        .db
+        .rename_mesh_node(&node_id, req.name.as_deref(), req.room.as_deref())
+    {
+        Ok(Some(updated)) => {
+            let _ = state.tx.send("mesh".into());
+            Json(updated).into_response()
+        }
+        Ok(None) => (StatusCode::NOT_FOUND, Json(json!({"error": "node not found"}))).into_response(),
         Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"error": e.to_string()}))).into_response(),
     }
 }
