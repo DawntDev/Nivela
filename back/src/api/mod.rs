@@ -97,18 +97,23 @@ pub fn check_master_admin(state: &AppState, headers: &HeaderMap, query_secret: O
     candidate.eq_ignore_ascii_case(&expected_sha1)
 }
 
-/// Checks master admin OR a linked Mesh node token (`role == "mesh-node"`).
-/// Linked phones (`role == "phone"`) cannot connect, heartbeat, or claim leases as Mesh nodes.
-pub fn check_mesh_secret(state: &AppState, headers: &HeaderMap, query_secret: Option<&str>) -> bool {
-    if check_master_admin(state, headers, query_secret) {
-        return true;
-    }
+/// Authenticates a Mesh node strictly via an active, admin-invited Mesh node token
+/// (`niv_dev_*` with `role == "mesh-node"`).
+/// Master admin secrets (`NIVELA_API_SECRET`) and linked phone tokens (`role == "phone"`)
+/// are NEVER accepted on Mesh endpoints.
+pub fn authenticate_mesh_node(
+    state: &AppState,
+    headers: &HeaderMap,
+    query_secret: Option<&str>,
+) -> Option<crate::model::DeviceTokenSummary> {
     let candidate = extract_secret(headers, query_secret);
-    candidate.starts_with("niv_dev_")
-        && matches!(
-            state.db.validate_device_token(candidate),
-            Ok(Some(dev)) if dev.role == "mesh-node"
-        )
+    if !candidate.starts_with("niv_dev_") {
+        return None;
+    }
+    match state.db.validate_device_token(candidate) {
+        Ok(Some(dev)) if dev.role == "mesh-node" => Some(dev),
+        _ => None,
+    }
 }
 
 /// Checks master admin OR any active linked device token (`niv_dev_*`).
@@ -242,7 +247,7 @@ mod tests {
             .unwrap();
         assert_eq!(resp.status(), StatusCode::OK);
 
-        // 4) Mesh ingest registers node and dedups/stores entry
+        // 4) Mesh ingest rejects master admin secret and requires a dedicated mesh-node token
         let mesh_body = json!({
             "nodeId": "rpi-bedroom",
             "name": "Recámara Pi",
@@ -258,6 +263,54 @@ mod tests {
                     .uri("/api/nivela/mesh/ingest")
                     .header("content-type", "application/json")
                     .header("api-secret", "super-secret-key")
+                    .body(Body::from(mesh_body.to_string()))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::UNAUTHORIZED);
+
+        let resp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method(Method::POST)
+                    .uri("/api/nivela/devices/pair-code")
+                    .header("content-type", "application/json")
+                    .header("api-secret", "super-secret-key")
+                    .body(Body::from(r#"{"role":"mesh-node","label":"Recámara Pi","room":"Recámara"}"#))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::CREATED);
+        let pair_json: Value = serde_json::from_slice(&read_body(resp).await).unwrap();
+        let resp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method(Method::POST)
+                    .uri("/api/nivela/devices/redeem")
+                    .header("content-type", "application/json")
+                    .body(Body::from(json!({"code": pair_json["code"]}).to_string()))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::OK);
+        let mesh_token = serde_json::from_slice::<Value>(&read_body(resp).await).unwrap()["deviceToken"]
+            .as_str()
+            .unwrap()
+            .to_string();
+
+        let resp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method(Method::POST)
+                    .uri("/api/nivela/mesh/ingest")
+                    .header("content-type", "application/json")
+                    .header("api-secret", &mesh_token)
                     .body(Body::from(mesh_body.to_string()))
                     .unwrap(),
             )
@@ -550,6 +603,68 @@ mod tests {
     async fn mesh_topology_optimal_source_and_leader_handoff_lifecycle() {
         let (app, db_path) = test_router(true);
 
+        // Issue a dedicated mesh-node token (master admin secret must NOT be accepted on mesh endpoints)
+        async fn issue_mesh_token(app: Router, label: &str, room: &str) -> String {
+            let resp = app
+                .clone()
+                .oneshot(
+                    Request::builder()
+                        .method(Method::POST)
+                        .uri("/api/nivela/devices/pair-code")
+                        .header("content-type", "application/json")
+                        .header("api-secret", "super-secret-key")
+                        .body(Body::from(json!({"role":"mesh-node","label":label,"room":room}).to_string()))
+                        .unwrap(),
+                )
+                .await
+                .unwrap();
+            assert_eq!(resp.status(), StatusCode::CREATED);
+            let pc: Value = serde_json::from_slice(&read_body(resp).await).unwrap();
+            let resp = app
+                .clone()
+                .oneshot(
+                    Request::builder()
+                        .method(Method::POST)
+                        .uri("/api/nivela/devices/redeem")
+                        .header("content-type", "application/json")
+                        .body(Body::from(json!({"code": pc["code"]}).to_string()))
+                        .unwrap(),
+                )
+                .await
+                .unwrap();
+            assert_eq!(resp.status(), StatusCode::OK);
+            serde_json::from_slice::<Value>(&read_body(resp).await).unwrap()["deviceToken"]
+                .as_str()
+                .unwrap()
+                .to_string()
+        }
+
+        let mesh_token_1 = issue_mesh_token(app.clone(), "", "").await;
+        let mesh_token_2 = issue_mesh_token(app.clone(), "", "").await;
+
+        // Master admin secret MUST be rejected on all Mesh node endpoints
+        for (uri, body) in [
+            ("/api/nivela/mesh/heartbeat", r#"{"nodeId":"admin-node"}"#),
+            ("/api/nivela/mesh/ingest", r#"{"nodeId":"admin-node","entries":[]}"#),
+            ("/api/nivela/mesh/lease/acquire", r#"{"nodeId":"admin-node","sensorId":"x22222PKYVE"}"#),
+            ("/api/nivela/mesh/lease/release", r#"{"nodeId":"admin-node","sensorId":"x22222PKYVE"}"#),
+        ] {
+            let resp = app
+                .clone()
+                .oneshot(
+                    Request::builder()
+                        .method(Method::POST)
+                        .uri(uri)
+                        .header("content-type", "application/json")
+                        .header("api-secret", "super-secret-key")
+                        .body(Body::from(body))
+                        .unwrap(),
+                )
+                .await
+                .unwrap();
+            assert_eq!(resp.status(), StatusCode::UNAUTHORIZED, "master admin must not authenticate on {uri}");
+        }
+
         // Node 1 (laptop-sala, gatt-capable) reports weak RSSI (-78)
         let hb1 = json!({
             "nodeId": "laptop-sala",
@@ -574,7 +689,7 @@ mod tests {
                     .method(Method::POST)
                     .uri("/api/nivela/mesh/heartbeat")
                     .header("content-type", "application/json")
-                    .header("api-secret", "super-secret-key")
+                    .header("api-secret", &mesh_token_1)
                     .body(Body::from(hb1.to_string()))
                     .unwrap(),
             )
@@ -606,7 +721,7 @@ mod tests {
                     .method(Method::POST)
                     .uri("/api/nivela/mesh/heartbeat")
                     .header("content-type", "application/json")
-                    .header("api-secret", "super-secret-key")
+                    .header("api-secret", &mesh_token_2)
                     .body(Body::from(hb2.to_string()))
                     .unwrap(),
             )
@@ -636,7 +751,7 @@ mod tests {
                     .method(Method::POST)
                     .uri("/api/nivela/mesh/lease/acquire")
                     .header("content-type", "application/json")
-                    .header("api-secret", "super-secret-key")
+                    .header("api-secret", &mesh_token_2)
                     .body(Body::from(r#"{"nodeId":"rpi-cuarto","sensorId":"x22222PKYVE","rssi":-54}"#))
                     .unwrap(),
             )
@@ -654,7 +769,7 @@ mod tests {
                     .method(Method::POST)
                     .uri("/api/nivela/mesh/lease/acquire")
                     .header("content-type", "application/json")
-                    .header("api-secret", "super-secret-key")
+                    .header("api-secret", &mesh_token_1)
                     .body(Body::from(r#"{"nodeId":"laptop-sala","sensorId":"x22222PKYVE","rssi":-78}"#))
                     .unwrap(),
             )
@@ -673,7 +788,7 @@ mod tests {
                     .method(Method::POST)
                     .uri("/api/nivela/mesh/lease/release")
                     .header("content-type", "application/json")
-                    .header("api-secret", "super-secret-key")
+                    .header("api-secret", &mesh_token_2)
                     .body(Body::from(r#"{"nodeId":"rpi-cuarto","sensorId":"x22222PKYVE"}"#))
                     .unwrap(),
             )
@@ -704,7 +819,7 @@ mod tests {
                     .method(Method::POST)
                     .uri("/api/nivela/mesh/lease/acquire")
                     .header("content-type", "application/json")
-                    .header("api-secret", "super-secret-key")
+                    .header("api-secret", &mesh_token_1)
                     .body(Body::from(r#"{"nodeId":"laptop-sala","sensorId":"x22222PKYVE","rssi":-78}"#))
                     .unwrap(),
             )
@@ -742,7 +857,7 @@ mod tests {
                     .method(Method::POST)
                     .uri("/api/nivela/mesh/heartbeat")
                     .header("content-type", "application/json")
-                    .header("api-secret", "super-secret-key")
+                    .header("api-secret", &mesh_token_1)
                     .body(Body::from(hb1.to_string()))
                     .unwrap(),
             )
@@ -757,6 +872,37 @@ mod tests {
         let nodes: Value = serde_json::from_slice(&read_body(resp).await).unwrap();
         assert_eq!(nodes[0]["name"], "Estudio Principal");
         assert_eq!(nodes[0]["room"], "Estudio");
+
+        // A mesh-node token created with web-configured label/room ("Juegos") wins over CLI values
+        let juegos_token = issue_mesh_token(app.clone(), "PC Juegos", "Juegos").await;
+        let resp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method(Method::POST)
+                    .uri("/api/nivela/mesh/heartbeat")
+                    .header("content-type", "application/json")
+                    .header("api-secret", &juegos_token)
+                    .body(Body::from(r#"{"nodeId":"win-pc","name":"DESKTOP-XYZ","room":"Otra"}"#))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::OK);
+        let resp = app
+            .clone()
+            .oneshot(Request::builder().uri("/api/nivela/mesh/nodes").body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        let nodes_after: Value = serde_json::from_slice(&read_body(resp).await).unwrap();
+        let win_node = nodes_after
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|n| n["nodeId"] == "win-pc")
+            .unwrap();
+        assert_eq!(win_node["name"], "PC Juegos");
+        assert_eq!(win_node["room"], "Juegos");
 
         // QR one-time pair code -> redeem once -> device token works -> revoke locks it out
         let resp = app

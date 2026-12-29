@@ -2,11 +2,14 @@
 set -euo pipefail
 
 # Instalador nativo de Nivela Mesh para macOS como LaunchAgent en segundo plano.
+# Uso:
+#   bash install-macos.sh --server https://nivela.example.com --code "CODIGO6"
 REPO="${NIVELA_GITHUB_REPO:-DawntDev/Nivela}"
 SERVER="https://nivela.example.com"
-SECRET=""
+CODE=""
+TOKEN=""
 NODE_ID="$(scutil --get LocalHostName 2>/dev/null || hostname | tr '[:upper:]' '[:lower:]')"
-NODE_NAME="$(scutil --get ComputerName 2>/dev/null || hostname)"
+NODE_NAME=""
 ROOM=""
 WATCH_SENSORS=""
 LOCAL_BINARY=""
@@ -15,7 +18,8 @@ UNINSTALL=false
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --server) SERVER="$2"; shift 2 ;;
-    --secret) SECRET="$2"; shift 2 ;;
+    --code) CODE="$2"; shift 2 ;;
+    --token|--secret) TOKEN="$2"; shift 2 ;;
     --node-id) NODE_ID="$2"; shift 2 ;;
     --name) NODE_NAME="$2"; shift 2 ;;
     --room) ROOM="$2"; shift 2 ;;
@@ -55,6 +59,37 @@ else
 fi
 chmod +x "$BIN_DIR/nivela-mesh"
 
+SERVER="${SERVER%/}"
+
+if [[ -n "$CODE" ]]; then
+  echo "Canjeando código de vinculación Mesh en ${SERVER}..."
+  CLEAN_CODE="$(echo "$CODE" | tr '[:lower:]' '[:upper:]' | tr -d '[:space:]')"
+  RESP="$(curl -fsS -X POST "${SERVER}/api/nivela/devices/redeem" \
+    -H "Content-Type: application/json" \
+    -d "{\"code\":\"${CLEAN_CODE}\"}")"
+  ROLE="$(echo "$RESP" | sed -n 's/.*"role":"\([^"]*\)".*/\1/p')"
+  if [[ "$ROLE" != "mesh-node" ]]; then
+    echo "Error: el código corresponde a '${ROLE}', no a un Nodo Mesh." >&2
+    exit 1
+  fi
+  TOKEN="$(echo "$RESP" | sed -n 's/.*"deviceToken":"\([^"]*\)".*/\1/p')"
+  if [[ -z "$ROOM" ]]; then
+    ROOM="$(echo "$RESP" | sed -n 's/.*"room":"\([^"]*\)".*/\1/p')"
+  fi
+  if [[ -z "$NODE_NAME" ]]; then
+    NODE_NAME="$(echo "$RESP" | sed -n 's/.*"label":"\([^"]*\)".*/\1/p')"
+  fi
+fi
+
+if [[ "$TOKEN" != niv_dev_* ]]; then
+  echo "Error: se requiere un token de Nodo Mesh (--token niv_dev_...) o un código (--code CODIGO6). El secreto maestro de administrador no se acepta en nodos Mesh." >&2
+  exit 1
+fi
+
+if [[ -z "$NODE_NAME" ]]; then
+  NODE_NAME="$(scutil --get ComputerName 2>/dev/null || hostname)"
+fi
+
 cat > "$PLIST" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -68,7 +103,7 @@ cat > "$PLIST" <<EOF
   <key>EnvironmentVariables</key>
   <dict>
     <key>NIVELA_SERVER</key><string>${SERVER}</string>
-    <key>NIVELA_API_SECRET</key><string>${SECRET}</string>
+    <key>NIVELA_API_SECRET</key><string>${TOKEN}</string>
     <key>NIVELA_NODE_ID</key><string>${NODE_ID}</string>
     <key>NIVELA_NODE_NAME</key><string>${NODE_NAME}</string>
     <key>NIVELA_ROOM</key><string>${ROOM}</string>

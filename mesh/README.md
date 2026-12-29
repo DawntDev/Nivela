@@ -39,14 +39,13 @@ sudo bash mesh/scripts/install-linux.sh \
 *(Si ya tienes un binario compilado localmente, añade `--binary ./nivela-mesh`.)*
 
 ### Windows 10 / 11 (servicio oculto sin ventana de consola)
-En PowerShell:
+Genera un código de **Nodo Mesh** en la web de Nivela (*Configuración → Conectar teléfono o nodo → Nodo Mesh*) y corre en PowerShell:
 ```powershell
 .\mesh\scripts\install-windows.ps1 `
   -Server "https://nivela.example.com" `
-  -Secret "<TU_API_SECRET>" `
-  -Room "Oficina" `
-  -WatchSensors "x22000DEMO1"
+  -Code "CODIGO6"
 ```
+*(También acepta `-Token "niv_dev_..."` si ya canjeaste el token. El secreto maestro de administrador no es aceptado por los endpoints Mesh.)*
 
 ### macOS (`LaunchAgent`)
 ```bash
