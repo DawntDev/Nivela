@@ -1,7 +1,7 @@
 import type { GlucosePoint, TreatmentEvent, TrendDirection } from '../types';
 import { directionFromRate } from './glucose';
 
-export interface JugglucoFetchResult {
+export interface FetchResult {
   points: GlucosePoint[];
   treatments: TreatmentEvent[];
   sensors: string[];
@@ -19,7 +19,7 @@ function buildUrl(baseUrl: string, apiSecret: string, path: string): string {
   return `${cleanBase}${cleanPath}`;
 }
 
-function parseDirection(raw?: string): TrendDirection {
+export function parseDirection(raw?: string): TrendDirection {
   const valid: TrendDirection[] = [
     'DoubleUp',
     'SingleUp',
@@ -35,7 +35,7 @@ function parseDirection(raw?: string): TrendDirection {
   return 'NONE';
 }
 
-function normalizePoints(points: GlucosePoint[]): GlucosePoint[] {
+export function normalizePoints(points: GlucosePoint[]): GlucosePoint[] {
   const sorted = [...points].sort((a, b) => a.timestamp - b.timestamp);
   // Deduplicate timestamps closer than 20s
   const dedup: GlucosePoint[] = [];
@@ -152,7 +152,7 @@ export async function fetchFromJuggluco(
   baseUrl: string,
   apiSecret: string,
   hours: number
-): Promise<JugglucoFetchResult> {
+): Promise<FetchResult> {
   const durationSec = Math.max(3600, Math.round(hours * 3600));
   // Request 7 days in background if user wants AGP, capped reasonably
   const fetchDurationSec = Math.max(durationSec, 7 * 24 * 3600);
@@ -270,7 +270,7 @@ export async function fetchFromJuggluco(
  * Generates a physiologically realistic 7-day multi-sensor demo dataset in the browser
  * so anyone can explore Nivela immediately before connecting a live Juggluco instance.
  */
-export function generateDemoDataset(): JugglucoFetchResult {
+export function generateDemoDataset(): FetchResult {
   const now = Date.now();
   const alignedNow = now - (now % 60_000);
   const start = alignedNow - 7 * 24 * 3600 * 1000;
@@ -285,7 +285,25 @@ export function generateDemoDataset(): JugglucoFetchResult {
     { hour: 20, carbs: 34, insulin: 3.0, notes: 'Cena ligera' },
   ];
 
-  for (let day = 0; day < 7; day++) {
+  // Las últimas horas llevan un episodio propio, contado hacia atrás desde ahora, para que
+  // la demostración enseñe las cinco zonas a cualquier hora del día.
+  const HOUR = 3_600_000;
+  const episodeStart = alignedNow - 7 * HOUR;
+  const episode = [
+    { hoursAgo: 5.2, eventType: 'Comida / Bolo', carbs: 85, insulin: 4, notes: 'Pizza y refresco' },
+    { hoursAgo: 3.9, eventType: 'Corrección', insulin: 4 },
+    { hoursAgo: 1.8, eventType: 'Comida', carbs: 15, notes: 'Jugo por glucosa baja' },
+  ];
+  for (const { hoursAgo, ...e } of episode) {
+    treatments.push({
+      id: `demo_now_${hoursAgo}`,
+      timestamp: alignedNow - hoursAgo * HOUR,
+      enteredBy: 'Demo',
+      ...e,
+    });
+  }
+
+  for (let day = 0; day <= 7; day++) {
     const dayDate = new Date(start + day * 24 * 3600 * 1000);
     for (const m of mealTemplates) {
       const mt = new Date(
@@ -295,7 +313,7 @@ export function generateDemoDataset(): JugglucoFetchResult {
         m.hour,
         (day * 9) % 30
       ).getTime();
-      if (mt >= start && mt <= alignedNow) {
+      if (mt >= start && mt <= episodeStart) {
         treatments.push({
           id: `demo_meal_${day}_${m.hour}`,
           timestamp: mt,
@@ -315,7 +333,7 @@ export function generateDemoDataset(): JugglucoFetchResult {
         18,
         15
       ).getTime();
-      if (et >= start && et <= alignedNow) {
+      if (et >= start && et <= episodeStart) {
         treatments.push({
           id: `demo_ex_${day}`,
           timestamp: et,
@@ -343,27 +361,35 @@ export function generateDemoDataset(): JugglucoFetchResult {
       return amp * Math.exp(-(diff * diff) / (2 * width * width));
     };
 
-    val +=
+    const hoursAgo = (alignedNow - ts) / HOUR;
+    const routine = Math.min(1, Math.max(0, hoursAgo - 6));
+
+    let meals =
       gauss(9.2, 1.05, 44 + (dayIdx % 2) * 14) +
-      gauss(15.2, 1.25, 56 + ((dayIdx + 1) % 3) * 13) +
+      gauss(15.2, 1.25, 56 + ((dayIdx + 1) % 3) * 13 + (dayIdx % 4 === 2 ? 85 : 0)) +
       gauss(21.1, 1.05, 32);
 
     if (dayIdx % 2 === 1) {
-      val -= gauss(18.8, 0.7, 26);
+      meals -= gauss(18.8, 0.7, 26);
     }
-    if (dayIdx === 5) {
-      val -= gauss(17.4, 0.45, 40);
+    if (dayIdx % 3 === 1) {
+      meals -= gauss(4.5, 0.6, 62);
     }
+    val += meals * routine;
+
+    const ago = (center: number, width: number, amp: number) =>
+      amp * Math.exp(-((hoursAgo - center) ** 2) / (2 * width * width));
+    val += ago(4.1, 0.55, 182) - ago(2, 0.38, 46);
 
     val += 3.2 * Math.sin(ts / 1_100_000) + 1.6 * Math.cos(ts / 430_000);
-    const mgdl = Math.max(56, Math.min(248, Math.round(val)));
+    const mgdl = Math.max(44, Math.min(310, Math.round(val)));
 
     rawPoints.push({
       id: `demo_${ts}`,
       timestamp: ts,
       mgdl,
       direction: 'NONE',
-      sensor: 'Multi-sensor Demo (Juggluco)',
+      sensor: 'Sensor de demostración',
     });
   }
 
@@ -373,7 +399,7 @@ export function generateDemoDataset(): JugglucoFetchResult {
   return {
     points,
     treatments,
-    sensors: ['Multi-sensor Demo (Juggluco)'],
+    sensors: ['Sensor de demostración'],
     fetchedAt: Date.now(),
   };
 }
