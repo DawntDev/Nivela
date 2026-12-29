@@ -1,0 +1,136 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package dev.dawnt.nivela.domain
+
+import java.util.Calendar
+import java.util.TimeZone
+
+private const val MINUTE = 60_000L
+
+/** Sin lecturas durante más de esto, la curva se corta en vez de inventar un puente. */
+const val GAP_MS = 25 * MINUTE
+
+/** Índice de la lectura más cercana a [timeMs]; -1 si no hay ninguna. */
+fun nearestIndex(readings: List<GlucoseReading>, timeMs: Long): Int {
+    if (readings.isEmpty()) return -1
+    var lo = 0
+    var hi = readings.size - 1
+    while (lo < hi) {
+        val mid = (lo + hi) / 2
+        if (readings[mid].timeMs < timeMs) lo = mid + 1 else hi = mid
+    }
+    return if (lo > 0 && timeMs - readings[lo - 1].timeMs < readings[lo].timeMs - timeMs) lo - 1 else lo
+}
+
+/** Lecturas entre los dos instantes, ambos incluidos. */
+fun List<GlucoseReading>.between(fromMs: Long, toMs: Long): List<GlucoseReading> {
+    fun firstAtOrAfter(time: Long): Int {
+        val i = binarySearchBy(time) { it.timeMs }
+        return if (i >= 0) i else -i - 1
+    }
+    if (isEmpty() || toMs < fromMs) return emptyList()
+    return subList(firstAtOrAfter(fromMs), firstAtOrAfter(toMs + 1))
+}
+
+/**
+ * Une el historial de varios sensores sin mezclarlos: manda el que tiene la lectura más reciente, y los
+ * demás solo rellenan el tiempo anterior a su primera lectura. Dos sensores intercalados darían una
+ * curva en zigzag y un TIR falso.
+ */
+fun mergeSensors(sensors: List<List<GlucoseReading>>): List<GlucoseReading> {
+    var merged = emptyList<GlucoseReading>()
+    for (history in sensors.filter { it.isNotEmpty() }.sortedByDescending { it.last().timeMs }) {
+        val start = merged.firstOrNull()?.timeMs ?: Long.MAX_VALUE
+        merged = history.takeWhile { it.timeMs < start } + merged
+    }
+    return merged
+}
+
+/**
+ * Tramos continuos de la curva, resumidos según los píxeles disponibles. Los bloques están fijos en el
+ * reloj para que la curva no tiemble al avanzar. Los de 5 minutos se promedian; en los más largos se
+ * guardan el mínimo y el máximo, para no perder picos.
+ */
+fun chartRuns(readings: List<GlucoseReading>, spanMs: Long, widthDp: Float): List<List<GlucoseReading>> {
+    if (readings.isEmpty() || widthDp <= 0f) return emptyList()
+    val wanted = spanMs / widthDp * 3
+    val size = (longArrayOf(5, 10, 20, 40).firstOrNull { it * MINUTE >= wanted } ?: 80) * MINUTE
+    val runs = mutableListOf<MutableList<GlucoseReading>>()
+    val bucket = mutableListOf<GlucoseReading>()
+
+    fun flush() {
+        if (bucket.isEmpty()) return
+        val run = runs.last()
+        if (size > 5 * MINUTE) {
+            val lo = bucket.minBy { it.mgdl }
+            val hi = bucket.maxBy { it.mgdl }
+            when {
+                lo === hi -> run += lo
+                lo.timeMs < hi.timeMs -> { run += lo; run += hi }
+                else -> { run += hi; run += lo }
+            }
+        } else {
+            val start = bucket[0].timeMs
+            run += GlucoseReading(
+                start + bucket.sumOf { it.timeMs - start } / bucket.size,
+                bucket.sumOf { it.mgdl } / bucket.size,
+            )
+        }
+        bucket.clear()
+    }
+
+    readings.forEachIndexed { i, reading ->
+        if (i == 0 || reading.timeMs - readings[i - 1].timeMs > GAP_MS) {
+            flush()
+            runs += mutableListOf<GlucoseReading>()
+        } else if (bucket.isNotEmpty() && reading.timeMs / size != bucket[0].timeMs / size) {
+            flush()
+        }
+        bucket += reading
+    }
+    flush()
+    // La curva termina exactamente en la última lectura, donde va el punto
+    val last = readings.last()
+    if (runs.last().last().timeMs != last.timeMs) runs.last() += last
+    return runs
+}
+
+/** Pendientes de una cúbica monótona: suaviza sin inventar picos ni valles que no están en los datos. */
+fun monotoneSlopes(xs: FloatArray, ys: FloatArray): FloatArray {
+    val n = xs.size
+    if (n < 2) return FloatArray(n)
+    val d = FloatArray(n - 1) { (ys[it + 1] - ys[it]) / maxOf(0.001f, xs[it + 1] - xs[it]) }
+    return FloatArray(n) { i ->
+        when {
+            i == 0 -> d[0]
+            i == n - 1 -> d[n - 2]
+            d[i - 1] * d[i] <= 0f -> 0f
+            else -> 2 * d[i - 1] * d[i] / (d[i - 1] + d[i])
+        }
+    }
+}
+
+/** Marcas en horas redondas del reloj local, separadas lo justo para que quepan [maxTicks]. */
+fun hourTicks(fromMs: Long, toMs: Long, maxTicks: Float, zone: TimeZone = TimeZone.getDefault()): List<Long> {
+    val hours = (toMs - fromMs) / 3_600_000f
+    val stepMinutes = intArrayOf(30, 60, 120, 180, 360, 720).firstOrNull { hours * 60 / it <= maxTicks } ?: 720
+    val clock = Calendar.getInstance(zone).apply {
+        timeInMillis = fromMs
+        set(Calendar.HOUR_OF_DAY, 0)
+        set(Calendar.MINUTE, 0)
+        set(Calendar.SECOND, 0)
+        set(Calendar.MILLISECOND, 0)
+    }
+    val ticks = mutableListOf<Long>()
+    while (clock.timeInMillis <= toMs) {
+        if (clock.timeInMillis >= fromMs) ticks += clock.timeInMillis
+        clock.add(Calendar.MINUTE, stepMinutes)
+    }
+    return ticks
+}
+
+/** Escala vertical: siempre incluye el rango 70–180 con aire, y crece si las lecturas se salen. */
+fun chartRange(readings: List<GlucoseReading>): ClosedFloatingPointRange<Double> {
+    val lo = minOf(Standard.LOW - 16, (readings.minOfOrNull { it.mgdl } ?: Double.MAX_VALUE) - 8)
+    val hi = maxOf(Standard.HIGH + 24, (readings.maxOfOrNull { it.mgdl } ?: 0.0) + 12)
+    return lo..hi
+}
