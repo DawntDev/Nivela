@@ -4,6 +4,12 @@ import type { GlucosePoint, GlucoseUnit, TreatmentEvent } from '../types';
 import { describeEffect, EFFECT_MS, nearestIndex } from '../lib/effect';
 import { eventAmount } from '../lib/events';
 import {
+  FORECAST_MAX_HOURS,
+  FORECAST_MINUTES,
+  freshForecast,
+  type ForecastPoint,
+} from '../lib/forecast';
+import {
   computeStats,
   formatDelta,
   formatGlucose,
@@ -87,6 +93,11 @@ export function GlucoseChart(p: Props) {
     () => p.treatments.filter((t) => t.timestamp >= from && t.timestamp <= to).sort((a, b) => a.timestamp - b.timestamp),
     [p.treatments, from, to]
   );
+  const forecast = useMemo(
+    () => (p.atNow && p.hours <= FORECAST_MAX_HOURS ? freshForecast(points, now) : []),
+    [points, now, p.atNow, p.hours]
+  );
+  const viewTo = forecast.length > 1 ? Math.max(to, forecast[forecast.length - 1].timestamp) : to;
 
   const [yMin, yMax] = useMemo(() => {
     let lo = low - 16;
@@ -100,11 +111,15 @@ export function GlucoseChart(p: Props) {
       lo = Math.min(lo, glucose - 8);
       hi = Math.max(hi, glucose + 12);
     }
+    for (const f of forecast) {
+      lo = Math.min(lo, f.low - 4);
+      hi = Math.max(hi, f.high + 4);
+    }
     return [lo, hi];
-  }, [visible, events, low, high]);
+  }, [visible, events, forecast, low, high]);
 
   // Encuadre que se está pintando: coincide con el pedido salvo durante la transición
-  const { view, moving } = useViewTween([from, to, yMin, yMax], points.length > 0);
+  const { view, moving } = useViewTween([from, viewTo, yMin, yMax], points.length > 0);
   const [vFrom, vTo, vMin, vMax] = view;
   const inView = (ts: number) => ts >= vFrom && ts <= vTo;
   const x = (ts: number) => left + ((ts - vFrom) / (vTo - vFrom)) * (right - left);
@@ -190,6 +205,7 @@ export function GlucoseChart(p: Props) {
 
   const last = points[points.length - 1];
   const fmt = (v: number) => formatGlucose(v, unit);
+  const ahead = forecast.length > 1 ? `${fmt(forecast[forecast.length - 1].mgdl)} ${unit}` : null;
   const clear = () => setSel(null);
 
   let readout: ReactNode;
@@ -349,14 +365,14 @@ export function GlucoseChart(p: Props) {
       </div>
 
       <div ref={boxRef} className="relative select-none" style={{ height: H }}>
-        <svg width={W} height={H} className="block" role="img" aria-label={
+        <svg width={W} height={H} className="block overflow-visible" role="img" aria-label={
           visible.length
-            ? `${title}: mínima ${fmt(Math.min(...visible.map((q) => q.mgdl)))}, máxima ${fmt(Math.max(...visible.map((q) => q.mgdl)))}, última ${fmt(visible[visible.length - 1].mgdl)} ${unit}`
+            ? `${title}: mínima ${fmt(Math.min(...visible.map((q) => q.mgdl)))}, máxima ${fmt(Math.max(...visible.map((q) => q.mgdl)))}, última ${fmt(visible[visible.length - 1].mgdl)} ${unit}${ahead ? `. Predicción: cerca de ${ahead} en ${FORECAST_MINUTES} min` : ''}`
             : `${title}: sin lecturas`
         }>
           <Plot
             key={points.length ? 'data' : 'empty'}
-            {...{ points, unit, low, high, W, scale, left, right, top, bottom, small }}
+            {...{ points, forecast, unit, low, high, W, scale, left, right, top, bottom, small }}
             from={vFrom}
             to={vTo}
             yMin={vMin}
@@ -399,18 +415,25 @@ export function GlucoseChart(p: Props) {
           )}
           {range && range.map((ts, i) => inView(ts) && <Dot key={i} cx={x(ts)} cy={y(at(ts).mgdl)} r={8} />)}
           {last && inView(last.timestamp) && (
-            <g>
+            <g transform={`translate(${x(last.timestamp)} ${y(last.mgdl)})`}>
               {/* Una onda por lectura nueva: dice que sigue llegando sin moverse todo el tiempo */}
               <circle
-                key={last.id}
-                className="ping"
+                key={last.timestamp}
+                className="reading-ping"
                 style={delay(first.current ? 800 : 0)}
-                cx={x(last.timestamp)}
-                cy={y(last.mgdl)}
+                cx={0}
+                cy={0}
                 r={small ? 9 : 12}
                 fill="var(--hero-dot)"
               />
-              <circle className="pop" style={delay(first.current ? 760 : 0)} cx={x(last.timestamp)} cy={y(last.mgdl)} r={small ? 9 : 12} fill="var(--hero-dot)" />
+              <circle
+                className="pop"
+                style={delay(first.current ? 760 : 0)}
+                cx={0}
+                cy={0}
+                r={small ? 9 : 12}
+                fill="var(--hero-dot)"
+              />
             </g>
           )}
           {marker && (
@@ -489,6 +512,11 @@ export function GlucoseChart(p: Props) {
           );
         })}
       </div>
+      {ahead && (
+        <p className="mt-2 text-[0.9375rem]" style={{ color: 'var(--hero-soft)' }} aria-hidden="true">
+          Punteado: cerca de {ahead} en {FORECAST_MINUTES} min, estimado
+        </p>
+      )}
     </section>
   );
 }
@@ -591,6 +619,7 @@ function Readout(p: {
 
 interface PlotProps {
   points: GlucosePoint[];
+  forecast: ForecastPoint[];
   unit: GlucoseUnit;
   low: number;
   high: number;
@@ -681,6 +710,18 @@ const Plot = memo(function Plot(p: PlotProps) {
     .map((r, i) => `${lines[i]}L${x(r[r.length - 1].timestamp).toFixed(1)} EDGE L${x(r[0].timestamp).toFixed(1)} EDGE Z`)
     .join('');
 
+  const forecastLine =
+    p.forecast.length > 1
+      ? smooth(p.forecast.map((f) => ({ x: x(f.timestamp), y: y(f.mgdl) })))
+      : '';
+  const forecastBand =
+    p.forecast.length > 1
+      ? smoothBand(
+          p.forecast.map((f) => ({ x: x(f.timestamp), y: y(f.high) })),
+          p.forecast.map((f) => ({ x: x(f.timestamp), y: y(f.low) }))
+        )
+      : '';
+
   // La curva toma el color de la zona por la que pasa: calienta de amarillo a rojo al subir de
   // rango y se vuelve azul por debajo. Un solo degradado vertical fijado a la escala.
   const plotH = bottom + 8;
@@ -751,6 +792,18 @@ const Plot = memo(function Plot(p: PlotProps) {
       {/* Relleno solo donde la curva sale del rango: se ve cuánto y por cuánto tiempo */}
       <path d={area.replaceAll('EDGE', y(high).toFixed(1))} clipPath="url(#above-range)" fill="url(#zone-line)" fillOpacity={0.2} />
       <path d={area.replaceAll('EDGE', y(low).toFixed(1))} clipPath="url(#below-range)" fill="url(#zone-line)" fillOpacity={0.2} />
+      {forecastBand && <path d={forecastBand} fill="var(--hero-ink)" fillOpacity={0.14} />}
+      {forecastLine && (
+        <path
+          d={forecastLine}
+          fill="none"
+          stroke="url(#zone-line)"
+          strokeWidth={p.small ? 3.5 : 4.5}
+          strokeLinecap="round"
+          strokeDasharray="0.5 8"
+          strokeDashoffset={8}
+        />
+      )}
       {lines.map((l, i) => (
         <path
           key={i}
@@ -768,23 +821,44 @@ const Plot = memo(function Plot(p: PlotProps) {
   );
 });
 
-/** Curva cúbica monótona: suaviza sin inventar picos ni valles que no están en los datos. */
-function smooth(pts: { x: number; y: number }[]): string {
-  if (pts.length === 0) return '';
-  if (pts.length === 1) return `M${pts[0].x} ${pts[0].y}h0.01`;
+/** Pendientes de una cúbica monótona: suaviza sin inventar picos ni valles que no están en los datos. */
+function monotoneSlopes(pts: { x: number; y: number }[]): number[] {
   const n = pts.length;
+  if (n < 2) return pts.map(() => 0);
   const d = pts.slice(1).map((q, i) => (q.y - pts[i].y) / Math.max(0.001, q.x - pts[i].x));
-  const m = pts.map((_, i) => {
+  return pts.map((_, i) => {
     if (i === 0) return d[0];
     if (i === n - 1) return d[n - 2];
     return d[i - 1] * d[i] <= 0 ? 0 : (2 * d[i - 1] * d[i]) / (d[i - 1] + d[i]);
   });
+}
+
+/** Curva cúbica monótona: suaviza sin inventar picos ni valles que no están en los datos. */
+function smooth(pts: { x: number; y: number }[]): string {
+  if (pts.length === 0) return '';
+  if (pts.length === 1) return `M${pts[0].x} ${pts[0].y}h0.01`;
+  const m = monotoneSlopes(pts);
   let out = `M${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
-  for (let i = 1; i < n; i++) {
+  for (let i = 1; i < pts.length; i++) {
     const a = pts[i - 1];
     const b = pts[i];
     const h = (b.x - a.x) / 3;
     out += `C${(a.x + h).toFixed(1)} ${(a.y + m[i - 1] * h).toFixed(1)} ${(b.x - h).toFixed(1)} ${(b.y - m[i] * h).toFixed(1)} ${b.x.toFixed(1)} ${b.y.toFixed(1)}`;
   }
   return out;
+}
+
+/** Área entre dos curvas suaves: va por la de arriba y vuelve por la de abajo. */
+function smoothBand(upper: { x: number; y: number }[], lower: { x: number; y: number }[]): string {
+  if (upper.length < 2 || upper.length !== lower.length) return '';
+  const m = monotoneSlopes(lower);
+  const last = lower[lower.length - 1];
+  let out = `${smooth(upper)}L${last.x.toFixed(1)} ${last.y.toFixed(1)}`;
+  for (let i = lower.length - 1; i >= 1; i--) {
+    const a = lower[i - 1];
+    const b = lower[i];
+    const h = (b.x - a.x) / 3;
+    out += `C${(b.x - h).toFixed(1)} ${(b.y - m[i] * h).toFixed(1)} ${(a.x + h).toFixed(1)} ${(a.y + m[i - 1] * h).toFixed(1)} ${a.x.toFixed(1)} ${a.y.toFixed(1)}`;
+  }
+  return `${out}Z`;
 }

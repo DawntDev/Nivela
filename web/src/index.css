@@ -371,7 +371,7 @@ button:enabled:active {
     clip-path: inset(-40px -40px -40px -10px);
   }
 }
-@keyframes ping {
+@keyframes reading-ping {
   from {
     opacity: 0.6;
     transform: scale(1);
@@ -443,11 +443,11 @@ button:enabled:active {
 .wipe {
   animation: draw 280ms var(--ease-out) backwards;
 }
-.ping {
+.reading-ping {
   opacity: 0;
   transform-box: fill-box;
   transform-origin: center;
-  animation: ping 900ms var(--ease-out);
+  animation: reading-ping 900ms var(--ease-out);
   animation-delay: var(--delay, 0ms);
 }
 .live-dot {
@@ -810,7 +810,7 @@ dialog[open]::backdrop {
     animation-duration: 200ms;
     animation-delay: 0ms;
   }
-  .ping,
+  .reading-ping,
   .live-dot {
     animation: none;
   }
