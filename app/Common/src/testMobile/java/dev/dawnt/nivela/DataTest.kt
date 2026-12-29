@@ -8,6 +8,7 @@ import dev.dawnt.nivela.data.GlucoseRepository
 import dev.dawnt.nivela.data.GlucoseSnapshot
 import dev.dawnt.nivela.data.HttpNivelaServer
 import dev.dawnt.nivela.data.MeshNode
+import dev.dawnt.nivela.data.NodeUpdate
 import dev.dawnt.nivela.data.NivelaServer
 import dev.dawnt.nivela.data.Origin
 import dev.dawnt.nivela.data.Overview
@@ -144,12 +145,16 @@ class DataTest {
     fun `lee los nodos con el lider y los apagados al final`() {
         val nodes = parseTopology(
             """{"nodes":[{"nodeId":"d","name":"cocina","online":false,"ageSeconds":720,"platform":"esp32"},
-            {"nodeId":"a","name":"pi","room":"Recámara","platform":"linux-rpi","online":true,"ageSeconds":3,"lastRssi":-54}],
+            {"nodeId":"a","name":"pi","room":"Recámara","platform":"linux-rpi","online":true,"ageSeconds":3,"lastRssi":-54,
+            "version":"0.2.1","capabilities":"passive,update","task":{"id":"t","type":"update","status":"done","detail":"up_to_date"}}],
             "sensors":[{"activeLease":{"leaderNodeId":"a"}},{"activeLease":null}]}""",
         )
         assertEquals(listOf("Recámara", "cocina"), nodes.map { it.name })
         assertEquals(listOf(true, false), nodes.map { it.leader })
         assertEquals("Raspberry Pi", nodes[0].platform)
+        assertEquals(listOf("0.2.1", null), nodes.map { it.version })
+        assertEquals(listOf(true, false), nodes.map { it.canUpdate })
+        assertEquals(listOf(NodeUpdate.UpToDate, null), nodes.map { it.update })
     }
 
     /** Un servidor de verdad, de una sola respuesta. Devuelve la petición que recibió. */

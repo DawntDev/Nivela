@@ -48,7 +48,9 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import androidx.core.content.getSystemService
 import dev.dawnt.nivela.data.EmbeddedServerStatus
+import dev.dawnt.nivela.data.MeshNode
 import dev.dawnt.nivela.data.MeshPairCode
+import dev.dawnt.nivela.data.NodeUpdate
 import dev.dawnt.nivela.data.PairedDevice
 import dev.dawnt.nivela.data.ServerException
 import dev.dawnt.nivela.data.ServerProblem
@@ -92,6 +94,16 @@ private fun NoAccessNote() {
     BasicText(text, style = NivelaType.body, color = { colors.ink })
 }
 
+@Composable
+private fun updateText(update: NodeUpdate?, node: MeshNode): String? = when (update) {
+    null -> null
+    NodeUpdate.Waiting if !node.online -> stringResource(R.string.nivela_mesh_update_waiting)
+    NodeUpdate.Waiting, NodeUpdate.Running -> stringResource(R.string.nivela_mesh_updating)
+    NodeUpdate.Done -> stringResource(R.string.nivela_mesh_updated, node.version.orEmpty())
+    NodeUpdate.UpToDate -> stringResource(R.string.nivela_mesh_up_to_date)
+    NodeUpdate.Failed -> stringResource(R.string.nivela_mesh_update_failed)
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MeshSheet(ui: NivelaUi, nav: Nav, actions: NivelaActions) {
@@ -117,6 +129,9 @@ fun MeshSheet(ui: NivelaUi, nav: Nav, actions: NivelaActions) {
     var selectedOs by rememberSaveable { mutableStateOf(MeshOs.Windows) }
     var devices by remember { mutableStateOf<List<PairedDevice>>(emptyList()) }
     var hiddenNodeIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+
+    // La lista se relee cada pocos segundos; hasta entonces, el nodo recién tocado ya se muestra actualizándose
+    var asked by remember { mutableStateOf<Map<String, MeshNode>>(emptyMap()) }
 
     val copiedToast = stringResource(R.string.nivela_mesh_copied)
 
@@ -254,16 +269,31 @@ fun MeshSheet(ui: NivelaUi, nav: Nav, actions: NivelaActions) {
         if (activeNodes.isNotEmpty()) {
             Text(stringResource(R.string.nivela_nodes_online, activeNodes.count { it.online }, activeNodes.size), NivelaType.smallStrong, colors.muted)
             RowsCard(
-                *activeNodes.map<dev.dawnt.nivela.data.MeshNode, @Composable () -> Unit> { node ->
+                *activeNodes.map<MeshNode, @Composable () -> Unit> { node ->
                     {
                         Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f).padding(end = 10.dp)) {
                                 Text(node.name, NivelaType.label, colors.ink)
                                 Text(
-                                    listOfNotNull(node.platform.takeIf { it.isNotBlank() }, node.rssi?.let { "$it dBm" }).joinToString(" · "),
+                                    listOfNotNull(node.platform.takeIf { it.isNotBlank() }, node.version?.let { "v$it" }, node.rssi?.let { "$it dBm" }).joinToString(" · "),
                                     NivelaType.small,
                                     colors.muted,
                                 )
+                                val update = if (asked[node.id] == node) NodeUpdate.Running else node.update
+                                updateText(update, node)?.let {
+                                    Text(it, NivelaType.smallStrong, colors.ink, Modifier.padding(top = 2.dp).semantics { liveRegion = LiveRegionMode.Polite })
+                                }
+                                if (node.canUpdate && node.online && update != NodeUpdate.Waiting && update != NodeUpdate.Running) {
+                                    SmallButton(stringResource(R.string.nivela_mesh_update), modifier = Modifier.padding(top = 8.dp), onClick = {
+                                        scope.launch {
+                                            when (val problem = actions.updateMeshNode(node.id)) {
+                                                null -> asked = asked + (node.id to node)
+                                                ServerProblem.Unauthorized -> blocked = problem
+                                                else -> nav.toast = Toast(context.getString(problem.message))
+                                            }
+                                        }
+                                    })
+                                }
                             }
                             SmallButton(stringResource(R.string.nivela_mesh_remove_node), onClick = {
                                 scope.launch {

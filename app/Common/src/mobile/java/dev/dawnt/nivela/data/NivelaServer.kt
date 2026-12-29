@@ -32,6 +32,9 @@ class Past(val readings: List<GlucoseReading>, val events: List<DiaryEvent>)
 
 enum class Signal { Excellent, Good, Weak, None }
 
+/** Cómo va la última actualización pedida a un nodo. */
+enum class NodeUpdate { Waiting, Running, Done, UpToDate, Failed }
+
 data class MeshNode(
     val id: String,
     val name: String,
@@ -41,6 +44,10 @@ data class MeshNode(
     val rssi: Int?,
     /** Tiene la conexión con el sensor; lo decide el servidor. */
     val leader: Boolean,
+    val version: String? = null,
+    /** Sabe actualizarse solo cuando se lo piden. */
+    val canUpdate: Boolean = false,
+    val update: NodeUpdate? = null,
 ) {
     val signal: Signal
         get() = when {
@@ -118,6 +125,9 @@ interface NivelaServer {
 
     /** Quita un nodo Mesh del servidor (requiere clave de administrador). */
     suspend fun deleteMeshNode(adminServer: ServerConfig, nodeId: String) = Unit
+
+    /** Pide a un nodo Mesh que se actualice a la última versión publicada. */
+    suspend fun updateMeshNode(adminServer: ServerConfig, nodeId: String) = Unit
 }
 
 class HttpNivelaServer : NivelaServer {
@@ -227,6 +237,10 @@ class HttpNivelaServer : NivelaServer {
 
     override suspend fun deleteMeshNode(adminServer: ServerConfig, nodeId: String) {
         request(adminServer, "mesh/nodes/${java.net.URLEncoder.encode(nodeId, "UTF-8")}", method = "DELETE") { it.readLimited() }
+    }
+
+    override suspend fun updateMeshNode(adminServer: ServerConfig, nodeId: String) {
+        request(adminServer, "mesh/nodes/${java.net.URLEncoder.encode(nodeId, "UTF-8")}/tasks", """{"type":"update"}""") { it.readLimited() }
     }
 
     private suspend fun <T> get(server: ServerConfig, path: String, parse: (String) -> T): T = request(server, path) { parse(it.readLimited()) }
@@ -511,8 +525,19 @@ internal fun parseTopology(body: String): List<MeshNode> {
             ageSeconds = it.optLong("ageSeconds"),
             rssi = it.number("lastRssi")?.toInt(),
             leader = id in leaders,
+            version = it.text("version"),
+            canUpdate = it.optString("capabilities").split(',').any { cap -> cap.trim() == "update" },
+            update = it.optJSONObject("task")?.let(::nodeUpdate),
         )
     }.sortedWith(compareByDescending<MeshNode> { it.online }.thenByDescending { it.rssi ?: Int.MIN_VALUE }.thenBy { it.name })
+}
+
+private fun nodeUpdate(task: JSONObject): NodeUpdate? = when (task.optString("status")) {
+    "pending" -> NodeUpdate.Waiting
+    "running" -> NodeUpdate.Running
+    "done" -> if (task.optString("detail") == "up_to_date") NodeUpdate.UpToDate else NodeUpdate.Done
+    "failed" -> NodeUpdate.Failed
+    else -> null
 }
 
 private fun platformName(platform: String?): String? = when {

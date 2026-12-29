@@ -237,6 +237,12 @@
     <string name="nivela_mesh_linked_devices">Tokens Mesh vinculados</string>
     <string name="nivela_mesh_revoke">Revocar</string>
     <string name="nivela_mesh_remove_node">Quitar</string>
+    <string name="nivela_mesh_update">Actualizar</string>
+    <string name="nivela_mesh_updating">Actualizando…</string>
+    <string name="nivela_mesh_update_waiting">Se actualizará cuando vuelva a conectarse.</string>
+    <string name="nivela_mesh_updated">Actualizado a la v%1$s.</string>
+    <string name="nivela_mesh_up_to_date">Ya tiene la última versión.</string>
+    <string name="nivela_mesh_update_failed">No se pudo actualizar. Sigue con la misma versión.</string>
     <string name="nivela_alarms">Alarmas</string>
     <string name="nivela_alarms_note">Suenan aunque el teléfono esté en silencio o en No molestar.</string>
     <string name="nivela_alarms_ready">Alarmas listas para sonar</string>

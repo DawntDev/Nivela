@@ -128,6 +128,9 @@ interface NivelaActions {
     /** Quita un nodo Mesh del servidor. */
     suspend fun deleteMeshNode(nodeId: String): ServerProblem? = null
 
+    /** Pide a un nodo Mesh que se actualice. */
+    suspend fun updateMeshNode(nodeId: String): ServerProblem? = null
+
     /** Pide permiso de ubicación para que Android permita leer el SSID del Wi-Fi actual. */
     fun requestWifiLocationPermission() = Unit
 }

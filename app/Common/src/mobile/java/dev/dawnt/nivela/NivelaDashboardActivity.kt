@@ -306,6 +306,9 @@ class NivelaDashboardActivity : ComponentActivity(), NivelaActions {
     override suspend fun deleteMeshNode(nodeId: String): ServerProblem? =
         graph.deleteMeshNode(nodeId)
 
+    override suspend fun updateMeshNode(nodeId: String): ServerProblem? =
+        graph.updateMeshNode(nodeId)
+
     override fun requestWifiLocationPermission() {
         asking = null
         ask.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))

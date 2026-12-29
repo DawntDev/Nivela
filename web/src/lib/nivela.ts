@@ -187,11 +187,23 @@ export interface MeshNode {
   lastRssi?: number;
   entriesRelayed?: number;
   sightingsCount?: number;
+  version?: string;
+  /** Lista separada por comas; con `update` el nodo sabe actualizarse solo. */
+  capabilities?: string;
+  task?: MeshTask;
+}
+export interface MeshTask {
+  id: string;
+  type: 'update';
+  status: 'pending' | 'running' | 'done' | 'failed';
+  detail?: string;
 }
 export const listSensors = (src: Source) => request<Sensor[]>(src, 'GET', 'sensors?days=30');
 export const listNodes = (src: Source) => request<MeshNode[]>(src, 'GET', 'mesh/nodes');
 export const renameMeshNode = (src: Source, nodeId: string, body: { name?: string; room?: string }) =>
   request<MeshNode>(src, 'PATCH', `mesh/nodes/${encodeURIComponent(nodeId)}`, body);
+export const requestNodeUpdate = (src: Source, nodeId: string) =>
+  request<MeshNode>(src, 'POST', `mesh/nodes/${encodeURIComponent(nodeId)}/tasks`, { type: 'update' });
 export const deleteMeshNode = (src: Source, nodeId: string) =>
   request(src, 'DELETE', `mesh/nodes/${encodeURIComponent(nodeId)}`);
 

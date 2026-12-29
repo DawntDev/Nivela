@@ -43,6 +43,8 @@ import dev.dawnt.nivela.alarm.AlarmState
 import dev.dawnt.nivela.data.EmbeddedServerStatus
 import dev.dawnt.nivela.data.GlucoseSnapshot
 import dev.dawnt.nivela.data.Lookup
+import dev.dawnt.nivela.data.MeshNode
+import dev.dawnt.nivela.data.NodeUpdate
 import dev.dawnt.nivela.data.OnlineFoods
 import dev.dawnt.nivela.data.Origin
 import dev.dawnt.nivela.data.PairCode
@@ -179,12 +181,14 @@ class NivelaScreenTest {
         override suspend fun listMeshDevices(): Result<List<PairedDevice>> =
             meshProblem?.let { Result.failure(ServerException(it)) } ?: Result.success(listOf(PairedDevice("dev_1", "Laptop", "mesh-node", "Juegos", "", null, true)))
         override suspend fun revokeMeshDevice(deviceId: String) = meshProblem
+        override suspend fun updateMeshNode(nodeId: String) = meshProblem.also { updatedNodes += nodeId }
         override fun shareText(text: String) { shared += text }
         override fun shareFile(name: String, type: String, write: (OutputStream) -> Unit) {
             shared += "$name\n${ByteArrayOutputStream().also(write).toString("UTF-8")}"
         }
     }
     private var meshProblem: ServerProblem? = null
+    private val updatedNodes = mutableListOf<String>()
     private val pairs = mutableListOf<PairCode>()
     private val shared = mutableListOf<String>()
 
@@ -795,6 +799,31 @@ class NivelaScreenTest {
         scrollAndTap(R.string.nivela_mesh_revoke)
         rule.onNodeWithText(text(R.string.nivela_mesh_generate)).assertDoesNotExist()
         rule.onNodeWithText("no permite gestionar nodos", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `cada nodo muestra su version y se puede actualizar`() {
+        val pc = MeshNode("pc", "Oficina", "Linux", true, 3, -58, false, "0.2.1", canUpdate = true)
+        val nodes = listOf(pc, pc.copy(id = "tel", name = "Recámara", platform = "Android", canUpdate = false))
+        ui = ui.copy(settings = ui.settings.copy(server = ServerConfig("https://casa.example", "niv_dev_1")), nodes = nodes)
+        nav.tab = Tab.Home
+        show()
+        rule.onNodeWithText("Linux · v0.2.1").performScrollTo().assertIsDisplayed()
+        shoot("mesh-home-version")
+        scrollAndTap(R.string.nivela_mesh_manage)
+        rule.onNodeWithText("Linux · v0.2.1 · -58 dBm").assertExists()
+        shoot("mesh-version")
+        // Solo el nodo que sabe actualizarse ofrece el botón
+        rule.onAllNodesWithText(text(R.string.nivela_mesh_update)).assertCountEquals(1)
+        scrollAndTap(R.string.nivela_mesh_update)
+        assertEquals(listOf("pc"), updatedNodes)
+        rule.onNodeWithText(text(R.string.nivela_mesh_updating)).assertExists()
+        rule.onNodeWithText(text(R.string.nivela_mesh_update)).assertDoesNotExist()
+
+        ui = ui.copy(nodes = listOf(pc.copy(version = "0.2.2", update = NodeUpdate.Done), nodes[1]))
+        settle()
+        rule.onNodeWithText("Actualizado a la v0.2.2.").assertExists()
+        shoot("mesh-updated")
     }
 
     @Test

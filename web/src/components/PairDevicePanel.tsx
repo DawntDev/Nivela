@@ -6,6 +6,7 @@ import {
   deleteMeshNode,
   listNodes,
   listPairedDevices,
+  requestNodeUpdate,
   revokePairedDevice,
   UnauthorizedError,
   type MeshNode,
@@ -30,6 +31,19 @@ function meshInstallCommand(platform: MeshPlatform, serverUrl: string, code: str
     return `curl -fsSL https://raw.githubusercontent.com/DawntDev/Nivela/master/mesh/scripts/install-linux.sh | sudo bash -s -- --server "${srv}" --code "${code}"`;
   }
   return `curl -fsSL https://raw.githubusercontent.com/DawntDev/Nivela/master/mesh/scripts/install-macos.sh | bash -s -- --server "${srv}" --code "${code}"`;
+}
+
+const canUpdate = (n: MeshNode) => (n.capabilities ?? '').split(',').some((c) => c.trim() === 'update');
+const isUpdating = (n: MeshNode) => n.task?.status === 'pending' || n.task?.status === 'running';
+
+/** Cómo va la actualización pedida, o vacío si no hay ninguna. */
+function updateText(n: MeshNode, online: boolean): string {
+  const task = n.task;
+  if (!task) return '';
+  if (task.status === 'pending' && !online) return 'Se actualizará cuando vuelva a conectarse.';
+  if (isUpdating(n)) return 'Actualizando…';
+  if (task.status === 'failed') return `No se pudo actualizar.${n.version ? ` Sigue con la v${n.version}.` : ''}`;
+  return task.detail === 'up_to_date' ? 'Ya tiene la última versión.' : `Actualizado a la v${n.version}.`;
 }
 
 const message = (e: unknown) => (e instanceof Error ? e.message : 'Algo falló. Inténtalo de nuevo.');
@@ -204,6 +218,8 @@ export function PairDevicePanel({ source, onSecret }: { source: Source; onSecret
     status: 'sending' | 'online' | 'offline';
     nodeId?: string;
     deviceId?: string;
+    canUpdate?: boolean;
+    updateText?: string;
   }> = [];
 
   for (const n of meshNodes) {
@@ -233,7 +249,8 @@ export function PairDevicePanel({ source, onSecret }: { source: Source; onSecret
       detail: [
         n.name && n.name !== n.room ? n.name : '',
         n.platform,
-        n.lastRssi != null ? `${n.lastRssi} dBm` : '',
+        n.version ? `v${n.version}` : '',
+        n.lastRssi != null ? `${n.lastRssi}\u00a0dBm` : '',
         !online ? 'Sin conexión' : '',
       ]
         .filter(Boolean)
@@ -241,6 +258,8 @@ export function PairDevicePanel({ source, onSecret }: { source: Source; onSecret
       status,
       nodeId: n.nodeId,
       deviceId: match?.deviceId,
+      canUpdate: online && canUpdate(n) && !isUpdating(n),
+      updateText: updateText(n, online),
     });
   }
 
@@ -262,6 +281,17 @@ export function PairDevicePanel({ source, onSecret }: { source: Source; onSecret
   }
 
   const meshCount = unifiedMeshes.length;
+
+  const updateNode = async (nodeId: string) => {
+    setError('');
+    try {
+      const next = await requestNodeUpdate(source, nodeId);
+      setMeshNodes((prev) => prev.map((n) => (n.nodeId === nodeId ? { ...n, task: next.task } : n)));
+    } catch (e) {
+      if (e instanceof UnauthorizedError) setLocked(true);
+      else setError(message(e));
+    }
+  };
 
   const removeUnifiedMesh = async (item: (typeof unifiedMeshes)[number]) => {
     setError('');
@@ -518,10 +548,10 @@ export function PairDevicePanel({ source, onSecret }: { source: Source; onSecret
                       return (
                         <li
                           key={m.key}
-                          className="flex items-center justify-between gap-3 rounded-3xl px-[18px] py-3"
+                          className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2 rounded-3xl px-[18px] py-3"
                           style={{ backgroundColor: 'var(--canvas)' }}
                         >
-                          <div className="flex min-w-0 items-center gap-3">
+                          <div className="flex min-w-[9rem] flex-1 items-center gap-3">
                             <span
                               role="img"
                               aria-label={statusLabel}
@@ -539,8 +569,22 @@ export function PairDevicePanel({ source, onSecret }: { source: Source; onSecret
                               <p className="text-[0.875rem]" style={{ color: 'var(--muted)' }}>
                                 {m.detail}
                               </p>
+                              <p role="status" className="text-[0.875rem] font-semibold empty:hidden">
+                                {m.updateText}
+                              </p>
                             </div>
                           </div>
+                          {m.canUpdate && m.nodeId && (
+                            <button
+                              type="button"
+                              className="btn-quiet !min-h-9 !px-3 flex items-center gap-1.5 text-sm"
+                              aria-label={`Actualizar ${m.title}`}
+                              onClick={() => void updateNode(m.nodeId!)}
+                            >
+                              <RefreshCw aria-hidden="true" className="h-4 w-4" />
+                              Actualizar
+                            </button>
+                          )}
                           <button
                             type="button"
                             className="btn-quiet !min-h-9 !px-3 flex items-center gap-1.5 text-sm"
