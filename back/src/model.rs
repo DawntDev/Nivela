@@ -151,6 +151,8 @@ pub struct MeshNode {
     pub uptime_secs: i64,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub version: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub task: Option<crate::mesh::MeshTask>,
 }
 
 #[derive(Debug, Clone, Serialize, Default)]

@@ -7,7 +7,7 @@ use rusqlite::{params, Connection, OptionalExtension};
 use sha2::{Digest, Sha256};
 
 use crate::mesh::{
-    node_has_gatt, signal_quality, smooth_rssi, MeshLease, MeshSighting, MeshSightingInput,
+    node_has_gatt, signal_quality, smooth_rssi, MeshLease, MeshSighting, MeshSightingInput, MeshTask, MeshTaskReport,
     ONLINE_WINDOW_MS,
 };
 use crate::model::{
@@ -15,6 +15,12 @@ use crate::model::{
     ShareLink, Treatment,
 };
 use crate::push::PushSubscription;
+
+/// Dos lecturas del mismo sensor más cerca que esto son la misma medición: los sensores miden como mucho
+/// una vez por minuto, y cada nodo o teléfono le pone una hora algo distinta.
+const SAME_READING_MS: i64 = 30_000;
+/// Un sensor reiniciado vuelve a contar minutos desde cero, así que el mismo `_id` mucho más tarde es otra medición.
+const SAME_ID_WINDOW_MS: i64 = 10 * 60_000;
 
 #[derive(Clone)]
 pub struct Db {
@@ -220,6 +226,9 @@ impl Db {
             if e.id.is_empty() {
                 e.id = format!("niv_{}_{}", e.date, random_hex(4));
             }
+            if !resolve_same_reading(&tx, &mut e, bucket_15s)? {
+                continue;
+            }
 
             // Compute delta & direction using a ~5 min window (3–15 min) so 1-min CGM jitter
             // doesn't produce false DoubleUp/DoubleDown spikes; fall back to the immediate previous
@@ -240,9 +249,9 @@ impl Db {
                     None => tx
                         .query_row(
                             "SELECT timestamp_ms, sgv FROM glucose_entries
-                             WHERE sensor_id = ?1 AND bucket_15s < ?2 AND timestamp_ms >= ?3
+                             WHERE sensor_id = ?1 AND timestamp_ms <= ?2 AND timestamp_ms >= ?3
                              ORDER BY timestamp_ms DESC LIMIT 1",
-                            params![e.sensor_id, bucket_15s, e.date - 15 * 60_000],
+                            params![e.sensor_id, e.date - SAME_READING_MS, e.date - 15 * 60_000],
                             |row| Ok((row.get(0)?, row.get(1)?)),
                         )
                         .optional()?,
@@ -269,20 +278,6 @@ impl Db {
                     (id, timestamp_ms, bucket_15s, sgv, direction, delta, device,
                      sensor_id, sensor_type, node_id, rssi, source, date_string)
                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)
-                ON CONFLICT(sensor_id, bucket_15s) DO UPDATE SET
-                    sgv = excluded.sgv,
-                    direction = CASE WHEN excluded.direction != 'NONE' THEN excluded.direction ELSE glucose_entries.direction END,
-                    delta = CASE WHEN excluded.delta != 0.0 THEN excluded.delta ELSE glucose_entries.delta END,
-                    node_id = CASE
-                        WHEN excluded.rssi IS NOT NULL AND (glucose_entries.rssi IS NULL OR excluded.rssi > glucose_entries.rssi)
-                        THEN excluded.node_id
-                        ELSE glucose_entries.node_id
-                    END,
-                    rssi = CASE
-                        WHEN excluded.rssi IS NOT NULL AND (glucose_entries.rssi IS NULL OR excluded.rssi > glucose_entries.rssi)
-                        THEN excluded.rssi
-                        ELSE COALESCE(glucose_entries.rssi, excluded.rssi)
-                    END
                 "#,
                 params![
                     e.id,
@@ -766,7 +761,7 @@ impl Db {
         conn.query_row(
             r#"
             SELECT node_id, name, room, platform, capabilities, last_seen_ms,
-                   last_sensor_id, last_rssi, entries_relayed, sightings_count, uptime_secs, version
+                   last_sensor_id, last_rssi, entries_relayed, sightings_count, uptime_secs, version, task_json
             FROM mesh_nodes
             WHERE node_id = ?1
             "#,
@@ -782,7 +777,7 @@ impl Db {
         let mut stmt = conn.prepare(
             r#"
             SELECT node_id, name, room, platform, capabilities, last_seen_ms,
-                   last_sensor_id, last_rssi, entries_relayed, sightings_count, uptime_secs, version
+                   last_sensor_id, last_rssi, entries_relayed, sightings_count, uptime_secs, version, task_json
             FROM mesh_nodes
             ORDER BY last_seen_ms DESC
             "#,
@@ -820,7 +815,7 @@ impl Db {
         conn.query_row(
             r#"
             SELECT node_id, name, room, platform, capabilities, last_seen_ms,
-                   last_sensor_id, last_rssi, entries_relayed, sightings_count, uptime_secs, version
+                   last_sensor_id, last_rssi, entries_relayed, sightings_count, uptime_secs, version, task_json
             FROM mesh_nodes
             WHERE node_id = ?1
             "#,
@@ -1006,6 +1001,44 @@ impl Db {
             params![device_id],
         )?;
         Ok(changed > 0)
+    }
+
+    /// Deja a un nodo la tarea de actualizarse. Si ya tiene una en marcha, no crea otra.
+    pub fn request_node_update(&self, node_id: &str, now_ms: i64) -> rusqlite::Result<()> {
+        let conn = self.conn.lock().expect("db mutex poisoned");
+        let (raw, version): (Option<String>, String) = conn.query_row(
+            "SELECT task_json, version FROM mesh_nodes WHERE node_id = ?1",
+            params![node_id],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )?;
+        if parse_task(raw).is_some_and(|t| t.is_active(now_ms)) {
+            return Ok(());
+        }
+        save_task(&conn, node_id, &MeshTask::update(random_hex(6), &version, now_ms))
+    }
+
+    /// Avanza la tarea del nodo con lo que dice su heartbeat. Devuelve la tarea si toca entregársela.
+    pub fn advance_node_task(
+        &self,
+        node_id: &str,
+        version: &str,
+        report: Option<&MeshTaskReport>,
+        now_ms: i64,
+    ) -> rusqlite::Result<Option<MeshTask>> {
+        let conn = self.conn.lock().expect("db mutex poisoned");
+        let raw: Option<String> = conn
+            .query_row("SELECT task_json FROM mesh_nodes WHERE node_id = ?1", params![node_id], |row| row.get(0))
+            .optional()?
+            .flatten();
+        let Some(mut task) = parse_task(raw) else {
+            return Ok(None);
+        };
+        let before = task.clone();
+        let deliver = task.on_heartbeat(version, report, now_ms);
+        if task != before {
+            save_task(&conn, node_id, &task)?;
+        }
+        Ok(deliver.then_some(task))
     }
 
     pub fn delete_mesh_node(&self, node_id: &str) -> rusqlite::Result<bool> {
@@ -1336,6 +1369,95 @@ impl Db {
     }
 }
 
+/// Busca lo que ya hay guardado de esta misma medición y decide quién se queda.
+///
+/// - El teléfono manda sobre la mesh: su valor lleva la calibración del usuario; el del nodo es crudo.
+/// - Entre nodos se conserva la primera lectura, con el nodo y el RSSI de mejor señal.
+/// - Entre subidas directas gana la última (así llega un valor recalibrado).
+///
+/// Devuelve `false` si `e` no debe guardarse. Si devuelve `true`, las filas a las que sustituye ya se
+/// borraron y ni el `id` ni el bloque de 15 s pueden chocar al insertar.
+fn resolve_same_reading(conn: &Connection, e: &mut GlucoseEntry, bucket_15s: i64) -> rusqlite::Result<bool> {
+    struct Row {
+        id: String,
+        ts: i64,
+        bucket: i64,
+        node_id: String,
+        rssi: Option<i32>,
+        from_mesh: bool,
+    }
+    let to_row = |r: &rusqlite::Row<'_>| {
+        Ok(Row {
+            id: r.get(0)?,
+            ts: r.get(1)?,
+            bucket: r.get(2)?,
+            node_id: r.get(3)?,
+            rssi: r.get(4)?,
+            from_mesh: r.get::<_, String>(5)? == "mesh",
+        })
+    };
+
+    let mut same: Vec<Row> = conn
+        .prepare_cached(
+            "SELECT id, timestamp_ms, bucket_15s, node_id, rssi, source FROM glucose_entries
+             WHERE sensor_id = ?1 AND timestamp_ms > ?2 AND timestamp_ms < ?3
+             ORDER BY ABS(timestamp_ms - ?4)",
+        )?
+        .query_map(
+            params![e.sensor_id, e.date - SAME_READING_MS, e.date + SAME_READING_MS, e.date],
+            to_row,
+        )?
+        .collect::<rusqlite::Result<_>>()?;
+
+    if !same.iter().any(|r| r.id == e.id) {
+        let by_id = conn
+            .prepare_cached("SELECT id, timestamp_ms, bucket_15s, node_id, rssi, source FROM glucose_entries WHERE id = ?1")?
+            .query_row(params![e.id], to_row)
+            .optional()?;
+        if let Some(row) = by_id {
+            if (row.ts - e.date).abs() < SAME_ID_WINDOW_MS {
+                same.push(row);
+            } else {
+                e.id = format!("{}@{}", e.id, e.date);
+            }
+        }
+    }
+    if same.is_empty() {
+        return Ok(true);
+    }
+
+    if e.source == "mesh" {
+        if same.iter().all(|r| r.from_mesh) {
+            let kept = &same[0];
+            if e.rssi.is_some_and(|new| kept.rssi.is_none_or(|old| new > old)) {
+                conn.execute(
+                    "UPDATE glucose_entries SET node_id = ?2, rssi = ?3 WHERE id = ?1",
+                    params![kept.id, e.node_id, e.rssi],
+                )?;
+            }
+        }
+        return Ok(false);
+    }
+
+    // De las subidas directas solo se sustituye la más cercana; las de la mesh sobran todas
+    let mut direct_replaced = false;
+    for r in &same {
+        let must_go = r.from_mesh || !direct_replaced || r.id == e.id || r.bucket == bucket_15s;
+        if !must_go {
+            continue;
+        }
+        if !r.from_mesh {
+            direct_replaced = true;
+            if e.rssi.is_none() && r.rssi.is_some() {
+                e.rssi = r.rssi;
+                e.node_id = r.node_id.clone();
+            }
+        }
+        conn.execute("DELETE FROM glucose_entries WHERE id = ?1", params![r.id])?;
+    }
+    Ok(true)
+}
+
 fn ensure_mesh_node_columns(conn: &Connection) -> rusqlite::Result<()> {
     let mut stmt = conn.prepare("PRAGMA table_info(mesh_nodes)")?;
     let existing: Vec<String> = stmt
@@ -1352,6 +1474,7 @@ fn ensure_mesh_node_columns(conn: &Connection) -> rusqlite::Result<()> {
         ("uptime_secs", "INTEGER NOT NULL DEFAULT 0"),
         ("version", "TEXT NOT NULL DEFAULT ''"),
         ("user_locked", "INTEGER NOT NULL DEFAULT 0"),
+        ("task_json", "TEXT"),
     ];
     for (col, def) in additions {
         if !existing.iter().any(|c| c == col) {
@@ -1359,6 +1482,18 @@ fn ensure_mesh_node_columns(conn: &Connection) -> rusqlite::Result<()> {
         }
     }
     Ok(())
+}
+
+fn save_task(conn: &Connection, node_id: &str, task: &MeshTask) -> rusqlite::Result<()> {
+    conn.execute(
+        "UPDATE mesh_nodes SET task_json = ?2 WHERE node_id = ?1",
+        params![node_id, serde_json::to_string(task).unwrap_or_default()],
+    )?;
+    Ok(())
+}
+
+fn parse_task(raw: Option<String>) -> Option<MeshTask> {
+    raw.and_then(|json| serde_json::from_str(&json).ok())
 }
 
 fn row_to_mesh_node(row: &rusqlite::Row<'_>, now_ms: i64) -> rusqlite::Result<MeshNode> {
@@ -1379,6 +1514,7 @@ fn row_to_mesh_node(row: &rusqlite::Row<'_>, now_ms: i64) -> rusqlite::Result<Me
         sightings_count: row.get(9)?,
         uptime_secs: row.get(10)?,
         version: row.get(11)?,
+        task: parse_task(row.get(12)?).and_then(|t| t.visible(now_ms)),
     })
 }
 
@@ -1602,5 +1738,93 @@ mod tests {
         let _ = std::fs::remove_file(&tmp);
         let _ = std::fs::remove_file(format!("{}-wal", tmp.display()));
         let _ = std::fs::remove_file(format!("{}-shm", tmp.display()));
+    }
+
+    fn entry(id: &str, date: i64, sgv: i32, node: &str, source: &str, rssi: Option<i32>) -> GlucoseEntry {
+        GlucoseEntry {
+            id: id.into(),
+            entry_type: "sgv".into(),
+            sgv,
+            date,
+            date_string: String::new(),
+            direction: "Flat".into(),
+            delta: 0.0,
+            device: "d".into(),
+            sensor_id: "x22000DEMO1".into(),
+            sensor_type: "aidex-x".into(),
+            node_id: node.into(),
+            rssi,
+            source: source.into(),
+        }
+    }
+
+    fn with_db(f: impl FnOnce(&Db)) {
+        let tmp: PathBuf = std::env::temp_dir().join(format!("nivela_same_{}.db", random_hex(6)));
+        f(&Db::open(&tmp).unwrap());
+        for suffix in ["", "-wal", "-shm"] {
+            let _ = std::fs::remove_file(format!("{}{suffix}", tmp.display()));
+        }
+    }
+
+    const T: i64 = 1_800_000_000_000;
+
+    #[test]
+    fn repeated_mesh_minute_never_fails_the_batch() {
+        with_db(|db| {
+            assert_eq!(db.upsert_entries(vec![entry("x22000DEMO1#200", T + 3_000, 118, "a", "mesh", Some(-70))]).unwrap(), 1);
+            // El mismo minuto desde otro nodo, 37 s más tarde, junto con una lectura nueva
+            let stored = db
+                .upsert_entries(vec![
+                    entry("x22000DEMO1#200", T + 40_000, 118, "b", "mesh", Some(-55)),
+                    entry("x22000DEMO1#201", T + 63_000, 119, "b", "mesh", Some(-55)),
+                ])
+                .unwrap();
+            assert_eq!(stored, 1);
+            let rows = db.get_entries_window(0, 10).unwrap();
+            assert_eq!(rows.iter().map(|r| (r.sgv, r.date)).collect::<Vec<_>>(), [(118, T + 3_000), (119, T + 63_000)]);
+            // La hora es la primera; el nodo, el que mejor lo oye
+            assert_eq!((rows[0].node_id.as_str(), rows[0].rssi), ("b", Some(-55)));
+        });
+    }
+
+    #[test]
+    fn phone_value_wins_over_mesh_in_any_order() {
+        with_db(|db| {
+            // Primero el teléfono, luego la mesh (mismo bloque y bloque vecino)
+            db.upsert_entries(vec![entry("p1", T, 100, "direct", "upload", None)]).unwrap();
+            assert_eq!(db.upsert_entries(vec![entry("x#1", T + 3_000, 130, "b", "mesh", Some(-50))]).unwrap(), 0);
+            assert_eq!(db.upsert_entries(vec![entry("x#1", T + 20_000, 130, "b", "mesh", Some(-50))]).unwrap(), 0);
+            // Primero la mesh, luego el teléfono
+            db.upsert_entries(vec![entry("x#2", T + 80_000, 131, "b", "mesh", Some(-50))]).unwrap();
+            assert_eq!(db.upsert_entries(vec![entry("p2", T + 60_000, 101, "direct", "upload", None)]).unwrap(), 1);
+            let rows = db.get_entries_window(0, 10).unwrap();
+            assert_eq!(rows.iter().map(|r| (r.id.as_str(), r.sgv, r.source.as_str())).collect::<Vec<_>>(),
+                [("p1", 100, "upload"), ("p2", 101, "upload")]);
+        });
+    }
+
+    #[test]
+    fn phone_resends_update_and_one_minute_readings_stay_apart() {
+        with_db(|db| {
+            let day: Vec<_> = (0..60).map(|i| entry(&format!("p{i}"), T + i * 60_000, 100, "direct", "upload", None)).collect();
+            db.upsert_entries(day.clone()).unwrap();
+            let recalibrated: Vec<_> = day.into_iter().map(|e| GlucoseEntry { sgv: 110, ..e }).collect();
+            assert_eq!(db.upsert_entries(recalibrated).unwrap(), 60);
+            let rows = db.get_entries_window(0, 100).unwrap();
+            assert_eq!(rows.len(), 60);
+            assert!(rows.iter().all(|r| r.sgv == 110));
+        });
+    }
+
+    #[test]
+    fn restarted_sensor_may_reuse_its_minute_ids() {
+        with_db(|db| {
+            let later = T + 15 * 24 * 3_600_000;
+            db.upsert_entries(vec![entry("x#200", T, 118, "a", "mesh", None)]).unwrap();
+            for _ in 0..2 {
+                db.upsert_entries(vec![entry("x#200", later, 95, "a", "mesh", None)]).unwrap();
+            }
+            assert_eq!(db.get_entries_window(0, 10).unwrap().len(), 2);
+        });
     }
 }

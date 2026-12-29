@@ -2,7 +2,7 @@
 
 Contrato HTTP entre los nodos domésticos (`mesh/` en Linux/Raspberry Pi, futuros nodos ESP32 `esp-rs`, y apps móviles) y el servidor central (`back/`).
 
-Los endpoints operativos de nodos Mesh (`POST /api/nivela/mesh/heartbeat`, `/ingest`, `/lease/acquire`, `/lease/release`) aceptan **únicamente un token revocable de Nodo Mesh** (`niv_dev_*` con rol `mesh-node`, obtenido al canjear un código generado por el administrador en `/api/nivela/devices/pair-code`). El secreto maestro `NIVELA_API_SECRET` y los tokens de teléfono (`role: "phone"`) son rechazados con `401`. Los endpoints administrativos (`PATCH`/`DELETE /api/nivela/mesh/nodes/{node_id}`) requieren exclusivamente `NIVELA_API_SECRET`. Los endpoints de lectura (`GET`) respetan el modo de lectura normal (`NIVELA_PUBLIC_READ`, `?token=`, o `api-secret`).
+Los endpoints operativos de nodos Mesh (`POST /api/nivela/mesh/heartbeat`, `/ingest`, `/lease/acquire`, `/lease/release`) aceptan **únicamente un token revocable de Nodo Mesh** (`niv_dev_*` con rol `mesh-node`, obtenido al canjear un código generado por el administrador en `/api/nivela/devices/pair-code`). El secreto maestro `NIVELA_API_SECRET` y los tokens de teléfono (`role: "phone"`) son rechazados con `401`. Los endpoints administrativos (`PATCH`/`DELETE /api/nivela/mesh/nodes/{node_id}` y `POST .../tasks`) requieren `NIVELA_API_SECRET` o el token de un teléfono con permisos de administrador (`role: "phone-admin"`). Los endpoints de lectura (`GET`) respetan el modo de lectura normal (`NIVELA_PUBLIC_READ`, `?token=`, o `api-secret`).
 
 ---
 
@@ -18,9 +18,9 @@ Cada nodo reporta periódicamente (cada 10–15 s) su salud y los sensores CGM d
   "name": "Laptop Oficina",
   "room": "Oficina",
   "platform": "linux-bluez",
-  "capabilities": "passive,relay",
+  "capabilities": "passive,relay,update",
   "uptimeSecs": 420,
-  "version": "0.1.0",
+  "version": "0.2.1",
   "sightings": [
     {
       "sensorId": "x22000DEMO1",
@@ -50,9 +50,24 @@ Respuesta:
       "leaseExpiresAtMs": 1798528045000,
       "reason": "current_leader_strongest"
     }
-  ]
+  ],
+  "tasks": [{ "id": "70a916ca170a", "type": "update" }]
 }
 ```
+
+### Tareas
+
+`tasks` casi siempre viene vacío. Cada tarea se entrega una sola vez. El único tipo es `update`, y no lleva dirección ni comando: el nodo decide de dónde descarga. Un nodo que sabe actualizarse incluye `update` en `capabilities`.
+
+El nodo cuenta el resultado en el siguiente heartbeat:
+
+```json
+{ "nodeId": "cachyos-oficina", "version": "0.2.1", "task": { "id": "70a916ca170a", "status": "failed", "detail": "download" } }
+```
+
+- `status`: `done` o `failed`. `detail`: `up_to_date`, `download`, `installer` o `not_supported`.
+- Si el nodo se reinicia con otra versión, el servidor da la tarea por terminada sin necesidad de aviso.
+- Tras 10 minutos sin noticias, la tarea aparece como `failed` con `detail: "timeout"`.
 
 ---
 
@@ -62,8 +77,10 @@ Respuesta:
 
 Envía lecturas de glucosa (`entries[]`, mismo formato agnóstico que `/api/nivela/entries`), avistamientos BLE opcionales (`sightings[]`) y metadatos del nodo.
 
-- Deduplicación en SQLite por `(sensor_id, bucket_15s)`.
-- Si varios nodos reportan la misma lectura, se conserva el `node_id` y `rssi` de mejor señal.
+- Dos lecturas del mismo sensor separadas por menos de 30 s son la misma. Una repetida nunca hace fallar el lote.
+- El valor que manda el teléfono tiene prioridad sobre el de un nodo, llegue antes o después.
+- Si varios nodos reportan la misma lectura, se conserva la primera, con el `node_id` y `rssi` de mejor señal.
+- Con `400`, `413`, `422` o `500` el nodo parte el lote para encontrar la lectura que falla. Con cualquier otro error espera y reintenta.
 - Emite evento SSE `"entries"` (o `"mesh"` si solo hubo cambios de señal).
 
 ---
@@ -91,12 +108,13 @@ La mayoría de los sensores CGM (Libre, Dexcom, AiDEX X, Sibionics, Accu-Chek) s
 
 ## 4. Topología y métricas en vivo (para `web/` y diagnóstico)
 
-- `GET /api/nivela/mesh/nodes` — lista de nodos registrados con estado `online`, `ageSeconds`, `room`, `platform`, `capabilities`, `entriesRelayed`, `sightingsCount`, `lastRssi`.
+- `GET /api/nivela/mesh/nodes` — lista de nodos registrados con estado `online`, `ageSeconds`, `room`, `platform`, `capabilities`, `version`, `entriesRelayed`, `sightingsCount`, `lastRssi` y, durante una hora tras pedirla, `task` (`id`, `type`, `status`: `pending`, `running`, `done` o `failed`, `detail`).
 - `GET /api/nivela/mesh/topology` — mapa completo en vivo:
   - `onlineNodes`, `totalNodes`, `activeSensors`
   - `nodes[]`
   - `sensors[]`: por cada sensor detectado, el `recommendedNodeId` (fuente óptima), `selectionReason`, `activeLease` (líder GATT actual + contador de relevos), y `candidates[]` ordenados por `rssiAvg` con etiqueta de calidad (`excellent`, `good`, `fair`, `weak`).
 - `PATCH /api/nivela/mesh/nodes/{node_id}` — renombra el nodo y/o cambia su habitación (`{ "name": "Laptop Oficina", "room": "Oficina" }`) y marca `user_locked = 1` para que futuros heartbeats no sobrescriban el nombre elegido por el usuario (requiere `NIVELA_API_SECRET` maestro).
+- `POST /api/nivela/mesh/nodes/{node_id}/tasks` — pide al nodo que se actualice (`{ "type": "update" }`). Responde `202` con el nodo, `404` si no existe y `409` si no sabe actualizarse. Si ya hay una actualización en curso, no crea otra.
 - `DELETE /api/nivela/mesh/nodes/{node_id}` — elimina un nodo dado de baja (requiere `NIVELA_API_SECRET` maestro).
 
 ---
