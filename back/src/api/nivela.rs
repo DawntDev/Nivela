@@ -19,6 +19,7 @@ use crate::model::{
     compute_agp, compute_daily_summaries, compute_stats, entries_to_csv, GlucoseEntry,
     OverviewResponse, ReportResponse, Treatment,
 };
+use crate::push::{PushPayload, PushSubscription, PushSubscriptionSummary, SendOutcome};
 
 /// Native Nivela API routes — sensor-agnostic, push-first, zero coupling to Juggluco.
 pub fn routes() -> Router<AppState> {
@@ -36,6 +37,12 @@ pub fn routes() -> Router<AppState> {
         .route("/api/nivela/stream", get(handle_sse))
         .route("/api/nivela/shares", get(handle_list_shares).post(handle_create_share))
         .route("/api/nivela/shares/{token}", delete(handle_revoke_share))
+        .route("/api/nivela/push/vapid-key", get(handle_push_vapid_key))
+        .route("/api/nivela/push/subscribe", post(handle_push_subscribe).delete(handle_push_unsubscribe))
+        .route("/api/nivela/push/unsubscribe", post(handle_push_unsubscribe))
+        .route("/api/nivela/push/snooze", post(handle_push_snooze))
+        .route("/api/nivela/push/test", post(handle_push_test))
+        .route("/api/nivela/push/subscriptions", get(handle_push_list_subscriptions))
         .route("/api/nivela/mesh/ingest", post(handle_mesh_ingest))
         .route("/api/nivela/mesh/nodes", get(handle_list_mesh_nodes))
 }
@@ -599,6 +606,339 @@ async fn handle_list_mesh_nodes(
     }
     match state.db.list_mesh_nodes() {
         Ok(list) => Json(list).into_response(),
+        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"error": e.to_string()}))).into_response(),
+    }
+}
+
+async fn handle_push_vapid_key(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<QueryParams>,
+) -> Response {
+    if let Err(code) = authorize_read(&state, &headers, q.token.as_deref(), q.secret.as_deref()) {
+        return (code, Json(json!({"error": "unauthorized"}))).into_response();
+    }
+    Json(json!({
+        "enabled": true,
+        "publicKey": state.push.public_key_b64()
+    }))
+    .into_response()
+}
+
+#[derive(Deserialize)]
+struct PushKeysPayload {
+    p256dh: String,
+    auth: String,
+}
+
+#[derive(Deserialize)]
+struct BrowserSubscriptionPayload {
+    endpoint: String,
+    keys: PushKeysPayload,
+}
+
+#[derive(Deserialize)]
+struct ZoneSettingPayload {
+    #[serde(default = "default_true_val")]
+    on: bool,
+    limit: Option<i32>,
+}
+
+#[derive(Deserialize)]
+struct ZonesMapPayload {
+    #[serde(rename = "very-low")]
+    very_low: Option<ZoneSettingPayload>,
+    #[serde(rename = "very-high")]
+    very_high: Option<ZoneSettingPayload>,
+}
+
+#[derive(Deserialize)]
+struct FrontendAlertSettingsPayload {
+    on: Option<bool>,
+    zones: Option<ZonesMapPayload>,
+}
+
+#[derive(Deserialize)]
+struct SubscribePushReq {
+    /// Browser `PushSubscription.toJSON()` shape
+    subscription: Option<BrowserSubscriptionPayload>,
+    /// Or flat shape
+    endpoint: Option<String>,
+    p256dh: Option<String>,
+    auth: Option<String>,
+    #[serde(default)]
+    label: String,
+    unit: Option<String>,
+    enabled: Option<bool>,
+    #[serde(rename = "veryLowOn")]
+    very_low_on: Option<bool>,
+    #[serde(rename = "veryLowLimit")]
+    very_low_limit: Option<i32>,
+    #[serde(rename = "veryHighOn")]
+    very_high_on: Option<bool>,
+    #[serde(rename = "veryHighLimit")]
+    very_high_limit: Option<i32>,
+    #[serde(rename = "staleMinutes")]
+    stale_minutes: Option<i32>,
+    /// Optional direct mirror of `AlertSettings` from `web/src/lib/alerts.ts`
+    settings: Option<FrontendAlertSettingsPayload>,
+}
+
+fn default_true_val() -> bool {
+    true
+}
+
+async fn handle_push_subscribe(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<QueryParams>,
+    Json(req): Json<SubscribePushReq>,
+) -> Response {
+    if let Err(code) = authorize_read(&state, &headers, q.token.as_deref(), q.secret.as_deref()) {
+        return (code, Json(json!({"error": "unauthorized"}))).into_response();
+    }
+
+    let (endpoint, p256dh, auth) = if let Some(s) = req.subscription {
+        (s.endpoint, s.keys.p256dh, s.keys.auth)
+    } else {
+        match (req.endpoint, req.p256dh, req.auth) {
+            (Some(ep), Some(k), Some(a)) => (ep, k, a),
+            _ => {
+                return (
+                    StatusCode::BAD_REQUEST,
+                    Json(json!({"error": "missing push subscription endpoint/keys"})),
+                )
+                    .into_response()
+            }
+        }
+    };
+
+    if !endpoint.starts_with("https://") && !endpoint.starts_with("http://") {
+        return (
+            StatusCode::BAD_REQUEST,
+            Json(json!({"error": "invalid push endpoint URL"})),
+        )
+            .into_response();
+    }
+
+    let enabled = req
+        .enabled
+        .or_else(|| req.settings.as_ref().and_then(|s| s.on))
+        .unwrap_or(true);
+    let very_low_on = req
+        .very_low_on
+        .or_else(|| {
+            req.settings
+                .as_ref()
+                .and_then(|s| s.zones.as_ref())
+                .and_then(|z| z.very_low.as_ref())
+                .map(|z| z.on)
+        })
+        .unwrap_or(true);
+    let very_low_limit = req
+        .very_low_limit
+        .or_else(|| {
+            req.settings
+                .as_ref()
+                .and_then(|s| s.zones.as_ref())
+                .and_then(|z| z.very_low.as_ref())
+                .and_then(|z| z.limit)
+        })
+        .unwrap_or(60);
+    let very_high_on = req
+        .very_high_on
+        .or_else(|| {
+            req.settings
+                .as_ref()
+                .and_then(|s| s.zones.as_ref())
+                .and_then(|z| z.very_high.as_ref())
+                .map(|z| z.on)
+        })
+        .unwrap_or(true);
+    let very_high_limit = req
+        .very_high_limit
+        .or_else(|| {
+            req.settings
+                .as_ref()
+                .and_then(|s| s.zones.as_ref())
+                .and_then(|z| z.very_high.as_ref())
+                .and_then(|z| z.limit)
+        })
+        .unwrap_or(270);
+
+    let sub = PushSubscription {
+        endpoint,
+        p256dh,
+        auth,
+        label: req.label,
+        unit: req.unit.unwrap_or_else(|| "mg/dL".into()),
+        enabled,
+        very_low_on,
+        very_low_limit,
+        very_high_on,
+        very_high_limit,
+        stale_minutes: req.stale_minutes.unwrap_or(0),
+        last_zone: None,
+        next_at_ms: 0,
+        last_stale_ms: 0,
+        created_at: String::new(),
+        updated_at: String::new(),
+    };
+
+    match state.db.upsert_push_subscription(&sub) {
+        Ok(saved) => Json(PushSubscriptionSummary {
+            endpoint: saved.endpoint,
+            label: saved.label,
+            unit: saved.unit,
+            enabled: saved.enabled,
+            very_low_on: saved.very_low_on,
+            very_low_limit: saved.very_low_limit,
+            very_high_on: saved.very_high_on,
+            very_high_limit: saved.very_high_limit,
+            stale_minutes: saved.stale_minutes,
+            last_zone: saved.last_zone,
+            next_at_ms: saved.next_at_ms,
+            updated_at: saved.updated_at,
+        })
+        .into_response(),
+        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"error": e.to_string()}))).into_response(),
+    }
+}
+
+#[derive(Deserialize)]
+struct EndpointReq {
+    endpoint: String,
+}
+
+async fn handle_push_unsubscribe(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<QueryParams>,
+    Json(req): Json<EndpointReq>,
+) -> Response {
+    if let Err(code) = authorize_read(&state, &headers, q.token.as_deref(), q.secret.as_deref()) {
+        return (code, Json(json!({"error": "unauthorized"}))).into_response();
+    }
+    match state.db.delete_push_subscription(&req.endpoint) {
+        Ok(removed) => Json(json!({"ok": true, "removed": removed})).into_response(),
+        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"error": e.to_string()}))).into_response(),
+    }
+}
+
+#[derive(Deserialize)]
+struct SnoozePushReq {
+    endpoint: String,
+    #[serde(default = "default_snooze_min")]
+    minutes: i64,
+}
+
+fn default_snooze_min() -> i64 {
+    30
+}
+
+async fn handle_push_snooze(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<QueryParams>,
+    Json(req): Json<SnoozePushReq>,
+) -> Response {
+    if let Err(code) = authorize_read(&state, &headers, q.token.as_deref(), q.secret.as_deref()) {
+        return (code, Json(json!({"error": "unauthorized"}))).into_response();
+    }
+    match state.db.snooze_push_subscription(&req.endpoint, req.minutes) {
+        Ok(true) => Json(json!({"ok": true, "minutes": req.minutes.clamp(1, 240)})).into_response(),
+        Ok(false) => (StatusCode::NOT_FOUND, Json(json!({"error": "subscription not found"}))).into_response(),
+        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"error": e.to_string()}))).into_response(),
+    }
+}
+
+#[derive(Deserialize)]
+struct TestPushReq {
+    endpoint: String,
+    #[serde(default)]
+    zone: Option<String>,
+}
+
+async fn handle_push_test(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<QueryParams>,
+    Json(req): Json<TestPushReq>,
+) -> Response {
+    if let Err(code) = authorize_read(&state, &headers, q.token.as_deref(), q.secret.as_deref()) {
+        return (code, Json(json!({"error": "unauthorized"}))).into_response();
+    }
+    let sub = match state.db.get_push_subscription(&req.endpoint) {
+        Ok(Some(s)) => s,
+        Ok(None) => return (StatusCode::NOT_FOUND, Json(json!({"error": "subscription not found"}))).into_response(),
+        Err(e) => return (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"error": e.to_string()}))).into_response(),
+    };
+
+    let zone = req.zone.unwrap_or_else(|| "very-low".into());
+    let sample_sgv = if zone == "very-high" {
+        sub.very_high_limit + 1
+    } else {
+        (sub.very_low_limit - 1).max(40)
+    };
+    let is_mmol = sub.unit.eq_ignore_ascii_case("mmol/L");
+    let val_str = if is_mmol {
+        format!("{:.1} mmol/L", f64::from(sample_sgv) / 18.0182)
+    } else {
+        format!("{sample_sgv} mg/dL")
+    };
+    let zone_es = if zone == "very-high" { "muy alta" } else { "muy baja" };
+
+    let payload = PushPayload {
+        title: format!("Prueba Nivela · Glucosa {zone_es}: {val_str}"),
+        body: "Las alarmas en segundo plano desde el servidor están funcionando.".into(),
+        zone: zone.clone(),
+        tag: "nivela-glucosa".into(),
+        urgent: zone == "very-low",
+        url: "/".into(),
+        sgv: Some(sample_sgv),
+        unit: sub.unit.clone(),
+        timestamp: Utc::now().timestamp_millis(),
+    };
+
+    match state.push.send(&sub, &payload, 120, "high").await {
+        Ok(SendOutcome::Delivered) => Json(json!({"ok": true, "delivered": true})).into_response(),
+        Ok(SendOutcome::Gone) => {
+            let _ = state.db.delete_push_subscription(&sub.endpoint);
+            (StatusCode::GONE, Json(json!({"ok": false, "error": "subscription expired and removed"}))).into_response()
+        }
+        Err(e) => (StatusCode::BAD_GATEWAY, Json(json!({"ok": false, "error": e}))).into_response(),
+    }
+}
+
+async fn handle_push_list_subscriptions(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<QueryParams>,
+) -> Response {
+    if !check_admin_secret(&state, &headers, q.secret.as_deref()) {
+        return (StatusCode::UNAUTHORIZED, Json(json!({"error": "unauthorized"}))).into_response();
+    }
+    match state.db.list_push_subscriptions() {
+        Ok(list) => {
+            let summaries: Vec<PushSubscriptionSummary> = list
+                .into_iter()
+                .map(|s| PushSubscriptionSummary {
+                    endpoint: s.endpoint,
+                    label: s.label,
+                    unit: s.unit,
+                    enabled: s.enabled,
+                    very_low_on: s.very_low_on,
+                    very_low_limit: s.very_low_limit,
+                    very_high_on: s.very_high_on,
+                    very_high_limit: s.very_high_limit,
+                    stale_minutes: s.stale_minutes,
+                    last_zone: s.last_zone,
+                    next_at_ms: s.next_at_ms,
+                    updated_at: s.updated_at,
+                })
+                .collect();
+            Json(summaries).into_response()
+        }
         Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"error": e.to_string()}))).into_response(),
     }
 }

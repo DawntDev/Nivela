@@ -10,10 +10,12 @@ use tower_http::services::{ServeDir, ServeFile};
 
 use crate::adapters;
 use crate::db::Db;
+use crate::push::PushService;
 
 #[derive(Clone)]
 pub struct AppState {
     pub db: Db,
+    pub push: PushService,
     pub tx: broadcast::Sender<String>,
     pub api_secret: String,
     pub public_read: bool,
@@ -127,9 +129,11 @@ mod tests {
             crate::db::random_hex(6)
         ));
         let db = Db::open(&tmp).unwrap();
+        let push = PushService::init(&db, None, "mailto:test@nivela.local".into()).unwrap();
         let (tx, _) = broadcast::channel::<String>(32);
         let state = AppState {
             db,
+            push,
             tx,
             api_secret: "super-secret-key".into(),
             public_read,
@@ -405,6 +409,103 @@ mod tests {
                     .uri("/api/nivela/treatments/trt_1")
                     .header("api-secret", "super-secret-key")
                     .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::OK);
+
+        // 10) Web Push: VAPID key + subscribe + list + snooze + unsubscribe
+        let resp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri("/api/nivela/push/vapid-key")
+                    .header("api-secret", "super-secret-key")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::OK);
+        let vapid_json: Value = serde_json::from_slice(&read_body(resp).await).unwrap();
+        assert!(vapid_json["publicKey"].as_str().unwrap().len() >= 80);
+
+        let sub_req = json!({
+            "subscription": {
+                "endpoint": "https://fcm.googleapis.com/fcm/send/test-device-1",
+                "keys": {
+                    "p256dh": "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4",
+                    "auth": "BTBZMqHH6r4Tts7J_aSIgg"
+                }
+            },
+            "label": "S26 Ultra",
+            "unit": "mg/dL",
+            "settings": {
+                "on": true,
+                "zones": {
+                    "very-low": { "on": true, "limit": 65 },
+                    "very-high": { "on": true, "limit": 260 }
+                }
+            }
+        });
+        let resp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method(Method::POST)
+                    .uri("/api/nivela/push/subscribe")
+                    .header("content-type", "application/json")
+                    .header("api-secret", "super-secret-key")
+                    .body(Body::from(sub_req.to_string()))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::OK);
+        let sub_res: Value = serde_json::from_slice(&read_body(resp).await).unwrap();
+        assert_eq!(sub_res["veryLowLimit"].as_i64(), Some(65));
+        assert_eq!(sub_res["veryHighLimit"].as_i64(), Some(260));
+
+        let resp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri("/api/nivela/push/subscriptions")
+                    .header("api-secret", "super-secret-key")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::OK);
+        let subs_list: Value = serde_json::from_slice(&read_body(resp).await).unwrap();
+        assert_eq!(subs_list.as_array().unwrap().len(), 1);
+
+        let resp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method(Method::POST)
+                    .uri("/api/nivela/push/snooze")
+                    .header("content-type", "application/json")
+                    .header("api-secret", "super-secret-key")
+                    .body(Body::from(r#"{"endpoint":"https://fcm.googleapis.com/fcm/send/test-device-1","minutes":30}"#))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::OK);
+
+        let resp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method(Method::POST)
+                    .uri("/api/nivela/push/unsubscribe")
+                    .header("content-type", "application/json")
+                    .header("api-secret", "super-secret-key")
+                    .body(Body::from(r#"{"endpoint":"https://fcm.googleapis.com/fcm/send/test-device-1"}"#))
                     .unwrap(),
             )
             .await

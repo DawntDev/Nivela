@@ -67,7 +67,8 @@
   - [x] Backup WAL-safe en caliente (`VACUUM INTO`) vía `GET /api/nivela/admin/backup` y subcomando `nivela-back backup <dest>`, más cierre limpio `SIGINT`/`SIGTERM` con `PRAGMA wal_checkpoint(TRUNCATE)`.
 - [x] Deduplicación por `(sensor_id, bucket_15s)` y aislamiento multi-sensor en cálculo de deltas sin mezclar sensores activos.
 - [x] Sistema de **enlaces compartibles** de solo lectura en el backend (`/api/nivela/shares`, tokens revocables y con expiración opcional para familia/médico).
-- [x] Suite de tests unitarios y de integración HTTP (`cargo test --release`: 4/4 pasando).
+- [x] Sistema de **Web Push (VAPID ES256 + RFC 8291 `aes128gcm`)** en `back/src/push.rs` + `/api/nivela/push/*` (llaves persistidas en SQLite, worker en vivo alineado con `very-low` / `very-high`, histéresis, *snooze* y pérdida de señal opcional; contrato en `back/PUSH_API.md`).
+- [x] Suite de tests unitarios y de integración HTTP (`cargo test --release`: 6/6 pasando, incluyendo vector oficial RFC 8291 §5).
 - [x] Respaldo nocturno automatizado en `120 lab` (`~/nivela/backup.sh` vía cron diario 04:00 CST → `~/backups/db/nivela/`, comprimido con retención de 30 días).
 - [ ] *(Opcional al exponer fuera de casa)* Publicar `nivela.dawnt-lab.dev` vía **Cloudflare Tunnel + Cloudflare Access** (añadiendo regla *Bypass* en `/api/v1/*` protegida por `api-secret` para el *Cargador* de Juggluco), o usar el **Tailscale** existente en `100 admin`.
 
