@@ -116,13 +116,10 @@ interface NivelaActions {
     /** [write] corre fuera del hilo de la pantalla: un mes son decenas de miles de filas. */
     fun shareFile(name: String, type: String, write: (OutputStream) -> Unit)
 
-    /** Verifica y guarda de forma permanente la clave de administrador del servidor remoto. */
-    suspend fun verifyAdminSecret(secret: String): ServerProblem? = ServerProblem.Failed
-
-    /** Genera un código de un solo uso para vincular un Nodo Mesh (usa clave admin o embebida). */
+    /** Genera un código de un solo uso para vincular un Nodo Mesh con el token de este teléfono. */
     suspend fun createMeshCode(label: String, room: String): Result<MeshPairCode> = Result.failure(UnsupportedOperationException())
 
-    /** Lista los dispositivos vinculados del servidor actual. */
+    /** Dispositivos vinculados del servidor actual. Falla con Unauthorized si este teléfono no es administrador. */
     suspend fun listMeshDevices(): Result<List<PairedDevice>> = Result.success(emptyList())
 
     /** Revoca el token de un dispositivo vinculado. */

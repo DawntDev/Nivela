@@ -51,8 +51,8 @@ NIVELA_URL="http://127.0.0.1:8088" bash back/scripts/backup.sh
     <div class="panel p-4">
       <code>NIVELA_API_SECRET</code>
       <p class="mt-1.5 text-sm" style="margin-bottom: 0;">
-        Secreto maestro de administración. Solo este secreto puede generar QRs, revocar dispositivos, administrar
-        enlaces o descargar backups.
+        Secreto maestro de administración: genera QRs, revoca dispositivos, administra enlaces y descarga backups. Un
+        teléfono vinculado con permisos de administrador puede hacer lo mismo con su propio token.
       </p>
     </div>
     <div class="panel p-4">
@@ -112,7 +112,8 @@ NIVELA_URL="http://127.0.0.1:8088" bash back/scripts/backup.sh
       <h3 style="margin-top: 0.75rem;">Token rol phone</h3>
       <p class="text-sm" style="margin-bottom: 0;">
         Lee tu historial, sube lecturas de tu sensor y registra/elimina eventos del diario. No puede crear invitaciones
-        ni modificar nodos Mesh.
+        ni modificar nodos Mesh. Con <strong>Permisos de administrador</strong> (rol <code>phone-admin</code>) tiene
+        además los del nivel 1, y se le quitan revocándolo.
       </p>
     </div>
   </div>

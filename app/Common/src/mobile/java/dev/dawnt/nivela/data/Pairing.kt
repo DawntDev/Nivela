@@ -6,6 +6,9 @@ import java.net.URLEncoder
 
 private const val CODE_LENGTH = 6
 
+/** Lo que puede ser un teléfono: normal o con permisos de administrador. Qué puede hacer lo decide el servidor. */
+private val PHONE_ROLES = setOf("phone", "phone-admin")
+
 /** Lo que trae el QR de la web: a qué servidor conectarse y con qué código de un solo uso. */
 data class PairCode(val server: String, val code: String) {
     /** Sin el código, para que nunca acabe en un registro. */
@@ -27,7 +30,8 @@ fun normalizePairCode(input: String): String? {
  */
 fun parsePairUri(text: String): PairCode? {
     val values = parseQuery(text, "pair") ?: return null
-    if (values["role"]?.isNotBlank() == true && !values["role"].equals("phone", ignoreCase = true)) return null
+    val role = values["role"].orEmpty().trim().lowercase()
+    if (role.isNotEmpty() && role !in PHONE_ROLES) return null
     val server = normalizeServerUrl(values["server"]?.takeIf(String::isNotBlank) ?: values["url"] ?: return null) ?: return null
     return PairCode(server, normalizePairCode(values["code"] ?: return null) ?: return null)
 }

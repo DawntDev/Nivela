@@ -44,7 +44,6 @@ data class Settings(
     val mirror: Boolean = true,
     val server: ServerConfig? = null,
     /** Clave maestra de administrador del servidor remoto (para gestionar nodos Mesh); se guarda una sola vez. */
-    val serverAdminSecret: String = "",
     val embeddedServer: Boolean = false,
     /** Clave del servidor embebido. Se crea sola: sin ella, cualquiera en el Wi-Fi leería la glucosa. */
     val embeddedSecret: String = "",
@@ -64,11 +63,14 @@ class SettingsStore(context: Context) {
     private val state = MutableStateFlow(read())
     val settings: StateFlow<Settings> = state.asStateFlow()
 
+    init {
+        // Las versiones anteriores guardaban aquí el secreto maestro del servidor; ahora basta el token del teléfono
+        if (prefs.contains("server.adminSecret")) prefs.edit { remove("server.adminSecret") }
+    }
+
     @Synchronized
     fun update(change: (Settings) -> Settings) {
-        val asked = change(state.value)
-        // La clave de administrador es de un servidor concreto: nunca se manda al siguiente
-        val next = if (asked.server?.url == state.value.server?.url) asked else asked.copy(serverAdminSecret = "")
+        val next = change(state.value)
         if (next == state.value) return
         write(next)
         state.value = next
@@ -101,7 +103,6 @@ class SettingsStore(context: Context) {
             monitor = prefs.getBoolean("monitor", default.monitor),
             mirror = prefs.getBoolean("mirror", default.mirror),
             server = prefs.getString("server.url", null)?.let { ServerConfig(it, prefs.getString("server.secret", "").orEmpty()) },
-            serverAdminSecret = prefs.getString("server.adminSecret", "").orEmpty(),
             embeddedServer = prefs.getBoolean("embedded", default.embeddedServer),
             embeddedSecret = prefs.getString("embedded.secret", null) ?: newSecret().also { prefs.edit { putString("embedded.secret", it) } },
             trustedWifiSsids = prefs.getString("embedded.trustedWifi", "").orEmpty()
@@ -146,11 +147,9 @@ class SettingsStore(context: Context) {
         if (s.server == null) {
             remove("server.url")
             remove("server.secret")
-            remove("server.adminSecret")
         } else {
             putString("server.url", s.server.url)
             putString("server.secret", s.server.secret)
-            if (s.serverAdminSecret.isBlank()) remove("server.adminSecret") else putString("server.adminSecret", s.serverAdminSecret)
         }
     }
 

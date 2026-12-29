@@ -221,12 +221,9 @@
     <string name="nivela_trusted_wifi_remove">Remove</string>
     <string name="nivela_mesh_manage">Manage Mesh nodes</string>
     <string name="nivela_mesh_sheet_title">Mesh nodes</string>
-    <string name="nivela_mesh_admin_note">The server token is required to manage nodes. For more information, %1$s.</string>
-    <string name="nivela_mesh_admin_secret">Server token</string>
+    <string name="nivela_mesh_no_access">This phone\'s token can\'t manage nodes. On your server\'s website, create a QR for “Teléfono” with “Permisos de administrador” and scan it here. For more information, %1$s.</string>
+    <string name="nivela_mesh_retry">Try again</string>
     <string name="nivela_mesh_admin_docs">read the documentation</string>
-    <string name="nivela_mesh_admin_hint">Paste the token here</string>
-    <string name="nivela_mesh_admin_unlock">Unlock and save</string>
-    <string name="nivela_mesh_admin_forget">Forget server token</string>
     <string name="nivela_mesh_embedded_auto">Using this phone’s built-in admin key automatically.</string>
     <string name="nivela_mesh_name_label">Node name (optional)</string>
     <string name="nivela_mesh_room_label">Room (optional)</string>
