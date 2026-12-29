@@ -24,6 +24,7 @@ import { Hero } from './components/Hero';
 import { RangeBar, rangeShares } from './components/RangeBar';
 import { Report } from './components/Report';
 import { Roll } from './components/Roll';
+import { SplashScreen } from './components/SplashScreen';
 import { prefersReducedMotion } from './lib/motion';
 import { useAlerts } from './lib/useAlerts';
 import { useReportRoute } from './lib/useReportRoute';
@@ -93,6 +94,7 @@ export function App() {
   const report = useReportRoute();
   const [eventOpen, setEventOpen] = useState(false);
   const [bedsideOpen, setBedsideOpen] = useState(false);
+  const [splashOpen, setSplashOpen] = useState(true);
   /** Cambia con cada conexión para descartar respuestas de la anterior. */
   const session = useRef(0);
 
@@ -454,6 +456,7 @@ export function App() {
           onSecret={(apiSecret) => setConfig({ ...config, apiSecret })}
         />
       )}
+      {splashOpen && <SplashScreen onDone={() => setSplashOpen(false)} />}
     </div>
   );
 }

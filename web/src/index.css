@@ -923,3 +923,95 @@ dialog[open]::backdrop {
     break-inside: avoid;
   }
 }
+
+/* Bienvenida animada: trazo de la «n» Pico idéntico a la app Android */
+.nivela-splash {
+  --splash-glow: #8be0ff;
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  background-color: #1f3bff;
+  color: #ffffff;
+  cursor: pointer;
+  transition: opacity 280ms var(--ease-out), transform 280ms var(--ease-out);
+}
+.dark .nivela-splash {
+  --splash-glow: #7db8ff;
+  background-color: #0a1238;
+  color: #e6f0ff;
+}
+.nivela-splash-out {
+  opacity: 0;
+  transform: scale(1.035);
+  pointer-events: none;
+}
+.nivela-splash-guides {
+  opacity: 0;
+  animation: nivela-splash-guides 520ms var(--ease-out) 180ms forwards;
+}
+.nivela-splash-stem {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: nivela-splash-draw 270ms var(--ease-out) forwards;
+}
+.nivela-splash-arch {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: nivela-splash-draw 680ms var(--ease-out) 160ms forwards;
+}
+.nivela-splash-ripple {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: nivela-splash-ripple 380ms var(--ease-out) 830ms forwards;
+}
+.nivela-splash-word {
+  opacity: 0;
+  transform: translateY(14px);
+  animation: nivela-splash-word 280ms var(--ease-out) 620ms forwards;
+}
+@keyframes nivela-splash-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes nivela-splash-guides {
+  to {
+    opacity: 0.11;
+  }
+}
+@keyframes nivela-splash-ripple {
+  0% {
+    opacity: 0.65;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.05);
+  }
+}
+@keyframes nivela-splash-word {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nivela-splash-stem,
+  .nivela-splash-arch,
+  .nivela-splash-guides,
+  .nivela-splash-word {
+    animation: none;
+    stroke-dashoffset: 0;
+    opacity: 1;
+    transform: none;
+  }
+  .nivela-splash-guides {
+    opacity: 0.11;
+  }
+  .nivela-splash-ripple {
+    display: none;
+  }
+}

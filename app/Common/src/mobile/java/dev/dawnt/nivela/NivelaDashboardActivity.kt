@@ -19,15 +19,20 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalView
 import androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale
@@ -63,6 +68,7 @@ import dev.dawnt.nivela.domain.TargetRange
 import dev.dawnt.nivela.ui.FoodActions
 import dev.dawnt.nivela.ui.NivelaActions
 import dev.dawnt.nivela.ui.NivelaScreen
+import dev.dawnt.nivela.ui.SplashOverlay
 import dev.dawnt.nivela.ui.Tab
 import dev.dawnt.nivela.ui.Today
 import dev.dawnt.nivela.ui.colorsFor
@@ -150,14 +156,23 @@ class NivelaDashboardActivity : ComponentActivity(), NivelaActions {
             ThemeChoice.Electric -> false
             ThemeChoice.Midnight -> true
         }
+        var splashDone by rememberSaveable { mutableStateOf(live > 0) }
         val colors = colorsFor(dark)
         val hero = remember(ui.snapshot, now, dark, ui.settings.range) { colors.hero(dashboardState(ui.snapshot, now, 6, ui.settings.range).hero) }
-        val top = if (nav.tab == Tab.Today) hero.background else colors.canvas
-        SystemBars(lightTop = nav.sheet == null && top.luminance() > 0.4f, dark = dark, bedside = nav.bedside)
+        val top = if (!splashDone) (if (dark) androidx.compose.ui.graphics.Color(0xFF0A1238) else androidx.compose.ui.graphics.Color(0xFF1F3BFF)) else if (nav.tab == Tab.Today) hero.background else colors.canvas
+        SystemBars(lightTop = splashDone && nav.sheet == null && top.luminance() > 0.4f, dark = dark, bedside = nav.bedside)
         BackHandler(nav.bedside) { nav.bedside = false }
-        LaunchedEffect(live) { if (live > 0) nav.live() }
+        LaunchedEffect(live) {
+            if (live > 0) {
+                splashDone = true
+                nav.live()
+            }
+        }
         LaunchedEffect(ui.sensors.isEmpty()) { model.refreshProblems() }
-        NivelaScreen(ui, now, dark, this, nav)
+        Box(Modifier.fillMaxSize()) {
+            NivelaScreen(ui, now, dark, this@NivelaDashboardActivity, nav)
+            if (!splashDone) SplashOverlay(dark = dark, onDone = { splashDone = true })
+        }
     }
 
     @Composable
