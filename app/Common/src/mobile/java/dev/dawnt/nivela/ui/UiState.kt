@@ -151,7 +151,7 @@ interface FoodActions {
 
 enum class Tab { Today, History, Sensor, Home }
 
-enum class Sheet { Settings, Log, Pair, Server, Link, Mesh, Foods, Food, FoodEdit }
+enum class Sheet { Settings, Log, Pair, Server, Link, Mesh, Share, Foods, Food, FoodEdit }
 
 /** Lo que se está escribiendo en el editor: un alimento guardado si hay [id], o uno nuevo con lo que ya se sepa. */
 data class FoodDraft(
@@ -207,6 +207,15 @@ class Nav(tab: Tab = Tab.Today, hours: Int = 6, bedside: Boolean = false, sheets
         show(Sheet.Food)
     }
 
+    /** Lo que se va a compartir. No se guarda: al volver, se elige otra vez desde Historial. */
+    var report by mutableStateOf<Report?>(null)
+        private set
+
+    fun share(report: Report) {
+        this.report = report
+        show(Sheet.Share)
+    }
+
     var draft by mutableStateOf(draft)
         private set
 
@@ -233,7 +242,7 @@ class Nav(tab: Tab = Tab.Today, hours: Int = 6, bedside: Boolean = false, sheets
 
     companion object {
         val Saver = listSaver<Nav, Any>(
-            save = { listOf(it.tab.name, it.hours, it.bedside, it.sheets.map(Sheet::name), it.logKind?.name.orEmpty(), it.food.orEmpty(), it.draft?.encode().orEmpty()) },
+            save = { listOf(it.tab.name, it.hours, it.bedside, (it.sheets - Sheet.Share).map(Sheet::name), it.logKind?.name.orEmpty(), it.food.orEmpty(), it.draft?.encode().orEmpty()) },
             restore = {
                 @Suppress("UNCHECKED_CAST")
                 Nav(

@@ -11,7 +11,7 @@ import dev.dawnt.nivela.domain.dayParts
 import dev.dawnt.nivela.domain.hourOfDay
 import dev.dawnt.nivela.domain.joinedCoverage
 import dev.dawnt.nivela.domain.recentDays
-import dev.dawnt.nivela.domain.toggleDay
+import dev.dawnt.nivela.domain.daysBetween
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -92,11 +92,10 @@ class ProfileTest {
     }
 
     @Test
-    fun `juntar dias marca y desmarca sin quedarse nunca vacio`() {
-        assertEquals(listOf(0, 3), toggleDay(listOf(0), 3))
-        assertEquals(listOf(0, 2, 3), toggleDay(listOf(0, 3), 2))
-        assertEquals(listOf(3), toggleDay(listOf(0, 3), 0))
-        assertEquals(listOf(3), toggleDay(listOf(3), 3))
+    fun `un rango toma todos los dias entre los dos extremos en cualquier orden`() {
+        assertEquals(listOf(1, 2, 3, 4), daysBetween(1, 4))
+        assertEquals(listOf(1, 2, 3, 4), daysBetween(4, 1))
+        assertEquals(listOf(3), daysBetween(3, 3))
     }
 
     @Test

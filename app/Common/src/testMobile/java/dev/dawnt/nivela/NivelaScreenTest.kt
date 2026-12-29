@@ -11,6 +11,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -18,11 +19,13 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -184,6 +187,7 @@ class NivelaScreenTest {
     private val hint get() = rule.onNodeWithText(text(R.string.nivela_chart_hint))
     private fun tap(id: Int) { rule.onNodeWithText(text(id)).performClick(); settle() }
     private fun scrollAndTap(id: Int) { rule.onNodeWithText(text(id)).performScrollTo().performClick(); settle() }
+    private fun openShare() { rule.onNodeWithContentDescription(text(R.string.nivela_share_title)).performClick(); settle() }
     private fun openSettings() { rule.onNodeWithContentDescription(text(R.string.nivela_settings)).performClick(); settle() }
 
     private fun show() {
@@ -422,67 +426,79 @@ class NivelaScreenTest {
     )
 
     @Test
-    fun `Hoy ensena el resumen, las franjas, el registro y el estado`() {
+    fun `Hoy ensena el resumen, las franjas y lo anotado, sin repetir el boton mas ni el modo mesita`() {
         month()
+        ui = ui.copy(events = ui.events + DiaryEvent("hoy", NOW - 60 * MIN, EventKind.Insulin, 4.0))
         show()
         for (id in listOf(
             R.string.nivela_average_today, R.string.nivela_min_today, R.string.nivela_max_today, R.string.nivela_parts_today, R.string.nivela_part_dawn,
-            R.string.nivela_part_night, R.string.nivela_diary_today, R.string.nivela_alarms_on, R.string.nivela_bedside,
+            R.string.nivela_part_night,
         )) rule.onNodeWithText(text(id)).performScrollTo().assertIsDisplayed()
-        rule.onNodeWithText("<54 / <70 / >250", substring = true).assertExists()
+        rule.onNodeWithText("Insulina, 4", substring = true).performScrollTo().assertIsDisplayed()
+        for (id in listOf(R.string.nivela_event_exercise, R.string.nivela_bedside, R.string.nivela_alarms_off, R.string.nivela_sensor_ended)) rule.onNodeWithText(text(id)).assertDoesNotExist()
         shoot("today-rich")
-        scrollAndTap(R.string.nivela_bedside)
+        rule.onNodeWithContentDescription(text(R.string.nivela_bedside)).performScrollTo().performClick()
+        settle()
         assertEquals(true, nav.bedside)
     }
 
     @Test
-    fun `las filas de estado llevan a su sitio y no prometen alarmas que no suenan`() {
-        ui = ui.copy(sensors = listOf(libre))
+    fun `Hoy solo avisa si las alarmas estan apagadas o el sensor termino`() {
+        ui = ui.copy(sensors = listOf(libre.copy(endMs = NOW - DAY)), settings = ui.settings.copy(monitor = false))
         show()
-        rule.onNodeWithText("FreeStyle Libre").performScrollTo().performClick()
-        settle()
-        assertEquals(Tab.Sensor, nav.tab)
-        nav.tab = Tab.Today
-        ui = ui.copy(snapshot = ui.snapshot!!.copy(origin = Origin.Home), settings = ui.settings.copy(monitor = false, server = ServerConfig("https://casa.example", "x")))
-        settle()
-        rule.onNodeWithText("casa.example", substring = true).performScrollTo().performClick()
-        settle()
-        assertEquals(Tab.Home, nav.tab)
-        nav.tab = Tab.Today
-        settle()
-        rule.onNodeWithText(text(R.string.nivela_alarms_on)).assertDoesNotExist()
+        shoot("today-warnings")
         scrollAndTap(R.string.nivela_alarms_off)
         assertEquals(Sheet.Settings, nav.sheet)
+        nav.close()
+        settle()
+        scrollAndTap(R.string.nivela_sensor_ended)
+        assertEquals(Tab.Sensor, nav.tab)
+        nav.tab = Tab.Today
+        ui = ui.copy(sensors = listOf(libre), settings = ui.settings.copy(monitor = true))
+        settle()
+        rule.onNodeWithText(text(R.string.nivela_alarms_off)).assertDoesNotExist()
+        rule.onNodeWithText(text(R.string.nivela_sensor_ended)).assertDoesNotExist()
     }
 
     @Test
-    fun `cada ficha de registro abre la hoja con su tipo y lo guardado aparece en Hoy`() {
+    fun `lo registrado con el boton mas aparece en Hoy`() {
         show()
-        rule.onNodeWithText(text(R.string.nivela_diary_empty)).performScrollTo().assertIsDisplayed()
-        for ((chip, kind) in listOf(
-            R.string.nivela_quick_meal to EventKind.Carbs, R.string.nivela_event_insulin to EventKind.Insulin,
-            R.string.nivela_event_exercise to EventKind.Exercise, R.string.nivela_event_note to EventKind.Note,
-        )) {
-            scrollAndTap(chip)
-            assertEquals(kind, nav.logKind)
-            // El tipo ya está elegido: se ve su formulario sin tocar nada más
-            rule.onNodeWithText(text(R.string.nivela_save)).assertExists()
-            if (kind == EventKind.Insulin) shoot("log-insulin")
-            nav.close()
-            settle()
-        }
-        scrollAndTap(R.string.nivela_quick_meal)
-        scrollAndTap(R.string.nivela_save)
-        assertEquals(15.0, ui.events.single().amount!!, 0.0)
-        rule.onNodeWithText(text(R.string.nivela_diary_empty)).assertDoesNotExist()
-        rule.onNodeWithText("Carbohidratos, 15 g").assertExists()
         rule.onNodeWithContentDescription(text(R.string.nivela_log)).performClick()
         settle()
         assertEquals("el botón + no elige por nadie", null, nav.logKind)
+        nav.close()
+        nav.log(EventKind.Carbs)
+        settle()
+        scrollAndTap(R.string.nivela_save)
+        assertEquals(15.0, ui.events.single().amount!!, 0.0)
+        rule.onNodeWithText("Carbohidratos, 15 g").performScrollTo().assertIsDisplayed()
     }
 
     @Test
-    fun `Historial elige un dia, junta varios y vuelve a uno`() {
+    fun `el boton mas se mete en la barra al bajar y sale al subir`() {
+        month()
+        show()
+        val plus = { rule.onAllNodesWithContentDescription(text(R.string.nivela_log)) }
+        val page = rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollBy)).onFirst()
+        fun by(px: Float) { page.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, px) }; settle() }
+        plus().assertCountEquals(1)
+        shoot("drop-out")
+        by(300f)
+        plus().assertCountEquals(0)
+        shoot("drop-in")
+        by(-120f)
+        plus().assertCountEquals(1)
+        by(9_000f)
+        plus().assertCountEquals(0)
+        shoot("drop-end")
+        by(-100f)
+        plus().assertCountEquals(0)
+        by(-9_000f)
+        plus().assertCountEquals(1)
+    }
+
+    @Test
+    fun `Historial elige un dia, arma un rango con toque largo y vuelve a uno`() {
         month()
         nav.tab = Tab.History
         show()
@@ -492,15 +508,31 @@ class NivelaScreenTest {
         day(2).performClick()
         settle()
         day(2).assertIsSelected()
-        tap(R.string.nivela_join_days)
-        day(0).performClick()
-        day(4).performClick()
+        rule.onNodeWithText(text(R.string.nivela_range_hint)).assertExists()
+        day(5).performTouchInput { longClick() }
         settle()
-        rule.onNodeWithText(text(R.string.nivela_joined_days, 3)).assertExists()
+        for (ago in 2..5) day(ago).assertIsSelected()
+        day(1).assertIsNotSelected()
+        rule.onNodeWithText(text(R.string.nivela_range_clear, 4)).assertExists()
         for (id in listOf(R.string.nivela_agp_median, R.string.nivela_pattern, R.string.nivela_time_in_range, R.string.nivela_time_with_sensor)) rule.onAllNodesWithText(text(id)).onFirst().assertExists()
         rule.onNodeWithText(text(R.string.nivela_parts_day)).assertDoesNotExist()
-        shoot("history-joined")
-        tap(R.string.nivela_join_days)
+        shoot("history-range")
+        // Sin soltar, el rango sigue al dedo; al soltar no queda un solo día
+        day(4).performTouchInput { down(center); advanceEventTime(1_000); moveBy(Offset(width.toFloat(), 0f)); moveBy(Offset(width.toFloat(), 0f)); up() }
+        settle()
+        for (ago in 2..2) day(ago).assertIsSelected()
+        day(3).assertIsNotSelected()
+        // El día de partida se conserva al cambiar de semana
+        rule.onNodeWithContentDescription(text(R.string.nivela_week_before)).performClick()
+        settle()
+        day(9).performTouchInput { longClick() }
+        settle()
+        rule.onNodeWithText(text(R.string.nivela_range_clear, 8)).assertExists()
+        day(8).performClick()
+        settle()
+        day(9).assertIsNotSelected()
+        rule.onNodeWithContentDescription(text(R.string.nivela_week_after)).performClick()
+        settle()
         day(1).performClick()
         settle()
         rule.onNodeWithText(text(R.string.nivela_parts_day)).assertExists()
@@ -511,7 +543,7 @@ class NivelaScreenTest {
         month()
         nav.tab = Tab.History
         show()
-        rule.onNodeWithText(text(R.string.nivela_days_short, 14)).performClick()
+        rule.onNodeWithContentDescription(text(R.string.nivela_last_days, 14)).performClick()
         settle()
         rule.onNodeWithText(text(R.string.nivela_last_days, 14)).assertExists()
         rule.onNodeWithText(text(R.string.nivela_all_events, 12)).assertExists()
@@ -533,9 +565,13 @@ class NivelaScreenTest {
         month()
         nav.tab = Tab.History
         show()
-        rule.onNodeWithText(text(R.string.nivela_days_short, 7)).performClick()
+        rule.onNodeWithContentDescription(text(R.string.nivela_last_days, 7)).performClick()
         settle()
+        openShare()
+        shoot("share")
         scrollAndTap(R.string.nivela_share_summary)
+        assertEquals(null, nav.sheet)
+        openShare()
         scrollAndTap(R.string.nivela_share_csv)
         val (summary, csv) = shared
         for (part in listOf("Últimos 7 días", "En rango: ", "GMI: ", "Madrugada (00–06 h): ", "Carbohidratos: ")) assertTrue("$part\n$summary", summary.contains(part))
@@ -549,8 +585,8 @@ class NivelaScreenTest {
         ui = NivelaUi(GlucoseSnapshot(), history = emptyList())
         nav.tab = Tab.History
         show()
-        rule.onNodeWithText(text(R.string.nivela_share_summary)).assertDoesNotExist()
-        rule.onNodeWithText(text(R.string.nivela_days_short, 30)).performClick()
+        rule.onNodeWithContentDescription(text(R.string.nivela_share_title)).assertDoesNotExist()
+        rule.onNodeWithContentDescription(text(R.string.nivela_last_days, 30)).performClick()
         settle()
         rule.onNodeWithText(text(R.string.nivela_last_days, 30)).assertExists()
         rule.onNodeWithText(text(R.string.nivela_pattern)).assertDoesNotExist()
@@ -725,6 +761,9 @@ class NivelaScreenTest {
         field.performTextReplacement("creditos")
         settle()
         rule.onNodeWithText(text(R.string.nivela_credits)).assertIsDisplayed()
+        shoot("settings-credits")
+        rule.onNodeWithText(text(R.string.nivela_credits)).performClick()
+        assertEquals("github.com", shadowOf(rule.activity).nextStartedActivity.data!!.host)
         field.performTextReplacement("zzz")
         settle()
         rule.onNodeWithText(text(R.string.nivela_search_none, "zzz")).assertIsDisplayed()
@@ -744,6 +783,7 @@ class NivelaScreenTest {
         month()
         nav.tab = Tab.History
         show()
+        openShare()
         scrollAndTap(R.string.nivela_share_pdf)
         assertTrue(shared.single().take(60), Regex("nivela-\\d{4}-\\d{2}-\\d{2}\\.pdf\n%PDF-").containsMatchIn(shared.single()))
     }

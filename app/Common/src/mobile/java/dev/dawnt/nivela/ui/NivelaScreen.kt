@@ -11,7 +11,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -24,7 +23,6 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
@@ -95,6 +93,7 @@ fun NivelaScreen(ui: NivelaUi, nowMs: Long, dark: Boolean, actions: NivelaAction
 private fun Shell(ui: NivelaUi, state: DashboardState, nav: Nav, actions: NivelaActions) {
     val colors = NivelaTheme.colors
     val saved = rememberSaveableStateHolder()
+    val drop = remember { Drop() }
     BackHandler(nav.sheet == null && nav.tab != Tab.Today) { nav.tab = Tab.Today }
     Box(Modifier.fillMaxSize().background(colors.canvas)) {
         // Con una hoja abierta, TalkBack no debe recorrer lo que quedó detrás
@@ -103,7 +102,7 @@ private fun Shell(ui: NivelaUi, state: DashboardState, nav: Nav, actions: Nivela
                 AnimatedContent(nav.tab, transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(90)) }, label = "tab") { tab ->
                     saved.SaveableStateProvider(tab.name) {
                         when (tab) {
-                            Tab.Today -> Today(ui, state, nav, actions)
+                            Tab.Today -> Today(ui, state, nav, drop, actions)
                             Tab.History -> History(ui, state, nav, actions)
                             Tab.Sensor -> SensorTab(ui, state, nav, actions)
                             Tab.Home -> Home(ui, state, nav, actions)
@@ -111,7 +110,7 @@ private fun Shell(ui: NivelaUi, state: DashboardState, nav: Nav, actions: Nivela
                     }
                 }
             }
-            TabBar(nav)
+            TabBar(nav, drop)
         }
         SheetHost(nav) { sheet ->
             when (sheet) {
@@ -121,6 +120,7 @@ private fun Shell(ui: NivelaUi, state: DashboardState, nav: Nav, actions: Nivela
                 Sheet.Server -> ServerSheet(ui.settings, nav, actions)
                 Sheet.Link -> LinkSheet(ui.settings, nav, actions)
                 Sheet.Mesh -> MeshSheet(ui, nav, actions)
+                Sheet.Share -> ShareSheet(nav, actions)
                 Sheet.Foods -> FoodsSheet(ui, nav, actions)
                 Sheet.Food -> FoodSheet(ui, nav, actions)
                 Sheet.FoodEdit -> FoodEditSheet(nav, actions)
@@ -131,10 +131,9 @@ private fun Shell(ui: NivelaUi, state: DashboardState, nav: Nav, actions: Nivela
 }
 
 @Composable
-private fun TabBar(nav: Nav) {
+private fun TabBar(nav: Nav, drop: Drop) {
     val colors = NivelaTheme.colors
-    Column(Modifier.background(colors.surface)) {
-        Box(Modifier.fillMaxWidth().height(1.dp).background(colors.border))
+    Column(Modifier.fillMaxWidth().liquidBar(drop, nav.tab == Tab.Today)) {
         Row(
             Modifier
                 .align(Alignment.CenterHorizontally)
@@ -167,7 +166,7 @@ private fun TabBar(nav: Nav) {
 
 /** Título grande y botón de Ajustes: la parte alta de Historial, Sensor y Hogar. */
 @Composable
-fun Page(title: String, nav: Nav, content: @Composable ColumnScope.(width: Dp) -> Unit) {
+fun Page(title: String, nav: Nav, action: @Composable () -> Unit = { }, content: @Composable ColumnScope.(width: Dp) -> Unit) {
     val colors = NivelaTheme.colors
     BoxWithConstraints(Modifier.fillMaxSize().background(colors.canvas)) {
         val width = maxWidth
@@ -179,8 +178,9 @@ fun Page(title: String, nav: Nav, content: @Composable ColumnScope.(width: Dp) -
                 Modifier.widthIn(max = 720.dp).padding(horizontal = 20.dp).padding(top = 12.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                     Text(title, NivelaType.headline, colors.ink, Modifier.weight(1f).semantics { heading() })
+                    action()
                     SettingsButton(nav, colors.ink, colors.surfaceSubtle)
                 }
                 content(width)

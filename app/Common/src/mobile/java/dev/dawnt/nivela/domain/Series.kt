@@ -201,9 +201,5 @@ fun joinedCoverage(days: List<Day>, byDay: List<List<GlucoseReading>>, nowMs: Lo
     return if (days.isEmpty()) 0.0 else covered / lengths.sum()
 }
 
-/** Marca o desmarca un día al juntar varios. Se cuentan hacia atrás desde hoy, y siempre queda uno. */
-fun toggleDay(picked: List<Int>, ago: Int): List<Int> = when {
-    ago !in picked -> (picked + ago).sorted()
-    picked.size == 1 -> picked
-    else -> picked - ago
-}
+/** Los días seguidos entre dos, incluidos ambos. Se cuentan hacia atrás desde hoy. */
+fun daysBetween(from: Int, to: Int): List<Int> = (minOf(from, to)..maxOf(from, to)).toList()
