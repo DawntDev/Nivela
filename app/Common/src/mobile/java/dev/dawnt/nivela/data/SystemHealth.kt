@@ -66,7 +66,7 @@ class SystemHealth(private val context: Context) {
 
     fun missingBluetoothPermissions(): List<String> =
         if (Build.VERSION.SDK_INT < 31) emptyList()
-        else listOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT).filter {
+        else listOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_ADVERTISE).filter {
             ContextCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED
         }
 

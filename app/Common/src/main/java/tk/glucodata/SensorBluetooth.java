@@ -834,7 +834,7 @@ private boolean checkandconnect(SuperGattCallback  cb,long delay) {
        }
 
     var main=MainActivity.thisone;
-    if((main==null&&Applic.mayscan())||main.finepermission()) {
+    if((main==null&&Applic.mayscan())||(main!=null&&main.finepermission())) {
         connectToActiveDevice(cb, delay);
         return false;
         }
