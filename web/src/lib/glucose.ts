@@ -18,6 +18,7 @@ export function formatGlucose(mgdl: number, unit: GlucoseUnit): string {
 
 export function formatDelta(deltaMgdl: number | undefined, unit: GlucoseUnit): string {
   if (deltaMgdl === undefined || !Number.isFinite(deltaMgdl)) return '—';
+  if (Math.round(deltaMgdl) === 0) return 'Sin cambio';
   const sign = deltaMgdl > 0 ? '+' : '';
   if (unit === 'mmol/L') {
     const v = deltaMgdl / MGDL_PER_MMOL;
@@ -47,7 +48,7 @@ export function getZoneColorVar(zone: GlucoseZone): string {
     case 'low':
       return 'var(--low)';
     case 'in-range':
-      return 'var(--accent)';
+      return 'var(--in-range)';
     case 'high':
       return 'var(--high)';
     case 'very-high':
@@ -107,7 +108,7 @@ export function getTrendMeta(direction: TrendDirection): {
 
 export function formatAge(timestampMs: number, nowMs = Date.now()): string {
   const diffSec = Math.max(0, Math.floor((nowMs - timestampMs) / 1000));
-  if (diffSec < 45) return 'ahora mismo';
+  if (diffSec < 60) return 'ahora mismo';
   const mins = Math.floor(diffSec / 60);
   if (mins < 60) return `hace ${mins} min`;
   const hrs = Math.floor(mins / 60);

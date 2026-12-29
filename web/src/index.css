@@ -1,71 +1,545 @@
 @import "tailwindcss";
 
+@theme {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  /* Resorte con rebote 0.3: se pasa un 4 % y vuelve */
+  --spring: linear(0, 0.085, 0.27, 0.479, 0.668, 0.819, 0.926, 0.993, 1.03, 1.044, 1.045, 1.039, 1.029, 1.02, 1.012, 1.006, 1.002, 1);
+}
+
+/* Identidad Pico: Eléctrico en claro, Medianoche en oscuro.
+   Los colores clínicos (--in-range, --high, --low…) nunca se usan como marca. */
 @layer base {
   :root {
-    --canvas: #f2f5f4;
+    color-scheme: light;
+    --canvas: #eef2ff;
     --surface: #ffffff;
-    --surface-subtle: #e9efec;
-    --ink: #0f1a17;
-    --muted: #556660;
-    --border: #dce4e0;
-    --accent: #0d8a6a;
-    --accent-soft: rgba(13, 138, 106, 0.11);
-    --high: #d97706;
-    --very-high: #c2410c;
-    --low: #dc2626;
-    --very-low: #991b1b;
-    --grid-line: rgba(15, 26, 23, 0.08);
-    --band-fill: rgba(13, 138, 106, 0.08);
+    --surface-subtle: #dde5ff;
+    --ink: #0c1452;
+    --muted: #4a5288;
+    --border: #cbd6fb;
+    --accent: #1f3bff;
+    --on-accent: #ffffff;
+    --accent-soft: rgba(31, 59, 255, 0.1);
+
+    --in-range: #17805a;
+    --high: #b36b00;
+    --very-high: #c8401f;
+    --low: #1f6fd0;
+    --very-low: #1a3fa8;
+    --carbs: #7a2fd0;
+    --insulin: #1f3bff;
+
+    --grid-line: rgba(12, 20, 82, 0.1);
+    --band-fill: rgba(23, 128, 90, 0.1);
+
+    --block: #0c1452;
+    --on-block: #ffffff;
+    --on-block-muted: #bfd0ff;
+
+    --hero: #1f3bff;
+    --hero-ink: #ffffff;
+    --hero-soft: #d6e0ff;
+    --hero-line: #ffffff;
+    --hero-dot: #ffffff;
+    --hero-on-dot: #0c1452;
+    --hero-high: #ffd37a;
+    --hero-low: #8be0ff;
+    --hero-tint: rgba(255, 255, 255, 0.14);
+    --hero-very-high: #ffa58a;
   }
 
   .dark {
-    --canvas: #0a110f;
-    --surface: #121c19;
-    --surface-subtle: #192622;
-    --ink: #edf4f1;
-    --muted: #8ea39b;
-    --border: #23332d;
-    --accent: #22c598;
-    --accent-soft: rgba(34, 197, 152, 0.14);
-    --high: #f59e0b;
-    --very-high: #fb923c;
-    --low: #f87171;
-    --very-low: #ef4444;
-    --grid-line: rgba(237, 244, 241, 0.08);
-    --band-fill: rgba(34, 197, 152, 0.1);
+    color-scheme: dark;
+    --canvas: #0a1238;
+    --surface: #101b4f;
+    --surface-subtle: #1d2d78;
+    --ink: #e6f0ff;
+    --muted: #a9b9e6;
+    --border: #2a3e9a;
+    --accent: #7db8ff;
+    --on-accent: #0a1238;
+    --accent-soft: rgba(125, 184, 255, 0.14);
+
+    --in-range: #4bd3a0;
+    --high: #ffc95c;
+    --very-high: #ff8560;
+    --low: #6ec6ff;
+    --very-low: #4a83ff;
+    --carbs: #d0b0ff;
+    --insulin: #7db8ff;
+
+    --grid-line: rgba(230, 240, 255, 0.12);
+    --band-fill: rgba(75, 211, 160, 0.12);
+
+    --block: #16257a;
+    --on-block: #ffffff;
+    --on-block-muted: #bfd0ff;
+
+    --hero: #0a1238;
+    --hero-ink: #e6f0ff;
+    --hero-soft: #a9b9e6;
+    --hero-line: #e6f0ff;
+    --hero-dot: #e6f0ff;
+    --hero-low: #6cc8ff;
+    --hero-high: #ffc95c;
+    --hero-very-high: #ff8560;
+  }
+
+  /* La cabecera cambia de color cuando la lectura exige atención: cálido si está alta, celeste
+     si está baja. El celeste se aleja a propósito del azul de marca, que significa "en rango". */
+  [data-state='high'] {
+    --hero: #ffcb66;
+    --hero-soft: #2f3463;
+    --hero-dot: #0c1452;
+    --hero-ink: #0c1452;
+    --hero-line: #0c1452;
+    --hero-on-dot: #ffcb66;
+    --hero-high: #b04a00;
+    --hero-low: #1f52d6;
+    --hero-tint: rgba(12, 20, 82, 0.1);
+    --hero-very-high: #b3261a;
+  }
+  [data-state='low'] {
+    --hero: #a9e0fb;
+    --hero-soft: #2b3570;
+    --hero-dot: #0c1452;
+    --hero-low: #1d4fe0;
+    --hero-ink: #0c1452;
+    --hero-line: #0c1452;
+    --hero-on-dot: #a9e0fb;
+    --hero-high: #a34a00;
+    --hero-very-high: #b3261a;
+    --hero-tint: rgba(12, 20, 82, 0.1);
+  }
+  [data-state='stale'] {
+    --hero: #3f4770;
+    --hero-soft: #dde3fb;
+    --hero-dot: #c3cdf0;
+  }
+  .dark [data-state='high'] {
+    --hero: #0a1238;
+    --hero-soft: #f3dcae;
+    --hero-line: #e6f0ff;
+    --hero-dot: #ffd37a;
+    --hero-ink: #ffd37a;
+    --hero-on-dot: #0a1238;
+    --hero-high: #ffc95c;
+    --hero-low: #6cc8ff;
+    --hero-tint: rgba(255, 211, 122, 0.15);
+    --hero-very-high: #ff8560;
+  }
+  .dark [data-state='low'] {
+    --hero: #0b3558;
+    --hero-soft: #a9cfe8;
+    --hero-line: #e6f0ff;
+    --hero-dot: #b5e6ff;
+    --hero-ink: #b5e6ff;
+    --hero-on-dot: #0b3558;
+    --hero-low: #5cc4ff;
+    --hero-tint: rgba(181, 230, 255, 0.15);
+    --hero-high: #ffc95c;
+    --hero-very-high: #ff8560;
+  }
+  .dark [data-state='stale'] {
+    --hero: #1a2145;
+    --hero-soft: #c3cdf0;
+    --hero-line: #c3cdf0;
+    --hero-dot: #c3cdf0;
+  }
+
+  /* Bloque de contraste: siempre oscuro, para que los colores de estado se lean igual en ambos temas.
+     Todos pasan de 3:1 sobre él; comprobar de nuevo si cambia --block. */
+  .block-invert {
+    background: var(--block);
+    color: var(--on-block);
+    --in-range: #4bd3a0;
+    --high: #ffc95c;
+    --very-high: #ff8560;
+    --low: #6ec6ff;
+    --very-low: #4a83ff;
   }
 
   html,
   body {
     background-color: var(--canvas);
     color: var(--ink);
-    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    font-family: 'Figtree Variable', system-ui, -apple-system, sans-serif;
+    font-size-adjust: from-font;
+    overflow-wrap: break-word;
     -webkit-font-smoothing: antialiased;
     margin: 0;
   }
 
-  .font-mono-num {
-    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  button,
+  a {
+    -webkit-tap-highlight-color: transparent;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--focus, var(--accent));
+    outline-offset: 3px;
+  }
+
+  .font-display {
+    font-family: 'Gabarito Variable', system-ui, sans-serif;
+    font-size-adjust: from-font;
+  }
+  .tnum {
     font-variant-numeric: tabular-nums;
+  }
+}
+
+.hero {
+  --focus: var(--hero-ink);
+  background: var(--hero);
+  color: var(--hero-ink);
+  transition: background-color 400ms ease;
+}
+
+@layer components {
+  /* Margen lateral que además respeta la muesca del teléfono en horizontal */
+  .gutter {
+    padding-left: max(20px, env(safe-area-inset-left, 0px));
+    padding-right: max(20px, env(safe-area-inset-right, 0px));
+  }
+  .safe-top {
+    padding-top: max(1.25rem, env(safe-area-inset-top, 0px));
+  }
+  .safe-bottom {
+    padding-bottom: max(3rem, env(safe-area-inset-bottom, 0px));
+  }
+  /* Crece con la letra del sistema, pero nunca más ancho que la pantalla */
+  .reading {
+    font-size: min(clamp(7rem, 4rem + 14vw, 14rem), 36vw);
+  }
+  .panel {
+    min-width: 0;
+    background: var(--surface);
+    border-radius: 28px;
+  }
+  .btn-primary,
+  .btn-quiet {
+    min-height: 3rem;
+    padding: 0.5rem min(1.5rem, 6vw);
+    border-radius: 999px;
+    font-size: 1.0625rem;
+    font-weight: 600;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  .btn-quiet {
+    background: var(--surface-subtle);
+    color: var(--ink);
+  }
+  .btn-primary:hover,
+  .btn-quiet:hover {
+    filter: brightness(1.08);
+  }
+  .field {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    min-height: 3rem;
+    margin-top: 6px;
+    padding: 0 16px;
+    border-radius: 16px;
+    border: 1.5px solid var(--border);
+    background: var(--canvas);
+    color: var(--ink);
+    font-size: 1.0625rem;
+  }
+}
+
+@media (min-width: 40rem) {
+  .panel {
+    border-radius: 36px;
+  }
+  .gutter {
+    padding-left: max(32px, env(safe-area-inset-left, 0px));
+    padding-right: max(32px, env(safe-area-inset-right, 0px));
+  }
+  .safe-top {
+    padding-top: max(1.75rem, env(safe-area-inset-top, 0px));
+  }
+}
+
+/* El fondo no debe desplazarse mientras el diálogo está abierto */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgba(10, 18, 56, 0.6);
+}
+
+/* ---------- Movimiento ---------- */
+button {
+  transition:
+    transform 160ms var(--ease-out),
+    background-color 160ms ease,
+    opacity 160ms ease;
+}
+button:enabled:active {
+  transform: scale(0.97);
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--dy, 8px));
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+@keyframes draw {
+  from {
+    clip-path: inset(-40px 100% -40px -10px);
+  }
+  to {
+    clip-path: inset(-40px -40px -40px -10px);
+  }
+}
+@keyframes ping {
+  from {
+    opacity: 0.6;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(3);
+  }
+}
+
+.rise {
+  animation: rise 300ms var(--ease-out) backwards;
+  animation-delay: var(--delay, 0ms);
+}
+.swap {
+  --dy: 4px;
+  animation: rise 180ms var(--ease-out) backwards;
+}
+.roll-up {
+  --dy: 0.3em;
+  animation: rise 280ms var(--ease-out) backwards;
+}
+.roll-down {
+  --dy: -0.3em;
+  animation: rise 280ms var(--ease-out) backwards;
+}
+.pop {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pop 220ms var(--ease-out) backwards;
+  animation-delay: var(--delay, 0ms);
+}
+/* Se dibuja una sola vez, al llegar los datos: por eso puede durar más que un control */
+.draw {
+  animation: draw 900ms var(--ease-in-out) backwards;
+}
+.wipe {
+  animation: draw 280ms var(--ease-out) backwards;
+}
+.ping {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ping 900ms var(--ease-out);
+  animation-delay: var(--delay, 0ms);
+}
+/* Suaviza el salto entre lecturas; tan corto que el cursor no se siente atrasado */
+.glide {
+  transition: transform 80ms var(--ease-out);
+}
+.slide-clip {
+  transition: clip-path 250ms var(--ease-in-out);
+}
+.share-clip {
+  transition: clip-path 380ms var(--ease-in-out);
+}
+.turn {
+  transition: transform 700ms var(--spring);
+}
+.second-arrow {
+  opacity: 0;
+  transform: translateX(0);
+  transition:
+    transform 700ms var(--spring),
+    opacity 200ms ease;
+}
+/* La punta no llega al borde del icono: se enciman un poco para que se lean como par */
+.second-arrow.is-out {
+  opacity: 1;
+  transform: translateX(calc(100% - 0.9rem));
+}
+.fade-in {
+  animation: fade 400ms ease backwards;
+  animation-delay: var(--delay, 0ms);
+}
+
+/* El patrón de 24 h se dibuja la primera vez que se ve; al imprimir siempre está */
+@media screen {
+  .pattern:not([data-seen]) .pattern-mark {
+    opacity: 0;
+  }
+}
+
+.event-dot {
+  transition:
+    transform 160ms var(--ease-out),
+    background-color 160ms ease,
+    color 160ms ease;
+}
+button:active > .event-dot {
+  transform: scale(0.94);
+}
+@media (hover: hover) and (pointer: fine) {
+  button:hover > .event-dot {
+    transform: scale(1.1);
+  }
+}
+
+dialog {
+  opacity: 0;
+  transform: scale(0.96);
+  transition:
+    opacity 250ms var(--ease-out),
+    transform 250ms var(--ease-out),
+    overlay 250ms allow-discrete,
+    display 250ms allow-discrete;
+}
+dialog[open] {
+  opacity: 1;
+  transform: none;
+}
+dialog::backdrop {
+  opacity: 0;
+  transition:
+    opacity 250ms var(--ease-out),
+    overlay 250ms allow-discrete,
+    display 250ms allow-discrete;
+}
+dialog[open]::backdrop {
+  opacity: 1;
+}
+@starting-style {
+  dialog[open] {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 250ms;
+}
+
+/* Con movimiento reducido quedan los fundidos y se va todo lo que se desplaza o crece */
+@media (prefers-reduced-motion: reduce) {
+  .rise,
+  .swap,
+  .roll-up,
+  .roll-down,
+  .pop,
+  .draw,
+  .wipe {
+    animation-name: fade;
+    animation-duration: 200ms;
+    animation-delay: 0ms;
+  }
+  .ping {
+    animation: none;
+  }
+  .glide,
+  .slide-clip,
+  .share-clip,
+  .turn {
+    transition: none;
+  }
+  .second-arrow {
+    transition-property: opacity;
+  }
+  button,
+  .event-dot {
+    transition-property: background-color, color, opacity;
+  }
+  button:enabled:active,
+  button:active > .event-dot,
+  button:hover > .event-dot {
+    transform: none;
+  }
+  dialog {
+    transform: none;
+  }
+  @starting-style {
+    dialog[open] {
+      transform: none;
+    }
   }
 }
 
 @media print {
   :root,
-  .dark {
-    --canvas: #ffffff !important;
-    --surface: #ffffff !important;
-    --surface-subtle: #f4f6f5 !important;
-    --ink: #0f1a17 !important;
-    --muted: #4b5563 !important;
-    --border: #d1d5db !important;
+  .dark,
+  .dark [data-state],
+  [data-state] {
+    --canvas: #ffffff;
+    --surface: #ffffff;
+    --surface-subtle: #f3f5fc;
+    --ink: #0c1452;
+    --muted: #4a5288;
+    --border: #cbd6fb;
+    --accent: #1f3bff;
+    --in-range: #17805a;
+    --high: #b36b00;
+    --very-high: #c8401f;
+    --low: #1f6fd0;
+    --very-low: #1a3fa8;
+    --hero: #ffffff;
+    --hero-ink: #0c1452;
+    --hero-soft: #4a5288;
+    --hero-line: #0c1452;
+    --hero-dot: #0c1452;
+    --hero-on-dot: #ffffff;
+    --hero-high: #b36b00;
+    --hero-very-high: #c8401f;
+    --hero-tint: transparent;
+    --hero-low: #1f6fd0;
   }
-
+  .block-invert,
+  .dark .block-invert {
+    --block: #ffffff;
+    --on-block: #0c1452;
+    --on-block-muted: #4a5288;
+    --in-range: #17805a;
+    --high: #b36b00;
+    --very-high: #c8401f;
+    --low: #1f6fd0;
+    --very-low: #1a3fa8;
+    border: 1px solid var(--border);
+  }
+  * {
+    print-color-adjust: exact;
+    animation: none !important;
+  }
   .no-print {
     display: none !important;
-  }
-
-  body {
-    background: #ffffff !important;
   }
 }
