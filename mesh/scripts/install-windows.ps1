@@ -133,6 +133,7 @@ $CfgObj = @{
   nodeId = $NodeId
   name = $Name
   room = $Room
+  repo = $Repo
   installDir = $InstallDir
   exePath = $ExePath
   launcherCmd = $LauncherCmd
@@ -160,31 +161,65 @@ param(
 )
 
 $ErrorActionPreference = "SilentlyContinue"
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
 $ConfigPath = Join-Path $PSScriptRoot "config.json"
 if (-not (Test-Path $ConfigPath)) {
-  Write-Host "Nivela Mesh no está configurado en este equipo." -ForegroundColor Red
+  Write-Host ""
+  Write-Host "  ✗ Nivela Mesh no está configurado en este equipo." -ForegroundColor Red
+  Write-Host ""
   exit 1
 }
 $Cfg = Get-Content -Raw -Encoding UTF8 $ConfigPath | ConvertFrom-Json
 
-function Show-Help {
+function Write-Banner([string]$Subtitle = "mesh") {
   Write-Host ""
-  Write-Host "Nivela Mesh CLI" -ForegroundColor Cyan
-  Write-Host "  nivela status            Muestra si el nodo corre y cuándo llegó su último pulso al servidor"
-  Write-Host "  nivela log [-f] [-n 50]  Muestra los logs del nodo (-f para seguir en vivo)"
-  Write-Host "  nivela start             Inicia el nodo en segundo plano"
-  Write-Host "  nivela stop              Detiene el nodo"
-  Write-Host "  nivela restart           Reinicia el nodo"
-  Write-Host "  nivela deactivate        Detiene y borra por completo Nivela Mesh sin dejar rastro"
+  Write-Host "  ╭────────────────────────────────────────────╮" -ForegroundColor DarkCyan
+  Write-Host "  │  " -NoNewline -ForegroundColor DarkCyan
+  Write-Host "n" -NoNewline -ForegroundColor Blue
+  Write-Host "  nivela " -NoNewline -ForegroundColor White
+  Write-Host $Subtitle.PadRight(32) -NoNewline -ForegroundColor Cyan
+  Write-Host "│" -ForegroundColor DarkCyan
+  Write-Host "  ╰────────────────────────────────────────────╯" -ForegroundColor DarkCyan
+  Write-Host ""
+}
+
+function Write-Row([string]$Label, [string]$Value, [string]$Color = "White") {
+  Write-Host ("  {0,-12}" -f $Label) -NoNewline -ForegroundColor DarkGray
+  Write-Host $Value -ForegroundColor $Color
+}
+
+function Format-Age([int]$Sec) {
+  if ($Sec -lt 60) { return "hace $Sec s" }
+  if ($Sec -lt 3600) { return "hace $([int]($Sec / 60)) min" }
+  return "hace $([int]($Sec / 3600)) h"
+}
+
+function Format-Signal([int]$Rssi) {
+  if ($Rssi -ge -60) { return "$Rssi dBm · excelente" }
+  if ($Rssi -ge -75) { return "$Rssi dBm · buena" }
+  return "$Rssi dBm · débil"
+}
+
+function Show-Help {
+  Write-Banner "cli"
+  Write-Host "  Comandos disponibles" -ForegroundColor White
+  Write-Host ""
+  Write-Host "  nivela status            " -NoNewline -ForegroundColor Cyan; Write-Host "Estado del nodo y último pulso en el servidor" -ForegroundColor Gray
+  Write-Host "  nivela log [-f] [-n 50]  " -NoNewline -ForegroundColor Cyan; Write-Host "Ver los logs (-f para seguir en vivo)" -ForegroundColor Gray
+  Write-Host "  nivela start             " -NoNewline -ForegroundColor Cyan; Write-Host "Iniciar el nodo en segundo plano" -ForegroundColor Gray
+  Write-Host "  nivela stop              " -NoNewline -ForegroundColor Cyan; Write-Host "Detener el nodo" -ForegroundColor Gray
+  Write-Host "  nivela restart           " -NoNewline -ForegroundColor Cyan; Write-Host "Reiniciar el nodo" -ForegroundColor Gray
+  Write-Host "  nivela update            " -NoNewline -ForegroundColor Cyan; Write-Host "Actualizar binario y CLI conservando tu configuración" -ForegroundColor Gray
+  Write-Host "  nivela deactivate        " -NoNewline -ForegroundColor Red;  Write-Host "Desinstalar por completo sin dejar rastro" -ForegroundColor Gray
   Write-Host ""
 }
 
 function Start-MeshNode {
   $running = Get-Process -Name "nivela-mesh" -ErrorAction SilentlyContinue
   if ($running) {
-    Write-Host "Nivela Mesh ya está corriendo (PID $($running[0].Id))." -ForegroundColor Yellow
+    Write-Host "  ● Nivela Mesh ya está corriendo (PID $($running[0].Id))." -ForegroundColor Yellow
     return
   }
   $task = Get-ScheduledTask -TaskName $Cfg.taskName -ErrorAction SilentlyContinue
@@ -196,30 +231,23 @@ function Start-MeshNode {
   Start-Sleep -Milliseconds 800
   $proc = Get-Process -Name "nivela-mesh" -ErrorAction SilentlyContinue
   if ($proc) {
-    Write-Host "Nivela Mesh iniciado (PID $($proc[0].Id))." -ForegroundColor Green
+    Write-Host "  ✓ Nivela Mesh iniciado (PID $($proc[0].Id))." -ForegroundColor Green
   } else {
-    Write-Host "Se lanzó Nivela Mesh; revisa 'nivela log' si no arranca." -ForegroundColor Yellow
+    Write-Host "  ▲ Se lanzó Nivela Mesh; revisa 'nivela log' si no arranca." -ForegroundColor Yellow
   }
 }
 
 function Stop-MeshNode {
   Stop-Process -Name "nivela-mesh" -Force -ErrorAction SilentlyContinue
-  Write-Host "Nivela Mesh detenido." -ForegroundColor Yellow
+  Write-Host "  ○ Nivela Mesh detenido." -ForegroundColor Yellow
 }
 
 function Show-Status {
+  Write-Banner "mesh status"
   $proc = Get-Process -Name "nivela-mesh" -ErrorAction SilentlyContinue
-  Write-Host ""
-  Write-Host "=== Nivela Mesh Status ===" -ForegroundColor Cyan
-  Write-Host ("  Nodo:       {0} ({1})" -f $Cfg.name, $Cfg.nodeId)
-  if ($Cfg.room) { Write-Host ("  Habitación: {0}" -f $Cfg.room) }
-  Write-Host ("  Servidor:   {0}" -f $Cfg.server)
-  if ($proc) {
-    Write-Host ("  Proceso:    Corriendo (PID {0})" -f $proc[0].Id) -ForegroundColor Green
-  } else {
-    Write-Host "  Proceso:    Detenido" -ForegroundColor Red
-  }
 
+  $mine = $null
+  $serverErr = $null
   try {
     $nodes = Invoke-RestMethod -Method Get `
       -Uri "$($Cfg.server)/api/nivela/mesh/nodes" `
@@ -227,40 +255,80 @@ function Show-Status {
       -TimeoutSec 8 `
       -ErrorAction Stop
     $mine = @($nodes) | Where-Object { $_.nodeId -eq $Cfg.nodeId } | Select-Object -First 1
-    if ($mine) {
-      $lastMs = [int64]$mine.lastSeenMs
-      $dt = [DateTimeOffset]::FromUnixTimeMilliseconds($lastMs).ToLocalTime()
-      $ageSec = [Math]::Max(0, [int](([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() - $lastMs) / 1000))
-      $ageText = if ($ageSec -lt 60) { "hace $ageSec s" } elseif ($ageSec -lt 3600) { "hace $([int]($ageSec / 60)) min" } else { "hace $([int]($ageSec / 3600)) h" }
-      $online = $ageSec -le 90
-      Write-Host ("  En server:  Sí llegó ({0})" -f ($(if ($online) { "en línea" } else { "sin señal reciente" }))) -ForegroundColor $(if ($online) { "Green" } else { "Yellow" })
-      Write-Host ("  Últ. pulso: {0} ({1})" -f $dt.ToString("yyyy-MM-dd HH:mm:ss"), $ageText)
-      if ($mine.lastSensorId) {
-        $rssiTxt = if ($null -ne $mine.lastRssi) { " · $($mine.lastRssi) dBm" } else { "" }
-        Write-Host ("  Sensor:     {0}{1}" -f $mine.lastSensorId, $rssiTxt)
-      }
-      if ($null -ne $mine.entriesIngested) {
-        Write-Host ("  Lecturas:   {0} recibidas" -f $mine.entriesIngested)
-      }
-    } else {
-      Write-Host "  En server:  Conectado al servidor, pero este nodo aún no ha enviado pulso" -ForegroundColor Yellow
-    }
   } catch {
-    Write-Host ("  En server:  No se pudo consultar ({0})" -f $_.Exception.Message) -ForegroundColor Red
+    $serverErr = $_.Exception.Message
+  }
+
+  # Resumen principal
+  if ($mine) {
+    $lastMs = [int64]$mine.lastSeenMs
+    $dt = [DateTimeOffset]::FromUnixTimeMilliseconds($lastMs).ToLocalTime()
+    $ageSec = [Math]::Max(0, [int](([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() - $lastMs) / 1000))
+    $ageText = Format-Age $ageSec
+    if ($proc -and $ageSec -le 90) {
+      Write-Host "  ● En línea · llegó al servidor $ageText" -ForegroundColor Green
+    } elseif ($ageSec -le 90) {
+      Write-Host "  ▲ Llegó al servidor $ageText (proceso local detenido)" -ForegroundColor Yellow
+    } else {
+      Write-Host "  ▲ Sin pulso reciente · último $ageText" -ForegroundColor Yellow
+    }
+  } elseif ($serverErr) {
+    Write-Host "  ✗ Sin conexión con el servidor" -ForegroundColor Red
+  } elseif ($proc) {
+    Write-Host "  ▲ Corriendo · esperando el primer pulso en el servidor" -ForegroundColor Yellow
+  } else {
+    Write-Host "  ✗ Detenido · nunca ha reportado al servidor" -ForegroundColor Red
+  }
+
+  Write-Host ""
+  Write-Row "Nodo" ("{0} ({1})" -f $Cfg.name, $Cfg.nodeId) "White"
+  if ($Cfg.room) { Write-Row "Habitación" $Cfg.room "White" }
+  Write-Row "Servidor" $Cfg.server "Cyan"
+  if ($proc) {
+    Write-Row "Proceso" ("✓ Corriendo (PID {0})" -f $proc[0].Id) "Green"
+  } else {
+    Write-Row "Proceso" "✗ Detenido" "Red"
+  }
+
+  if ($mine) {
+    Write-Row "Últ. pulso" ("{0} ({1})" -f $dt.ToString("yyyy-MM-dd HH:mm:ss"), $ageText) $(if ($ageSec -le 90) { "Green" } else { "Yellow" })
+    if ($mine.lastSensorId) {
+      $sig = if ($null -ne $mine.lastRssi) { " · $(Format-Signal ([int]$mine.lastRssi))" } else { "" }
+      Write-Row "Sensor" ("{0}{1}" -f $mine.lastSensorId, $sig) "White"
+    }
+    if ($null -ne $mine.entriesIngested) {
+      Write-Row "Lecturas" ("{0} recibidas" -f $mine.entriesIngested) "White"
+    }
+  } elseif ($serverErr) {
+    Write-Row "Error" $serverErr "Red"
   }
 
   if (Test-Path $Cfg.logPath) {
     $lastLine = Get-Content -Tail 1 $Cfg.logPath -ErrorAction SilentlyContinue
     if ($lastLine) {
-      Write-Host ("  Últ. log:   {0}" -f $lastLine) -ForegroundColor DarkGray
+      Write-Host ""
+      Write-Host "  Último log" -ForegroundColor DarkGray
+      Write-Host "  › $lastLine" -ForegroundColor Gray
     }
   }
   Write-Host ""
 }
 
+function Write-ColorLogLine([string]$Line) {
+  if ($Line -match "\bERROR\b|error|failed|panicked") {
+    Write-Host "  $Line" -ForegroundColor Red
+  } elseif ($Line -match "\bWARN\b|warn") {
+    Write-Host "  $Line" -ForegroundColor Yellow
+  } elseif ($Line -match "\bINFO\b|heartbeat|started|connected") {
+    Write-Host "  $Line" -ForegroundColor Cyan
+  } else {
+    Write-Host "  $Line" -ForegroundColor Gray
+  }
+}
+
 function Show-Logs {
   if (-not (Test-Path $Cfg.logPath)) {
-    Write-Host "Todavía no hay archivo de log en $($Cfg.logPath)" -ForegroundColor Yellow
+    Write-Host "  ▲ Todavía no hay logs en $($Cfg.logPath)" -ForegroundColor Yellow
     return
   }
   $follow = $false
@@ -273,35 +341,84 @@ function Show-Logs {
       $i++
     }
   }
+  Write-Banner $(if ($follow) { "logs (en vivo · Ctrl+C para salir)" } else { "logs (últimas $lines líneas)" })
   if ($follow) {
-    Get-Content -Tail $lines -Wait $Cfg.logPath
+    Get-Content -Tail $lines -Wait $Cfg.logPath | ForEach-Object { Write-ColorLogLine $_ }
   } else {
-    Get-Content -Tail $lines $Cfg.logPath
+    Get-Content -Tail $lines $Cfg.logPath | ForEach-Object { Write-ColorLogLine $_ }
+    Write-Host ""
   }
 }
 
-function Invoke-Deactivate {
-  Write-Host "Desactivando y borrando Nivela Mesh sin dejar rastro..." -ForegroundColor Yellow
+function Invoke-Update {
+  Write-Banner "update"
+  $repo = if ($Cfg.repo) { $Cfg.repo } else { "DawntDev/Nivela" }
+  $tmpExe = Join-Path $env:TEMP "nivela-mesh-update.exe"
+  $tmpScript = Join-Path $env:TEMP "install-windows-update.ps1"
+  $oldVer = (& $Cfg.exePath --version 2>$null | Select-Object -First 1)
+  if ($oldVer) { Write-Row "Actual" $oldVer "Gray" }
+
+  try {
+    $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/releases/latest" -Headers @{ "User-Agent" = "nivela-cli" } -TimeoutSec 8 -ErrorAction Stop
+    if ($rel.tag_name) { Write-Row "Última" $rel.tag_name "Cyan" }
+  } catch { }
+
+  Write-Host ""
+  Write-Host "  › Descargando último binario y CLI..." -ForegroundColor Cyan
+  try {
+    $ErrorActionPreference = "Stop"
+    Invoke-WebRequest -Uri "https://github.com/$repo/releases/latest/download/nivela-mesh-windows-x86_64.exe" -OutFile $tmpExe
+    Invoke-WebRequest -Uri "https://raw.githubusercontent.com/$repo/master/mesh/scripts/install-windows.ps1" -OutFile $tmpScript
+  } catch {
+    Write-Host "  ✗ No se pudo descargar la actualización: $($_.Exception.Message)" -ForegroundColor Red
+    Remove-Item -Force $tmpExe, $tmpScript -ErrorAction SilentlyContinue
+    Write-Host ""
+    exit 1
+  }
+
   Stop-Process -Name "nivela-mesh" -Force -ErrorAction SilentlyContinue
+  Start-Sleep -Milliseconds 400
+  & powershell -NoProfile -ExecutionPolicy Bypass -File $tmpScript `
+    -Server $Cfg.server `
+    -Token $Cfg.token `
+    -NodeId $Cfg.nodeId `
+    -Name $Cfg.name `
+    -Room $Cfg.room `
+    -Binary $tmpExe `
+    -Repo $repo
+  Remove-Item -Force $tmpExe, $tmpScript -ErrorAction SilentlyContinue
+  $newVer = (& $Cfg.exePath --version 2>$null | Select-Object -First 1)
+  Write-Host ("  ✓ Actualizado correctamente{0}" -f ($(if ($newVer) { " ($newVer)" } else { "" }))) -ForegroundColor Green
+  Write-Host ""
+}
+
+function Invoke-Deactivate {
+  Write-Banner "deactivate"
+  Stop-Process -Name "nivela-mesh" -Force -ErrorAction SilentlyContinue
+  Write-Host "  ✓ Proceso detenido" -ForegroundColor Green
+
   Unregister-ScheduledTask -TaskName $Cfg.taskName -Confirm:$false -ErrorAction SilentlyContinue
   if ($Cfg.startupVbs -and (Test-Path $Cfg.startupVbs)) {
     Remove-Item -Force $Cfg.startupVbs -ErrorAction SilentlyContinue
   }
+  Write-Host "  ✓ Inicio automático eliminado" -ForegroundColor Green
+
   $tmpInstaller = Join-Path $env:TEMP "install-windows.ps1"
   if (Test-Path $tmpInstaller) { Remove-Item -Force $tmpInstaller -ErrorAction SilentlyContinue }
 
-  # Quitar carpeta del PATH de usuario
   $cur = [Environment]::GetEnvironmentVariable("Path", "User")
   if (-not [string]::IsNullOrWhiteSpace($cur)) {
     $parts = $cur -split ';' | Where-Object { $_ -and ($_.TrimEnd('\') -ine $Cfg.installDir.TrimEnd('\')) }
     [Environment]::SetEnvironmentVariable("Path", ($parts -join ';'), "User")
   }
+  Write-Host "  ✓ Comando 'nivela' retirado del PATH" -ForegroundColor Green
 
-  # Auto-borrado completo de la carpeta tras salir del script
   $dir = $Cfg.installDir
   Start-Process -WindowStyle Hidden -FilePath "cmd.exe" -ArgumentList "/c ping -n 3 127.0.0.1 >nul & rmdir /s /q `"$dir`""
-  Write-Host "Nivela Mesh desactivado y borrado por completo (servicio, binarios, logs y PATH)." -ForegroundColor Green
-  Write-Host "Tip: si quieres invalidar también su token en el servidor, revócalo desde la web o la app." -ForegroundColor DarkGray
+  Write-Host "  ✓ Carpeta de binarios, config y logs borrada sin rastro" -ForegroundColor Green
+  Write-Host ""
+  Write-Host "  Tip: si quieres invalidar también su token en el servidor, revócalo en la web o la app." -ForegroundColor DarkGray
+  Write-Host ""
 }
 
 switch ($Command.ToLower()) {
@@ -311,6 +428,7 @@ switch ($Command.ToLower()) {
   "start"      { Start-MeshNode }
   "stop"       { Stop-MeshNode }
   "restart"    { Stop-MeshNode; Start-Sleep -Milliseconds 400; Start-MeshNode }
+  "update"     { Invoke-Update }
   "deactivate" { Invoke-Deactivate }
   "uninstall"  { Invoke-Deactivate }
   default      { Show-Help }
@@ -318,7 +436,7 @@ switch ($Command.ToLower()) {
 '@
 [System.IO.File]::WriteAllText($CliPs1, $CliContent, $Utf8NoBom)
 
-$CmdShim = "@echo off`r`npowershell -NoProfile -ExecutionPolicy Bypass -File `"%~dp0nivela-cli.ps1`" %*`r`n"
+$CmdShim = "@echo off`r`nchcp 65001 >nul`r`npowershell -NoProfile -ExecutionPolicy Bypass -File `"%~dp0nivela-cli.ps1`" %*`r`n"
 [System.IO.File]::WriteAllText($CliCmd, $CmdShim, $Utf8NoBom)
 Add-ToUserPath $InstallDir
 
@@ -354,4 +472,5 @@ Write-Host ""
 Write-Host "Comandos disponibles (abre una consola nueva si 'nivela' no aparece al instante):" -ForegroundColor Cyan
 Write-Host "  nivela status      Ver si llegó al servidor y cuándo fue el último pulso"
 Write-Host "  nivela log -f      Ver los logs en vivo"
+Write-Host "  nivela update      Actualizar binario y CLI sin reconfigurar"
 Write-Host "  nivela deactivate  Desinstalar por completo sin dejar rastro"
