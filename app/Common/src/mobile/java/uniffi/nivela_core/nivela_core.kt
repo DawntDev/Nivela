@@ -875,6 +875,8 @@ internal interface UniffiForeignFutureCompleteVoid : com.sun.jna.Callback {
 
 
 
+
+
 // A JNA Library to expose the extern-C FFI definitions.
 // This is an implementation detail which will be called internally by the public API.
 
@@ -957,6 +959,8 @@ internal interface UniffiLib : Library {
     fun uniffi_nivela_core_fn_func_direction_from_rate(`mgdlPerMin`: Double,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     fun uniffi_nivela_core_fn_func_embedded_server_clear_readings(uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    fun uniffi_nivela_core_fn_func_embedded_server_set_state_path(`path`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
     fun uniffi_nivela_core_fn_func_embedded_server_start(`bindAddr`: RustBuffer.ByValue,`apiSecret`: RustBuffer.ByValue,`lowLimit`: Int,`highLimit`: Int,`tzOffsetSecs`: Int,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
@@ -1234,6 +1238,8 @@ internal interface UniffiLib : Library {
     ): Short
     fun uniffi_nivela_core_checksum_func_embedded_server_clear_readings(
     ): Short
+    fun uniffi_nivela_core_checksum_func_embedded_server_set_state_path(
+    ): Short
     fun uniffi_nivela_core_checksum_func_embedded_server_start(
     ): Short
     fun uniffi_nivela_core_checksum_func_embedded_server_status(
@@ -1447,6 +1453,9 @@ private fun uniffiCheckApiChecksums(lib: UniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_nivela_core_checksum_func_embedded_server_clear_readings() != 58589.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_func_embedded_server_set_state_path() != 16393.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_nivela_core_checksum_func_embedded_server_start() != 33368.toShort()) {
@@ -5335,6 +5344,18 @@ public object FfiConverterSequenceTypeSibionicsRecord: FfiConverterRustBuffer<Li
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_nivela_core_fn_func_embedded_server_clear_readings(
         _status)
+}
+    
+    
+
+        /**
+         * Configure persistent JSON state file path for paired devices and mesh node metadata.
+         * Call before `embedded_server_start` so paired Mesh node tokens survive restarts and Wi-Fi toggles.
+         */ fun `embeddedServerSetStatePath`(`path`: kotlin.String)
+        = 
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_func_embedded_server_set_state_path(
+        FfiConverterString.lower(`path`),_status)
 }
     
     

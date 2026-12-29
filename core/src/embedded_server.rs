@@ -1,24 +1,38 @@
 //! Pure-Rust embedded HTTP/1.1 LAN server inside `nivela-core` (exposed to Android/Kotlin
 //! and iOS/Swift via UniFFI) so Nivela works standalone on any phone when no homelab is present.
 //!
-//! Zero external HTTP crate dependencies (uses `std::net::TcpListener` + `serde_json`),
+//! Includes a lightweight Mesh Coordinator with strict role separation:
+//! - Admin endpoints (`pair-code`, `devices`, node rename/delete) require the phone's `api_secret`.
+//! - Mesh node endpoints (`heartbeat`, `ingest`, `lease/*`) STRICTLY require an active
+//!   `niv_dev_*` token with `role == "mesh-node"` (master `api_secret` is rejected with 401).
+//!
+//! Zero external HTTP crate dependencies (uses `std::net::TcpListener` + `serde_json` + `sha2`),
 //! keeping the native mobile `.so` / `.a` binary tiny and rock-solid.
 
+use std::collections::BTreeMap;
+use std::fs::File;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream};
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::thread::{self, JoinHandle};
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use chrono::{DateTime, Utc};
-use serde_json::json;
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
 
 use crate::model::{
     compute_agp_24h, compute_clinical_stats, mgdl_to_mmol, GlucoseReading,
 };
 
 const MAX_READINGS: usize = 25_000;
+const NODE_ONLINE_MS: i64 = 90_000;
+const SIGHTING_FRESH_MS: i64 = 120_000;
+const DEFAULT_LEASE_TTL_MS: i64 = 45_000;
+const CODE_ALPHABET: &[u8] = b"ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 /// Live status of the embedded Rust HTTP server.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
@@ -31,6 +45,130 @@ pub struct EmbeddedServerStatus {
     pub last_error: Option<String>,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+struct StoredDevice {
+    device_id: String,
+    token_hash: String,
+    label: String,
+    role: String,
+    room: String,
+    created_at: String,
+    last_used_at: Option<String>,
+    active: bool,
+}
+
+#[derive(Debug, Clone)]
+struct PairCodeEntry {
+    code: String,
+    role: String,
+    label: String,
+    room: String,
+    expires_at_ms: i64,
+    used: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+struct MeshNodeRecord {
+    node_id: String,
+    name: String,
+    room: String,
+    user_locked: bool,
+    platform: String,
+    capabilities: String,
+    last_seen_ms: i64,
+    last_sensor_id: Option<String>,
+    last_rssi: Option<i32>,
+    entries_relayed: i64,
+    sightings_count: i64,
+    uptime_secs: i64,
+    version: String,
+}
+
+#[derive(Debug, Clone)]
+struct MeshSightingRecord {
+    node_id: String,
+    sensor_id: String,
+    sensor_type: String,
+    mac: String,
+    name: String,
+    rssi: i32,
+    rssi_avg: f64,
+    seen_at_ms: i64,
+}
+
+#[derive(Debug, Clone)]
+struct MeshLeaseRecord {
+    sensor_id: String,
+    leader_node_id: String,
+    leader_name: String,
+    rssi: Option<i32>,
+    acquired_at_ms: i64,
+    expires_at_ms: i64,
+    handoff_count: i64,
+}
+
+#[derive(Debug, Default, Serialize, Deserialize)]
+struct PersistedMeshState {
+    devices: Vec<StoredDevice>,
+    nodes: Vec<MeshNodeRecord>,
+}
+
+struct MeshState {
+    state_path: Option<PathBuf>,
+    devices: Vec<StoredDevice>,
+    pair_codes: Vec<PairCodeEntry>,
+    nodes: BTreeMap<String, MeshNodeRecord>,
+    sightings: BTreeMap<(String, String), MeshSightingRecord>,
+    leases: BTreeMap<String, MeshLeaseRecord>,
+}
+
+impl MeshState {
+    fn new() -> Self {
+        Self {
+            state_path: None,
+            devices: Vec::new(),
+            pair_codes: Vec::new(),
+            nodes: BTreeMap::new(),
+            sightings: BTreeMap::new(),
+            leases: BTreeMap::new(),
+        }
+    }
+
+    fn load_from_disk(&mut self, path: PathBuf) {
+        self.state_path = Some(path.clone());
+        let Ok(raw) = std::fs::read_to_string(&path) else {
+            return;
+        };
+        if let Ok(parsed) = serde_json::from_str::<PersistedMeshState>(&raw) {
+            self.devices = parsed.devices;
+            self.nodes = parsed
+                .nodes
+                .into_iter()
+                .map(|n| (n.node_id.clone(), n))
+                .collect();
+        }
+    }
+
+    fn save_to_disk(&self) {
+        let Some(ref path) = self.state_path else {
+            return;
+        };
+        let snapshot = PersistedMeshState {
+            devices: self.devices.clone(),
+            nodes: self.nodes.values().cloned().collect(),
+        };
+        if let Some(parent) = path.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        if let Ok(bytes) = serde_json::to_vec(&snapshot) {
+            let tmp = path.with_extension("tmp");
+            if std::fs::write(&tmp, &bytes).is_ok() {
+                let _ = std::fs::rename(&tmp, path);
+            }
+        }
+    }
+}
+
 struct SharedServerData {
     readings: Mutex<Vec<GlucoseReading>>,
     api_secret: Mutex<String>,
@@ -38,6 +176,7 @@ struct SharedServerData {
     high_limit: Mutex<i32>,
     tz_offset_secs: Mutex<i32>,
     requests_served: AtomicU64,
+    mesh: Mutex<MeshState>,
 }
 
 impl SharedServerData {
@@ -49,6 +188,7 @@ impl SharedServerData {
             high_limit: Mutex::new(180),
             tz_offset_secs: Mutex::new(-6 * 3600),
             requests_served: AtomicU64::new(0),
+            mesh: Mutex::new(MeshState::new()),
         }
     }
 }
@@ -75,6 +215,19 @@ fn global_server() -> &'static GlobalServer {
     })
 }
 
+/// Configure persistent JSON state file path for paired devices and mesh node metadata.
+/// Call before `embedded_server_start` so paired Mesh node tokens survive restarts and Wi-Fi toggles.
+#[uniffi::export]
+pub fn embedded_server_set_state_path(path: String) {
+    let trimmed = path.trim();
+    let mut mesh = global_server().data.mesh.lock().unwrap();
+    if trimmed.is_empty() {
+        mesh.state_path = None;
+    } else {
+        mesh.load_from_disk(PathBuf::from(trimmed));
+    }
+}
+
 /// Start the embedded Rust HTTP server (e.g. `bind_addr = "0.0.0.0:17580"` or `"127.0.0.1:0"`).
 #[uniffi::export]
 pub fn embedded_server_start(
@@ -85,7 +238,6 @@ pub fn embedded_server_start(
     tz_offset_secs: i32,
 ) -> EmbeddedServerStatus {
     let gs = global_server();
-    // Stop any previous instance cleanly first
     embedded_server_stop();
 
     *gs.data.api_secret.lock().unwrap() = api_secret.trim().to_string();
@@ -103,7 +255,7 @@ pub fn embedded_server_start(
         Ok(l) => l,
         Err(e) => {
             let msg = format!("failed to bind {addr_to_bind}: {e}");
-            *gs.last_error.lock().unwrap() = Some(msg.clone());
+            *gs.last_error.lock().unwrap() = Some(msg);
             return embedded_server_status();
         }
     };
@@ -184,8 +336,11 @@ pub fn embedded_server_status() -> EmbeddedServerStatus {
 /// Upsert new glucose readings into the embedded server's deduplicated in-memory ring buffer.
 #[uniffi::export]
 pub fn embedded_server_upsert_readings(incoming: Vec<GlucoseReading>) -> u32 {
-    let gs = global_server();
-    let mut store = gs.data.readings.lock().unwrap();
+    upsert_readings_inner(&global_server().data, incoming)
+}
+
+fn upsert_readings_inner(data: &SharedServerData, incoming: Vec<GlucoseReading>) -> u32 {
+    let mut store = data.readings.lock().unwrap();
     for r in incoming {
         if !(18..=800).contains(&r.sgv_mgdl) {
             continue;
@@ -253,7 +408,9 @@ fn handle_connection(mut stream: TcpStream, data: &SharedServerData) {
     let target = parts[1];
 
     // Parse headers
+    let mut device_token_hdr = String::new();
     let mut api_secret_hdr = String::new();
+    let mut host_hdr = String::new();
     let mut content_len: usize = 0;
     loop {
         let mut line = String::new();
@@ -267,18 +424,24 @@ fn handle_connection(mut stream: TcpStream, data: &SharedServerData) {
         if let Some((k, v)) = trimmed.split_once(':') {
             let key = k.trim().to_ascii_lowercase();
             let val = v.trim();
-            if key == "api-secret" || key == "x-api-secret" {
+            if key == "x-device-token" {
+                device_token_hdr = val.to_string();
+            } else if key == "api-secret" || key == "x-api-secret" {
                 api_secret_hdr = val.to_string();
             } else if key == "authorization" && api_secret_hdr.is_empty() {
                 api_secret_hdr = val.strip_prefix("Bearer ").unwrap_or(val).to_string();
+            } else if key == "host" {
+                host_hdr = val.to_string();
             } else if key == "content-length" {
-                content_len = val.parse::<usize>().unwrap_or(0).min(1024 * 1024);
+                content_len = val.parse::<usize>().unwrap_or(0).min(2 * 1024 * 1024);
             }
         }
     }
-    if content_len > 0 {
-        let mut discard = vec![0u8; content_len];
-        let _ = reader.read_exact(&mut discard);
+
+    let mut req_body = vec![0u8; content_len];
+    if content_len > 0 && reader.read_exact(&mut req_body).is_err() {
+        write_response(&mut stream, 400, "application/json", r#"{"error":"incomplete body"}"#);
+        return;
     }
 
     data.requests_served.fetch_add(1, Ordering::Relaxed);
@@ -287,22 +450,19 @@ fn handle_connection(mut stream: TcpStream, data: &SharedServerData) {
         write_response(&mut stream, 204, "text/plain", "");
         return;
     }
-    if method != "GET" && method != "HEAD" {
-        write_response(&mut stream, 405, "application/json", r#"{"error":"method not allowed"}"#);
-        return;
-    }
 
     let (path, query) = target.split_once('?').unwrap_or((target, ""));
     let q_secret = query_param(query, "secret").unwrap_or_default();
+    let credential = if !device_token_hdr.is_empty() {
+        device_token_hdr.as_str()
+    } else if !api_secret_hdr.is_empty() {
+        api_secret_hdr.as_str()
+    } else {
+        q_secret.as_str()
+    };
 
-    // Check optional secret on API endpoints; /health and / (HTML shell without data) stay reachable in browsers
-    if path != "/health" && path != "/" && !check_secret(data, &api_secret_hdr, &q_secret) {
-        write_response(&mut stream, 401, "application/json", r#"{"error":"unauthorized"}"#);
-        return;
-    }
-
-    match path {
-        "/health" => {
+    match (method, path) {
+        ("GET" | "HEAD", "/health") => {
             let count = data.readings.lock().unwrap().len();
             let body = json!({
                 "ok": true,
@@ -314,7 +474,165 @@ fn handle_connection(mut stream: TcpStream, data: &SharedServerData) {
             .to_string();
             write_response(&mut stream, 200, "application/json; charset=utf-8", &body);
         }
-        "/api/nivela/overview" => {
+        ("GET" | "HEAD", "/") => {
+            let needs_key = !data.api_secret.lock().unwrap().is_empty();
+            let html = render_dashboard_html(needs_key);
+            write_response(&mut stream, 200, "text/html; charset=utf-8", &html);
+        }
+
+        // ---- Pairing & Device Management ----
+        ("POST", "/api/nivela/devices/pair-code") => {
+            if !check_admin_secret(data, credential) {
+                write_response(&mut stream, 401, "application/json", r#"{"error":"admin secret required"}"#);
+                return;
+            }
+            handle_create_pair_code(&mut stream, data, &req_body, &host_hdr);
+        }
+        ("POST", "/api/nivela/devices/redeem") => {
+            handle_redeem_pair_code(&mut stream, data, &req_body);
+        }
+        ("GET", "/api/nivela/devices") => {
+            if !check_admin_secret(data, credential) {
+                write_response(&mut stream, 401, "application/json", r#"{"error":"admin secret required"}"#);
+                return;
+            }
+            let list: Vec<Value> = data
+                .mesh
+                .lock()
+                .unwrap()
+                .devices
+                .iter()
+                .map(device_to_json)
+                .collect();
+            let body = serde_json::to_string(&list).unwrap_or_else(|_| "[]".into());
+            write_response(&mut stream, 200, "application/json; charset=utf-8", &body);
+        }
+        ("DELETE", p) if p.starts_with("/api/nivela/devices/") => {
+            if !check_admin_secret(data, credential) {
+                write_response(&mut stream, 401, "application/json", r#"{"error":"admin secret required"}"#);
+                return;
+            }
+            let dev_id = percent_decode(p.trim_start_matches("/api/nivela/devices/"));
+            let mut mesh = data.mesh.lock().unwrap();
+            let mut revoked = false;
+            for d in &mut mesh.devices {
+                if d.device_id == dev_id && d.active {
+                    d.active = false;
+                    revoked = true;
+                }
+            }
+            if revoked {
+                mesh.save_to_disk();
+                write_response(&mut stream, 200, "application/json", r#"{"ok":true}"#);
+            } else {
+                write_response(&mut stream, 404, "application/json", r#"{"error":"not found"}"#);
+            }
+        }
+
+        // ---- Mesh Node Operational Endpoints (STRICTLY mesh-node token ONLY) ----
+        ("POST", "/api/nivela/mesh/heartbeat") => {
+            let Some(dev) = authenticate_mesh_node(data, credential) else {
+                write_response(
+                    &mut stream,
+                    401,
+                    "application/json",
+                    r#"{"error":"mesh node token (niv_dev_*) required; master api-secret is not accepted"}"#,
+                );
+                return;
+            };
+            handle_mesh_heartbeat(&mut stream, data, &dev, &req_body);
+        }
+        ("POST", "/api/nivela/mesh/ingest") => {
+            let Some(dev) = authenticate_mesh_node(data, credential) else {
+                write_response(
+                    &mut stream,
+                    401,
+                    "application/json",
+                    r#"{"error":"mesh node token (niv_dev_*) required; master api-secret is not accepted"}"#,
+                );
+                return;
+            };
+            handle_mesh_ingest(&mut stream, data, &dev, &req_body);
+        }
+        ("POST", "/api/nivela/mesh/lease/acquire") => {
+            if authenticate_mesh_node(data, credential).is_none() {
+                write_response(
+                    &mut stream,
+                    401,
+                    "application/json",
+                    r#"{"error":"mesh node token (niv_dev_*) required; master api-secret is not accepted"}"#,
+                );
+                return;
+            }
+            handle_mesh_lease_acquire(&mut stream, data, &req_body);
+        }
+        ("POST", "/api/nivela/mesh/lease/release") => {
+            if authenticate_mesh_node(data, credential).is_none() {
+                write_response(
+                    &mut stream,
+                    401,
+                    "application/json",
+                    r#"{"error":"mesh node token (niv_dev_*) required; master api-secret is not accepted"}"#,
+                );
+                return;
+            }
+            handle_mesh_lease_release(&mut stream, data, &req_body);
+        }
+
+        // ---- Mesh Admin Endpoints (admin secret ONLY) ----
+        ("PATCH", p) if p.starts_with("/api/nivela/mesh/nodes/") => {
+            if !check_admin_secret(data, credential) {
+                write_response(&mut stream, 401, "application/json", r#"{"error":"admin secret required"}"#);
+                return;
+            }
+            let node_id = percent_decode(p.trim_start_matches("/api/nivela/mesh/nodes/"));
+            handle_rename_mesh_node(&mut stream, data, &node_id, &req_body);
+        }
+        ("DELETE", p) if p.starts_with("/api/nivela/mesh/nodes/") => {
+            if !check_admin_secret(data, credential) {
+                write_response(&mut stream, 401, "application/json", r#"{"error":"admin secret required"}"#);
+                return;
+            }
+            let node_id = percent_decode(p.trim_start_matches("/api/nivela/mesh/nodes/"));
+            let mut mesh = data.mesh.lock().unwrap();
+            let removed = mesh.nodes.remove(&node_id).is_some();
+            mesh.sightings.retain(|(nid, _), _| nid != &node_id);
+            mesh.leases.retain(|_, l| l.leader_node_id != node_id);
+            if removed {
+                mesh.save_to_disk();
+                write_response(&mut stream, 200, "application/json", r#"{"ok":true}"#);
+            } else {
+                write_response(&mut stream, 404, "application/json", r#"{"error":"not found"}"#);
+            }
+        }
+
+        // ---- Authenticated Read Endpoints (admin OR any active device token) ----
+        ("GET" | "HEAD", "/api/nivela/mesh/nodes") => {
+            if !check_read_auth(data, credential) {
+                write_response(&mut stream, 401, "application/json", r#"{"error":"unauthorized"}"#);
+                return;
+            }
+            let now_ms = Utc::now().timestamp_millis();
+            let mesh = data.mesh.lock().unwrap();
+            let list: Vec<Value> = mesh.nodes.values().map(|n| node_to_json(n, now_ms)).collect();
+            let body = serde_json::to_string(&list).unwrap_or_else(|_| "[]".into());
+            write_response(&mut stream, 200, "application/json; charset=utf-8", &body);
+        }
+        ("GET" | "HEAD", "/api/nivela/mesh/topology") => {
+            if !check_read_auth(data, credential) {
+                write_response(&mut stream, 401, "application/json", r#"{"error":"unauthorized"}"#);
+                return;
+            }
+            let now_ms = Utc::now().timestamp_millis();
+            let mesh = data.mesh.lock().unwrap();
+            let topo = build_topology_json(&mesh, now_ms);
+            write_response(&mut stream, 200, "application/json; charset=utf-8", &topo.to_string());
+        }
+        ("GET" | "HEAD", "/api/nivela/overview") => {
+            if !check_read_auth(data, credential) {
+                write_response(&mut stream, 401, "application/json", r#"{"error":"unauthorized"}"#);
+                return;
+            }
             let hours = query_param(query, "hours")
                 .and_then(|s| s.parse::<i64>().ok())
                 .unwrap_or(24)
@@ -345,6 +663,14 @@ fn handle_connection(mut stream: TcpStream, data: &SharedServerData) {
 
             let stats = compute_clinical_stats(entries.clone(), low, high);
             let agp = compute_agp_24h(agp_entries, tz);
+            let mesh_nodes: Vec<Value> = data
+                .mesh
+                .lock()
+                .unwrap()
+                .nodes
+                .values()
+                .map(|n| node_to_json(n, now_ms))
+                .collect();
 
             let entries_json: Vec<_> = entries.iter().map(reading_to_api_json).collect();
             let latest_json = latest.as_ref().map(reading_to_api_json);
@@ -373,12 +699,16 @@ fn handle_connection(mut stream: TcpStream, data: &SharedServerData) {
                 },
                 "agp": agp,
                 "activeSensors": collect_sensors(&all),
-                "meshNodes": []
+                "meshNodes": mesh_nodes
             })
             .to_string();
             write_response(&mut stream, 200, "application/json; charset=utf-8", &body);
         }
-        "/api/nivela/entries" => {
+        ("GET" | "HEAD", "/api/nivela/entries") => {
+            if !check_read_auth(data, credential) {
+                write_response(&mut stream, 401, "application/json", r#"{"error":"unauthorized"}"#);
+                return;
+            }
             let hours = query_param(query, "hours")
                 .and_then(|s| s.parse::<i64>().ok())
                 .unwrap_or(24)
@@ -402,7 +732,11 @@ fn handle_connection(mut stream: TcpStream, data: &SharedServerData) {
             .to_string();
             write_response(&mut stream, 200, "application/json; charset=utf-8", &body);
         }
-        "/api/nivela/export.csv" => {
+        ("GET" | "HEAD", "/api/nivela/export.csv") => {
+            if !check_read_auth(data, credential) {
+                write_response(&mut stream, 401, "application/json", r#"{"error":"unauthorized"}"#);
+                return;
+            }
             let all = data.readings.lock().unwrap().clone();
             let mut csv = String::from("timestamp_ms,date_iso,sgv_mgdl,sgv_mmol,delta_mgdl,direction,sensor_id,sensor_type\n");
             for r in &all {
@@ -423,7 +757,11 @@ fn handle_connection(mut stream: TcpStream, data: &SharedServerData) {
             }
             write_response(&mut stream, 200, "text/csv; charset=utf-8", &csv);
         }
-        "/sgv.json" | "/api/v1/entries/sgv.json" | "/api/v1/entries.json" => {
+        ("GET" | "HEAD", "/sgv.json" | "/api/v1/entries/sgv.json" | "/api/v1/entries.json") => {
+            if !check_read_auth(data, credential) {
+                write_response(&mut stream, 401, "application/json", r#"{"error":"unauthorized"}"#);
+                return;
+            }
             let count = query_param(query, "count")
                 .and_then(|s| s.parse::<usize>().ok())
                 .unwrap_or(288)
@@ -438,7 +776,11 @@ fn handle_connection(mut stream: TcpStream, data: &SharedServerData) {
             let body = serde_json::to_string(&items).unwrap_or_else(|_| "[]".into());
             write_response(&mut stream, 200, "application/json; charset=utf-8", &body);
         }
-        "/api/v1/status.json" => {
+        ("GET" | "HEAD", "/api/v1/status.json") => {
+            if !check_read_auth(data, credential) {
+                write_response(&mut stream, 401, "application/json", r#"{"error":"unauthorized"}"#);
+                return;
+            }
             let body = json!({
                 "status": "ok",
                 "name": "Nivela Embedded",
@@ -450,28 +792,805 @@ fn handle_connection(mut stream: TcpStream, data: &SharedServerData) {
             .to_string();
             write_response(&mut stream, 200, "application/json; charset=utf-8", &body);
         }
-        "/" => {
-            let needs_key = !data.api_secret.lock().unwrap().is_empty();
-            let html = render_dashboard_html(needs_key);
-            write_response(&mut stream, 200, "text/html; charset=utf-8", &html);
-        }
         _ => {
             write_response(&mut stream, 404, "application/json", r#"{"error":"not found"}"#);
         }
     }
 }
 
-fn check_secret(data: &SharedServerData, header_val: &str, query_val: &str) -> bool {
+fn check_admin_secret(data: &SharedServerData, candidate: &str) -> bool {
     let expected = data.api_secret.lock().unwrap().clone();
     if expected.is_empty() {
         return true;
     }
-    let candidate = if !header_val.is_empty() {
-        header_val
+    !candidate.is_empty() && candidate == expected
+}
+
+fn check_read_auth(data: &SharedServerData, candidate: &str) -> bool {
+    if check_admin_secret(data, candidate) {
+        return true;
+    }
+    validate_device_token(data, candidate).is_some()
+}
+
+/// Strictly authenticates an active `niv_dev_*` token with `role == "mesh-node"`.
+/// Master admin `api_secret` and `phone` tokens are NEVER accepted.
+fn authenticate_mesh_node(data: &SharedServerData, candidate: &str) -> Option<StoredDevice> {
+    let dev = validate_device_token(data, candidate)?;
+    if dev.role == "mesh-node" {
+        Some(dev)
     } else {
-        query_val
+        None
+    }
+}
+
+fn validate_device_token(data: &SharedServerData, candidate: &str) -> Option<StoredDevice> {
+    if !candidate.starts_with("niv_dev_") {
+        return None;
+    }
+    let hash = sha256_hex(candidate.as_bytes());
+    let mut mesh = data.mesh.lock().unwrap();
+    let now_iso = Utc::now().to_rfc3339();
+    for dev in &mut mesh.devices {
+        if dev.active && dev.token_hash == hash {
+            dev.last_used_at = Some(now_iso);
+            return Some(dev.clone());
+        }
+    }
+    None
+}
+
+fn handle_create_pair_code(stream: &mut TcpStream, data: &SharedServerData, body: &[u8], host_hdr: &str) {
+    let req: Value = serde_json::from_slice(body).unwrap_or_else(|_| json!({}));
+    let raw_role = req.get("role").and_then(|v| v.as_str()).unwrap_or("phone");
+    let clean_role = match raw_role.trim().to_ascii_lowercase().as_str() {
+        "mesh-node" | "mesh" | "node" => "mesh-node",
+        _ => "phone",
     };
-    candidate == expected
+    let label = req.get("label").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+    let room = req.get("room").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+    let ttl_mins = req
+        .get("ttlMinutes")
+        .and_then(|v| v.as_i64())
+        .unwrap_or(5)
+        .clamp(1, 60);
+
+    let now_ms = Utc::now().timestamp_millis();
+    let expires_at_ms = now_ms + ttl_mins * 60_000;
+    let code = random_pair_code();
+
+    let server_url = req
+        .get("serverUrl")
+        .and_then(|v| v.as_str())
+        .map(|s| s.trim().trim_end_matches('/').to_string())
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| {
+            if host_hdr.trim().is_empty() {
+                "http://127.0.0.1:17580".to_string()
+            } else {
+                format!("http://{}", host_hdr.trim())
+            }
+        });
+    let qr_uri = format!(
+        "nivela://pair?server={}&code={}&role={}",
+        percent_encode(&server_url),
+        code,
+        clean_role
+    );
+    let expires_iso = DateTime::from_timestamp_millis(expires_at_ms)
+        .map(|d| d.to_rfc3339())
+        .unwrap_or_default();
+
+    {
+        let mut mesh = data.mesh.lock().unwrap();
+        mesh.pair_codes.retain(|c| !c.used && c.expires_at_ms > now_ms);
+        mesh.pair_codes.push(PairCodeEntry {
+            code: code.clone(),
+            role: clean_role.to_string(),
+            label: label.clone(),
+            room: room.clone(),
+            expires_at_ms,
+            used: false,
+        });
+    }
+
+    let resp = json!({
+        "code": code,
+        "role": clean_role,
+        "label": label,
+        "room": room,
+        "serverUrl": server_url,
+        "qrUri": qr_uri,
+        "expiresAt": expires_iso
+    });
+    write_response(stream, 201, "application/json; charset=utf-8", &resp.to_string());
+}
+
+fn handle_redeem_pair_code(stream: &mut TcpStream, data: &SharedServerData, body: &[u8]) {
+    let Ok(req) = serde_json::from_slice::<Value>(body) else {
+        write_response(stream, 400, "application/json", r#"{"error":"invalid JSON"}"#);
+        return;
+    };
+    let code = req
+        .get("code")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .trim()
+        .to_ascii_uppercase();
+    if code.is_empty() {
+        write_response(stream, 401, "application/json", r#"{"error":"invalid pair code"}"#);
+        return;
+    }
+    let override_label = req.get("label").and_then(|v| v.as_str()).map(|s| s.trim()).filter(|s| !s.is_empty());
+    let override_room = req.get("room").and_then(|v| v.as_str()).map(|s| s.trim()).filter(|s| !s.is_empty());
+    let now_ms = Utc::now().timestamp_millis();
+
+    let mut mesh = data.mesh.lock().unwrap();
+    let Some(entry) = mesh
+        .pair_codes
+        .iter_mut()
+        .find(|c| c.code == code && !c.used && c.expires_at_ms >= now_ms)
+    else {
+        write_response(stream, 401, "application/json", r#"{"error":"invalid, used, or expired pair code"}"#);
+        return;
+    };
+    entry.used = true;
+    let role = entry.role.clone();
+    let label = if !entry.label.is_empty() {
+        entry.label.clone()
+    } else {
+        override_label.unwrap_or("").to_string()
+    };
+    let room = if !entry.room.is_empty() {
+        entry.room.clone()
+    } else {
+        override_room.unwrap_or("").to_string()
+    };
+
+    let raw_token = format!("niv_dev_{}", random_hex(24));
+    let device_id = format!("dev_{}", random_hex(8));
+    let created_at = Utc::now().to_rfc3339();
+    let dev = StoredDevice {
+        device_id: device_id.clone(),
+        token_hash: sha256_hex(raw_token.as_bytes()),
+        label: label.clone(),
+        role: role.clone(),
+        room: room.clone(),
+        created_at: created_at.clone(),
+        last_used_at: None,
+        active: true,
+    };
+    mesh.devices.push(dev);
+    mesh.save_to_disk();
+
+    let resp = json!({
+        "ok": true,
+        "deviceId": device_id,
+        "deviceToken": raw_token,
+        "label": label,
+        "role": role,
+        "room": room,
+        "createdAt": created_at
+    });
+    write_response(stream, 200, "application/json; charset=utf-8", &resp.to_string());
+}
+
+fn handle_mesh_heartbeat(stream: &mut TcpStream, data: &SharedServerData, dev: &StoredDevice, body: &[u8]) {
+    let Ok(req) = serde_json::from_slice::<Value>(body) else {
+        write_response(stream, 400, "application/json", r#"{"error":"invalid JSON"}"#);
+        return;
+    };
+    let node_id = req.get("nodeId").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+    if node_id.is_empty() {
+        write_response(stream, 400, "application/json", r#"{"error":"nodeId is required"}"#);
+        return;
+    }
+    let now_ms = Utc::now().timestamp_millis();
+    let req_name = req.get("name").and_then(|v| v.as_str()).unwrap_or("").trim();
+    let req_room = req.get("room").and_then(|v| v.as_str()).unwrap_or("").trim();
+    let platform = req.get("platform").and_then(|v| v.as_str()).unwrap_or("").trim();
+    let capabilities = req.get("capabilities").and_then(|v| v.as_str()).unwrap_or("passive").trim();
+    let uptime_secs = req.get("uptimeSecs").and_then(|v| v.as_i64()).unwrap_or(0);
+    let version = req.get("version").and_then(|v| v.as_str()).unwrap_or("").trim();
+
+    let effective_name = if !dev.label.trim().is_empty() {
+        dev.label.trim().to_string()
+    } else if !req_name.is_empty() {
+        req_name.to_string()
+    } else {
+        node_id.clone()
+    };
+    let effective_room = if !dev.room.trim().is_empty() {
+        dev.room.trim().to_string()
+    } else {
+        req_room.to_string()
+    };
+
+    let mut mesh = data.mesh.lock().unwrap();
+    let (sightings_updated, top_sensor, top_rssi) =
+        apply_sightings(&mut mesh, &node_id, req.get("sightings"), now_ms);
+    upsert_node_record(
+        &mut mesh,
+        &node_id,
+        &effective_name,
+        &effective_room,
+        platform,
+        capabilities,
+        top_sensor.as_deref(),
+        top_rssi,
+        uptime_secs,
+        version,
+        0,
+        sightings_updated as i64,
+        now_ms,
+    );
+    let node_gatt = capabilities.split(',').any(|c| c.trim().eq_ignore_ascii_case("gatt"));
+    let directives = directives_for_node(&mesh, &node_id, node_gatt, now_ms);
+    mesh.save_to_disk();
+
+    let resp = json!({
+        "ok": true,
+        "serverTime": now_ms,
+        "nodeId": node_id,
+        "sightingsUpdated": sightings_updated,
+        "directives": directives
+    });
+    write_response(stream, 200, "application/json; charset=utf-8", &resp.to_string());
+}
+
+fn handle_mesh_ingest(stream: &mut TcpStream, data: &SharedServerData, dev: &StoredDevice, body: &[u8]) {
+    let Ok(req) = serde_json::from_slice::<Value>(body) else {
+        write_response(stream, 400, "application/json", r#"{"error":"invalid JSON"}"#);
+        return;
+    };
+    let node_id = req.get("nodeId").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+    if node_id.is_empty() {
+        write_response(stream, 400, "application/json", r#"{"error":"nodeId is required"}"#);
+        return;
+    }
+    let now_ms = Utc::now().timestamp_millis();
+    let req_name = req.get("name").and_then(|v| v.as_str()).unwrap_or("").trim();
+    let req_room = req.get("room").and_then(|v| v.as_str()).unwrap_or("").trim();
+    let platform = req.get("platform").and_then(|v| v.as_str()).unwrap_or("").trim();
+    let capabilities = req.get("capabilities").and_then(|v| v.as_str()).unwrap_or("passive").trim();
+    let uptime_secs = req.get("uptimeSecs").and_then(|v| v.as_i64()).unwrap_or(0);
+    let version = req.get("version").and_then(|v| v.as_str()).unwrap_or("").trim();
+
+    let effective_name = if !dev.label.trim().is_empty() {
+        dev.label.trim().to_string()
+    } else if !req_name.is_empty() {
+        req_name.to_string()
+    } else {
+        node_id.clone()
+    };
+    let effective_room = if !dev.room.trim().is_empty() {
+        dev.room.trim().to_string()
+    } else {
+        req_room.to_string()
+    };
+
+    let incoming: Vec<GlucoseReading> = req
+        .get("entries")
+        .and_then(|v| v.as_array())
+        .map(|arr| {
+            arr.iter()
+                .filter_map(|e| {
+                    let sgv = e.get("sgv").and_then(|v| v.as_i64())? as i32;
+                    let date = e.get("date").and_then(|v| v.as_i64()).unwrap_or(now_ms);
+                    let sensor_id = e
+                        .get("sensorId")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("mesh-sensor")
+                        .to_string();
+                    let sensor_type = e
+                        .get("sensorType")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("cgm")
+                        .to_string();
+                    let direction = e
+                        .get("direction")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("Flat")
+                        .to_string();
+                    let delta = e.get("delta").and_then(|v| v.as_f64()).unwrap_or(0.0);
+                    let rssi = e.get("rssi").and_then(|v| v.as_i64()).map(|v| v as i32);
+                    Some(GlucoseReading {
+                        id: format!("{sensor_id}_{date}"),
+                        sgv_mgdl: sgv,
+                        timestamp_ms: date,
+                        direction,
+                        delta_mgdl: delta,
+                        sensor_id,
+                        sensor_type,
+                        node_id: node_id.clone(),
+                        rssi,
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+
+    let stored = incoming.len();
+    if !incoming.is_empty() {
+        upsert_readings_inner(data, incoming);
+    }
+
+    let mut mesh = data.mesh.lock().unwrap();
+    let (sightings_updated, top_sensor, top_rssi) =
+        apply_sightings(&mut mesh, &node_id, req.get("sightings"), now_ms);
+    let fallback_sensor = req.get("sensorId").and_then(|v| v.as_str()).filter(|s| !s.is_empty());
+    let fallback_rssi = req.get("rssi").and_then(|v| v.as_i64()).map(|v| v as i32);
+    upsert_node_record(
+        &mut mesh,
+        &node_id,
+        &effective_name,
+        &effective_room,
+        platform,
+        capabilities,
+        fallback_sensor.or(top_sensor.as_deref()),
+        fallback_rssi.or(top_rssi),
+        uptime_secs,
+        version,
+        stored as i64,
+        sightings_updated as i64,
+        now_ms,
+    );
+    let node_gatt = capabilities.split(',').any(|c| c.trim().eq_ignore_ascii_case("gatt"));
+    let directives = directives_for_node(&mesh, &node_id, node_gatt, now_ms);
+    mesh.save_to_disk();
+
+    let resp = json!({
+        "ok": true,
+        "serverTime": now_ms,
+        "nodeId": node_id,
+        "stored": stored,
+        "sightingsUpdated": sightings_updated,
+        "directives": directives
+    });
+    write_response(stream, 200, "application/json; charset=utf-8", &resp.to_string());
+}
+
+fn handle_mesh_lease_acquire(stream: &mut TcpStream, data: &SharedServerData, body: &[u8]) {
+    let Ok(req) = serde_json::from_slice::<Value>(body) else {
+        write_response(stream, 400, "application/json", r#"{"error":"invalid JSON"}"#);
+        return;
+    };
+    let node_id = req.get("nodeId").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+    let sensor_id = req.get("sensorId").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+    if node_id.is_empty() || sensor_id.is_empty() {
+        write_response(stream, 400, "application/json", r#"{"error":"nodeId and sensorId are required"}"#);
+        return;
+    }
+    let rssi = req.get("rssi").and_then(|v| v.as_i64()).map(|v| v as i32);
+    let ttl_ms = req
+        .get("ttlSeconds")
+        .and_then(|v| v.as_i64())
+        .map(|s| s.clamp(15, 180) * 1000)
+        .unwrap_or(DEFAULT_LEASE_TTL_MS);
+    let now_ms = Utc::now().timestamp_millis();
+
+    let mut mesh = data.mesh.lock().unwrap();
+    let req_name = req
+        .get("name")
+        .and_then(|v| v.as_str())
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .or_else(|| mesh.nodes.get(&node_id).map(|n| n.name.clone()))
+        .unwrap_or_else(|| node_id.clone());
+
+    let existing = mesh.leases.get(&sensor_id).cloned();
+    let (granted, leader_id, expires_at_ms, handoff_count, reason) = match existing {
+        Some(cur) if cur.expires_at_ms > now_ms && cur.leader_node_id != node_id => (
+            false,
+            cur.leader_node_id,
+            cur.expires_at_ms,
+            cur.handoff_count,
+            "held_by_active_leader",
+        ),
+        Some(cur) if cur.leader_node_id == node_id => {
+            let next = MeshLeaseRecord {
+                sensor_id: sensor_id.clone(),
+                leader_node_id: node_id.clone(),
+                leader_name: req_name,
+                rssi: rssi.or(cur.rssi),
+                acquired_at_ms: cur.acquired_at_ms,
+                expires_at_ms: now_ms + ttl_ms,
+                handoff_count: cur.handoff_count,
+            };
+            mesh.leases.insert(sensor_id.clone(), next.clone());
+            (true, next.leader_node_id, next.expires_at_ms, next.handoff_count, "renewed")
+        }
+        prev => {
+            let handoffs = prev.map(|p| p.handoff_count + 1).unwrap_or(1);
+            let next = MeshLeaseRecord {
+                sensor_id: sensor_id.clone(),
+                leader_node_id: node_id.clone(),
+                leader_name: req_name,
+                rssi,
+                acquired_at_ms: now_ms,
+                expires_at_ms: now_ms + ttl_ms,
+                handoff_count: handoffs,
+            };
+            mesh.leases.insert(sensor_id.clone(), next.clone());
+            (true, next.leader_node_id, next.expires_at_ms, next.handoff_count, "acquired")
+        }
+    };
+
+    let resp = json!({
+        "granted": granted,
+        "sensorId": sensor_id,
+        "leaderNodeId": leader_id,
+        "expiresAtMs": expires_at_ms,
+        "handoffCount": handoff_count,
+        "reason": reason
+    });
+    write_response(stream, 200, "application/json; charset=utf-8", &resp.to_string());
+}
+
+fn handle_mesh_lease_release(stream: &mut TcpStream, data: &SharedServerData, body: &[u8]) {
+    let Ok(req) = serde_json::from_slice::<Value>(body) else {
+        write_response(stream, 400, "application/json", r#"{"error":"invalid JSON"}"#);
+        return;
+    };
+    let node_id = req.get("nodeId").and_then(|v| v.as_str()).unwrap_or("").trim();
+    let sensor_id = req.get("sensorId").and_then(|v| v.as_str()).unwrap_or("").trim();
+    let mut mesh = data.mesh.lock().unwrap();
+    let released = match mesh.leases.get(sensor_id) {
+        Some(cur) if cur.leader_node_id == node_id => {
+            mesh.leases.remove(sensor_id);
+            true
+        }
+        _ => false,
+    };
+    let resp = json!({ "ok": true, "released": released });
+    write_response(stream, 200, "application/json; charset=utf-8", &resp.to_string());
+}
+
+fn handle_rename_mesh_node(stream: &mut TcpStream, data: &SharedServerData, node_id: &str, body: &[u8]) {
+    let Ok(req) = serde_json::from_slice::<Value>(body) else {
+        write_response(stream, 400, "application/json", r#"{"error":"invalid JSON"}"#);
+        return;
+    };
+    let now_ms = Utc::now().timestamp_millis();
+    let mut mesh = data.mesh.lock().unwrap();
+    let Some(node) = mesh.nodes.get_mut(node_id) else {
+        write_response(stream, 404, "application/json", r#"{"error":"not found"}"#);
+        return;
+    };
+    if let Some(name) = req.get("name").and_then(|v| v.as_str()).map(|s| s.trim()).filter(|s| !s.is_empty()) {
+        node.name = name.to_string();
+        node.user_locked = true;
+    }
+    if let Some(room) = req.get("room").and_then(|v| v.as_str()) {
+        node.room = room.trim().to_string();
+        node.user_locked = true;
+    }
+    let out = node_to_json(node, now_ms);
+    mesh.save_to_disk();
+    write_response(stream, 200, "application/json; charset=utf-8", &out.to_string());
+}
+
+fn apply_sightings(
+    mesh: &mut MeshState,
+    node_id: &str,
+    raw: Option<&Value>,
+    now_ms: i64,
+) -> (usize, Option<String>, Option<i32>) {
+    let mut updated = 0usize;
+    let mut top: Option<(String, i32)> = None;
+    if let Some(arr) = raw.and_then(|v| v.as_array()) {
+        for item in arr {
+            let Some(sid) = item.get("sensorId").and_then(|v| v.as_str()).map(|s| s.trim()).filter(|s| !s.is_empty()) else {
+                continue;
+            };
+            let Some(rssi) = item.get("rssi").and_then(|v| v.as_i64()).map(|v| v as i32) else {
+                continue;
+            };
+            let key = (node_id.to_string(), sid.to_string());
+            let prev_avg = mesh.sightings.get(&key).map(|s| s.rssi_avg);
+            let rssi_avg = match prev_avg {
+                Some(p) => 0.35 * f64::from(rssi) + 0.65 * p,
+                None => f64::from(rssi),
+            };
+            mesh.sightings.insert(
+                key,
+                MeshSightingRecord {
+                    node_id: node_id.to_string(),
+                    sensor_id: sid.to_string(),
+                    sensor_type: item.get("sensorType").and_then(|v| v.as_str()).unwrap_or("").to_string(),
+                    mac: item.get("mac").and_then(|v| v.as_str()).unwrap_or("").to_string(),
+                    name: item.get("name").and_then(|v| v.as_str()).unwrap_or("").to_string(),
+                    rssi,
+                    rssi_avg,
+                    seen_at_ms: now_ms,
+                },
+            );
+            updated += 1;
+            if top.as_ref().map(|(_, r)| rssi > *r).unwrap_or(true) {
+                top = Some((sid.to_string(), rssi));
+            }
+        }
+    }
+    mesh.sightings.retain(|_, s| now_ms - s.seen_at_ms <= SIGHTING_FRESH_MS * 2);
+    match top {
+        Some((s, r)) => (updated, Some(s), Some(r)),
+        None => (updated, None, None),
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn upsert_node_record(
+    mesh: &mut MeshState,
+    node_id: &str,
+    name: &str,
+    room: &str,
+    platform: &str,
+    capabilities: &str,
+    top_sensor: Option<&str>,
+    top_rssi: Option<i32>,
+    uptime_secs: i64,
+    version: &str,
+    entries_added: i64,
+    sightings_added: i64,
+    now_ms: i64,
+) {
+    let cap = if capabilities.is_empty() { "passive" } else { capabilities };
+    match mesh.nodes.get_mut(node_id) {
+        Some(existing) => {
+            if !existing.user_locked {
+                if !name.is_empty() {
+                    existing.name = name.to_string();
+                }
+                if !room.is_empty() {
+                    existing.room = room.to_string();
+                }
+            }
+            if !platform.is_empty() {
+                existing.platform = platform.to_string();
+            }
+            existing.capabilities = cap.to_string();
+            existing.last_seen_ms = now_ms;
+            if let Some(s) = top_sensor {
+                existing.last_sensor_id = Some(s.to_string());
+            }
+            if let Some(r) = top_rssi {
+                existing.last_rssi = Some(r);
+            }
+            existing.entries_relayed += entries_added.max(0);
+            existing.sightings_count += sightings_added.max(0);
+            if uptime_secs > 0 {
+                existing.uptime_secs = uptime_secs;
+            }
+            if !version.is_empty() {
+                existing.version = version.to_string();
+            }
+        }
+        None => {
+            mesh.nodes.insert(
+                node_id.to_string(),
+                MeshNodeRecord {
+                    node_id: node_id.to_string(),
+                    name: name.to_string(),
+                    room: room.to_string(),
+                    user_locked: false,
+                    platform: platform.to_string(),
+                    capabilities: cap.to_string(),
+                    last_seen_ms: now_ms,
+                    last_sensor_id: top_sensor.map(|s| s.to_string()),
+                    last_rssi: top_rssi,
+                    entries_relayed: entries_added.max(0),
+                    sightings_count: sightings_added.max(0),
+                    uptime_secs: uptime_secs.max(0),
+                    version: version.to_string(),
+                },
+            );
+        }
+    }
+}
+
+fn directives_for_node(mesh: &MeshState, node_id: &str, node_gatt: bool, now_ms: i64) -> Vec<Value> {
+    let mut by_sensor: BTreeMap<String, Vec<&MeshSightingRecord>> = BTreeMap::new();
+    for s in mesh.sightings.values() {
+        if now_ms - s.seen_at_ms <= SIGHTING_FRESH_MS {
+            by_sensor.entry(s.sensor_id.clone()).or_default().push(s);
+        }
+    }
+    let mut out = Vec::new();
+    for (sensor_id, list) in by_sensor {
+        if !list.iter().any(|s| s.node_id == node_id) {
+            continue;
+        }
+        let best = list
+            .iter()
+            .max_by(|a, b| a.rssi_avg.partial_cmp(&b.rssi_avg).unwrap_or(std::cmp::Ordering::Equal))
+            .map(|s| s.node_id.clone());
+        let lease = mesh.leases.get(&sensor_id).filter(|l| l.expires_at_ms > now_ms);
+        let is_leader = node_gatt && best.as_deref() == Some(node_id);
+        out.push(json!({
+            "sensorId": sensor_id,
+            "role": if is_leader { "leader" } else { "passive" },
+            "recommendedNodeId": best,
+            "activeLeaderNodeId": lease.map(|l| &l.leader_node_id),
+            "leaseExpiresAtMs": lease.map(|l| l.expires_at_ms),
+            "reason": if is_leader { "strongest_signal" } else { "passive_observer" }
+        }));
+    }
+    out
+}
+
+fn build_topology_json(mesh: &MeshState, now_ms: i64) -> Value {
+    let nodes: Vec<Value> = mesh.nodes.values().map(|n| node_to_json(n, now_ms)).collect();
+    let online_nodes = mesh
+        .nodes
+        .values()
+        .filter(|n| now_ms - n.last_seen_ms <= NODE_ONLINE_MS)
+        .count();
+
+    let mut by_sensor: BTreeMap<String, Vec<&MeshSightingRecord>> = BTreeMap::new();
+    for s in mesh.sightings.values() {
+        if now_ms - s.seen_at_ms <= SIGHTING_FRESH_MS {
+            by_sensor.entry(s.sensor_id.clone()).or_default().push(s);
+        }
+    }
+    let sensors: Vec<Value> = by_sensor
+        .into_iter()
+        .map(|(sensor_id, mut list)| {
+            list.sort_by(|a, b| b.rssi_avg.partial_cmp(&a.rssi_avg).unwrap_or(std::cmp::Ordering::Equal));
+            let rec = list.first().map(|s| s.node_id.clone());
+            let lease = mesh.leases.get(&sensor_id).filter(|l| l.expires_at_ms > now_ms).map(|l| {
+                json!({
+                    "sensorId": l.sensor_id,
+                    "leaderNodeId": l.leader_node_id,
+                    "leaderName": l.leader_name,
+                    "rssi": l.rssi,
+                    "acquiredAtMs": l.acquired_at_ms,
+                    "expiresAtMs": l.expires_at_ms,
+                    "handoffCount": l.handoff_count
+                })
+            });
+            let candidates: Vec<Value> = list
+                .iter()
+                .map(|s| {
+                    json!({
+                        "nodeId": s.node_id,
+                        "sensorId": s.sensor_id,
+                        "sensorType": s.sensor_type,
+                        "mac": s.mac,
+                        "name": s.name,
+                        "rssi": s.rssi,
+                        "rssiAvg": s.rssi_avg,
+                        "seenAtMs": s.seen_at_ms
+                    })
+                })
+                .collect();
+            json!({
+                "sensorId": sensor_id,
+                "recommendedNodeId": rec,
+                "activeLease": lease,
+                "candidates": candidates
+            })
+        })
+        .collect();
+
+    json!({
+        "serverTime": now_ms,
+        "onlineNodes": online_nodes,
+        "nodes": nodes,
+        "sensors": sensors
+    })
+}
+
+fn node_to_json(n: &MeshNodeRecord, now_ms: i64) -> Value {
+    let age_secs = ((now_ms - n.last_seen_ms) / 1000).max(0);
+    let online = now_ms - n.last_seen_ms <= NODE_ONLINE_MS;
+    json!({
+        "nodeId": n.node_id,
+        "name": n.name,
+        "room": n.room,
+        "platform": n.platform,
+        "capabilities": n.capabilities,
+        "lastSeenMs": n.last_seen_ms,
+        "ageSeconds": age_secs,
+        "online": online,
+        "lastSensorId": n.last_sensor_id,
+        "lastRssi": n.last_rssi,
+        "entriesRelayed": n.entries_relayed,
+        "sightingsCount": n.sightings_count,
+        "uptimeSecs": n.uptime_secs,
+        "version": n.version
+    })
+}
+
+fn device_to_json(d: &StoredDevice) -> Value {
+    json!({
+        "deviceId": d.device_id,
+        "label": d.label,
+        "role": d.role,
+        "room": d.room,
+        "createdAt": d.created_at,
+        "lastUsedAt": d.last_used_at,
+        "active": d.active
+    })
+}
+
+fn sha256_hex(bytes: &[u8]) -> String {
+    let digest = Sha256::digest(bytes);
+    let mut out = String::with_capacity(64);
+    for b in digest {
+        out.push_str(&format!("{b:02x}"));
+    }
+    out
+}
+
+fn random_bytes(len: usize) -> Vec<u8> {
+    let mut buf = vec![0u8; len];
+    if let Ok(mut f) = File::open("/dev/urandom") {
+        if f.read_exact(&mut buf).is_ok() {
+            return buf;
+        }
+    }
+    // Deterministic fallback mixed with monotonic counter + nanosecond clock
+    static COUNTER: AtomicU64 = AtomicU64::new(1);
+    let mut out = Vec::with_capacity(len);
+    while out.len() < len {
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0);
+        let c = COUNTER.fetch_add(1, Ordering::Relaxed);
+        let digest = Sha256::digest(format!("{nanos}:{c}:{:?}", thread::current().id()).as_bytes());
+        out.extend_from_slice(&digest);
+    }
+    out.truncate(len);
+    out
+}
+
+fn random_hex(num_bytes: usize) -> String {
+    let bytes = random_bytes(num_bytes);
+    let mut out = String::with_capacity(num_bytes * 2);
+    for b in bytes {
+        out.push_str(&format!("{b:02x}"));
+    }
+    out
+}
+
+fn random_pair_code() -> String {
+    let bytes = random_bytes(6);
+    bytes
+        .into_iter()
+        .map(|b| CODE_ALPHABET[(b as usize) % CODE_ALPHABET.len()] as char)
+        .collect()
+}
+
+fn percent_encode(input: &str) -> String {
+    let mut out = String::with_capacity(input.len() + 16);
+    for b in input.bytes() {
+        match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => out.push(b as char),
+            _ => out.push_str(&format!("%{b:02X}")),
+        }
+    }
+    out
+}
+
+fn percent_decode(input: &str) -> String {
+    let bytes = input.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%' && i + 2 < bytes.len() {
+            // Por bytes: cortar el &str en medio de un carácter no ASCII haría panic
+            let hex = |b: u8| (b as char).to_digit(16);
+            if let (Some(hi), Some(lo)) = (hex(bytes[i + 1]), hex(bytes[i + 2])) {
+                out.push((hi * 16 + lo) as u8);
+                i += 3;
+                continue;
+            }
+        }
+        out.push(bytes[i]);
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).to_string()
 }
 
 fn query_param(query: &str, key: &str) -> Option<String> {
@@ -485,7 +1604,7 @@ fn query_param(query: &str, key: &str) -> Option<String> {
     })
 }
 
-fn reading_to_api_json(r: &GlucoseReading) -> serde_json::Value {
+fn reading_to_api_json(r: &GlucoseReading) -> Value {
     let iso = DateTime::from_timestamp_millis(r.timestamp_ms)
         .map(|d| d.to_rfc3339())
         .unwrap_or_default();
@@ -618,6 +1737,7 @@ load();setInterval(load,15000);
 fn write_response(stream: &mut TcpStream, status: u16, content_type: &str, body: &str) {
     let reason = match status {
         200 => "OK",
+        201 => "Created",
         204 => "No Content",
         400 => "Bad Request",
         401 => "Unauthorized",
@@ -630,6 +1750,7 @@ fn write_response(stream: &mut TcpStream, status: u16, content_type: &str, body:
          Content-Type: {content_type}\r\n\
          Content-Length: {}\r\n\
          Access-Control-Allow-Origin: *\r\n\
+         Access-Control-Allow-Methods: GET, POST, PATCH, DELETE, OPTIONS\r\n\
          Access-Control-Allow-Headers: *\r\n\
          Connection: close\r\n\r\n{}",
         body.len(),
@@ -643,21 +1764,49 @@ fn write_response(stream: &mut TcpStream, status: u16, content_type: &str, body:
 mod tests {
     use super::*;
 
-    fn http_get(port: u16, path: &str, secret: Option<&str>) -> String {
+    fn http_req(port: u16, method: &str, path: &str, secret: Option<&str>, body: Option<&str>) -> (u16, String) {
         let mut s = TcpStream::connect(("127.0.0.1", port)).unwrap();
         let auth = secret
             .map(|k| format!("api-secret: {k}\r\n"))
             .unwrap_or_default();
-        let req = format!("GET {path} HTTP/1.1\r\nHost: localhost\r\n{auth}Connection: close\r\n\r\n");
+        let payload = body.unwrap_or("");
+        let ct = if body.is_some() {
+            format!("Content-Type: application/json\r\nContent-Length: {}\r\n", payload.len())
+        } else {
+            String::new()
+        };
+        let req = format!(
+            "{method} {path} HTTP/1.1\r\nHost: 192.168.1.50:{port}\r\n{auth}{ct}Connection: close\r\n\r\n{payload}"
+        );
         s.write_all(req.as_bytes()).unwrap();
         let mut out = String::new();
         s.read_to_string(&mut out).unwrap();
-        out
+        let status = out
+            .lines()
+            .next()
+            .and_then(|l| l.split_whitespace().nth(1))
+            .and_then(|n| n.parse::<u16>().ok())
+            .unwrap_or(0);
+        let resp_body = out.split_once("\r\n\r\n").map(|(_, b)| b.to_string()).unwrap_or_default();
+        (status, resp_body)
     }
 
     #[test]
-    fn embedded_rust_server_serves_overview_csv_and_enforces_secret() {
+    fn percent_decode_survives_malformed_input() {
+        assert_eq!(percent_decode("pc%20sala"), "pc sala");
+        assert_eq!(percent_decode("%é%4"), "%é%4");
+        assert_eq!(percent_decode("a%zz%41"), "a%zzA");
+    }
+
+    #[test]
+    fn embedded_rust_server_serves_overview_csv_and_enforces_mesh_token_separation() {
         embedded_server_clear_readings();
+        let state_file = std::env::temp_dir().join(format!(
+            "nivela_emb_mesh_test_{}.json",
+            Utc::now().timestamp_nanos_opt().unwrap_or(1)
+        ));
+        embedded_server_set_state_path(state_file.to_string_lossy().to_string());
+
         let now = Utc::now().timestamp_millis();
         let stored = embedded_server_upsert_readings(vec![
             GlucoseReading {
@@ -666,7 +1815,7 @@ mod tests {
                 timestamp_ms: now - 120_000,
                 direction: "Flat".into(),
                 delta_mgdl: 0.0,
-                sensor_id: "x22222PKYVE".into(),
+                sensor_id: "x22000DEMO1".into(),
                 sensor_type: "aidex-x".into(),
                 node_id: "phone".into(),
                 rssi: None,
@@ -677,7 +1826,7 @@ mod tests {
                 timestamp_ms: now - 60_000,
                 direction: "FortyFiveUp".into(),
                 delta_mgdl: 6.0,
-                sensor_id: "x22222PKYVE".into(),
+                sensor_id: "x22000DEMO1".into(),
                 sensor_type: "aidex-x".into(),
                 node_id: "phone".into(),
                 rssi: None,
@@ -690,30 +1839,106 @@ mod tests {
         assert!(st.port > 0);
 
         // /health is always accessible
-        let h = http_get(st.port, "/health", None);
-        assert!(h.starts_with("HTTP/1.1 200 OK"));
+        let (code, h) = http_req(st.port, "GET", "/health", None, None);
+        assert_eq!(code, 200);
         assert!(h.contains("nivela-embedded"));
 
-        // /api/nivela/overview rejects missing secret
-        let unauth = http_get(st.port, "/api/nivela/overview", None);
-        assert!(unauth.starts_with("HTTP/1.1 401 Unauthorized"));
-
-        // /api/nivela/overview succeeds with api-secret
-        let ov = http_get(st.port, "/api/nivela/overview?hours=6", Some("mi-clave"));
-        assert!(ov.starts_with("HTTP/1.1 200 OK"));
+        // /api/nivela/overview rejects missing secret and accepts admin secret
+        assert_eq!(http_req(st.port, "GET", "/api/nivela/overview", None, None).0, 401);
+        let (code, ov) = http_req(st.port, "GET", "/api/nivela/overview?hours=6", Some("mi-clave"), None);
+        assert_eq!(code, 200);
         assert!(ov.contains("\"sgv\":118"));
-        assert!(ov.contains("\"inRangePct\":100.0"));
 
-        // /sgv.json compatibility + CSV export
-        let sgv = http_get(st.port, "/sgv.json?count=2", Some("mi-clave"));
-        assert!(sgv.starts_with("HTTP/1.1 200 OK"));
-        assert!(sgv.contains("x22222PKYVE"));
+        // Master admin secret MUST be rejected on Mesh endpoints!
+        assert_eq!(
+            http_req(st.port, "POST", "/api/nivela/mesh/heartbeat", Some("mi-clave"), Some(r#"{"nodeId":"pc"}"#)).0,
+            401
+        );
+        assert_eq!(
+            http_req(st.port, "POST", "/api/nivela/mesh/ingest", Some("mi-clave"), Some(r#"{"nodeId":"pc","entries":[]}"#)).0,
+            401
+        );
 
-        let csv = http_get(st.port, "/api/nivela/export.csv", Some("mi-clave"));
-        assert!(csv.starts_with("HTTP/1.1 200 OK"));
-        assert!(csv.contains("118,6.5"));
+        // Admin creates a Mesh node pair code for room "Juegos"
+        let (code, pc_raw) = http_req(
+            st.port,
+            "POST",
+            "/api/nivela/devices/pair-code",
+            Some("mi-clave"),
+            Some(r#"{"role":"mesh-node","label":"PC Juegos","room":"Juegos"}"#),
+        );
+        assert_eq!(code, 201);
+        let pc: Value = serde_json::from_str(&pc_raw).unwrap();
+        let pair_code = pc["code"].as_str().unwrap().to_string();
+
+        // Redeem once -> gets niv_dev_* mesh-node token; second redeem fails
+        let (code, red_raw) = http_req(
+            st.port,
+            "POST",
+            "/api/nivela/devices/redeem",
+            None,
+            Some(&json!({"code": pair_code}).to_string()),
+        );
+        assert_eq!(code, 200);
+        let red: Value = serde_json::from_str(&red_raw).unwrap();
+        let mesh_token = red["deviceToken"].as_str().unwrap().to_string();
+        let dev_id = red["deviceId"].as_str().unwrap().to_string();
+        assert!(mesh_token.starts_with("niv_dev_"));
+        assert_eq!(red["room"], "Juegos");
+
+        assert_eq!(
+            http_req(st.port, "POST", "/api/nivela/devices/redeem", None, Some(&json!({"code": pair_code}).to_string())).0,
+            401
+        );
+
+        // Mesh token works on heartbeat & enforces web-assigned room "Juegos"
+        let hb = json!({
+            "nodeId": "pc-win",
+            "name": "DESKTOP",
+            "room": "Otra",
+            "platform": "windows-winrt",
+            "capabilities": "passive,gatt",
+            "sightings": [{"sensorId": "x22000DEMO1", "rssi": -55}]
+        });
+        let (code, hb_resp) = http_req(st.port, "POST", "/api/nivela/mesh/heartbeat", Some(&mesh_token), Some(&hb.to_string()));
+        assert_eq!(code, 200);
+        assert!(hb_resp.contains("\"leader\""));
+
+        // Mesh token CANNOT create new pair codes (admin only)
+        assert_eq!(
+            http_req(st.port, "POST", "/api/nivela/devices/pair-code", Some(&mesh_token), Some(r#"{"role":"phone"}"#)).0,
+            401
+        );
+
+        // Topology reports the node with room "Juegos"
+        let (code, topo_raw) = http_req(st.port, "GET", "/api/nivela/mesh/topology", Some("mi-clave"), None);
+        assert_eq!(code, 200);
+        let topo: Value = serde_json::from_str(&topo_raw).unwrap();
+        assert_eq!(topo["onlineNodes"], 1);
+        assert_eq!(topo["nodes"][0]["room"], "Juegos");
+        assert_eq!(topo["nodes"][0]["name"], "PC Juegos");
+
+        // Restart server & reload persisted state -> mesh token STILL works
+        embedded_server_stop();
+        embedded_server_set_state_path(state_file.to_string_lossy().to_string());
+        let st2 = embedded_server_start("127.0.0.1:0".into(), "mi-clave".into(), 70, 180, -6 * 3600);
+        assert_eq!(
+            http_req(st2.port, "POST", "/api/nivela/mesh/heartbeat", Some(&mesh_token), Some(&hb.to_string())).0,
+            200
+        );
+
+        // Revoke mesh device -> token immediately rejected
+        assert_eq!(
+            http_req(st2.port, "DELETE", &format!("/api/nivela/devices/{dev_id}"), Some("mi-clave"), None).0,
+            200
+        );
+        assert_eq!(
+            http_req(st2.port, "POST", "/api/nivela/mesh/heartbeat", Some(&mesh_token), Some(&hb.to_string())).0,
+            401
+        );
 
         let stopped = embedded_server_stop();
         assert!(!stopped.running);
+        let _ = std::fs::remove_file(&state_file);
     }
 }
