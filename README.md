@@ -67,3 +67,10 @@ Además de su API nativa (`/api/nivela/*`), el backend incluye adaptadores opcio
 - [back/PUSH_API.md](back/PUSH_API.md) — Contrato Web Push (VAPID + RFC 8291)
 - [core/README.md](core/README.md) — `nivela-core` (Rust + UniFFI + 13 drivers CGM)
 - [mesh/README.md](mesh/README.md) — Instalación nativa de nodos Mesh sin Docker
+
+## Licencia
+
+Nivela es software libre con licencia [GPLv3](LICENSE.txt). Es informativo y no sustituye el consejo de tu equipo médico.
+
+- La app Android se basa en [Juggluco](https://github.com/j-kaltes/Juggluco), de Jaap Korthals Altes (GPLv3).
+- Los productos vienen de [Open Food Facts](https://world.openfoodfacts.org), base abierta con licencia ODbL. Los alimentos sencillos son de USDA.
