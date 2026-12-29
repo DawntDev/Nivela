@@ -65,7 +65,7 @@ async function getOverview(src: Source, hours: number): Promise<ApiOverview> {
 }
 
 /** Cualquier otra ruta de la API. Traduce los fallos a algo que se pueda mostrar tal cual. */
-async function send(src: Source, method: 'GET' | 'POST' | 'DELETE', path: string, body?: unknown): Promise<Response> {
+async function send(src: Source, method: 'GET' | 'POST' | 'PATCH' | 'DELETE', path: string, body?: unknown): Promise<Response> {
   const headers: Record<string, string> = {};
   if (src.apiSecret.trim()) headers['api-secret'] = src.apiSecret.trim();
   if (body) headers['content-type'] = 'application/json';
@@ -179,11 +179,17 @@ export interface MeshNode {
   nodeId: string;
   name: string;
   room?: string;
+  platform?: string;
+  online?: boolean;
   lastSeenMs: number;
   lastRssi?: number;
 }
 export const listSensors = (src: Source) => request<Sensor[]>(src, 'GET', 'sensors?days=30');
 export const listNodes = (src: Source) => request<MeshNode[]>(src, 'GET', 'mesh/nodes');
+export const renameMeshNode = (src: Source, nodeId: string, body: { name?: string; room?: string }) =>
+  request<MeshNode>(src, 'PATCH', `mesh/nodes/${encodeURIComponent(nodeId)}`, body);
+export const deleteMeshNode = (src: Source, nodeId: string) =>
+  request(src, 'DELETE', `mesh/nodes/${encodeURIComponent(nodeId)}`);
 
 const toPoint = (e: ApiEntry): GlucosePoint => ({
   id: e._id,
