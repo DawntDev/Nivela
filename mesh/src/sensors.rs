@@ -9,6 +9,10 @@ pub const UUID_DEXCOM: &str = "0000febc-0000-1000-8000-00805f9b34fb";
 pub const UUID_SIBIONICS: &str = "0000ff30-0000-1000-8000-00805f9b34fb";
 pub const UUID_CARESENS_AIR: &str = "c4de9a20-5a9d-11e9-8647-d663bd873d93";
 pub const UUID_AIDEX_OTA: &str = "1d14d6ee-fd63-4fa1-bfa4-8f47b42119f0";
+pub const UUID_ANYTIME_PRIMARY: &str = "00001000-1212-efde-1523-785feabcd123";
+pub const UUID_MEDTRUM_CGMS: &str = "669a9002-0008-968f-e311-6050405558b3";
+pub const UUID_OTTAI_AUTH: &str = "e06e1d43-1319-4ebf-94b0-5b0e5313b1f4";
+pub const UUID_MQ_NUS: &str = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum CgmFamily {
@@ -19,6 +23,11 @@ pub enum CgmFamily {
     AccuChek,
     CareSensAir,
     Sibionics,
+    ICan,
+    Anytime,
+    Medtrum,
+    Ottai,
+    GlutecMq,
     GenericCgm,
     Watched,
 }
@@ -33,6 +42,11 @@ impl CgmFamily {
             CgmFamily::AccuChek => "accu-chek",
             CgmFamily::CareSensAir => "caresens-air",
             CgmFamily::Sibionics => "sibionics",
+            CgmFamily::ICan => "ican",
+            CgmFamily::Anytime => "anytime",
+            CgmFamily::Medtrum => "medtrum",
+            CgmFamily::Ottai => "ottai",
+            CgmFamily::GlutecMq => "glutec-mq",
             CgmFamily::GenericCgm => "ble-cgm",
             CgmFamily::Watched => "watched-cgm",
         }
@@ -170,6 +184,29 @@ pub fn classify_advertisement(
         || upper_name.starts_with("AIDX")
     {
         Some(CgmFamily::AidexX)
+    } else if has_uuid(&ad.service_uuids, UUID_MEDTRUM_CGMS)
+        || upper_name == "MT"
+        || upper_name.starts_with("MEDTRUM")
+    {
+        Some(CgmFamily::Medtrum)
+    } else if has_uuid(&ad.service_uuids, UUID_ANYTIME_PRIMARY)
+        || upper_name.contains("ANYTIME")
+        || upper_name.contains("YUWELL")
+        || upper_name.starts_with("ANY-")
+    {
+        Some(CgmFamily::Anytime)
+    } else if has_uuid(&ad.service_uuids, UUID_OTTAI_AUTH)
+        || upper_name.contains("OTTAI")
+        || upper_name.contains("SYAI")
+    {
+        Some(CgmFamily::Ottai)
+    } else if upper_name.contains("ICAN") || upper_name.starts_with("SINO") {
+        Some(CgmFamily::ICan)
+    } else if upper_name.starts_with("MQ-")
+        || upper_name.contains("GLUTEC")
+        || (has_uuid(&ad.service_uuids, UUID_MQ_NUS) && upper_name.starts_with("W25"))
+    {
+        Some(CgmFamily::GlutecMq)
     } else if has_uuid(&ad.service_uuids, UUID_SIG_CGM) {
         Some(CgmFamily::GenericCgm)
     } else if matched_watch.is_some() {
