@@ -66,12 +66,13 @@ object NivelaBridge {
         return activeSensors().filter { it != 0L }.map { pointer ->
             val name = Natives.namefromSensorptr(pointer)
             val connection = connections.firstOrNull { it.SerialNumber == name }
-            // getSensorEndData lee exactamente 11 caracteres; con un nombre más corto lanzaría una excepción
-            val end = if (name.length >= 11) (Natives.getSensorEndData(name) and 0xFFFFFFFFL) * 1000 else 0
+            val startMs = connection?.sensorstartmsec ?: 0
+            // getSensorEndData lee exactamente 11 caracteres; si aún no tiene hora de inicio, no sabemos el fin
+            val end = if (name.length >= 11 && startMs > 0) (Natives.getSensorEndData(name) and 0xFFFFFFFFL) * 1000 else 0L
             Sensor(
                 name = name,
                 generation = Natives.getSensorptrLibreVersion(pointer),
-                startMs = connection?.sensorstartmsec ?: 0,
+                startMs = startMs,
                 endMs = end,
                 rssi = connection?.readrssi?.takeIf { it < 0 },
                 lastReadingMs = lastTime(pointer),
@@ -165,9 +166,10 @@ object NivelaBridge {
             val cb = SensorBluetooth.mygatts()?.firstOrNull { it.SerialNumber == name }
             if (cb != null) {
                 cb.setDeviceAddress(address)
-                SensorBluetooth.updateDevices()
+                SensorBluetooth.resetDevice(name)
             }
         }
+        android.util.Log.i("Nivela", "pairBleSensor: name=$name addr=$address blueone=${SensorBluetooth.blueone != null} useBt=${Natives.getusebluetooth()}")
         SuperGattCallback.glucosealarms?.setLossAlarm()
         Applic.wakemirrors()
         return name
