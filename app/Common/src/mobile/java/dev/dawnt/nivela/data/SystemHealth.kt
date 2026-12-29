@@ -18,8 +18,8 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.getSystemService
 import dev.dawnt.nivela.alarm.Notifications
 
-/** Lo que puede dejar muda una alarma, de lo que más importa a lo que menos. */
-enum class Problem { Volume, DndMutesAlarms, Notifications, Dnd, FullScreen, Battery, Bluetooth }
+/** Lo que puede dejar muda una alarma, de lo que más importa a lo que menos. [Overlay] no la calla: solo impide que se abra sobre otra app. */
+enum class Problem { Volume, DndMutesAlarms, Notifications, Dnd, FullScreen, Battery, Bluetooth, Overlay }
 
 /** Pregunta al sistema qué falta. Rápido: se repite cada vez que la pantalla vuelve a verse. */
 class SystemHealth(private val context: Context) {
@@ -36,6 +36,7 @@ class SystemHealth(private val context: Context) {
             add(Problem.Battery)
         }
         if (needsBluetooth && !bluetoothReady()) add(Problem.Bluetooth)
+        if (!canOpenOverApps(context)) add(Problem.Overlay)
     }
 
     private fun notificationsAllowed(): Boolean {
@@ -88,6 +89,7 @@ class SystemHealth(private val context: Context) {
             Problem.FullScreen -> Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, app)
             Problem.Battery -> Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, app)
             Problem.Bluetooth -> Intent(Settings.ACTION_BLUETOOTH_SETTINGS)
+            Problem.Overlay -> Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, app)
         }
         val general = when (problem) {
             Problem.Volume, Problem.DndMutesAlarms, Problem.Dnd -> Intent(Settings.ACTION_SOUND_SETTINGS)
@@ -97,3 +99,6 @@ class SystemHealth(private val context: Context) {
         return listOf(direct, general, Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app))
     }
 }
+
+/** Con «Mostrar sobre otras apps», Android deja abrir la alarma aunque la persona esté usando otra. Antes de Android 6 no hacía falta. */
+fun canOpenOverApps(context: Context): Boolean = Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(context)

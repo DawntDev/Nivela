@@ -4,6 +4,7 @@ package dev.dawnt.nivela
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.ClipData
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
@@ -23,8 +24,10 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalView
 import androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale
@@ -47,12 +50,17 @@ import dev.dawnt.nivela.data.ServerConfig
 import dev.dawnt.nivela.data.ServerException
 import dev.dawnt.nivela.data.ServerProblem
 import dev.dawnt.nivela.data.Settings
+import dev.dawnt.nivela.data.FoodStore
+import dev.dawnt.nivela.data.LabelOcr
+import dev.dawnt.nivela.domain.Food
+import java.io.File
 import dev.dawnt.nivela.data.SystemHealth
 import dev.dawnt.nivela.data.ThemeChoice
 import dev.dawnt.nivela.data.Tone
 import dev.dawnt.nivela.data.writeReport
 import dev.dawnt.nivela.domain.EventKind
 import dev.dawnt.nivela.domain.TargetRange
+import dev.dawnt.nivela.ui.FoodActions
 import dev.dawnt.nivela.ui.NivelaActions
 import dev.dawnt.nivela.ui.NivelaScreen
 import dev.dawnt.nivela.ui.Tab
@@ -80,6 +88,10 @@ class NivelaDashboardActivity : ComponentActivity(), NivelaActions {
     private val model by viewModels<NivelaViewModel>()
     private val graph by lazy { Nivela.of(this) }
     private val health by lazy { SystemHealth(this) }
+    override val foods: FoodActions by lazy { StoreFoodActions(graph.foods) }
+
+    /** Cuántas veces pidió una alarma ir a la curva. */
+    private var live by mutableIntStateOf(0)
     private var asking: Problem? = null
     private val ask = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { answers ->
         val problem = asking
@@ -92,7 +104,18 @@ class NivelaDashboardActivity : ComponentActivity(), NivelaActions {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Al recrearse vuelve a llegar el mismo intent, que ya se atendió
+        if (savedInstanceState == null) goLive(intent)
         setContent { Content() }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        goLive(intent)
+    }
+
+    private fun goLive(intent: Intent) {
+        if (intent.action == LIVE) live++
     }
 
     override fun onStart() {
@@ -132,6 +155,7 @@ class NivelaDashboardActivity : ComponentActivity(), NivelaActions {
         val top = if (nav.tab == Tab.Today) hero.background else colors.canvas
         SystemBars(lightTop = nav.sheet == null && top.luminance() > 0.4f, dark = dark, bedside = nav.bedside)
         BackHandler(nav.bedside) { nav.bedside = false }
+        LaunchedEffect(live) { if (live > 0) nav.live() }
         LaunchedEffect(ui.sensors.isEmpty()) { model.refreshProblems() }
         NivelaScreen(ui, now, dark, this, nav)
     }
@@ -250,6 +274,24 @@ class NivelaDashboardActivity : ComponentActivity(), NivelaActions {
     }
 
     private fun share(intent: Intent) = startActivity(Intent.createChooser(intent, null))
+
+    companion object {
+        private const val LIVE = "dev.dawnt.nivela.LIVE"
+
+        /** Abre Nivela en la curva, sin hojas ni modo mesita por medio. */
+        fun live(context: Context): Intent = Intent(context, NivelaDashboardActivity::class.java).setAction(LIVE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+}
+
+/** Lo que la pantalla pide, con la cámara de verdad detrás de [readLabel]. */
+private class StoreFoodActions(private val store: FoodStore) : FoodActions {
+    override fun save(food: Food) = store.save(food)
+    override fun remove(food: Food) = store.remove(food)
+    override fun restore(food: Food) = store.restore(food)
+    override fun download() = store.download()
+    override suspend fun search(query: String) = store.searchOnline(query)
+    override suspend fun lookup(barcode: String) = store.lookup(barcode)
+    override suspend fun readLabel(photo: File) = LabelOcr.read(photo)
 }
 
 /** Hora actual: cada 15 s, al volver a la pantalla y con cada lectura. Con ella envejece la última. */

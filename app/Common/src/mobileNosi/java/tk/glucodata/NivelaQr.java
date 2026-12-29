@@ -12,4 +12,9 @@ public final class NivelaQr {
     public static ActivityResultContract<String, String> contract() {
         return null;
     }
+
+    @Nullable
+    public static ActivityResultContract<String, String> barcode() {
+        return null;
+    }
 }

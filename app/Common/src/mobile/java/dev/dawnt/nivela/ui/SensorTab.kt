@@ -300,8 +300,8 @@ fun SensorShape(family: SensorFamily, modifier: Modifier = Modifier) {
             }
             when (family) {
                 SensorFamily.Libre -> plate(40f, 40f, 20f)
-                SensorFamily.AidexX, SensorFamily.Dexcom, SensorFamily.CareSens -> plate(48f, 32f, 16f)
-                SensorFamily.Sibionics, SensorFamily.AccuChek -> plate(38f, 36f, 12f)
+                SensorFamily.AidexX, SensorFamily.Dexcom, SensorFamily.CareSens, SensorFamily.ICan, SensorFamily.Anytime, SensorFamily.Medtrum -> plate(48f, 32f, 16f)
+                SensorFamily.Sibionics, SensorFamily.AccuChek, SensorFamily.Ottai, SensorFamily.GlutecMq -> plate(38f, 36f, 12f)
             }
             if (family == SensorFamily.Libre || family == SensorFamily.Sibionics || family == SensorFamily.AccuChek) drawCircle(colors.accent, 4.5f * u, middle, style = stroke)
             else drawLine(colors.accent, middle - Offset(8 * u, 0f), middle + Offset(8 * u, 0f), 2.5f * u, StrokeCap.Round)

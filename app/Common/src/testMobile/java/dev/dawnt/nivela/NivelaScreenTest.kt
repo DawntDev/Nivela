@@ -39,6 +39,8 @@ import dev.dawnt.nivela.alarm.Alarm
 import dev.dawnt.nivela.alarm.AlarmState
 import dev.dawnt.nivela.data.EmbeddedServerStatus
 import dev.dawnt.nivela.data.GlucoseSnapshot
+import dev.dawnt.nivela.data.Lookup
+import dev.dawnt.nivela.data.OnlineFoods
 import dev.dawnt.nivela.data.Origin
 import dev.dawnt.nivela.data.PairCode
 import dev.dawnt.nivela.data.PairResult
@@ -48,6 +50,9 @@ import dev.dawnt.nivela.data.ServerProblem
 import dev.dawnt.nivela.data.Settings
 import dev.dawnt.nivela.data.Tone
 import dev.dawnt.nivela.domain.AlarmKind
+import dev.dawnt.nivela.domain.Food
+import dev.dawnt.nivela.domain.LabelReading
+import dev.dawnt.nivela.ui.FoodActions
 import dev.dawnt.nivela.domain.DiaryEvent
 import dev.dawnt.nivela.domain.EventKind
 import dev.dawnt.nivela.domain.GlucoseReading
@@ -133,6 +138,15 @@ class NivelaScreenTest {
     private var tests = 0
 
     private val actions = object : NivelaActions {
+        override val foods = object : FoodActions {
+            override fun save(food: Food) { ui = ui.copy(foods = ui.foods.copy(foods = listOf(food) + ui.foods.foods.filterNot { it.id == food.id })) }
+            override fun remove(food: Food) { ui = ui.copy(foods = ui.foods.copy(foods = ui.foods.foods.filterNot { it.id == food.id })) }
+            override fun restore(food: Food) = save(food)
+            override fun download() = Unit
+            override suspend fun search(query: String) = OnlineFoods(emptyList())
+            override suspend fun lookup(barcode: String) = Lookup.Missing(barcode)
+            override suspend fun readLabel(photo: java.io.File): LabelReading? = null
+        }
         override fun update(change: (Settings) -> Settings) { ui = ui.copy(settings = change(ui.settings)) }
         override fun setMmol(mmol: Boolean) { ui = ui.copy(snapshot = ui.snapshot?.copy(unit = if (mmol) GlucoseUnit.MmolL else GlucoseUnit.MgDl)) }
         override fun setRange(range: TargetRange) = update { it.copy(range = range) }

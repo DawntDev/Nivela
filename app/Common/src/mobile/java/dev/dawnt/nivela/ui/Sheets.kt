@@ -69,6 +69,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import dev.dawnt.nivela.alarm.title
+import dev.dawnt.nivela.data.FoodLibrary
 import dev.dawnt.nivela.data.ServerConfig
 import dev.dawnt.nivela.data.ServerProblem
 import dev.dawnt.nivela.data.Settings
@@ -79,6 +80,7 @@ import dev.dawnt.nivela.domain.EventKind
 import dev.dawnt.nivela.domain.GlucoseUnit
 import dev.dawnt.nivela.domain.MGDL_PER_MMOL
 import dev.dawnt.nivela.domain.SensorFamily
+import dev.dawnt.nivela.domain.Support
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -110,7 +112,7 @@ fun SheetHost(nav: Nav, content: @Composable (Sheet) -> Unit) {
 }
 
 @Composable
-fun SheetFrame(title: String, nav: Nav, full: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+fun SheetFrame(title: String, nav: Nav, full: Boolean = false, onClose: () -> Unit = nav::close, content: @Composable ColumnScope.() -> Unit) {
     val colors = NivelaTheme.colors
     Column(
         Modifier
@@ -125,7 +127,7 @@ fun SheetFrame(title: String, nav: Nav, full: Boolean = false, content: @Composa
     ) {
         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(title, NivelaType.headline, colors.ink, Modifier.weight(1f).semantics { heading() })
-            RoundButton(R.drawable.nivela_ic_close, stringResource(R.string.nivela_close), colors.ink, nav::close, background = colors.surfaceSubtle)
+            RoundButton(R.drawable.nivela_ic_close, stringResource(R.string.nivela_close), colors.ink, onClose, background = colors.surfaceSubtle)
         }
         Column(
             Modifier
@@ -197,7 +199,7 @@ private fun amountOf(kind: EventKind, unit: GlucoseUnit): Amount? = when (kind) 
 }
 
 @Composable
-fun LogSheet(state: DashboardState, nav: Nav, actions: NivelaActions) {
+fun LogSheet(foods: FoodLibrary, state: DashboardState, nav: Nav, actions: NivelaActions) {
     val colors = NivelaTheme.colors
     val context = LocalContext.current
     val saved = stringResource(R.string.nivela_logged)
@@ -207,6 +209,7 @@ fun LogSheet(state: DashboardState, nav: Nav, actions: NivelaActions) {
         nav.toast = Toast(saved.format(context.eventText(DiaryEvent(id, 0, kind, amount, name), state.unit))) { actions.removeEvent(id) }
     }
     SheetFrame(stringResource(R.string.nivela_log), nav) {
+        if (nav.logKind == null || nav.logKind == EventKind.Carbs) FoodShortcuts(foods, nav, actions)
         val favorites = FAVORITES.filter { nav.logKind == null || it.kind == nav.logKind }
         for (row in favorites.chunked(if (LocalDensity.current.fontScale > 1.5f) 1 else 2)) {
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -282,8 +285,10 @@ fun PairSheet(nav: Nav, actions: NivelaActions) {
         nav.close()
         actions.open(Screen.Pair)
     }
+    var moreOpen by rememberSaveable { mutableStateOf(false) }
     SheetFrame(stringResource(R.string.nivela_pair_title), nav) {
         val (featured, others) = SensorFamily.entries.partition { it.featured }
+        val (connects, protocol) = others.partition { it.support == Support.Connects }
         for (family in featured) {
             Pressable(pair, colors.surfaceSubtle, colors.ink, Modifier.fillMaxWidth(), RoundedCornerShape(20.dp), Alignment.CenterStart) {
                 Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -296,7 +301,39 @@ fun PairSheet(nav: Nav, actions: NivelaActions) {
                 }
             }
         }
-        Text(stringResource(R.string.nivela_pair_others, others.joinToString { it.label }), NivelaType.small, colors.muted)
+        Fold(
+            R.drawable.nivela_ic_target,
+            stringResource(R.string.nivela_pair_more),
+            stringResource(R.string.nivela_pair_more_note, connects.size, protocol.size),
+            moreOpen,
+            { moreOpen = it },
+            tint = colors.muted,
+        ) {
+            Divider()
+            Column(Modifier.padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.nivela_pair_connects), NivelaType.smallStrong, colors.ink)
+                for (family in connects) {
+                    Pressable(pair, colors.surfaceSubtle, colors.ink, Modifier.fillMaxWidth(), RoundedCornerShape(16.dp), Alignment.CenterStart) {
+                        Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            SensorShape(family, Modifier.size(44.dp, 32.dp))
+                            Text(family.label, NivelaType.label, colors.ink, Modifier.weight(1f).padding(horizontal = 12.dp))
+                            Icon(R.drawable.nivela_ic_chevron, colors.muted)
+                        }
+                    }
+                }
+                if (protocol.isNotEmpty()) {
+                    Text(stringResource(R.string.nivela_pair_protocol), NivelaType.smallStrong, colors.muted, Modifier.padding(top = 6.dp))
+                    Text(stringResource(R.string.nivela_pair_protocol_note), NivelaType.small, colors.muted)
+                    for (family in protocol) {
+                        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            SensorShape(family, Modifier.size(40.dp, 28.dp))
+                            Text(family.label, NivelaType.body, colors.muted, Modifier.weight(1f).padding(horizontal = 12.dp))
+                            Pill(stringResource(R.string.nivela_pair_not_yet), ok = false)
+                        }
+                    }
+                }
+            }
+        }
         WideButton(stringResource(R.string.nivela_pair_other), pair, primary = false)
         Text(stringResource(R.string.nivela_pair_classic_note), NivelaType.small, colors.muted)
     }

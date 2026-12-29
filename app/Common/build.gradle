@@ -715,6 +715,8 @@ implementation "androidx.appcompat:appcompat:1.6.1"
     mobileImplementation 'androidx.lifecycle:lifecycle-viewmodel-ktx:2.9.4'
     // UniFFI JNA runtime para nivela-core (servidor embebido y drivers Rust), solo en el teléfono (5.17.0 soporta páginas 16 KB).
     mobileImplementation 'net.java.dev.jna:jna:5.17.0@aar'
+    // Lee la tabla nutrimental dentro del teléfono: el modelo va en el APK y no necesita Play Services ni red.
+    mobileImplementation 'com.google.mlkit:text-recognition:16.0.1'
     // El compilador de Compose actúa en todo el módulo y exige encontrar su runtime. En el reloj es
     // compileOnly: hace falta para compilar, pero no entra en su APK.
     wearCompileOnly 'androidx.compose.runtime:runtime:1.8.3'

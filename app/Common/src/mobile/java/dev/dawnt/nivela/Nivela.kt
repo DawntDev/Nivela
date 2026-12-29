@@ -13,6 +13,7 @@ import dev.dawnt.nivela.alarm.NivelaAlarmEngine
 import dev.dawnt.nivela.alarm.Notifications
 import dev.dawnt.nivela.data.EmbeddedServerController
 import dev.dawnt.nivela.data.EventStore
+import dev.dawnt.nivela.data.FoodStore
 import dev.dawnt.nivela.data.GlucoseHub
 import dev.dawnt.nivela.data.HttpNivelaServer
 import dev.dawnt.nivela.data.JugglucoRepository
@@ -22,6 +23,7 @@ import dev.dawnt.nivela.data.Origin
 import dev.dawnt.nivela.data.RustEmbeddedServer
 import dev.dawnt.nivela.data.SettingsStore
 import dev.dawnt.nivela.domain.ConnectionLog
+import dev.dawnt.nivela.domain.FoodCountry
 import dev.dawnt.nivela.domain.LinkEvent
 import dev.dawnt.nivela.domain.SensorInfo
 import dev.dawnt.nivela.domain.familyOf
@@ -53,6 +55,7 @@ class NivelaGraph(
     val repository = JugglucoRepository(settings.settings.map { it.mmol }.distinctUntilChanged())
     val hub = GlucoseHub(scope, repository, server, settings.settings)
     val events = EventStore(File(context.filesDir, "nivela-events.json"), scope)
+    val foods = FoodStore(context.filesDir, scope, settings.settings.map { FoodCountry.of(it.foodCountry) ?: FoodCountry.detect() }.distinctUntilChanged())
     val notifications = Notifications(context)
     val player = AlarmPlayer(context)
 
