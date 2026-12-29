@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { X } from 'lucide-react';
+import { useRef, useState, type FormEvent } from 'react';
 import type { ConnectionConfig, GlucoseUnit } from '../types';
+import { Dialog } from './Dialog';
 
 interface ConnectionModalProps {
   config: ConnectionConfig;
@@ -18,38 +18,7 @@ const SOURCES: { mode: ConnectionConfig['mode']; name: string; hint: string }[] 
 export function ConnectionModal({ config, unit, onClose, onSave }: ConnectionModalProps) {
   const ref = useRef<HTMLDialogElement | null>(null);
   const [draft, setDraft] = useState<ConnectionConfig>(config);
-  const [low, setLow] = useState(String(config.lowLimitMgdl));
-  const [high, setHigh] = useState(String(config.highLimitMgdl));
   const [copied, setCopied] = useState(false);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    if (!el.open) {
-      // El foco entra en la opción elegida, no en el botón de cerrar
-      el.querySelector('input:checked')?.setAttribute('autofocus', '');
-      el.showModal();
-    }
-    if ('closedBy' in HTMLDialogElement.prototype) return;
-    // Safari aún no cierra al tocar fuera (closedby)
-    const outside = (e: PointerEvent) => {
-      const r = el.getBoundingClientRect();
-      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
-    };
-    let pressed = false;
-    const down = (e: PointerEvent) => {
-      pressed = outside(e);
-    };
-    const up = (e: PointerEvent) => {
-      if (pressed && outside(e)) el.close();
-    };
-    el.addEventListener('pointerdown', down);
-    el.addEventListener('pointerup', up);
-    return () => {
-      el.removeEventListener('pointerdown', down);
-      el.removeEventListener('pointerup', up);
-    };
-  }, []);
 
   const pickMode = (mode: ConnectionConfig['mode']) => {
     if (mode === draft.mode) return;
@@ -71,12 +40,7 @@ export function ConnectionModal({ config, unit, onClose, onSave }: ConnectionMod
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    onSave({
-      ...draft,
-      baseUrl: draft.baseUrl.trim().replace(/\/+$/, ''),
-      lowLimitMgdl: Number(low),
-      highLimitMgdl: Number(high),
-    });
+    onSave({ ...draft, baseUrl: draft.baseUrl.trim().replace(/\/+$/, '') });
     ref.current?.close(); // al cerrarse así, el navegador devuelve el foco al botón
   };
 
@@ -98,33 +62,8 @@ export function ConnectionModal({ config, unit, onClose, onSave }: ConnectionMod
   };
 
   return (
-    <dialog
-      ref={ref}
-      onClose={(e) => {
-        // Se desmonta al terminar la salida, no antes
-        const running = e.currentTarget.getAnimations().map((a) => a.finished);
-        void Promise.allSettled(running).then(onClose);
-      }}
-      {...{ closedby: 'any' }}
-      aria-labelledby="settings-title"
-      className="m-auto w-[calc(100%-2rem)] max-w-xl rounded-[36px] p-0"
-      style={{ backgroundColor: 'var(--surface)', color: 'var(--ink)' }}
-    >
-      <form onSubmit={submit} className="p-[20px] sm:p-[36px]">
-        <div className="flex items-start justify-between gap-4">
-          <h1 id="settings-title" className="font-display min-w-0 text-[min(1.875rem,9.4vw)] font-semibold tracking-tight">
-            Conexión y rango
-          </h1>
-          <button
-            type="button"
-            onClick={() => ref.current?.close()}
-            aria-label="Cerrar"
-            className="-mr-2 -mt-1 flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full"
-          >
-            <X className="h-6 w-6" />
-          </button>
-        </div>
-
+    <Dialog ref={ref} id="settings-title" title="Configuración" onClose={onClose}>
+      <form onSubmit={submit}>
         <fieldset className="mt-6 min-w-0 space-y-2.5">
           <legend className="mb-2.5 text-[1.0625rem] font-semibold">¿De dónde vienen las lecturas?</legend>
           {SOURCES.map((s) => (
@@ -184,36 +123,6 @@ export function ConnectionModal({ config, unit, onClose, onSave }: ConnectionMod
           </div>
         )}
 
-        <fieldset className="mt-6 min-w-0">
-          <legend className="text-[1.0625rem] font-semibold">Tu rango, en mg/dL</legend>
-          <div className="mt-1 grid grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-4">
-            <label className="text-[0.9375rem]" style={{ color: 'var(--muted)' }}>
-              Desde
-              <input
-                type="number"
-                required
-                min={55}
-                max={110}
-                value={low}
-                onChange={(e) => setLow(e.target.value)}
-                className="field tnum"
-              />
-            </label>
-            <label className="text-[0.9375rem]" style={{ color: 'var(--muted)' }}>
-              Hasta
-              <input
-                type="number"
-                required
-                min={130}
-                max={250}
-                value={high}
-                onChange={(e) => setHigh(e.target.value)}
-                className="field tnum"
-              />
-            </label>
-          </div>
-        </fieldset>
-
         <div className="mt-8 flex flex-wrap items-center gap-3">
           <button type="submit" className="btn-primary">
             Guardar cambios
@@ -225,6 +134,6 @@ export function ConnectionModal({ config, unit, onClose, onSave }: ConnectionMod
           )}
         </div>
       </form>
-    </dialog>
+    </Dialog>
   );
 }

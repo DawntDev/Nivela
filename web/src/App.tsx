@@ -1,7 +1,7 @@
 import { flushSync } from 'react-dom';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { ConnectionConfig, GlucoseUnit } from './types';
-import { computeAgp, computeStats, formatGlucose } from './lib/glucose';
+import { computeAgp, computeStats, formatGlucose, STANDARD } from './lib/glucose';
 import { fetchFromJuggluco, generateDemoDataset, type FetchResult } from './lib/juggluco';
 import {
   fetchNivelaFull,
@@ -12,10 +12,13 @@ import {
 } from './lib/nivela';
 import { GlucoseChart } from './components/GlucoseChart';
 import { AgpChart } from './components/AgpChart';
+import { AlertBar } from './components/AlertBar';
+import { AlertsModal } from './components/AlertsModal';
 import { ConnectionModal } from './components/ConnectionModal';
 import { Hero } from './components/Hero';
 import { Roll } from './components/Roll';
 import { prefersReducedMotion } from './lib/motion';
+import { useAlerts } from './lib/useAlerts';
 
 const STORAGE_KEY = 'nivela.config.v1';
 const THEME_KEY = 'nivela.theme';
@@ -39,8 +42,6 @@ function loadInitialConfig(): { config: ConnectionConfig; unit: GlucoseUnit } {
     mode: isHttpsHosted ? 'nivela' : 'demo',
     baseUrl: isHttpsHosted ? origin : 'http://127.0.0.1:8080',
     apiSecret: '',
-    lowLimitMgdl: 70,
-    highLimitMgdl: 180,
     refreshSeconds: 30,
   };
 
@@ -107,6 +108,7 @@ export function App() {
   const [live, setLive] = useState(false);
   const [now, setNow] = useState(Date.now());
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [alertsOpen, setAlertsOpen] = useState(false);
   /** Cambia con cada conexión para descartar respuestas de la anterior. */
   const session = useRef(0);
 
@@ -238,9 +240,9 @@ export function App() {
   }, [config.mode, load]);
 
   const { points, treatments, sensors } = data;
-  const low = config.lowLimitMgdl;
-  const high = config.highLimitMgdl;
+  const { low, high } = STANDARD;
   const latest = points.length > 0 ? points[points.length - 1] : null;
+  const alerts = useAlerts({ latest, now, unit, demo: config.mode === 'demo' });
   const present = Math.max(now, latest?.timestamp ?? 0);
   const to = viewEnd ?? present;
   const from = to - windowHours * 3600_000;
@@ -317,6 +319,8 @@ export function App() {
         onUnit={setUnit}
         onToggleTheme={toggleTheme}
         onOpenSettings={() => setSettingsOpen(true)}
+        alertsOn={alerts.settings.on}
+        onOpenAlerts={() => setAlertsOpen(true)}
       >
         <GlucoseChart
           points={points}
@@ -480,8 +484,22 @@ export function App() {
         médico.
       </footer>
 
+      <AlertBar alerts={alerts} />
+      {alertsOpen && (
+        <AlertsModal
+          alerts={alerts}
+          unit={unit}
+          demo={config.mode === 'demo'}
+          onClose={() => setAlertsOpen(false)}
+        />
+      )}
       {settingsOpen && (
-        <ConnectionModal config={config} unit={unit} onClose={() => setSettingsOpen(false)} onSave={setConfig} />
+        <ConnectionModal
+          config={config}
+          unit={unit}
+          onClose={() => setSettingsOpen(false)}
+          onSave={setConfig}
+        />
       )}
     </div>
   );
