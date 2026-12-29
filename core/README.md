@@ -1,13 +1,13 @@
 # `core/` — `nivela-core` (Núcleo multi-sensor completo en Rust + UniFFI)
 
-Librería compartida en **Rust puro** (cero dependencias OpenSSL) con modelos clínicos, clasificador BLE multi-sensor y los **8 drivers de sensores CGM de Juggluco portados con *golden tests*** y exportados automáticamente a **Android (Kotlin)** y **iOS (Swift)** vía **UniFFI**.
+Librería compartida en **Rust puro** (cero dependencias OpenSSL) con modelos clínicos, clasificador BLE multi-sensor y **13 familias de drivers de sensores CGM** (8 de Juggluco + 5 drivers abiertos portados de Glucy/JugglucoNG) con *golden tests* y bindings automáticos a **Android (Kotlin)** y **iOS (Swift)** vía **UniFFI**.
 
 ## Drivers y módulos incluidos
 
 | Módulo | Sensor / Función | Implementación |
 |---|---|---|
 | `model.rs` | Modelos, TIR, GMI, CV, AGP 24 h, resúmenes diarios, bucket 15 s | 100 % Rust puro |
-| `sensors.rs` | Clasificador BLE multi-sensor (8 familias CGM) | 100 % Rust puro |
+| `sensors.rs` | Clasificador BLE multi-sensor (**13 familias CGM**) | 100 % Rust puro |
 | `embedded_server.rs` | **Servidor HTTP embebido** para usar Nivela sin homelab (`/health`, `/api/nivela/overview`, `/api/nivela/entries`, `/api/nivela/export.csv`, `/sgv.json`, `/api/v1/entries/sgv.json`, HTML en vivo en `/`, `api-secret` opcional y CORS) | 100 % Rust puro (`std::net`) |
 | `drivers/accu_chek.rs` | **Accu-Chek SmartGuide** (`ShortFloat`, mediciones, errores, baja `<40`, comandos) | 100 % Rust puro |
 | `drivers/aidex_x.rs` | **AiDEX X / LinX** (CRC8/16/32, derivación MD5 128-bit, AES-128-CFB128, Op 101 y anuncios pasivos Nordic `0x0059`) | 100 % Rust puro |
@@ -15,8 +15,13 @@ Librería compartida en **Rust puro** (cero dependencias OpenSSL) con modelos cl
 | `drivers/sibionics.rs` | **Sibionics GS1 / GS2** (RC4, framing, comandos de índice/reloj y registros) | 100 % Rust puro |
 | `drivers/dexcom.rs` | **Dexcom G7 / ONE+** (`glucoseinput` 19 bytes + ZKP Schnorr P-256 EC-JPAKE) | 100 % Rust puro |
 | `drivers/libre2.rs` | **FreeStyle Libre 2 / 2+ (EU & US14Day)** (cifrado NFC 344 B, BLE 46 B, `state_crc`, payloads de activación y *streaming*) | 100 % Rust puro |
-| `drivers/libre3.rs` | **FreeStyle Libre 3 / 3+ & Lingo** (`oneminute` + 51 B `lingo_realtime` con 10 capturas reales + FFI `--features libre3-whitebox-ffi` para tablas C *white-box*) | Rust puro + FFI C opcional |
+| `drivers/libre3.rs` | **FreeStyle Libre 3 / 3+ & Lingo** (`oneminute` + 51 B `lingo_realtime` con 10 capturas reales + FFI C opcional `--features libre3-whitebox-ffi` para tablas *white-box*) | Rust puro + FFI C opcional |
 | `drivers/caresens_air.rs` | **CareSens Air** (paquetes ADC 30 muestras + temperatura y mapeo de historial) | 100 % Rust puro |
+| `drivers/ican.rs` | **Sinocare iCan i3 / i6 / i7** (AES-128-ECB/CBC-PKCS7 verificado con FIPS 197, IV de reto y notificaciones de 19 B) | 100 % Rust puro |
+| `drivers/anytime.rs` | **Yuwell Anytime CT2 / CT3 / CT4 / CT5** (checksum 8-bit, registros crudos `0x07`/`0x08` y computados `0x0C`) | 100 % Rust puro |
+| `drivers/medtrum.rs` | **Medtrum TouchCare Nano / EasySense** (CRC8, Park-Miller + S-box, PDUs ATT, `0x4781` advert y registros `CGM_DATA`/`0x41`) | 100 % Rust puro |
+| `drivers/ottai.rs` | **Ottai M8 / X1 (SyAi)** (framing BLE de 8/9 B, runtime mixed-endian, gate de validez y ticks AVERAGE) | 100 % Rust puro |
+| `drivers/glutec_mq.rs` | **Glutec MQ RGMS-30 / V3** (Nordic UART `[5A A5]`, CRC16-Modbus Protocol01/02 y registros BG de 6 B) | 100 % Rust puro |
 
 ## Compilar, correr *golden tests* y generar bindings Kotlin / Swift
 
