@@ -1,4 +1,4 @@
-import { ArrowRight, Moon, Printer, SlidersHorizontal, Sun, Bell, BellRing } from 'lucide-react';
+import { ArrowRight, Moon, Plus, Printer, SlidersHorizontal, Sun, Bell, BellRing } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { GlucosePoint, GlucoseUnit } from '../types';
 import {
@@ -29,6 +29,8 @@ interface HeroProps {
   onOpenSettings: () => void;
   alertsOn: boolean;
   onOpenAlerts: () => void;
+  /** Falta cuando la conexión no permite registrar eventos. */
+  onRecord?: () => void;
   /** La gráfica principal. */
   children: ReactNode;
 }
@@ -139,6 +141,16 @@ export function Hero(p: HeroProps) {
                   {p.status}
                 </p>
               )
+            )}
+            {p.onRecord && (
+              <button
+                type="button"
+                onClick={p.onRecord}
+                className="no-print mt-4 flex min-h-11 items-center gap-2 rounded-full bg-(--hero-tint) pl-4 pr-5 text-base font-semibold"
+              >
+                <Plus aria-hidden="true" className="h-5 w-5 shrink-0" />
+                Registrar evento
+              </button>
             )}
           </div>
         </div>

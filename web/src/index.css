@@ -258,6 +258,31 @@
     background: var(--surface-subtle);
     color: var(--ink);
   }
+  .kind-option {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 3rem;
+    max-width: 100%;
+    padding: 0.5rem min(1.125rem, 5vw) 0.5rem min(0.875rem, 4vw);
+    overflow-wrap: anywhere;
+    border-radius: 999px;
+    background: var(--canvas);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .kind-option:has(:checked) {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  .kind-option:has(:focus-visible) {
+    outline: 3px solid var(--accent);
+    outline-offset: 3px;
+  }
+  .field[aria-invalid='true'] {
+    border-color: var(--ink);
+    border-width: 2.5px;
+  }
   .alert-bar {
     pointer-events: auto;
     display: flex;

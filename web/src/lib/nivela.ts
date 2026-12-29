@@ -1,8 +1,11 @@
 import type { ConnectionConfig, GlucosePoint, TreatmentEvent } from '../types';
+import { ENTERED_BY, eventName } from './events';
 import { normalizePoints, parseDirection, type FetchResult } from './juggluco';
 
 /** El servidor respondió, pero no es un backend de Nivela (p. ej. nginx devolviendo la SPA). */
 export class NotNivelaError extends Error {}
+/** Falta el secreto o no es el del servidor. */
+export class UnauthorizedError extends Error {}
 
 interface ApiEntry {
   _id: string;
@@ -22,18 +25,20 @@ interface ApiTreatment {
   carbs?: number;
   insulin?: number;
   duration?: number;
+  glucose?: number;
   notes?: string;
   enteredBy?: string;
 }
 
 interface ApiOverview {
   serverTime: number;
+  readOnly: boolean;
   entries: ApiEntry[];
   treatments: ApiTreatment[];
   activeSensors: string[];
 }
 
-type Source = Pick<ConnectionConfig, 'baseUrl' | 'apiSecret' | 'shareToken'>;
+export type Source = Pick<ConnectionConfig, 'baseUrl' | 'apiSecret' | 'shareToken'>;
 
 const base = (src: Source) => src.baseUrl.trim().replace(/\/+$/, '');
 
@@ -57,6 +62,43 @@ async function getOverview(src: Source, hours: number): Promise<ApiOverview> {
   return (await res.json()) as ApiOverview;
 }
 
+/** Cualquier otra ruta de la API. Traduce los fallos a algo que se pueda mostrar tal cual. */
+async function request<T>(src: Source, method: 'GET' | 'POST' | 'DELETE', path: string, body?: unknown): Promise<T> {
+  const headers: Record<string, string> = {};
+  if (src.apiSecret.trim()) headers['api-secret'] = src.apiSecret.trim();
+  if (body) headers['content-type'] = 'application/json';
+  const url = new URL(`${base(src)}/api/nivela/${path}`);
+  if (src.shareToken) url.searchParams.set('token', src.shareToken);
+  let res: Response;
+  try {
+    res = await fetch(url, { method, headers, body: body ? JSON.stringify(body) : undefined });
+  } catch {
+    throw new Error('No hay respuesta del servidor. Revisa tu conexión e inténtalo de nuevo.');
+  }
+  if (res.status === 401) throw new UnauthorizedError('Ese secreto no es el de tu servidor.');
+  if (!res.ok) throw new Error(`El servidor respondió con un error ${res.status}. Inténtalo de nuevo.`);
+  return (await res.json()) as T;
+}
+
+/** Con el id puesto desde aquí, reintentar tras un corte no lo registra dos veces. */
+export const saveEvent = (src: Source, event: Omit<TreatmentEvent, 'enteredBy'>) =>
+  request(src, 'POST', 'treatments', {
+    _id: event.id,
+    eventType: event.eventType,
+    timestamp: event.timestamp,
+    created_at: new Date(event.timestamp).toISOString(),
+    carbs: event.carbs,
+    insulin: event.insulin,
+    duration: event.duration,
+    glucose: event.glucose,
+    notes: event.notes,
+    enteredBy: ENTERED_BY,
+    source: 'web',
+  });
+
+export const deleteEvent = (src: Source, id: string) =>
+  request(src, 'DELETE', `treatments/${encodeURIComponent(id)}`);
+
 const toPoint = (e: ApiEntry): GlucosePoint => ({
   id: e._id,
   timestamp: e.date,
@@ -69,10 +111,11 @@ const toPoint = (e: ApiEntry): GlucosePoint => ({
 const toTreatment = (t: ApiTreatment): TreatmentEvent => ({
   id: t._id,
   timestamp: t.timestamp,
-  eventType: t.eventType,
+  eventType: eventName(t.eventType),
   carbs: t.carbs || undefined,
   insulin: t.insulin || undefined,
   duration: t.duration || undefined,
+  glucose: t.glucose || undefined,
   notes: t.notes?.trim() || undefined,
   enteredBy: t.enteredBy,
 });
@@ -85,6 +128,7 @@ function toResult(parts: ApiOverview[]): FetchResult {
     treatments: [...treatments.values()].sort((a, b) => b.timestamp - a.timestamp),
     sensors: parts[0].activeSensors,
     fetchedAt: Date.now(),
+    readOnly: parts[0].readOnly,
   };
 }
 
@@ -111,6 +155,7 @@ export function mergeResults(prev: FetchResult, next: FetchResult): FetchResult 
     treatments: [...treatments.values()].sort((a, b) => b.timestamp - a.timestamp),
     sensors: next.sensors.length > 0 ? next.sensors : prev.sensors,
     fetchedAt: next.fetchedAt,
+    readOnly: next.readOnly,
   };
 }
 
