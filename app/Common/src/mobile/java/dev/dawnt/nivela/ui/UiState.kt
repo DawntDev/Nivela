@@ -15,6 +15,8 @@ import dev.dawnt.nivela.data.GlucoseSnapshot
 import dev.dawnt.nivela.data.MeshNode
 import dev.dawnt.nivela.data.Origin
 import dev.dawnt.nivela.data.Problem
+import dev.dawnt.nivela.data.PairCode
+import dev.dawnt.nivela.data.PairResult
 import dev.dawnt.nivela.data.ServerConfig
 import dev.dawnt.nivela.data.ServerProblem
 import dev.dawnt.nivela.data.ServerStatus
@@ -43,7 +45,7 @@ data class NivelaUi(
     /** null mientras se lee por primera vez. */
     val snapshot: GlucoseSnapshot? = null,
     val settings: Settings = Settings(),
-    /** Últimas dos semanas; null mientras se leen. */
+    /** Últimos 30 días; null mientras se leen. */
     val history: List<GlucoseReading>? = null,
     val events: List<DiaryEvent> = emptyList(),
     val sensors: List<SensorInfo> = emptyList(),
@@ -54,7 +56,7 @@ data class NivelaUi(
     val lanAddress: String? = null,
     val alarmRinging: Boolean = false,
 ) {
-    /** Las dos semanas y lo que haya llegado después de leerlas. */
+    /** El último mes y lo que haya llegado después de leerlas. */
     fun allReadings(): List<GlucoseReading> {
         val recent = snapshot?.readings.orEmpty()
         val old = history ?: return recent
@@ -78,17 +80,25 @@ interface NivelaActions {
 
     /** Comprueba el servidor y, si responde, lo guarda. Devuelve el problema, o null si quedó conectado. */
     suspend fun connect(config: ServerConfig): ServerProblem?
+
+    /** Canjea el código de un QR. Sigue aunque se cierre la hoja: el código solo sirve una vez. */
+    suspend fun pair(code: PairCode): PairResult
+
+    fun shareText(text: String)
+
+    /** [content] se calcula fuera del hilo de la pantalla: un mes son decenas de miles de filas. */
+    fun shareFile(name: String, content: () -> String)
 }
 
 enum class Tab { Today, History, Sensor, Home }
 
-enum class Sheet { Settings, Log, Pair, Server }
+enum class Sheet { Settings, Log, Pair, Server, Link }
 
 class Toast(val text: String, val undo: (() -> Unit)? = null)
 
 /** Dónde está la persona. Sobrevive a los giros y a que Android cierre la app. */
 @Stable
-class Nav(tab: Tab = Tab.Today, hours: Int = 6, bedside: Boolean = false, sheets: List<Sheet> = emptyList()) {
+class Nav(tab: Tab = Tab.Today, hours: Int = 6, bedside: Boolean = false, sheets: List<Sheet> = emptyList(), logKind: EventKind? = null) {
     var tab by mutableStateOf(tab)
     var hours by mutableIntStateOf(hours)
     var bedside by mutableStateOf(bedside)
@@ -104,16 +114,25 @@ class Nav(tab: Tab = Tab.Today, hours: Int = 6, bedside: Boolean = false, sheets
         sheets = sheets - sheet + sheet
     }
 
+    /** Lo que se va a registrar, si se eligió antes de abrir la hoja. */
+    var logKind by mutableStateOf(logKind)
+        private set
+
+    fun log(kind: EventKind? = null) {
+        logKind = kind
+        show(Sheet.Log)
+    }
+
     fun close() {
         sheets = sheets.dropLast(1)
     }
 
     companion object {
         val Saver = listSaver<Nav, Any>(
-            save = { listOf(it.tab.name, it.hours, it.bedside, it.sheets.map(Sheet::name)) },
+            save = { listOf(it.tab.name, it.hours, it.bedside, it.sheets.map(Sheet::name), it.logKind?.name.orEmpty()) },
             restore = {
                 @Suppress("UNCHECKED_CAST")
-                Nav(Tab.valueOf(it[0] as String), it[1] as Int, it[2] as Boolean, (it[3] as List<String>).map(Sheet::valueOf))
+                Nav(Tab.valueOf(it[0] as String), it[1] as Int, it[2] as Boolean, (it[3] as List<String>).map(Sheet::valueOf), EventKind.entries.firstOrNull { kind -> kind.name == it[4] })
             },
         )
     }

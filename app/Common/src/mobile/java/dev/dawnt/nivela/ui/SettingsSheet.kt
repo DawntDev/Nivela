@@ -488,7 +488,8 @@ private fun Server(ui: NivelaUi, state: DashboardState, nav: Nav, actions: Nivel
     if (server != null) RowsCard(
         { ServerRow(server, ui.server, state.nowMs) { nav.show(Sheet.Server) } },
         { MirrorRow(ui.settings, actions) },
-    ) else RowsCard({
+        { LinkRow(nav) },
+    ) else RowsCard({ LinkRow(nav) }, {
         SettingRow(R.drawable.nivela_ic_server, stringResource(R.string.nivela_no_server), stringResource(R.string.nivela_only_phone), tint = NivelaTheme.colors.muted) {
             SmallButton(stringResource(R.string.nivela_server_do_connect), { nav.show(Sheet.Server) })
         }

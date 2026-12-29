@@ -3,10 +3,13 @@ package dev.dawnt.nivela
 
 import android.Manifest
 import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -32,10 +35,13 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import dev.dawnt.nivela.alarm.AlarmState
 import dev.dawnt.nivela.alarm.NivelaMonitorService
 import dev.dawnt.nivela.alarm.Notifications
+import dev.dawnt.nivela.data.PairCode
+import dev.dawnt.nivela.data.PairResult
 import dev.dawnt.nivela.data.Problem
 import dev.dawnt.nivela.data.ServerConfig
 import dev.dawnt.nivela.data.ServerException
@@ -44,6 +50,7 @@ import dev.dawnt.nivela.data.Settings
 import dev.dawnt.nivela.data.SystemHealth
 import dev.dawnt.nivela.data.ThemeChoice
 import dev.dawnt.nivela.data.Tone
+import dev.dawnt.nivela.data.writeReport
 import dev.dawnt.nivela.domain.EventKind
 import dev.dawnt.nivela.domain.TargetRange
 import dev.dawnt.nivela.ui.NivelaActions
@@ -53,11 +60,16 @@ import dev.dawnt.nivela.ui.Today
 import dev.dawnt.nivela.ui.colorsFor
 import dev.dawnt.nivela.ui.dashboardState
 import dev.dawnt.nivela.ui.rememberNav
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.IOException
 import tk.glucodata.NivelaBridge
 import tk.glucodata.NivelaBridge.Screen
+import tk.glucodata.R
 
 /**
  * La app Nivela. El motor de Juggluco sigue leyendo el sensor; para emparejar, calibrar y lo que aún no
@@ -213,6 +225,30 @@ class NivelaDashboardActivity : ComponentActivity(), NivelaActions {
     } catch (e: ServerException) {
         e.problem
     }
+
+    // En el ámbito del proceso: cerrar la hoja a medio canje perdería una clave que ya no se puede volver a pedir
+    override suspend fun pair(code: PairCode): PairResult =
+        graph.scope.async { graph.hub.pair(code, Build.MODEL) { config -> graph.settings.update { it.copy(server = config) } } }.await()
+
+    override fun shareText(text: String) = share(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text))
+
+    override fun shareFile(name: String, content: () -> String) {
+        lifecycleScope.launch {
+            val uri = try {
+                withContext(Dispatchers.IO) { writeReport(this@NivelaDashboardActivity, name, content()) }
+            } catch (e: IOException) {
+                Log.e("Nivela", "report not written", e)
+                Toast.makeText(this@NivelaDashboardActivity, R.string.nivela_report_failed, Toast.LENGTH_LONG).show()
+                return@launch
+            }
+            share(
+                Intent(Intent.ACTION_SEND).setType("text/csv").putExtra(Intent.EXTRA_STREAM, uri).putExtra(Intent.EXTRA_SUBJECT, name)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION).apply { clipData = ClipData.newRawUri(name, uri) },
+            )
+        }
+    }
+
+    private fun share(intent: Intent) = startActivity(Intent.createChooser(intent, null))
 }
 
 /** Hora actual: cada 15 s, al volver a la pantalla y con cada lectura. Con ella envejece la última. */

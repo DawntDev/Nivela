@@ -42,6 +42,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -152,6 +153,8 @@ fun GlucoseChart(
     val tween = remember { ViewTween(view) }
     LaunchedEffect(view) { tween.moveTo(view) }
 
+    val cache = remember(readings, view.toMs - view.fromMs) { RunsCache(readings, view.toMs - view.fromMs) }
+
     // La curva se dibuja una sola vez de izquierda a derecha, al llegar los primeros datos
     val reveal = remember { Animatable(0f) }
     val hasData = readings.isNotEmpty()
@@ -193,24 +196,7 @@ fun GlucoseChart(
     val interactive = if (visible.isEmpty()) Modifier else Modifier
         .pointerInput(plotOf) {
             fun select(x: Float) = selectAt(nearestIndex(currentVisible, plotOf(size.toSize()).time(x, tween.current)))
-            awaitEachGesture {
-                val down = awaitFirstDown()
-                val drag = awaitHorizontalTouchSlopOrCancellation(down.id) { change, _ -> change.consume() }
-                if (drag != null) {
-                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    select(drag.position.x)
-                    horizontalDrag(drag.id) {
-                        select(it.position.x)
-                        it.consume()
-                    }
-                } else {
-                    // Sin arrastre: si el dedo se levantó, fue un toque; si no, la página se está desplazando
-                    currentEvent.changes.firstOrNull { it.id == down.id && it.changedToUp() }?.let {
-                        select(it.position.x)
-                        it.consume()
-                    }
-                }
-            }
+            pickByDrag({ haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove) }, ::select)
         }
         .onKeyEvent { event ->
             if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
@@ -242,7 +228,7 @@ fun GlucoseChart(
     ) {
         Spacer(
             Modifier.fillMaxSize().drawWithCache {
-                val runs = chartRuns(readings, view.toMs - view.fromMs, size.width / density.density)
+                val runs = cache.at(size.width / density.density)
                 val plot = plotOf(size)
                 drawCurve(runs, plot, tween.current, unit, colors, clock, measurer, compact, range, events) { reveal.value }
             },
@@ -265,6 +251,46 @@ fun GlucoseChart(
             },
         )
     }
+}
+
+/** Tocar o arrastrar en horizontal señala un punto de una gráfica; en vertical, la página se desplaza. */
+internal suspend fun PointerInputScope.pickByDrag(onGrab: () -> Unit, onPick: (x: Float) -> Unit) = awaitEachGesture {
+    val down = awaitFirstDown()
+    val drag = awaitHorizontalTouchSlopOrCancellation(down.id) { change, _ -> change.consume() }
+    if (drag != null) {
+        onGrab()
+        onPick(drag.position.x)
+        horizontalDrag(drag.id) {
+            onPick(it.position.x)
+            it.consume()
+        }
+    } else {
+        // Sin arrastre: si el dedo se levantó, fue un toque; si no, la página se está desplazando
+        currentEvent.changes.firstOrNull { it.id == down.id && it.changedToUp() }?.let {
+            onPick(it.position.x)
+            it.consume()
+        }
+    }
+}
+
+/** El resumen de la curva para el último ancho: al animar la vista no se recorre un mes en cada cuadro. */
+private class RunsCache(private val readings: List<GlucoseReading>, private val spanMs: Long) {
+    private var width = 0f
+    private var runs = emptyList<List<GlucoseReading>>()
+    fun at(widthDp: Float): List<List<GlucoseReading>> {
+        if (widthDp != width) {
+            width = widthDp
+            runs = chartRuns(readings, spanMs, widthDp)
+        }
+        return runs
+    }
+}
+
+/** La parte de un tramo que se ve, con un punto de más a cada lado para que la curva entre por el borde. */
+private fun List<GlucoseReading>.seen(view: ChartView): List<GlucoseReading> {
+    val from = indexOfFirst { it.timeMs >= view.fromMs }
+    val to = indexOfLast { it.timeMs <= view.toMs }
+    return if (from < 0 || to < 0) emptyList() else subList((from - 1).coerceAtLeast(0), (to + 2).coerceAtMost(size))
 }
 
 /** Ejes y curva. Los objetos se crean al cambiar los datos, el tamaño o la vista, no en cada cuadro. */
@@ -302,7 +328,8 @@ private fun CacheDrawScope.drawCurve(
     val curve = Path()
     val above = Path()
     val below = Path()
-    for (run in runs) {
+    for (whole in runs) {
+        val run = whole.seen(view).ifEmpty { continue }
         val xs = FloatArray(run.size) { plot.x(run[it].timeMs, view) }
         val ys = FloatArray(run.size) { plot.y(run[it].mgdl, view) }
         curve.addSmooth(xs, ys)
@@ -371,7 +398,7 @@ private fun CacheDrawScope.drawCurve(
     }
 }
 
-private fun Path.addSmooth(xs: FloatArray, ys: FloatArray) {
+internal fun Path.addSmooth(xs: FloatArray, ys: FloatArray) {
     val slopes = monotoneSlopes(xs, ys)
     moveTo(xs[0], ys[0])
     if (xs.size == 1) lineTo(xs[0] + 0.01f, ys[0])

@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dev.dawnt.nivela.data
 
+import android.util.JsonReader
+import android.util.JsonToken
+import android.util.MalformedJsonException
 import dev.dawnt.nivela.domain.DiaryEvent
 import dev.dawnt.nivela.domain.EventKind
 import dev.dawnt.nivela.domain.GlucoseReading
@@ -24,6 +27,9 @@ class Overview(
     val sensor: String?,
 )
 
+/** Días anteriores guardados en el servidor. */
+class Past(val readings: List<GlucoseReading>, val events: List<DiaryEvent>)
+
 enum class Signal { Excellent, Good, Weak, None }
 
 data class MeshNode(
@@ -46,30 +52,55 @@ data class MeshNode(
 }
 
 /** Por qué no se pudo hablar con el servidor, en términos que la pantalla puede explicar. */
-enum class ServerProblem { Unreachable, Unauthorized, NotNivela, Failed }
+enum class ServerProblem { Unreachable, Unauthorized, NotNivela, Failed, BadCode }
 
 class ServerException(val problem: ServerProblem, cause: Throwable? = null) : IOException(problem.name, cause)
 
-/** Cliente de lectura del servidor de casa. Contrato en back/MESH_API.md y back/src/api/nivela.rs. */
+/** Cliente del servidor de casa. Contrato en back/MESH_API.md y back/src/api/nivela.rs. */
 interface NivelaServer {
     suspend fun overview(server: ServerConfig, hours: Int): Overview
     suspend fun topology(server: ServerConfig): List<MeshNode>
+
+    /** Lecturas y registros de los últimos [days] días; [overview] solo llega a 14. */
+    suspend fun history(server: ServerConfig, days: Int): Past
+
+    /** Cambia un código de un solo uso por la clave propia de este teléfono. */
+    suspend fun redeem(pair: PairCode, label: String): String
 }
 
 class HttpNivelaServer : NivelaServer {
     override suspend fun overview(server: ServerConfig, hours: Int) = get(server, "overview?hours=$hours", ::parseOverview)
     override suspend fun topology(server: ServerConfig) = get(server, "mesh/topology", ::parseTopology)
 
-    private suspend fun <T> get(server: ServerConfig, path: String, parse: (String) -> T): T {
-        val body = runInterruptible(Dispatchers.IO) { fetch(server, path) }
+    override suspend fun history(server: ServerConfig, days: Int): Past {
+        // El servidor de otro teléfono solo entiende hours, y guarda hasta 14 días
+        val readings = request(server, "entries?days=$days&hours=${minOf(days, 14) * 24}&limit=$MAX_ENTRIES", read = ::readEntries)
+        val events = try {
+            get(server, "treatments?hours=${days * 24}&count=1000") { body -> JSONArray(body).objects().mapNotNull(::parseEvent) }
+        } catch (_: ServerException) {
+            // Sin registros, las lecturas siguen sirviendo
+            emptyList()
+        }
+        return Past(readings, events)
+    }
+
+    override suspend fun redeem(pair: PairCode, label: String): String {
+        val body = JSONObject().put("code", pair.code).put("label", label).put("room", "").toString()
         return try {
-            parse(body)
-        } catch (e: JSONException) {
-            throw ServerException(ServerProblem.NotNivela, e)
+            request(ServerConfig(pair.server, ""), "devices/redeem", body) { parseToken(it.readLimited()) }
+        } catch (e: ServerException) {
+            // Aquí un 401 habla del código, no de la clave
+            throw if (e.problem == ServerProblem.Unauthorized) ServerException(ServerProblem.BadCode, e) else e
         }
     }
 
-    private fun fetch(server: ServerConfig, path: String): String {
+    private suspend fun <T> get(server: ServerConfig, path: String, parse: (String) -> T): T = request(server, path) { parse(it.readLimited()) }
+
+    /** Con [body] es un POST; sin él, un GET. */
+    private suspend fun <T> request(server: ServerConfig, path: String, body: String? = null, read: (InputStream) -> T): T =
+        runInterruptible(Dispatchers.IO) { fetch(server, path, body, read) }
+
+    private fun <T> fetch(server: ServerConfig, path: String, body: String?, read: (InputStream) -> T): T {
         val connection = try {
             URL("${server.url}/api/nivela/$path").openConnection() as HttpURLConnection
         } catch (e: IOException) {
@@ -82,16 +113,29 @@ class HttpNivelaServer : NivelaServer {
             connection.instanceFollowRedirects = false
             connection.setRequestProperty("Accept", "application/json")
             if (server.secret.isNotEmpty()) connection.setRequestProperty("api-secret", server.secret)
+            if (body != null) {
+                connection.requestMethod = "POST"
+                connection.doOutput = true
+                connection.setRequestProperty("Content-Type", "application/json")
+                connection.outputStream.use { it.write(body.toByteArray()) }
+            }
             val code = connection.responseCode
             if (code == 401 || code == 403) throw ServerException(ServerProblem.Unauthorized)
             if (code == 404 || code in 300..399) throw ServerException(ServerProblem.NotNivela)
             if (code != 200) throw ServerException(ServerProblem.Failed)
             if (connection.contentType?.contains("json") != true) throw ServerException(ServerProblem.NotNivela)
-            return connection.inputStream.use { it.readLimited() }
+            return connection.inputStream.use(read)
         } catch (e: ServerException) {
             throw e
         } catch (e: IOException) {
-            throw ServerException(ServerProblem.Unreachable, e)
+            // Un JSON mal formado leído al vuelo también es IOException
+            throw ServerException(if (e is MalformedJsonException) ServerProblem.NotNivela else ServerProblem.Unreachable, e)
+        } catch (e: JSONException) {
+            throw ServerException(ServerProblem.NotNivela, e)
+        } catch (e: IllegalStateException) {
+            throw ServerException(ServerProblem.NotNivela, e)
+        } catch (e: NumberFormatException) {
+            throw ServerException(ServerProblem.NotNivela, e)
         } finally {
             connection.disconnect()
         }
@@ -111,12 +155,57 @@ class HttpNivelaServer : NivelaServer {
     private companion object {
         /** 14 días a una lectura por minuto son unos 6 MB. */
         const val MAX_BYTES = 24 * 1024 * 1024
+        /** El tope del servidor: 30 días de dos sensores a una lectura por minuto. */
+        const val MAX_ENTRIES = 100_000
     }
 }
 
 private fun JSONArray?.objects(): List<JSONObject> = if (this == null) emptyList() else List(length()) { getJSONObject(it) }
 private fun JSONObject.text(key: String): String? = if (isNull(key)) null else optString(key).trim().takeIf(String::isNotEmpty)
 private fun JSONObject.number(key: String): Double? = if (isNull(key)) null else optDouble(key).takeIf(Double::isFinite)
+
+/**
+ * Lecturas de GET /api/nivela/entries, leídas al vuelo: 30 días son más de 10 MB y como objetos JSON no
+ * cabrían en la memoria de un teléfono modesto.
+ */
+internal fun readEntries(input: InputStream): List<GlucoseReading> {
+    val readings = ArrayList<GlucoseReading>()
+    var found = false
+    val json = JsonReader(input.bufferedReader())
+    json.beginObject()
+    while (json.hasNext()) {
+        if (json.nextName() != "entries") {
+            json.skipValue()
+            continue
+        }
+        found = true
+        json.beginArray()
+        while (json.hasNext()) {
+            var time = 0L
+            var mgdl = 0.0
+            json.beginObject()
+            while (json.hasNext()) {
+                val name = json.nextName()
+                when {
+                    json.peek() != JsonToken.NUMBER -> json.skipValue()
+                    name == "date" -> time = json.nextLong()
+                    name == "sgv" -> mgdl = json.nextDouble()
+                    else -> json.skipValue()
+                }
+            }
+            json.endObject()
+            if (time > 0 && mgdl > 0) readings += GlucoseReading(time, mgdl)
+        }
+        json.endArray()
+    }
+    json.endObject()
+    if (!found) throw JSONException("no entries")
+    return readings.sortedBy { it.timeMs }.distinctBy { it.timeMs }
+}
+
+/** La clave que devuelve POST /api/nivela/devices/redeem. */
+internal fun parseToken(body: String): String =
+    JSONObject(body).text("deviceToken") ?: throw JSONException("no deviceToken")
 
 internal fun parseOverview(body: String): Overview {
     val json = JSONObject(body)

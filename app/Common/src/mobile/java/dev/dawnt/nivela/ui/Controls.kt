@@ -96,6 +96,17 @@ fun SettingRow(
     }
 }
 
+/** Fila que lleva a otro sitio; se toca entera. */
+@Composable
+fun OpenRow(@DrawableRes icon: Int, title: String, note: String?, onClick: () -> Unit, modifier: Modifier = Modifier, tint: Color = NivelaTheme.colors.accent) {
+    val colors = NivelaTheme.colors
+    Pressable(onClick, Color.Transparent, colors.ink, modifier.fillMaxWidth(), RoundedCornerShape(12.dp), Alignment.CenterStart) {
+        // Con letra muy grande la flecha caería sola a otra línea
+        val chevron = @Composable { Icon(R.drawable.nivela_ic_chevron, colors.muted) }
+        SettingRow(icon, title, note, tint = tint, trailing = chevron.takeIf { LocalDensity.current.fontScale <= 1.5f })
+    }
+}
+
 @Composable
 fun IconTile(@DrawableRes icon: Int, tint: Color, modifier: Modifier = Modifier) {
     val onTint = if (NivelaTheme.colors.dark) Color(0xFF0A1238) else Color.White

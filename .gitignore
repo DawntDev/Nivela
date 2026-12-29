@@ -11,6 +11,8 @@ back/data/
 
 # Android / Gradle
 app/.gradle/
+app/.kotlin/
+app/local.properties
 app/build/
 app/Common/build/
 app/Common/.cxx/

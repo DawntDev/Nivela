@@ -5,6 +5,7 @@ import dev.dawnt.nivela.domain.DiaryEvent
 import dev.dawnt.nivela.domain.GlucoseReading
 import dev.dawnt.nivela.domain.GlucoseUnit
 import dev.dawnt.nivela.domain.STALE_MS
+import dev.dawnt.nivela.domain.between
 import dev.dawnt.nivela.domain.isStale
 import dev.dawnt.nivela.domain.mergeSensors
 import kotlinx.coroutines.CancellationException
@@ -142,9 +143,38 @@ class GlucoseHub(
         val mine = local.history(from)
         val config = settings.value.server?.takeIf { settings.value.mirror } ?: return mine
         if (mine.isNotEmpty() && mine.first().timeMs < from + 12 * HOUR) return mine
-        val overview = sync { server.overview(config, days * 24) } ?: return mine
-        remember(overview.events)
-        return mergeSensors(listOf(mine, overview.readings))
+        val kept = past?.takeIf { it.config == config && it.days >= days && clock() - it.atMs in 0 until HOUR }
+        val old = kept?.past ?: sync { server.history(config, days) }?.also { past = Kept(config, days, clock(), it) } ?: return mine
+        remember(old.events)
+        return mergeSensors(listOf(mine, old.readings.between(from, Long.MAX_VALUE - 1)))
+    }
+
+    /**
+     * Un mes son más de 10 MB: no se vuelve a descargar cada vez que se abre la app. Lo que llega mientras
+     * tanto está en [snapshots], que cubre 25 horas.
+     */
+    private class Kept(val config: ServerConfig, val days: Int, val atMs: Long, val past: Past)
+
+    @Volatile
+    private var past: Kept? = null
+
+    /**
+     * Canjea el código del QR. Solo sirve una vez, así que la clave se guarda con [save] antes de comprobar
+     * nada más: si la comprobación falla por la red, el teléfono sigue vinculado.
+     */
+    suspend fun pair(code: PairCode, label: String, save: (ServerConfig) -> Unit): PairResult {
+        val config = try {
+            ServerConfig(code.server, server.redeem(code, label))
+        } catch (e: ServerException) {
+            return PairResult(false, e.problem)
+        }
+        save(config)
+        return try {
+            check(config)
+            PairResult(true, null)
+        } catch (e: ServerException) {
+            PairResult(true, e.problem)
+        }
     }
 
     /** Comprueba una dirección antes de guardarla. Lanza [ServerException] si no sirve. */

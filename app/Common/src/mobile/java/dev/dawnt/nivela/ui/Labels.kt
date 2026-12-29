@@ -90,6 +90,10 @@ class Dates(private val locale: Locale) {
     private fun format(skeleton: String) = SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, skeleton), locale)
     private val long = format("EEEdMMM")
     private val weekday = SimpleDateFormat("EEE", locale)
+    private val short = format("dMMM")
+    private val dayOfMonth = SimpleDateFormat("d", locale)
+    fun dayOfMonth(ms: Long): String = dayOfMonth.format(Date(ms))
+    fun date(ms: Long): String = short.format(Date(ms))
     fun day(ms: Long): String = long.format(Date(ms))
     fun weekday(ms: Long): String = weekday.format(Date(ms)).trimEnd('.')
 }
