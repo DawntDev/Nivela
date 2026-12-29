@@ -33,6 +33,7 @@ docker run --rm \
     export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=/ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android21-clang
     export CC_aarch64_linux_android=/ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android21-clang
     export AR_aarch64_linux_android=/ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ar
+    export CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS="-C link-arg=-Wl,-z,max-page-size=16384"
     cargo build --release --target aarch64-linux-android --lib
     cp target/aarch64-linux-android/release/libnivela_core.so /out_jni/libnivela_core.so
     /ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip /out_jni/libnivela_core.so

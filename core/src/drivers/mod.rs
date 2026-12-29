@@ -1,8 +1,13 @@
 pub mod accu_chek;
 pub mod aidex_x;
+pub mod anytime;
 pub mod caresens_air;
 pub mod dexcom;
+pub mod glutec_mq;
+pub mod ican;
 pub mod libre2;
 pub mod libre3;
+pub mod medtrum;
+pub mod ottai;
 pub mod sibionics;
 pub mod sibionics3;
