@@ -64,11 +64,8 @@ pub fn build_router(
     router
 }
 
-pub fn check_admin_secret(state: &AppState, headers: &HeaderMap, query_secret: Option<&str>) -> bool {
-    if state.api_secret.is_empty() {
-        return true;
-    }
-    let candidate = headers
+fn extract_secret<'a>(headers: &'a HeaderMap, query_secret: Option<&'a str>) -> &'a str {
+    headers
         .get("x-device-token")
         .or_else(|| headers.get("api-secret"))
         .or_else(|| headers.get("x-api-secret"))
@@ -80,22 +77,49 @@ pub fn check_admin_secret(state: &AppState, headers: &HeaderMap, query_secret: O
                 .map(|s| s.strip_prefix("Bearer ").unwrap_or(s))
         })
         .or(query_secret)
-        .unwrap_or("");
+        .unwrap_or("")
+}
 
+/// Checks master admin credentials ONLY (`NIVELA_API_SECRET` plain or SHA-1).
+/// Revocable `niv_dev_*` device tokens are NEVER accepted for admin actions
+/// (inviting phones/meshes, revoking devices, managing shares, editing mesh nodes, backups).
+pub fn check_master_admin(state: &AppState, headers: &HeaderMap, query_secret: Option<&str>) -> bool {
+    if state.api_secret.is_empty() {
+        return true;
+    }
+    let candidate = extract_secret(headers, query_secret);
     if candidate == state.api_secret {
         return true;
     }
-    // Supports revocable per-device credentials issued via QR pairing
-    if candidate.starts_with("niv_dev_")
-        && matches!(state.db.validate_device_token(candidate), Ok(Some(_)))
-    {
-        return true;
-    }
-    // Supports SHA-1 hex digest too (used by Nightscout/Juggluco uploaders)
     let mut hasher = Sha1::new();
     hasher.update(state.api_secret.as_bytes());
     let expected_sha1 = hex::encode(hasher.finalize());
     candidate.eq_ignore_ascii_case(&expected_sha1)
+}
+
+/// Checks master admin OR a linked Mesh node token (`role == "mesh-node"`).
+/// Linked phones (`role == "phone"`) cannot connect, heartbeat, or claim leases as Mesh nodes.
+pub fn check_mesh_secret(state: &AppState, headers: &HeaderMap, query_secret: Option<&str>) -> bool {
+    if check_master_admin(state, headers, query_secret) {
+        return true;
+    }
+    let candidate = extract_secret(headers, query_secret);
+    candidate.starts_with("niv_dev_")
+        && matches!(
+            state.db.validate_device_token(candidate),
+            Ok(Some(dev)) if dev.role == "mesh-node"
+        )
+}
+
+/// Checks master admin OR any active linked device token (`niv_dev_*`).
+/// Used for sensor reading ingestion, diary treatments, and authenticated reads.
+pub fn check_device_secret(state: &AppState, headers: &HeaderMap, query_secret: Option<&str>) -> bool {
+    if check_master_admin(state, headers, query_secret) {
+        return true;
+    }
+    let candidate = extract_secret(headers, query_secret);
+    candidate.starts_with("niv_dev_")
+        && matches!(state.db.validate_device_token(candidate), Ok(Some(_)))
 }
 
 pub fn authorize_read(
@@ -111,7 +135,7 @@ pub fn authorize_read(
             Err(_) => Err(StatusCode::INTERNAL_SERVER_ERROR),
         };
     }
-    if check_admin_secret(state, headers, secret) {
+    if check_device_secret(state, headers, secret) {
         return Ok((false, None));
     }
     if state.public_read {
@@ -788,7 +812,7 @@ mod tests {
             .unwrap();
         assert_eq!(resp.status(), StatusCode::UNAUTHORIZED);
 
-        // Device token authenticates write requests cleanly
+        // Device token authenticates sensor readings + treatments cleanly...
         let resp = app
             .clone()
             .oneshot(
@@ -803,6 +827,96 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(resp.status(), StatusCode::OK);
+
+        // ...but a phone token CANNOT invite other devices, create shares, or connect/modify Mesh nodes!
+        for (method, uri, body) in [
+            (Method::POST, "/api/nivela/devices/pair-code", r#"{"role":"phone"}"#),
+            (Method::GET, "/api/nivela/devices", ""),
+            (Method::POST, "/api/nivela/shares", r#"{"label":"evil"}"#),
+            (Method::POST, "/api/nivela/mesh/heartbeat", r#"{"nodeId":"rogue-node"}"#),
+            (Method::POST, "/api/nivela/mesh/ingest", r#"{"nodeId":"rogue-node","entries":[]}"#),
+            (Method::PATCH, "/api/nivela/mesh/nodes/n1", r#"{"name":"hacked"}"#),
+        ] {
+            let resp = app
+                .clone()
+                .oneshot(
+                    Request::builder()
+                        .method(method)
+                        .uri(uri)
+                        .header("content-type", "application/json")
+                        .header("x-device-token", &dev_token)
+                        .body(Body::from(body))
+                        .unwrap(),
+                )
+                .await
+                .unwrap();
+            assert_eq!(resp.status(), StatusCode::UNAUTHORIZED, "phone token must not access {uri}");
+        }
+
+        // Admin-invited mesh-node token CAN connect as a Mesh node, but still CANNOT invite devices
+        let resp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method(Method::POST)
+                    .uri("/api/nivela/devices/pair-code")
+                    .header("content-type", "application/json")
+                    .header("api-secret", "super-secret-key")
+                    .body(Body::from(r#"{"role":"mesh-node","label":"Sala"}"#))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::CREATED);
+        let mpc: Value = serde_json::from_slice(&read_body(resp).await).unwrap();
+        let mcode = mpc["code"].as_str().unwrap().to_string();
+        let resp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method(Method::POST)
+                    .uri("/api/nivela/devices/redeem")
+                    .header("content-type", "application/json")
+                    .body(Body::from(json!({"code": mcode}).to_string()))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::OK);
+        let mtok = serde_json::from_slice::<Value>(&read_body(resp).await).unwrap()["deviceToken"]
+            .as_str()
+            .unwrap()
+            .to_string();
+
+        let resp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method(Method::POST)
+                    .uri("/api/nivela/mesh/heartbeat")
+                    .header("content-type", "application/json")
+                    .header("x-device-token", &mtok)
+                    .body(Body::from(r#"{"nodeId":"sala-pi","name":"Sala"}"#))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::OK);
+
+        let resp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method(Method::POST)
+                    .uri("/api/nivela/devices/pair-code")
+                    .header("content-type", "application/json")
+                    .header("x-device-token", &mtok)
+                    .body(Body::from(r#"{"role":"phone"}"#))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::UNAUTHORIZED);
 
         // Revoke device -> token immediately rejected
         let resp = app
