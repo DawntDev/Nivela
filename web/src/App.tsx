@@ -242,7 +242,10 @@ export function App() {
   const { points, treatments, sensors } = data;
   const { low, high } = STANDARD;
   const latest = points.length > 0 ? points[points.length - 1] : null;
-  const alerts = useAlerts({ latest, now, unit, demo: config.mode === 'demo' });
+  const { apiSecret, shareToken } = config;
+  const hosted = config.mode === 'nivela' && config.baseUrl.replace(/\/+$/, '') === window.location.origin;
+  const server = useMemo(() => (hosted ? { apiSecret, shareToken } : null), [hosted, apiSecret, shareToken]);
+  const alerts = useAlerts({ latest, now, unit, demo: config.mode === 'demo', server });
   const present = Math.max(now, latest?.timestamp ?? 0);
   const to = viewEnd ?? present;
   const from = to - windowHours * 3600_000;
