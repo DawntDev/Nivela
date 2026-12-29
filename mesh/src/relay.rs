@@ -4,7 +4,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use axum::extract::State;
-use axum::http::StatusCode;
+use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
@@ -12,6 +12,7 @@ use chrono::Utc;
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
+use sha1::{Digest, Sha1};
 use tokio::net::TcpListener;
 use tokio::sync::{watch, Mutex};
 use tracing::{info, warn};
@@ -19,6 +20,8 @@ use tracing::{info, warn};
 use crate::handoff::{HandoffManager, LeaseDecision};
 use crate::sensors::MatchedSensor;
 use crate::spool::{EntrySpool, GlucoseEntry};
+use crate::traffic::Traffic;
+use crate::update::{MeshTask, TaskReport};
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct MeshDirective {
@@ -41,6 +44,17 @@ pub struct HeartbeatResponse {
     pub sightings_updated: usize,
     #[serde(default)]
     pub directives: Vec<MeshDirective>,
+    #[serde(default)]
+    pub tasks: Vec<MeshTask>,
+}
+
+/// Por qué no se pudo entregar un lote de lecturas.
+#[derive(Debug)]
+pub enum IngestError {
+    /// El servidor contestó que este contenido no le vale: insistir con lo mismo no sirve.
+    Rejected(String),
+    /// Sin conexión, sin permiso o servidor ocupado: el lote está bien y hay que esperar.
+    Unavailable(String),
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -65,6 +79,7 @@ pub struct CoordinatorClient {
     pub platform: String,
     pub capabilities: String,
     pub version: String,
+    pub traffic: Arc<Traffic>,
 }
 
 impl CoordinatorClient {
@@ -93,25 +108,36 @@ impl CoordinatorClient {
             platform,
             capabilities,
             version: env!("CARGO_PKG_VERSION").to_string(),
+            traffic: Arc::default(),
         }
     }
 
-    fn post_json(&self, path: &str) -> reqwest::RequestBuilder {
-        let url = format!("{}{}", self.base_url, path);
-        let req = self.http.post(url);
-        if self.api_secret.is_empty() {
-            req
-        } else {
-            req.header("api-secret", &self.api_secret)
+    /// Manda `body` y devuelve el código y el contenido de la respuesta, anotando cuánto se envió y recibió.
+    async fn post_json(&self, path: &str, body: &Value) -> Result<(StatusCode, Vec<u8>), reqwest::Error> {
+        let mut req = self.http.post(format!("{}{}", self.base_url, path)).json(body);
+        if !self.api_secret.is_empty() {
+            req = req.header("api-secret", &self.api_secret);
         }
+        let req = req.build()?;
+        let sent = req.url().as_str().len()
+            + headers_len(req.headers())
+            + req.body().and_then(|b| b.as_bytes()).map_or(0, <[u8]>::len);
+        let resp = self.http.execute(req).await?;
+        let status = resp.status();
+        let received = headers_len(resp.headers());
+        self.traffic.add(sent, received);
+        let bytes = resp.bytes().await?;
+        self.traffic.add(0, bytes.len());
+        Ok((status, bytes.to_vec()))
     }
 
     pub async fn send_heartbeat(
         &self,
         uptime_secs: i64,
         sightings: &[MatchedSensor],
+        task: Option<&TaskReport>,
     ) -> Result<HeartbeatResponse, String> {
-        let body = json!({
+        let mut body = json!({
             "nodeId": self.node_id,
             "name": self.node_name,
             "room": self.room,
@@ -121,20 +147,19 @@ impl CoordinatorClient {
             "version": self.version,
             "sightings": sightings,
         });
-        let resp = self
-            .post_json("/api/nivela/mesh/heartbeat")
-            .json(&body)
-            .send()
+        if let Some(report) = task {
+            body["task"] = json!(report);
+        }
+        let (status, reply) = self
+            .post_json("/api/nivela/mesh/heartbeat", &body)
             .await
             .map_err(|e| format!("heartbeat HTTP error: {e}"))?;
 
-        if !resp.status().is_success() {
-            let status = resp.status();
-            let text = resp.text().await.unwrap_or_default();
+        if !status.is_success() {
+            let text = String::from_utf8_lossy(&reply);
             return Err(format!("heartbeat HTTP {status}: {text}"));
         }
-        resp.json::<HeartbeatResponse>()
-            .await
+        serde_json::from_slice::<HeartbeatResponse>(&reply)
             .map_err(|e| format!("heartbeat JSON decode error: {e}"))
     }
 
@@ -143,7 +168,7 @@ impl CoordinatorClient {
         uptime_secs: i64,
         sightings: &[MatchedSensor],
         entries: &[GlucoseEntry],
-    ) -> Result<IngestResponse, String> {
+    ) -> Result<IngestResponse, IngestError> {
         let body = json!({
             "nodeId": self.node_id,
             "name": self.node_name,
@@ -155,21 +180,21 @@ impl CoordinatorClient {
             "sightings": sightings,
             "entries": entries,
         });
-        let resp = self
-            .post_json("/api/nivela/mesh/ingest")
-            .json(&body)
-            .send()
+        let (status, reply) = self
+            .post_json("/api/nivela/mesh/ingest", &body)
             .await
-            .map_err(|e| format!("ingest HTTP error: {e}"))?;
+            .map_err(|e| IngestError::Unavailable(format!("ingest HTTP error: {e}")))?;
 
-        if !resp.status().is_success() {
-            let status = resp.status();
-            let text = resp.text().await.unwrap_or_default();
-            return Err(format!("ingest HTTP {status}: {text}"));
+        if !status.is_success() {
+            let text = String::from_utf8_lossy(&reply);
+            let detail = format!("ingest HTTP {status}: {text}");
+            return Err(match status.as_u16() {
+                400 | 413 | 422 | 500 => IngestError::Rejected(detail),
+                _ => IngestError::Unavailable(detail),
+            });
         }
-        resp.json::<IngestResponse>()
-            .await
-            .map_err(|e| format!("ingest JSON decode error: {e}"))
+        serde_json::from_slice::<IngestResponse>(&reply)
+            .map_err(|e| IngestError::Unavailable(format!("ingest JSON decode error: {e}")))
     }
 
     pub async fn acquire_lease(
@@ -185,20 +210,16 @@ impl CoordinatorClient {
             "rssi": rssi,
             "ttlSeconds": ttl_secs,
         });
-        let resp = self
-            .post_json("/api/nivela/mesh/lease/acquire")
-            .json(&body)
-            .send()
+        let (status, reply) = self
+            .post_json("/api/nivela/mesh/lease/acquire", &body)
             .await
             .map_err(|e| format!("lease acquire HTTP error: {e}"))?;
 
-        if !resp.status().is_success() {
-            let status = resp.status();
-            let text = resp.text().await.unwrap_or_default();
+        if !status.is_success() {
+            let text = String::from_utf8_lossy(&reply);
             return Err(format!("lease acquire HTTP {status}: {text}"));
         }
-        resp.json::<LeaseDecision>()
-            .await
+        serde_json::from_slice::<LeaseDecision>(&reply)
             .map_err(|e| format!("lease acquire JSON decode error: {e}"))
     }
 
@@ -207,25 +228,29 @@ impl CoordinatorClient {
             "nodeId": self.node_id,
             "sensorId": sensor_id,
         });
-        let resp = self
-            .post_json("/api/nivela/mesh/lease/release")
-            .json(&body)
-            .send()
+        let (status, reply) = self
+            .post_json("/api/nivela/mesh/lease/release", &body)
             .await
             .map_err(|e| format!("lease release HTTP error: {e}"))?;
 
-        if !resp.status().is_success() {
-            let status = resp.status();
-            let text = resp.text().await.unwrap_or_default();
+        if !status.is_success() {
+            let text = String::from_utf8_lossy(&reply);
             return Err(format!("lease release HTTP {status}: {text}"));
         }
         Ok(())
     }
 }
 
-/// Shared state exposed to the optional local LAN HTTP relay server (`--relay-port`).
+fn headers_len(headers: &HeaderMap) -> usize {
+    // «: » y el salto de línea de cada cabecera
+    headers.iter().map(|(name, value)| name.as_str().len() + value.len() + 4).sum()
+}
+
+/// Shared state exposed to the optional local LAN HTTP relay server (`--relay-addr`).
 #[derive(Clone)]
 pub struct LocalRelayState {
+    /// Clave que deben mandar los dispositivos de la red local. Nunca está vacía.
+    pub key: String,
     pub node_id: String,
     pub node_name: String,
     pub room: String,
@@ -265,7 +290,31 @@ pub async fn run_local_relay_server(
         .await;
 }
 
-async fn handle_relay_health(State(st): State<LocalRelayState>) -> Json<Value> {
+/// Acepta la clave en `api-secret` (tal cual o en SHA-1, como hacen los clientes de Nightscout) o como `Bearer`.
+fn relay_authorized(headers: &HeaderMap, key: &str) -> bool {
+    let header = |name: &str| headers.get(name).and_then(|v| v.to_str().ok());
+    let Some(given) = header("api-secret")
+        .or_else(|| header("x-api-secret"))
+        .or_else(|| header("authorization").and_then(|v| v.strip_prefix("Bearer ")))
+    else {
+        return false;
+    };
+    // Se comparan resúmenes del mismo largo y sin cortar antes, para no dar pistas por el tiempo de respuesta
+    let same = |a: &[u8], b: &[u8]| a.len() == b.len() && a.iter().zip(b).fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0;
+    let expected = Sha1::digest(key.as_bytes());
+    let expected_hex: String = expected.iter().map(|b| format!("{b:02x}")).collect();
+    same(&Sha1::digest(given.as_bytes()), &expected) | same(given.to_ascii_lowercase().as_bytes(), expected_hex.as_bytes())
+}
+
+fn relay_denied() -> Response {
+    (StatusCode::UNAUTHORIZED, Json(json!({"error": "relay key required"}))).into_response()
+}
+
+async fn handle_relay_health(State(st): State<LocalRelayState>, headers: HeaderMap) -> Json<Value> {
+    // Sin clave solo se confirma que el relay responde
+    if !relay_authorized(&headers, &st.key) {
+        return Json(json!({"ok": true, "service": "nivela-mesh"}));
+    }
     let spool_len = st.spool.lock().await.len();
     let sightings: Vec<MatchedSensor> = st.sightings.lock().await.values().cloned().collect();
     let roles = st.handoff.lock().await.snapshot();
@@ -285,8 +334,12 @@ async fn handle_relay_health(State(st): State<LocalRelayState>) -> Json<Value> {
 
 async fn handle_relay_entries(
     State(st): State<LocalRelayState>,
+    headers: HeaderMap,
     Json(payload): Json<Value>,
 ) -> Response {
+    if !relay_authorized(&headers, &st.key) {
+        return relay_denied();
+    }
     let mut entries: Vec<GlucoseEntry> = if payload.is_array() {
         match serde_json::from_value(payload) {
             Ok(v) => v,
@@ -328,8 +381,12 @@ struct RelayMeshIngest {
 
 async fn handle_relay_mesh_ingest(
     State(st): State<LocalRelayState>,
+    headers: HeaderMap,
     Json(mut req): Json<RelayMeshIngest>,
 ) -> Response {
+    if !relay_authorized(&headers, &st.key) {
+        return relay_denied();
+    }
     if !req.sightings.is_empty() {
         let mut map = st.sightings.lock().await;
         for mut s in req.sightings {
@@ -358,4 +415,25 @@ async fn handle_relay_mesh_ingest(
         st.flush_notify.notify_one();
     }
     Json(json!({"ok": true, "queued": queued})).into_response()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn relay_key_is_required_in_any_supported_form() {
+        let with = |name: &'static str, value: &str| {
+            let mut h = HeaderMap::new();
+            h.insert(name, value.parse().unwrap());
+            relay_authorized(&h, "clave-de-prueba")
+        };
+        assert!(with("api-secret", "clave-de-prueba"));
+        assert!(with("authorization", "Bearer clave-de-prueba"));
+        let sha1: String = Sha1::digest(b"clave-de-prueba").iter().map(|b| format!("{b:02x}")).collect();
+        assert!(with("api-secret", &sha1.to_uppercase()));
+        assert!(!with("api-secret", "otra"));
+        assert!(!with("api-secret", ""));
+        assert!(!relay_authorized(&HeaderMap::new(), "clave-de-prueba"));
+    }
 }

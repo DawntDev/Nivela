@@ -1,9 +1,13 @@
 mod aidex_passive;
 mod ble;
 mod handoff;
+#[cfg(target_os = "linux")]
+mod hci_monitor;
 mod relay;
 mod sensors;
 mod spool;
+mod traffic;
+mod update;
 
 use std::collections::BTreeMap;
 use std::net::SocketAddr;
@@ -19,9 +23,11 @@ use tracing::{debug, info, warn};
 use crate::aidex_passive::{AidexPassiveTracker, AIDEX_MFG_COMPANY_ID};
 use crate::ble::{platform_tag, run_passive_scanner};
 use crate::handoff::HandoffManager;
-use crate::relay::{run_local_relay_server, CoordinatorClient, LocalRelayState};
+use crate::relay::{run_local_relay_server, CoordinatorClient, IngestError, LocalRelayState};
 use crate::sensors::{classify_advertisement, BleAdvertisement, MatchedSensor};
-use crate::spool::EntrySpool;
+use crate::spool::{EntrySpool, GlucoseEntry};
+use crate::traffic::TrafficLog;
+use crate::update::TaskReport;
 
 #[derive(Parser, Debug)]
 #[command(
@@ -34,8 +40,8 @@ struct Cli {
     #[arg(long, env = "NIVELA_SERVER", default_value = "http://localhost:8088")]
     server: String,
 
-    /// Shared api-secret (plain or SHA-1 hex) for authenticating with nivela-back
-    #[arg(long, env = "NIVELA_API_SECRET", default_value = "")]
+    /// This node's own token (`niv_dev_...`), obtained by redeeming a Mesh code
+    #[arg(long, env = "NIVELA_API_SECRET", default_value = "", hide_env_values = true)]
     secret: String,
 
     /// Unique node identifier (defaults to sanitized hostname)
@@ -66,9 +72,17 @@ struct Cli {
     #[arg(long, env = "NIVELA_RELAY_ADDR")]
     relay_addr: Option<String>,
 
+    /// Key that LAN devices must send to the relay (`api-secret` header). Required with --relay-addr
+    #[arg(long, env = "NIVELA_RELAY_KEY", default_value = "", hide_env_values = true)]
+    relay_key: String,
+
     /// Optional JSONL spool file path for offline-resilient buffering of relayed entries
     #[arg(long, env = "NIVELA_SPOOL_PATH")]
     spool_path: Option<PathBuf>,
+
+    /// File where the node keeps its network usage for `nivela status`
+    #[arg(long, env = "NIVELA_STATS_PATH")]
+    stats_path: Option<PathBuf>,
 
     /// Advertise GATT capability so the coordinator may elect this node as exclusive GATT leader
     #[arg(long, env = "NIVELA_GATT_CAPABLE", default_value_t = false)]
@@ -86,6 +100,8 @@ struct Cli {
     #[arg(long, default_value_t = false)]
     log_all_ble: bool,
 }
+
+const MIN_RELAY_KEY_LEN: usize = 12;
 
 fn default_hostname() -> String {
     std::env::var("COMPUTERNAME")
@@ -133,15 +149,26 @@ async fn main() {
         .filter(|s| !s.trim().is_empty())
         .unwrap_or_else(|| host.clone());
 
+    let relay_addr = cli.relay_addr.clone().filter(|_| {
+        let ok = cli.relay_key.trim().len() >= MIN_RELAY_KEY_LEN;
+        if !ok {
+            warn!("LAN relay disabled: set --relay-key (NIVELA_RELAY_KEY) with at least {MIN_RELAY_KEY_LEN} characters");
+        }
+        ok
+    });
+
     let mut caps = vec!["passive"];
     if !cli.no_ble {
         caps.push("passive-cgm");
     }
-    if cli.relay_addr.is_some() {
+    if relay_addr.is_some() {
         caps.push("relay");
     }
     if cli.gatt_capable {
         caps.push("gatt");
+    }
+    if update::installed_cli().is_some() {
+        caps.push("update");
     }
     let capabilities = caps.join(",");
 
@@ -279,10 +306,11 @@ async fn main() {
     }
 
     // 3) Optional local LAN HTTP relay hub
-    if let Some(ref addr_str) = cli.relay_addr {
+    if let Some(ref addr_str) = relay_addr {
         match addr_str.parse::<SocketAddr>() {
             Ok(addr) => {
                 let relay_state = LocalRelayState {
+                    key: cli.relay_key.trim().to_string(),
                     node_id: node_id.clone(),
                     node_name: node_name.clone(),
                     room: cli.room.clone(),
@@ -312,9 +340,13 @@ async fn main() {
         capabilities,
     );
 
+    let mut traffic_log = TrafficLog::new(cli.stats_path.clone(), Instant::now());
+
     let heartbeat_interval = Duration::from_secs(cli.heartbeat_secs.clamp(5, 120));
     let mut ticker = tokio::time::interval(heartbeat_interval);
     ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+
+    let task_report: Arc<Mutex<Option<TaskReport>>> = Arc::new(Mutex::new(None));
 
     let shutdown_fut = shutdown_signal();
     tokio::pin!(shutdown_fut);
@@ -348,39 +380,56 @@ async fn main() {
                     continue;
                 }
 
+                // El pulso sale siempre, haya o no lecturas atascadas: así se ve que el nodo sigue vivo
                 let uptime = started_at.elapsed().as_secs() as i64;
-                let has_pending = !spool.lock().await.is_empty();
-                if has_pending {
-                    flush_spool(&client, &spool, &sightings, &handoff, uptime).await;
-                } else {
-                    match client.send_heartbeat(uptime, &fresh_sightings).await {
-                        Ok(resp) => {
-                            let rssi_map: BTreeMap<String, i32> = fresh_sightings
-                                .iter()
-                                .map(|s| (s.sensor_id.clone(), s.rssi))
-                                .collect();
-                            handoff
-                                .lock()
-                                .await
-                                .apply_directives(&client, &resp.directives, &rssi_map, now_ms)
-                                .await;
-                            debug!(
-                                ok = resp.ok,
-                                sightings = resp.sightings_updated,
-                                directives = resp.directives.len(),
-                                "heartbeat acknowledged"
-                            );
+                let report = task_report.lock().await.clone();
+                match client.send_heartbeat(uptime, &fresh_sightings, report.as_ref()).await {
+                    Ok(resp) => {
+                        if report.is_some() {
+                            task_report.lock().await.take_if(|r| Some(&*r) == report.as_ref());
                         }
-                        Err(e) => {
-                            warn!(error = %e, "coordinator heartbeat failed (will retry)");
+                        for task in resp.tasks {
+                            info!(kind = %task.kind, "task received from server");
+                            let slot = task_report.clone();
+                            tokio::spawn(async move {
+                                let result = update::run_task(task).await;
+                                *slot.lock().await = Some(result);
+                            });
                         }
+                        let rssi_map: BTreeMap<String, i32> = fresh_sightings
+                            .iter()
+                            .map(|s| (s.sensor_id.clone(), s.rssi))
+                            .collect();
+                        handoff
+                            .lock()
+                            .await
+                            .apply_directives(&client, &resp.directives, &rssi_map, now_ms)
+                            .await;
+                        debug!(
+                            ok = resp.ok,
+                            sightings = resp.sightings_updated,
+                            directives = resp.directives.len(),
+                            "heartbeat acknowledged"
+                        );
+                    }
+                    Err(e) => {
+                        warn!(error = %e, "coordinator heartbeat failed (will retry)");
                     }
                 }
+                if !spool.lock().await.is_empty() {
+                    flush_spool(&client, &spool, &sightings, &handoff, uptime).await;
+                }
+                traffic_log.save(&client.traffic, Instant::now());
             }
         }
     }
 }
 
+/// Rechazos (enviada sola) a partir de los cuales una lectura se aparta, si el servidor sí acepta otras.
+const REJECTIONS_BEFORE_ASIDE: u32 = 3;
+
+/// Entrega la cola. Si el servidor rechaza un lote, lo parte por la mitad hasta aislar la lectura que falla,
+/// para que una sola no retenga a las demás.
 async fn flush_spool(
     client: &CoordinatorClient,
     spool: &Arc<Mutex<EntrySpool>>,
@@ -401,26 +450,50 @@ async fn flush_spool(
         .cloned()
         .collect();
 
-    match client.send_ingest(uptime_secs, &fresh_sightings, &batch).await {
-        Ok(resp) => {
-            spool.lock().await.ack_entries(&batch);
-            let rssi_map: BTreeMap<String, i32> = fresh_sightings
-                .iter()
-                .map(|s| (s.sensor_id.clone(), s.rssi))
-                .collect();
-            handoff
-                .lock()
-                .await
-                .apply_directives(client, &resp.directives, &rssi_map, now_ms)
-                .await;
-            info!(
-                relayed = batch.len(),
-                stored = resp.stored,
-                "flushed mesh entry spool to nivela-back"
-            );
+    let mut accepted_any = false;
+    let mut rejected: Vec<(GlucoseEntry, u32)> = Vec::new();
+    let mut queue: Vec<Vec<GlucoseEntry>> = vec![batch];
+    while let Some(mut chunk) = queue.pop() {
+        match client.send_ingest(uptime_secs, &fresh_sightings, &chunk).await {
+            Ok(resp) => {
+                accepted_any = true;
+                spool.lock().await.ack_entries(&chunk);
+                let rssi_map: BTreeMap<String, i32> = fresh_sightings
+                    .iter()
+                    .map(|s| (s.sensor_id.clone(), s.rssi))
+                    .collect();
+                handoff
+                    .lock()
+                    .await
+                    .apply_directives(client, &resp.directives, &rssi_map, now_ms)
+                    .await;
+                info!(relayed = chunk.len(), stored = resp.stored, "flushed mesh entry spool to nivela-back");
+            }
+            Err(IngestError::Unavailable(e)) => {
+                warn!(error = %e, "failed to flush spool (keeping offline buffer)");
+                break;
+            }
+            Err(IngestError::Rejected(_)) if chunk.len() > 1 => {
+                let newer = chunk.split_off(chunk.len() / 2);
+                queue.push(newer);
+                queue.push(chunk);
+            }
+            Err(IngestError::Rejected(e)) => {
+                let entry = chunk.remove(0);
+                let times = spool.lock().await.note_rejection(&entry);
+                warn!(id = %entry.id, times, error = %e, "server rejected a reading");
+                rejected.push((entry, times));
+                // Si no acepta ninguna, el problema es del servidor: no se insiste ni se descarta nada
+                if !accepted_any && rejected.len() >= 3 {
+                    break;
+                }
+            }
         }
-        Err(e) => {
-            warn!(pending = batch.len(), error = %e, "failed to flush spool (keeping offline buffer)");
+    }
+    if accepted_any {
+        for (entry, _) in rejected.iter().filter(|(_, times)| *times >= REJECTIONS_BEFORE_ASIDE) {
+            warn!(id = %entry.id, "setting aside a reading the server keeps rejecting");
+            spool.lock().await.set_aside(entry);
         }
     }
 }

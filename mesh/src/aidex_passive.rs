@@ -5,9 +5,10 @@
 //! node can stream live 1-minute readings (plus the 2 preceding minutes for backfill) while
 //! coexisting cleanly with a phone or another node.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{HashMap, HashSet, VecDeque};
 
 use chrono::DateTime;
+use tracing::info;
 
 use crate::spool::GlucoseEntry;
 
@@ -16,6 +17,12 @@ pub const AIDEX_MFG_COMPANY_ID: u16 = 0x0059;
 
 const AIDEX_X_MIN_MGDL: i32 = 18;
 const AIDEX_X_MAX_MGDL: i32 = 800;
+/// Durante la primera hora el sensor se está asentando y sus valores no son fiables.
+const WARMUP_MINUTES: u16 = 60;
+/// Minutos de historia con los que se calcula la hora de inicio del sensor.
+const CLOCK_WINDOW_MINUTES: u16 = 30;
+/// Un anuncio se repite como mucho durante un minuto. Un desfase mayor es un salto de reloj de este equipo.
+const CLOCK_JUMP_MS: i64 = 90_000;
 
 /// Single decoded glucose point extracted from a passive `0x0059` advertisement.
 #[derive(Debug, Clone, PartialEq)]
@@ -136,14 +143,34 @@ pub fn decode_aidex_mfg_payload(mfg_payload: &[u8]) -> Option<Vec<DecodedAidexPo
 
 #[derive(Debug, Default)]
 struct SensorClockState {
-    /// Estimated Unix epoch seconds when `minutes_from_start == 0`.
-    start_secs: Option<i64>,
-    /// True once we observed a minute rollover (`M -> M+1`), locking start_secs to within ~1-2s.
-    phase_locked: bool,
-    /// Highest minute index observed from this sensor so far.
-    highest_minute: u16,
-    /// Minute indices already emitted to the spool (avoids re-emitting repeated BLE beacons).
+    /// Por cada minuto nuevo: `(minuto, hora en que se oyó − minuto)`. Un anuncio nunca llega antes de medirse,
+    /// así que el menor desfase es el que más se acerca a la hora real de inicio.
+    anchors: VecDeque<(u16, i64)>,
+    highest_minute: Option<u16>,
     emitted_minutes: HashSet<u16>,
+    /// Lecturas del primer minuto oído: esperan al segundo, porque con uno solo la hora puede fallar casi un minuto.
+    held: Vec<DecodedAidexPoint>,
+    last_status: u8,
+}
+
+impl SensorClockState {
+    /// Anota un minuto nuevo. Devuelve el inicio estimado (ms), o `None` si aún no hay con qué contrastarlo.
+    fn observe(&mut self, minute: u16, seen_at_ms: i64) -> Option<i64> {
+        let offset = seen_at_ms - i64::from(minute) * 60_000;
+        if self.start_ms().is_some_and(|start| (offset - start).abs() > CLOCK_JUMP_MS) {
+            self.anchors.clear();
+        }
+        self.anchors.push_back((minute, offset));
+        self.anchors.retain(|&(m, _)| m.saturating_add(CLOCK_WINDOW_MINUTES) >= minute);
+        if self.anchors.len() < 2 {
+            return None;
+        }
+        self.start_ms()
+    }
+
+    fn start_ms(&self) -> Option<i64> {
+        self.anchors.iter().map(|&(_, offset)| offset).min()
+    }
 }
 
 /// Stateful per-sensor tracker that converts passive AiDEX X `minutes_from_start` readings into
@@ -173,42 +200,39 @@ impl AidexPassiveTracker {
         let Some(points) = decode_aidex_mfg_payload(mfg_payload) else {
             return Vec::new();
         };
-        let Some(newest) = points.first() else {
+        let Some(minute) = points.first().map(|p| p.minutes_from_start) else {
             return Vec::new();
         };
 
-        let now_secs = seen_at_ms / 1000;
         let state = self.sensors.entry(sensor_id.to_string()).or_default();
-        let newest_min = newest.minutes_from_start;
-
-        // Anchor or lock the sensor's exact second-of-minute clock:
-        // - First packet: rough anchor `now_secs - newest_min * 60`
-        // - First rollover `newest_min > highest_minute`: the sensor JUST published this minute,
-        //   so `now_secs - newest_min * 60` locks onto the real start second (matching Juggluco).
-        // - If the estimated timestamp ever drifts > 75s from wall clock (e.g. sensor replaced with
-        //   same ID or long host sleep), re-anchor cleanly.
-        match state.start_secs {
-            None => {
-                state.start_secs = Some(now_secs - i64::from(newest_min) * 60);
-                state.highest_minute = newest_min;
-            }
-            Some(prev_start) => {
-                let expected_secs = prev_start + i64::from(newest_min) * 60;
-                let drift = (now_secs - expected_secs).abs();
-                if newest_min > state.highest_minute && (!state.phase_locked || drift > 20) {
-                    state.start_secs = Some(now_secs - i64::from(newest_min) * 60);
-                    state.phase_locked = true;
-                } else if drift > 120 {
-                    state.start_secs = Some(now_secs - i64::from(newest_min) * 60);
-                    state.phase_locked = false;
-                }
-                if newest_min > state.highest_minute {
-                    state.highest_minute = newest_min;
-                }
-            }
+        // No se sabe qué significa cada valor, así que no se descarta nada: queda en el log por si hay que investigar
+        let status = mfg_payload[2];
+        if status != state.last_status {
+            info!(sensor_id, status, minute, "AiDEX status byte changed");
+            state.last_status = status;
         }
 
-        let start_secs = state.start_secs.unwrap_or(now_secs);
+        if let Some(highest) = state.highest_minute {
+            if minute.saturating_add(5) < highest {
+                info!(sensor_id, minute, highest, "sensor restarted its minute counter");
+                *state = SensorClockState { last_status: status, ..Default::default() };
+            } else if minute <= highest {
+                return Vec::new();
+            }
+        }
+        state.highest_minute = Some(minute);
+        if minute < WARMUP_MINUTES {
+            return Vec::new();
+        }
+
+        let Some(start_ms) = state.observe(minute, seen_at_ms) else {
+            state.held.extend(points);
+            return Vec::new();
+        };
+        let mut ready = std::mem::take(&mut state.held);
+        ready.extend(points);
+        ready.sort_by_key(|p| p.minutes_from_start);
+
         let device_label = if node_name.trim().is_empty() {
             format!("Nivela Mesh ({node_id})")
         } else {
@@ -216,22 +240,11 @@ impl AidexPassiveTracker {
         };
 
         let mut out = Vec::new();
-        // Before phase lock (very first packet), emit only the newest point so we deliver an
-        // instant reading without backfilling un-locked timestamps; once phase-locked on rollover,
-        // emit oldest -> newest including any missed 1-2 minute backfill points.
-        let to_emit: Vec<DecodedAidexPoint> = if state.phase_locked {
-            points.into_iter().rev().collect()
-        } else {
-            points.into_iter().take(1).collect()
-        };
-
-        for p in to_emit {
-            if !state.emitted_minutes.insert(p.minutes_from_start) {
+        for p in ready {
+            if p.minutes_from_start < WARMUP_MINUTES || !state.emitted_minutes.insert(p.minutes_from_start) {
                 continue;
             }
-            let ts_secs = start_secs + i64::from(p.minutes_from_start) * 60;
-            // Clamp slightly in case of sub-second jitter so we never emit future timestamps
-            let ts_ms = (ts_secs.min(now_secs)) * 1000;
+            let ts_ms = (start_ms + i64::from(p.minutes_from_start) * 60_000).min(seen_at_ms);
             let date_string = DateTime::from_timestamp_millis(ts_ms)
                 .map(|dt| dt.to_rfc3339())
                 .unwrap_or_default();
@@ -255,7 +268,7 @@ impl AidexPassiveTracker {
 
         // Keep emitted set bounded (~24 hours of 1-min IDs)
         if state.emitted_minutes.len() > 1500 {
-            let cutoff = state.highest_minute.saturating_sub(1440);
+            let cutoff = minute.saturating_sub(1440);
             state.emitted_minutes.retain(|&m| m >= cutoff);
         }
 
@@ -317,32 +330,73 @@ mod tests {
         assert!(decode_aidex_mfg_payload(&bad).is_none());
     }
 
+    /// Anuncio real tomado de `aidexx/crc.cpp` de Juggluco.
     #[test]
-    fn tracker_deduplicates_repeated_ads_and_locks_clock_on_rollover() {
-        let mut tracker = AidexPassiveTracker::new();
-        let p200 = build_valid_mfg_payload(200, 118, 0, Some(117), Some(116));
+    fn decodes_a_real_sensor_frame() {
+        let frame = [
+            0x60, 0x54, 0x01, 0x00, 0x1F, 0x5C, 0x80, 0x3E, 0x54, 0x80, 0x3A, 0x4E, 0x80, 0x36, 0x00, 0x00, 0x7E, 0xAE,
+            0xDD, 0x01,
+        ];
+        let pts = decode_aidex_mfg_payload(&frame).expect("valid crc");
+        assert_eq!(pts.iter().map(|p| (p.minutes_from_start, p.mgdl)).collect::<Vec<_>>(), [(21600, 92), (21599, 84), (21598, 78)]);
+    }
 
-        // First sighting (pre-phase-lock) emits only the newest point (200) immediately
-        let t0 = 1_798_580_030_000_i64;
-        let first = tracker.ingest_payload("x22000DEMO1", &p200, t0, -68, "pc1", "Laptop");
-        assert_eq!(first.len(), 1);
-        assert_eq!(first[0].sgv, 118);
-        assert_eq!(first[0].direction, "Flat");
-        assert_eq!(first[0].sensor_id, "x22000DEMO1");
-        assert_eq!(first[0].source, "mesh");
+    const START: i64 = 1_800_000_000_000;
 
-        // Repeated advertisement 10s later with same minute ID -> 0 new entries!
-        let dup = tracker.ingest_payload("x22000DEMO1", &p200, t0 + 10_000, -66, "pc1", "Laptop");
-        assert!(dup.is_empty());
+    /// Oye el minuto `m` con `late` segundos de retraso y devuelve `(minuto, mg/dL, error de hora en s)`.
+    fn hear(t: &mut AidexPassiveTracker, m: u16, late: i64) -> Vec<(i64, i32, i64)> {
+        let frame = build_valid_mfg_payload(m, 100 + m % 50, 0, Some(100 + (m - 1) % 50), Some(100 + (m - 2) % 50));
+        t.ingest_payload("x22000DEMO1", &frame, START + (i64::from(m) * 60 + late) * 1000, -65, "pc1", "Laptop")
+            .iter()
+            .map(|e| {
+                let minute: i64 = e.id.rsplit_once('#').unwrap().1.parse().unwrap();
+                (minute, e.sgv, (e.date - START) / 1000 - minute * 60)
+            })
+            .collect()
+    }
 
-        // Next minute (201) arrives -> locks clock phase and emits 199 (backfill) + 201 (newest)
-        let p201 = build_valid_mfg_payload(201, 122, 22, Some(118), Some(117));
-        let t1 = t0 + 32_000; // sensor rolled over 32s after first rough anchor
-        let next = tracker.ingest_payload("x22000DEMO1", &p201, t1, -65, "pc1", "Laptop");
-        assert_eq!(next.len(), 2);
-        assert_eq!(next[0].sgv, 117);
-        assert_eq!(next[1].sgv, 122);
-        assert_eq!(next[1].direction, "SingleUp");
-        assert_eq!(next[1].date, t1);
+    #[test]
+    fn first_minute_waits_for_the_second_and_repeats_are_ignored() {
+        let mut t = AidexPassiveTracker::new();
+        assert!(hear(&mut t, 200, 40).is_empty());
+        assert!(hear(&mut t, 200, 50).is_empty());
+        // Con el segundo minuto salen también los anteriores, todos con la hora buena
+        assert_eq!(hear(&mut t, 201, 2), [(198, 148, 2), (199, 149, 2), (200, 100, 2), (201, 101, 2)]);
+        assert!(hear(&mut t, 201, 10).is_empty());
+    }
+
+    #[test]
+    fn missed_ads_do_not_shift_the_clock() {
+        let mut t = AidexPassiveTracker::new();
+        hear(&mut t, 200, 5);
+        hear(&mut t, 201, 1);
+        for (m, late) in [(205, 50), (206, 1), (207, 58), (240, 45), (241, 3)] {
+            for (minute, _, error) in hear(&mut t, m, late) {
+                assert!(error.abs() <= 3 || m == 240, "minuto {minute}: error de {error} s");
+            }
+        }
+    }
+
+    #[test]
+    fn warmup_is_skipped_and_a_restarted_sensor_starts_over() {
+        let mut t = AidexPassiveTracker::new();
+        for m in [5, 58, 59] {
+            assert!(hear(&mut t, m, 1).is_empty());
+        }
+        hear(&mut t, 60, 1);
+        assert_eq!(hear(&mut t, 61, 1).iter().map(|r| r.0).collect::<Vec<_>>(), [60, 61]);
+        hear(&mut t, 5000, 1);
+        assert!(hear(&mut t, 70, 1).is_empty());
+        assert_eq!(hear(&mut t, 71, 1).iter().map(|r| r.0).collect::<Vec<_>>(), [68, 69, 70, 71]);
+    }
+
+    #[test]
+    fn host_clock_jump_recovers() {
+        let mut t = AidexPassiveTracker::new();
+        hear(&mut t, 200, 1);
+        hear(&mut t, 201, 1);
+        // El reloj de este equipo se adelanta una hora (p. ej. una Raspberry sin RTC al sincronizar)
+        assert!(hear(&mut t, 202, 3600).is_empty());
+        assert!(hear(&mut t, 203, 3601).iter().all(|r| r.2 == 3600));
     }
 }
