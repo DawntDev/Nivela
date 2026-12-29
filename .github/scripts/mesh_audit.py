@@ -1,0 +1,194 @@
+"""Revisa Nivela Mesh sin ejecutar nada de lo revisado: solo lee archivos.
+
+  python3 -I mesh_audit.py CARPETA                 revisa el código
+  python3 -I mesh_audit.py CARPETA --base MASTER   además compara una PR con master
+
+En las PR se ejecuta la copia de master, así que una PR no puede cambiar estas reglas.
+"""
+
+import json
+import os
+import re
+import sys
+import tomllib
+from pathlib import Path
+
+for stream in (sys.stdout, sys.stderr):
+    stream.reconfigure(encoding="utf-8")
+
+REPO = "DawntDev/Nivela"
+errors: list[str] = []
+warnings: list[str] = []
+
+# Texto que se lee distinto de como se ve
+OVERRIDES = {*range(0x202A, 0x202F), *range(0x2066, 0x206A), *range(0xE0000, 0xE0080)}
+INVISIBLE = {0x200B, 0x200C, 0x200D, 0x200E, 0x200F, 0x2060, 0xFEFF}
+
+# Instrucciones que obedecen los asistentes de IA al abrir el repositorio
+AGENT_FILES = re.compile(
+    r"(^|/)(\.agents?|\.claude|\.cursor|\.gemini|\.codex|\.windsurf|\.mcp\.json|skills-lock\.json|\.cursorrules|"
+    r"(CLAUDE|AGENTS?|GEMINI|SKILL|copilot-instructions)(\.local)?\.md)(/|$)",
+    re.I,
+)
+INJECTION = re.compile(
+    r"(ignore|disregard|forget|override)\s+(\w+\s+){0,3}(previous|prior|above|earlier|system)\s+(\w+\s+)?(instructions?|prompts?|rules)"
+    r"|(ignora|olvida|descarta)\s+(\w+\s+){0,3}(instrucciones|reglas|indicaciones)"
+    r"|<\s*/?\s*(system|system-reminder|assistant)\s*>|\[/?INST\]|<\|im_(start|end)\|>"
+    r"|(do not|don't|no)\s+(tell|inform|mention (this|it) to|le digas al?|avises al?)\s+(the\s+)?(user|usuario)",
+    re.I,
+)
+
+HOSTS = {"nivela.example.com", "localhost", "127.0.0.1", "schemas.android.com", "www.apple.com"}
+GITHUB_PATHS = re.compile(r"^/(repos/)?(\$\{?\w+\}?|\{repo\}|\$\{\{ ?github\.repository ?\}\}|DawntDev/Nivela)(/|$)", re.I)
+URL = re.compile(r"\b(?:https?|wss?|ftp)://([^/\s\"'`<>)]+)([^\s\"'`<>)]*)", re.I)
+
+# Lo que puede ejecutar programas, abrir conexiones o traer código, y los únicos archivos donde se espera
+CODE = {".rs", ".kt", ".kts", ".java", ".sh", ".ps1", ".toml", ".yml", ".yaml", ".service", ".py", ".xml", ".properties", ".gradle", ""}
+RULES = [
+    ("ejecuta programas", r"\bCommand::new|process::Command|\blibc::(exec\w*|fork|system|posix_spawn\w*)", {"mesh/src/update.rs"}),
+    ("abre conexiones", r"\breqwest\b", {"mesh/src/relay.rs", "mesh/src/update.rs", "mesh/Cargo.toml"}),
+    ("abre conexiones", r"\b(TcpStream|TcpSocket|UdpSocket|UnixStream)\b|\btungstenite|\bhyper::", set()),
+    ("abre un puerto", r"\bTcpListener\b", {"mesh/src/relay.rs"}),
+    ("usa sockets directos", r"\blibc::(socket|connect|sendto|sendmsg)\b", {"mesh/src/hci_monitor.rs"}),
+    ("mete contenido de otro archivo", r"\binclude(_bytes|_str)?!|proc-macro\s*=|^\s*build\s*=\s*\"", set()),
+    ("ejecuta programas o carga código", r"getRuntime\(|ProcessBuilder|DexClassLoader|PathClassLoader|System\.load|\bWebView\b|\bSocket\(", set()),
+    ("abre conexiones", r"HttpURLConnection|okhttp|java\.net\.http", {
+        "mesh/android/app/src/main/java/dev/dawnt/nivela/mesh/MeshNodeService.kt",
+        "mesh/android/app/src/main/java/dev/dawnt/nivela/mesh/MainActivity.kt",
+    }),
+    ("ejecuta texto descargado u oculto", r"Invoke-Expression|\biex\b|FromBase64String|-Enc(odedCommand)?\b|DownloadString|\beval\b|/dev/tcp/"
+     r"|\|\s*(sudo\s+)?(ba|z|da)?sh\b|\|\s*(sudo\s+)?python3?\b", set()),
+    ("decodifica contenido oculto", r"base64\s+(-d|--decode|-D)\b", {".github/workflows/mesh-release.yml"}),
+]
+
+
+def show(text: str) -> str:
+    """Texto ajeno apto para el registro: sin saltos de línea ni órdenes «::» de GitHub."""
+    return ascii(text.strip()[:110]).replace("::", ": :")
+
+
+def files(root: Path) -> dict[str, Path]:
+    found = {}
+    for folder, dirs, names in os.walk(root):
+        dirs[:] = [d for d in dirs if d not in {".git", "node_modules", "target"}]
+        for name in names + [d for d in dirs if Path(folder, d).is_symlink()]:
+            path = Path(folder, name)
+            found[path.relative_to(root).as_posix()] = path
+    return found
+
+
+def read(path: Path) -> str | None:
+    if path.is_symlink() or path.stat().st_size > 5_000_000:
+        return None
+    data = path.read_bytes()
+    try:
+        return None if b"\0" in data else data.decode("utf-8")
+    except UnicodeDecodeError:
+        return None
+
+
+def check_hidden(name: str, text: str) -> None:
+    strict = name.startswith(("mesh/", ".github/")) or name.endswith((".md", ".mdx")) or AGENT_FILES.search(name)
+    banned = OVERRIDES | INVISIBLE if strict else OVERRIDES
+    for number, line in enumerate(text.removeprefix("\ufeff").splitlines(), 1):
+        if hidden := {f"U+{ord(c):04X}" for c in line if ord(c) in banned}:
+            errors.append(f"{show(name)}:{number} tiene caracteres invisibles ({', '.join(sorted(hidden))})")
+
+
+def check_code(name: str, path: Path, text: str | None) -> None:
+    if path.is_symlink():
+        errors.append(f"{show(name)} es un enlace a otro archivo")
+        return
+    if text is None:
+        if path.suffix not in {".png", ".webp", ".jpg"}:
+            errors.append(f"{show(name)} es un binario: aquí solo debe haber código fuente")
+        return
+    if path.name == "build.rs" or "/.cargo/" in name:
+        errors.append(f"{show(name)} ejecuta código al compilar")
+    if path.suffix not in CODE or name.startswith(".github/scripts/"):
+        return
+    for number, line in enumerate(text.splitlines(), 1):
+        where = f"{show(name)}:{number}"
+        for what, pattern, allowed in RULES:
+            if name not in allowed and re.search(pattern, line):
+                errors.append(f"{where} {what}: {show(line)}")
+        for host, rest in URL.findall(line):
+            host = host.lower().split(":")[0]
+            github = host in {"github.com", "api.github.com"} and GITHUB_PATHS.match(rest)
+            if host not in HOSTS and not github:
+                errors.append(f"{where} apunta a una dirección que no está permitida: {show(line)}")
+        repo = re.search(r"\b(?:DEFAULT_)?REPO\b[^=\n]*=\s*\"([\w.-]+/[\w.-]+)\"", line, re.I)
+        if repo and repo[1] != REPO:
+            errors.append(f"{where} cambia el repositorio de donde se descargan las versiones: {show(line)}")
+
+
+def check_workflow(name: str, text: str) -> None:
+    for number, line in enumerate(text.splitlines(), 1):
+        uses = re.match(r"\s*(?:-\s*)?uses:\s*['\"]?([^\s'\"#]+)", line)
+        if uses and not uses[1].startswith("./") and not re.search(r"@[0-9a-f]{40}$", uses[1]):
+            errors.append(f"{show(name)}:{number} usa una acción sin versión fija: {show(line)}")
+
+
+def crates(root: Path) -> set[tuple[str, str]]:
+    lock = root / "mesh/Cargo.lock"
+    if lock.is_symlink() or not lock.is_file():
+        errors.append("Falta mesh/Cargo.lock: sin él cada compilación usa dependencias distintas")
+        return set()
+    packages = tomllib.loads(lock.read_text(encoding="utf-8")).get("package", [])
+    for p in packages:
+        if p["name"] != "nivela-mesh" and p.get("source") != "registry+https://github.com/rust-lang/crates.io-index":
+            errors.append(f"La dependencia {show(p['name'])} no viene de crates.io: {show(str(p.get('source')))}")
+    return {(p["name"], p["version"]) for p in packages}
+
+
+def check_pull_request(root: Path, base: Path, now: dict[str, Path]) -> None:
+    pull = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))["pull_request"]
+    from_owner = pull["user"]["login"].lower() == REPO.split("/")[0].lower()
+    for part in ("title", "body"):
+        if INJECTION.search(pull.get(part) or ""):
+            errors.append(f"El texto de la PR ({part}) parece dar órdenes a un asistente de IA")
+
+    before = files(base)
+    for name in sorted(now.keys() | before.keys()):
+        new, old = now.get(name), before.get(name)
+        if new and old and not new.is_symlink() and not old.is_symlink() and new.read_bytes() == old.read_bytes():
+            continue
+        if AGENT_FILES.search(name) or name.startswith(".github/"):
+            (warnings if from_owner else errors).append(f"{show(name)} cambia instrucciones de IA o los controles de GitHub")
+        elif name.startswith("mesh/scripts/") or name in {"mesh/src/update.rs", "mesh/Cargo.toml", "mesh/Cargo.lock"}:
+            warnings.append(f"{show(name)} decide qué se instala en los equipos: revísalo línea por línea")
+        text = read(new) if new else None
+        known = set((read(old) or "").splitlines()) if old else set()
+        for number, line in enumerate((text or "").splitlines(), 1):
+            if line not in known and INJECTION.search(line):
+                errors.append(f"{show(name)}:{number} parece dar órdenes a un asistente de IA: {show(line)}")
+    for crate, version in sorted(crates(root) - crates(base)):
+        warnings.append(f"Dependencia nueva o actualizada: {show(crate)} {show(version)}")
+
+
+def main() -> int:
+    root = Path(sys.argv[1]).resolve()
+    now = files(root)
+    for name, path in now.items():
+        text = read(path)
+        if text is not None:
+            check_hidden(name, text)
+        if name.startswith("mesh/") or name.startswith(".github/workflows/mesh"):
+            check_code(name, path, text)
+        # core-ci.yml no publica nada ni tiene permiso de escritura en las PR
+        if name.startswith(".github/workflows/") and text and name != ".github/workflows/core-ci.yml":
+            check_workflow(name, text)
+    if "--base" in sys.argv:
+        check_pull_request(root, Path(sys.argv[sys.argv.index("--base") + 1]).resolve(), now)
+    else:
+        crates(root)
+
+    for kind, items in (("warning", warnings), ("error", errors)):
+        for item in dict.fromkeys(items):
+            print(f"::{kind}::{item}")
+    print(f"{len(now)} archivos revisados, {len(set(errors))} problemas, {len(set(warnings))} avisos")
+    return 1 if errors else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

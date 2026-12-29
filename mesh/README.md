@@ -133,6 +133,13 @@ nivela-mesh --scan-only --log-all-ble
 1. Cambia la versión en `mesh/Cargo.toml` y en `mesh/android/app/build.gradle.kts` (sube también `versionCode`).
 2. Sube la etiqueta `mesh-vX.Y.Z`.
 
+La versión solo se publica si el commit ya está en `master` y pasan las comprobaciones de seguridad:
+
+- `mesh_audit.py` busca direcciones nuevas, programas que se ejecutan, dependencias que no vienen de crates.io, texto invisible y órdenes dirigidas a asistentes de IA.
+- `mesh_network.py` arranca el nodo en Linux y Windows y falla si se conecta a algo que no sea su servidor.
+
+Las PR pasan la misma revisión con las reglas de `master`. No sustituye leer los cambios antes de aceptarlos.
+
 Opcional: para que cada APK se pueda instalar encima del anterior, guarda una clave de firma en los secretos del repositorio en GitHub (`MESH_KEYSTORE_BASE64`, `MESH_KEYSTORE_PASSWORD` y `MESH_KEY_ALIAS`). Sin ella, cada versión sale con una firma temporal distinta.
 
 *(Opcional: también existe [Dockerfile](Dockerfile) si en algún servidor Linux prefieres correrlo en contenedor).*
