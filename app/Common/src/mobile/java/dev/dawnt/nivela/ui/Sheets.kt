@@ -4,6 +4,10 @@ package dev.dawnt.nivela.ui
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -43,7 +47,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -70,15 +76,20 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import dev.dawnt.nivela.alarm.title
 import dev.dawnt.nivela.data.FoodLibrary
+import dev.dawnt.nivela.data.FoundSensor
+import dev.dawnt.nivela.data.Problem
+import dev.dawnt.nivela.data.SensorScanState
 import dev.dawnt.nivela.data.ServerConfig
 import dev.dawnt.nivela.data.ServerProblem
 import dev.dawnt.nivela.data.Settings
 import dev.dawnt.nivela.data.isHomeHost
 import dev.dawnt.nivela.data.normalizeServerUrl
+import dev.dawnt.nivela.data.scanNearbySensors
 import dev.dawnt.nivela.domain.DiaryEvent
 import dev.dawnt.nivela.domain.EventKind
 import dev.dawnt.nivela.domain.GlucoseUnit
 import dev.dawnt.nivela.domain.MGDL_PER_MMOL
+import dev.dawnt.nivela.domain.Pairing
 import dev.dawnt.nivela.domain.SensorFamily
 import dev.dawnt.nivela.domain.Support
 import kotlinx.coroutines.delay
@@ -279,63 +290,210 @@ private fun CustomEvent(unit: GlucoseUnit, initial: EventKind?, log: (EventKind,
 }
 
 @Composable
-fun PairSheet(nav: Nav, actions: NivelaActions) {
+fun PairSheet(ui: NivelaUi, nav: Nav, actions: NivelaActions) {
     val colors = NivelaTheme.colors
-    val pair = {
-        nav.close()
-        actions.open(Screen.Pair)
-    }
+    val context = LocalContext.current
+    val connectedMsg = stringResource(R.string.nivela_pair_connected)
+    val failedMsg = stringResource(R.string.nivela_pair_connect_failed)
+    var scanAttempt by rememberSaveable { mutableIntStateOf(0) }
+    var showMethods by rememberSaveable { mutableStateOf(false) }
     var moreOpen by rememberSaveable { mutableStateOf(false) }
+    val btProblem = Problem.Bluetooth in ui.problems
+
+    val scan by produceState<SensorScanState>(SensorScanState.Scanning(emptyList(), 10), scanAttempt, btProblem) {
+        scanNearbySensors(context).collect { value = it }
+    }
+
+    val openFor = { family: SensorFamily ->
+        nav.close()
+        // Libre empieza acercando el teléfono (NFC) en la pantalla principal; los demás escanean código QR
+        actions.open(if (family.pairing == Pairing.Nfc) Screen.Classic else Screen.Pair)
+    }
+
+    val connectDirect = { sensor: FoundSensor ->
+        val paired = actions.pairBleSensor(sensor.deviceName)
+        if (paired != null) {
+            nav.close()
+            nav.toast = Toast(connectedMsg.format(sensor.deviceName))
+        } else {
+            nav.toast = Toast(failedMsg.format(sensor.deviceName))
+        }
+    }
+
+    val found = when (val s = scan) {
+        is SensorScanState.Scanning -> s.found
+        is SensorScanState.Finished -> s.found
+        SensorScanState.NeedsBluetooth -> emptyList()
+    }
+    val methodsVisible = showMethods ||
+        scan is SensorScanState.NeedsBluetooth ||
+        (scan is SensorScanState.Finished && found.isEmpty())
+
     SheetFrame(stringResource(R.string.nivela_pair_title), nav) {
-        val (featured, others) = SensorFamily.entries.partition { it.featured }
-        val (connects, protocol) = others.partition { it.support == Support.Connects }
-        for (family in featured) {
-            Pressable(pair, colors.surfaceSubtle, colors.ink, Modifier.fillMaxWidth(), RoundedCornerShape(20.dp), Alignment.CenterStart) {
-                Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    SensorShape(family, Modifier.size(64.dp, 48.dp))
-                    Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-                        Text(family.label, NivelaType.label, colors.ink)
-                        Text(stringResource(if (family == SensorFamily.Libre) R.string.nivela_pair_libre else if (family == SensorFamily.Sibionics) R.string.nivela_pair_sibionics else R.string.nivela_pair_code), NivelaType.small, colors.muted)
+        when (val s = scan) {
+            SensorScanState.NeedsBluetooth -> {
+                Row(
+                    Modifier.fillMaxWidth().background(colors.surfaceSubtle, RoundedCornerShape(20.dp)).padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.size(44.dp).background(colors.zones.high.copy(alpha = 0.16f), CircleShape), Alignment.Center) {
+                        Icon(R.drawable.nivela_ic_bluetooth, colors.zones.high, size = 22.dp)
                     }
-                    if (LocalDensity.current.fontScale <= 1.5f) Icon(R.drawable.nivela_ic_chevron, colors.muted)
+                    Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                        Text(stringResource(R.string.nivela_pair_bt_needed), NivelaType.label, colors.ink)
+                        Text(stringResource(R.string.nivela_pair_bt_needed_note), NivelaType.small, colors.muted)
+                    }
+                    SmallButton(stringResource(R.string.nivela_pair_bt_enable), { actions.fix(Problem.Bluetooth) }, warn = true)
                 }
             }
-        }
-        Fold(
-            R.drawable.nivela_ic_target,
-            stringResource(R.string.nivela_pair_more),
-            stringResource(R.string.nivela_pair_more_note, connects.size, protocol.size),
-            moreOpen,
-            { moreOpen = it },
-            tint = colors.muted,
-        ) {
-            Divider()
-            Column(Modifier.padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.nivela_pair_connects), NivelaType.smallStrong, colors.ink)
-                for (family in connects) {
-                    Pressable(pair, colors.surfaceSubtle, colors.ink, Modifier.fillMaxWidth(), RoundedCornerShape(16.dp), Alignment.CenterStart) {
-                        Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                            SensorShape(family, Modifier.size(44.dp, 32.dp))
-                            Text(family.label, NivelaType.label, colors.ink, Modifier.weight(1f).padding(horizontal = 12.dp))
-                            Icon(R.drawable.nivela_ic_chevron, colors.muted)
-                        }
+            is SensorScanState.Scanning -> {
+                val pulse = rememberInfiniteTransition(label = "scan")
+                val alpha by pulse.animateFloat(
+                    initialValue = 0.12f,
+                    targetValue = 0.34f,
+                    animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse),
+                    label = "pulse",
+                )
+                Row(
+                    Modifier.fillMaxWidth().background(colors.surfaceSubtle, RoundedCornerShape(20.dp)).padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.size(44.dp).background(colors.accent.copy(alpha = alpha), CircleShape), Alignment.Center) {
+                        Icon(R.drawable.nivela_ic_sensor, colors.accent, size = 22.dp)
                     }
-                }
-                if (protocol.isNotEmpty()) {
-                    Text(stringResource(R.string.nivela_pair_protocol), NivelaType.smallStrong, colors.muted, Modifier.padding(top = 6.dp))
-                    Text(stringResource(R.string.nivela_pair_protocol_note), NivelaType.small, colors.muted)
-                    for (family in protocol) {
-                        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                            SensorShape(family, Modifier.size(40.dp, 28.dp))
-                            Text(family.label, NivelaType.body, colors.muted, Modifier.weight(1f).padding(horizontal = 12.dp))
-                            Pill(stringResource(R.string.nivela_pair_not_yet), ok = false)
-                        }
+                    Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                        Text(stringResource(R.string.nivela_pair_searching), NivelaType.label, colors.ink)
+                        Text(stringResource(R.string.nivela_pair_searching_note, s.secondsLeft), NivelaType.small, colors.muted)
                     }
                 }
             }
+            is SensorScanState.Finished -> {
+                if (s.found.isEmpty()) {
+                    Column(
+                        Modifier.fillMaxWidth().background(colors.surfaceSubtle, RoundedCornerShape(20.dp)).padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(40.dp).background(colors.canvas, CircleShape), Alignment.Center) {
+                                Icon(R.drawable.nivela_ic_sensor, colors.muted, size = 20.dp)
+                            }
+                            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                                Text(stringResource(R.string.nivela_pair_not_found), NivelaType.label, colors.ink)
+                                Text(stringResource(R.string.nivela_pair_not_found_note), NivelaType.small, colors.muted)
+                            }
+                        }
+                        WideButton(stringResource(R.string.nivela_pair_retry), { scanAttempt++ }, primary = false, icon = R.drawable.nivela_ic_bluetooth)
+                    }
+                }
+            }
         }
-        WideButton(stringResource(R.string.nivela_pair_other), pair, primary = false)
-        Text(stringResource(R.string.nivela_pair_classic_note), NivelaType.small, colors.muted)
+
+        if (found.isNotEmpty()) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.nivela_pair_found_title), NivelaType.smallStrong, colors.ink, Modifier.weight(1f))
+                if (scan is SensorScanState.Finished) {
+                    SmallButton(stringResource(R.string.nivela_pair_retry), { scanAttempt++ })
+                }
+            }
+            for (sensor in found) {
+                val action = {
+                    if (sensor.directBle) connectDirect(sensor)
+                    else openFor(sensor.family)
+                }
+                Pressable(action, colors.surfaceSubtle, colors.ink, Modifier.fillMaxWidth(), RoundedCornerShape(20.dp), Alignment.CenterStart) {
+                    Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        SensorShape(sensor.family, Modifier.size(54.dp, 40.dp))
+                        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                            Text(sensor.deviceName, NivelaType.label, colors.ink)
+                            Text(
+                                if (sensor.directBle) stringResource(R.string.nivela_pair_direct_ble)
+                                else "${sensor.family.label} · ${stringResource(if (sensor.family.pairing == Pairing.Nfc) R.string.nivela_pair_method_nfc else R.string.nivela_pair_method_qr)}",
+                                NivelaType.small,
+                                colors.muted,
+                            )
+                        }
+                        Bars(signalOf(sensor.rssi))
+                        Spacer(Modifier.width(10.dp))
+                        SmallButton(
+                            stringResource(if (sensor.directBle) R.string.nivela_pair_connect else if (sensor.family.pairing == Pairing.Nfc) R.string.nivela_pair_method_nfc else R.string.nivela_pair_method_qr),
+                            action,
+                        )
+                    }
+                }
+            }
+        }
+
+        if (!methodsVisible) {
+            WideButton(stringResource(R.string.nivela_pair_show_methods), { showMethods = true }, primary = false)
+        } else {
+            Text(stringResource(R.string.nivela_pair_methods_title), NivelaType.smallStrong, colors.ink, Modifier.padding(top = 4.dp).semantics { heading() })
+            val (featured, others) = SensorFamily.entries.partition { it.featured }
+            val (connects, protocol) = others.partition { it.support == Support.Connects }
+            for (family in featured) {
+                val methodLabel = when (family) {
+                    SensorFamily.Libre -> R.string.nivela_pair_method_nfc
+                    SensorFamily.AidexX -> R.string.nivela_pair_method_ble_qr
+                    else -> R.string.nivela_pair_method_qr
+                }
+                val note = when (family) {
+                    SensorFamily.Libre -> R.string.nivela_pair_libre
+                    SensorFamily.AidexX -> R.string.nivela_pair_aidex
+                    SensorFamily.Sibionics -> R.string.nivela_pair_sibionics
+                    else -> R.string.nivela_pair_code
+                }
+                Pressable({ openFor(family) }, colors.surfaceSubtle, colors.ink, Modifier.fillMaxWidth(), RoundedCornerShape(20.dp), Alignment.CenterStart) {
+                    Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        SensorShape(family, Modifier.size(58.dp, 44.dp))
+                        Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(family.label, NivelaType.label, colors.ink)
+                                Pill(stringResource(methodLabel), ok = true)
+                            }
+                            Text(stringResource(note), NivelaType.small, colors.muted, Modifier.padding(top = 2.dp))
+                        }
+                        if (LocalDensity.current.fontScale <= 1.5f) Icon(R.drawable.nivela_ic_chevron, colors.muted)
+                    }
+                }
+            }
+            Fold(
+                R.drawable.nivela_ic_sensor,
+                stringResource(R.string.nivela_pair_more),
+                stringResource(R.string.nivela_pair_more_note, connects.size, protocol.size),
+                moreOpen,
+                { moreOpen = it },
+                tint = colors.muted,
+            ) {
+                Divider()
+                Column(Modifier.padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.nivela_pair_connects), NivelaType.smallStrong, colors.ink)
+                    for (family in connects) {
+                        Pressable({ openFor(family) }, colors.surfaceSubtle, colors.ink, Modifier.fillMaxWidth(), RoundedCornerShape(16.dp), Alignment.CenterStart) {
+                            Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                SensorShape(family, Modifier.size(44.dp, 32.dp))
+                                Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                                    Text(family.label, NivelaType.label, colors.ink)
+                                    Text(stringResource(R.string.nivela_pair_code), NivelaType.small, colors.muted)
+                                }
+                                Icon(R.drawable.nivela_ic_chevron, colors.muted)
+                            }
+                        }
+                    }
+                    if (protocol.isNotEmpty()) {
+                        Text(stringResource(R.string.nivela_pair_protocol), NivelaType.smallStrong, colors.muted, Modifier.padding(top = 6.dp))
+                        Text(stringResource(R.string.nivela_pair_protocol_note), NivelaType.small, colors.muted)
+                        for (family in protocol) {
+                            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                SensorShape(family, Modifier.size(40.dp, 28.dp))
+                                Text(family.label, NivelaType.body, colors.muted, Modifier.weight(1f).padding(horizontal = 12.dp))
+                                Pill(stringResource(R.string.nivela_pair_not_yet), ok = false)
+                            }
+                        }
+                    }
+                }
+            }
+            WideButton(stringResource(R.string.nivela_pair_other), { nav.close(); actions.open(Screen.Pair) }, primary = false)
+            Text(stringResource(R.string.nivela_pair_classic_note), NivelaType.small, colors.muted)
+        }
     }
 }
 

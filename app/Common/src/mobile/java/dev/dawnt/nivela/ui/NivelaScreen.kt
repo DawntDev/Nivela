@@ -117,7 +117,7 @@ private fun Shell(ui: NivelaUi, state: DashboardState, nav: Nav, actions: Nivela
             when (sheet) {
                 Sheet.Settings -> SettingsSheet(ui, state, nav, actions)
                 Sheet.Log -> LogSheet(ui.foods, state, nav, actions)
-                Sheet.Pair -> PairSheet(nav, actions)
+                Sheet.Pair -> PairSheet(ui, nav, actions)
                 Sheet.Server -> ServerSheet(ui.settings, nav, actions)
                 Sheet.Link -> LinkSheet(ui.settings, nav, actions)
                 Sheet.Foods -> FoodsSheet(ui, nav, actions)

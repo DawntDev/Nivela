@@ -62,10 +62,10 @@ fun SensorTab(ui: NivelaUi, state: DashboardState, nav: Nav, actions: NivelaActi
         if (ui.sensors.isNotEmpty()) ConnectionCard(ui.links, ui.sensors.size)
         if (ui.sensors.isNotEmpty()) {
             CalibrateCard(state, actions)
-            WideButton(stringResource(R.string.nivela_change_sensor), { nav.show(Sheet.Pair) })
+            WideButton(stringResource(R.string.nivela_change_sensor), { nav.show(Sheet.Pair) }, icon = R.drawable.nivela_ic_sensor)
             WideButton(stringResource(R.string.nivela_sensor_details), { actions.open(Screen.Sensors) }, primary = false)
         } else {
-            WideButton(stringResource(R.string.nivela_pair), { nav.show(Sheet.Pair) }, icon = R.drawable.nivela_ic_scan)
+            WideButton(stringResource(R.string.nivela_pair), { nav.show(Sheet.Pair) }, icon = R.drawable.nivela_ic_sensor)
         }
         if (Problem.Bluetooth in ui.problems) RowsCard({
             SettingRow(R.drawable.nivela_ic_bluetooth, stringResource(R.string.nivela_bluetooth_off), stringResource(R.string.nivela_bluetooth_off_note), tint = colors.zones.high) {

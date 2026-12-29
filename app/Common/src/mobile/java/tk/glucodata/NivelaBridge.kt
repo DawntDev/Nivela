@@ -142,6 +142,21 @@ object NivelaBridge {
         )
     }
 
+    /** Conecta un sensor AiDEX X / LinX / Lumi / Smart directo por su nombre Bluetooth, sin QR. */
+    fun pairBleSensor(context: Context, deviceName: String): String? {
+        if (!ready) return null
+        val name = Natives.aidexXaddSensorByDeviceName(deviceName)
+        if (name.isNullOrEmpty()) return null
+        MainActivity.tocalendarapp = true
+        if (!Natives.getusebluetooth() || SensorBluetooth.blueone == null) {
+            Applic.setbluetooth(context.applicationContext, true)
+        }
+        SensorBluetooth.updateDevices()
+        SuperGattCallback.glucosealarms?.setLossAlarm()
+        Applic.wakemirrors()
+        return name
+    }
+
     // streamfromSensorptr devuelve [siguiente posición:16][mg/dL:16][segundos:32]
     private const val MAX_POSITION = 0xFFFF
     private fun seconds(packed: Long) = packed and 0xFFFFFFFFL
