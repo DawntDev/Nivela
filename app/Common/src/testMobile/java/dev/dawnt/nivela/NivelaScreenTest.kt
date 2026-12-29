@@ -360,13 +360,13 @@ class NivelaScreenTest {
         ui = ui.copy(
             sensors = listOf(libre),
             embedded = EmbeddedServerStatus.Stopped,
-            settings = ui.settings.copy(server = ServerConfig("https://nivela.dawnt-lab.dev", "tok")),
+            settings = ui.settings.copy(server = ServerConfig("https://nivela.example.com", "tok")),
         )
         show()
-        rule.onNodeWithText(text(R.string.nivela_source_syncing_server, "nivela.dawnt-lab.dev")).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.nivela_source_syncing_server, "nivela.example.com")).assertIsDisplayed()
         rule.onNodeWithText(text(R.string.nivela_link_qr)).assertDoesNotExist()
         rule.onNodeWithText(text(R.string.nivela_embedded)).performScrollTo().assertIsNotEnabled()
-        rule.onNodeWithText(text(R.string.nivela_embedded_disabled_by_server, "nivela.dawnt-lab.dev")).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.nivela_embedded_disabled_by_server, "nivela.example.com")).performScrollTo().assertIsDisplayed()
     }
 
     @Test

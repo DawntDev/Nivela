@@ -3,17 +3,17 @@ set -euo pipefail
 
 # Instalador nativo de Nivela Mesh para Linux (PC, laptop, Raspberry Pi) como servicio systemd.
 # Uso:
-#   sudo bash install-linux.sh --server https://nivela.dawnt-lab.dev --secret "<API_SECRET>" --room "Oficina"
+#   sudo bash install-linux.sh --server https://nivela.example.com --secret "<API_SECRET>" --room "Oficina"
 # Opcional:
 #   --binary /ruta/a/nivela-mesh   (instala un binario local en vez de bajarlo de GitHub Releases)
 #   --node-id pc-oficina
 #   --name "PC Oficina"
-#   --watch-sensor x22222PKYVE
+#   --watch-sensor x22000DEMO1
 #   --relay-addr 0.0.0.0:17585
 #   --uninstall
 
 REPO="${NIVELA_GITHUB_REPO:-DawntDev/Nivela}"
-SERVER="https://nivela.dawnt-lab.dev"
+SERVER="https://nivela.example.com"
 SECRET=""
 NODE_ID="$(hostname | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9-_')"
 NODE_NAME="$(hostname)"

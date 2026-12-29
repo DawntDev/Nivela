@@ -8,15 +8,15 @@
 
 | Pieza | Carpeta | Estado actual | Stack objetivo | Por qué |
 |---|---|---|---|---|
-| **Web App / Dashboard (PWA)** | `web/` | ✅ Rediseño **Pico** completo y desplegado en `https://nivela.dawnt-lab.dev` (SSE, predicción a 30 min, onda en tiempo real, eventos, reportes PDF/CSV/JSON, vinculación QR, enlaces, mesita de noche, alarmas y Web Push) | **React + Vite + TypeScript + Tailwind CSS** | Dashboard 100% reactivo (tiempo real, *scrubbing*, predicción, alertas, reporte AGP, PWA en iPhone/Android/PC). |
-| **Gráficas clínicas** | `web/src/components/` | ✅ SVG propio interactivo (curva con tramos + AGP 24 h) | **SVG/Canvas propio en TS** *(o uPlot/ECharts para histórico masivo)* | Control exacto de bandas clínicas (`70–180`), color por zona, huecos de desconexión y percentiles AGP. |
+| **Web App / Dashboard (PWA)** | `web/` | ✅ Rediseño **Pico** completo (SSE, predicción a 30 min, onda en tiempo real, eventos, reportes PDF/CSV/JSON, vinculación QR, enlaces, mesita de noche, alarmas y Web Push) | **React + Vite + TypeScript + Tailwind CSS** | Dashboard 100% reactivo (tiempo real, *scrubbing*, predicción, alertas, reporte AGP, PWA en iPhone/Android/PC). |
+| **Gráficas clínicas** | `web/src/components/` | ✅ SVG propio interactivo (curva con tramos, predicción 30 min y AGP 24 h) | **SVG/Canvas propio en TS** | Control exacto de bandas clínicas (`70–180`), color por zona, huecos de desconexión y percentiles AGP. |
 | **Sitio público / Docs (opcional)** | `docs/` | Pendiente | **Astro + Tailwind CSS** | Landing, documentación de sensores y guías estáticas con casi cero JS. |
-| **Proxy / Entrada HTTPS** | `100 admin` + `120 lab` | ✅ Traefik v3.7 → Backend Rust (`120 lab:8088`, sin nginx) | **Traefik (homelab) → Backend Rust** | HTTPS wildcard `*.dawnt-lab.dev` + Pi-hole + Tailscale; `nivela-back` sirve directamente `web/dist` y la API. |
-| **Backend central + Sync** | `back/` | ✅ Rust + Axum desplegado en `120 lab` (modo **Push-first** desde celular) | **Rust + Axum + Tokio** | Un solo binario ligero, SSE en vivo, adaptadores Nightscout/Juggluco desacoplados y listo para nodos Mesh. |
-| **Base de datos** | `back/` | ✅ SQLite WAL (`rusqlite`) activo en `~/nivela/data/nivela.db` | **SQLite (WAL) con `rusqlite`** *(escalable a PostgreSQL/TimescaleDB)* | Un archivo local rápido, años de lecturas minuto a minuto, respaldos sencillos en `120 lab`. |
-| **Núcleo compartido (protocolos + métricas)** | `core/` | ✅ `nivela-core` (Rust + UniFFI Kotlin/Swift, **8/8 familias CGM portadas** + **servidor HTTP embebido en Rust**, cross-compilado a `arm64-v8a` y enlazado en `app/`) | **Rust (`nivela-core`) + UniFFI** | Modelos, deduplicación, métricas TIR/GMI/AGP, servidor embebido sin homelab y drivers BLE portados. Reutilizable en `back/`, Android, iOS, Linux y ESP32. |
-| **App móvil Android** | `app/` | ✅ `com.dawnt.nivela` en uso diario real (Juggluco desinstalado, AiDEX X por BLE → homelab). UI **100 % Nivela** (fuente de verdad clara, onboarding sensor-primero, QR embebido + dashboard web `:17580`, alimentos por país + OCR con *diff*, alarmas DND que abren la app, widgets `2×1`/`4×2`). Detrás de `NivelaBridge.kt` sigue el motor BLE/C++ heredado (~35–40 % pendiente de corte en Fase 4.5) | **Kotlin + Jetpack Compose + `nivela-core` (Rust)** *(corte final BLE/storage en Fase 4.5)* | Conserva todos los sensores hoy y permite sustituir el motor BLE/almacenamiento detrás de `NivelaBridge.kt` sin perder lecturas. |
-| **App móvil iOS (futuro)** | `ios/` | Hoy: **Nivela Web (PWA)** + **Zukka** *(Nightscout Follower)* | **Swift + SwiftUI + `nivela-core` (Rust vía UniFFI)** | Mismo core BLE/cripto que Android sin duplicar lógica. |
+| **Proxy / Entrada HTTPS** | Reverse proxy | ✅ Reverse proxy HTTPS (p. ej. Traefik / Caddy) → Backend Rust (`:8088`, sin nginx) | **Traefik / Caddy → Backend Rust** | HTTPS propio con DNS local o VPN (p. ej. Tailscale); `nivela-back` sirve directamente `web/dist` y la API. |
+| **Backend central + Sync** | `back/` | ✅ Rust + Axum en servidor doméstico (modo **Push-first** desde celular) | **Rust + Axum + Tokio** | Un solo binario ligero, SSE en vivo, adaptadores de compatibilidad desacoplados y coordinador Mesh. |
+| **Base de datos** | `back/` | ✅ SQLite WAL (`rusqlite`) en `./data/nivela.db` | **SQLite (WAL) con `rusqlite`** *(escalable a PostgreSQL/TimescaleDB)* | Un archivo local rápido, años de lecturas minuto a minuto y respaldos WAL-safe sencillos. |
+| **Núcleo compartido (protocolos + métricas)** | `core/` | ✅ `nivela-core` (Rust + UniFFI Kotlin/Swift, **13 familias CGM portadas** + **servidor HTTP embebido en Rust**, cross-compilado a `arm64-v8a` y enlazado en `app/`) | **Rust (`nivela-core`) + UniFFI** | Modelos, deduplicación, métricas TIR/GMI/AGP, servidor embebido sin servidor propio y drivers BLE portados. Reutilizable en `back/`, Android, iOS, Linux y ESP32. |
+| **App móvil Android** | `app/` | ✅ `com.dawnt.nivela` en uso diario real (UI **100 % Nivela**: fuente de verdad clara, onboarding sensor-primero, QR embebido + dashboard web `:17580`, alimentos por país + OCR con *diff*, alarmas DND que abren la app, widgets `2×1`/`4×2`). Detrás de `NivelaBridge.kt` sigue el motor BLE/C++ heredado (~35–40 % pendiente de corte en Fase 4.5) | **Kotlin + Jetpack Compose + `nivela-core` (Rust)** *(corte final BLE/storage en Fase 4.5)* | Conserva todos los sensores hoy y permite sustituir el motor BLE/almacenamiento detrás de `NivelaBridge.kt` sin perder lecturas. |
+| **App móvil iOS (futuro)** | `ios/` | Hoy: **Nivela Web (PWA)** | **Swift + SwiftUI + `nivela-core` (Rust vía UniFFI)** | Mismo core BLE/cripto que Android sin duplicar lógica. |
 | **Nodos Mesh domésticos** | `mesh/` | ✅ Binarios nativos (`mesh-v0.1.0` en GitHub Releases: Windows `.exe`, Linux x86_64/ARM64, macOS, Android `.apk`) + diseño `esp-rs` | **Rust (`zbus`/BlueZ en Linux/Pi, `btleplug` en Windows/macOS, `esp-rs` en ESP32) + Kotlin (Android)** | PCs, laptops, Raspberry Pi, teléfonos Android viejos o ESP32 por toda la casa escuchando BLE y haciendo *relay* por Wi-Fi al backend central con deduplicación. |
 
 ### Flujo de datos objetivo
@@ -26,18 +26,20 @@
             │                                      │
             ▼ (en la calle / móvil)                ▼ (en casa — Fase Mesh)
    [App Android / iOS]                  [Nodos Mesh: Laptops / Pi / ESP32]
-            │  HTTPS (Nightscout/API)              │  Wi-Fi / LAN
+            │  HTTPS (API nativa / compat)         │  Wi-Fi / LAN
             └──────────────────┬───────────────────┘
                                ▼
-              [back/ — Servidor Nivela en Rust (120 lab)]
-               ├─ SQLite (historial + eventos + calibraciones)
+              [back/ — Servidor Nivela en Rust (Docker / binario)]
+               ├─ SQLite WAL (historial + eventos + calibraciones)
                ├─ Deduplicación por (sensorId, timestamp)
-               ├─ Links compartibles con token (familia / médico)
-               └─ WebSockets / SSE en tiempo real
+               ├─ Enlaces compartibles con token (familia / médico)
+               └─ SSE en tiempo real + Web Push (VAPID)
                                │
-                               ▼ (Traefik HTTPS · nivela.dawnt-lab.dev)
+                               ▼ (Reverse Proxy HTTPS · https://nivela.example.com)
           [web/ PWA en iPhone, Android, laptops, tablets]
 ```
+
+> **Modo sin servidor propio:** si no tienes servidor/homelab, la app Android incluye un **servidor HTTP embebido en Rust (`:17580`)** con QR para conectar otros dispositivos en tu Wi-Fi y visor web en vivo en `http://<ip-del-telefono>:17580`.
 
 ---
 
@@ -46,18 +48,16 @@
 ### ✅ Fase 0 — Base operativa (completada)
 - [x] Reestructurar monorepo en `app/`, `back/` y `web/` preservando 100% de compatibilidad multi-sensor de Juggluco.
 - [x] Crear visor web inicial (`web/`) en React + TypeScript + Tailwind + Vite con `mg/dL` y `mmol/L`, gráfica interactiva, TIR/GMI/CV, AGP 24 h, modo demo y modo noche.
-- [x] Conectar sensor en teléfono Android con Juggluco (`mg/dL`) y habilitar su Web Server (`:17580`).
-- [x] Desplegar `web/` con Docker Compose en `120 lab` (`~/nivela`, puerto `192.168.50.120:8088`) con proxy interno `/juggluco/`.
-- [x] Configurar Pi-hole (`nivela.dawnt-lab.dev → 192.168.50.100`) y Traefik HTTPS wildcard (`https://nivela.dawnt-lab.dev`).
-- [x] Incorporar las 12 skills de frontend design y motion engineering en `.agents/skills/` y `.claude/skills/`.
-- [x] Consolidar rama principal en `master` y sincronizar con `DawntDev/Nivela`.
+- [x] Desplegar `web/` con Docker Compose detrás de un reverse proxy HTTPS (p. ej. Traefik + DNS local).
+- [x] Incorporar las skills de frontend design y motion engineering en `.agents/skills/`.
+- [x] Consolidar rama principal en `master`.
 
-### ✅ Fase 1 — Backend central en Rust y operación en `120 lab` *(completada en LAN)*
-> **Objetivo:** historial persistente en el homelab, API multi-sensor desacoplada, reportes/exportación, enlaces compartibles seguros y respaldos automáticos WAL-safe.
+### ✅ Fase 1 — Backend central en Rust (`back/`) *(completada)*
+> **Objetivo:** historial persistente en servidor propio, API multi-sensor desacoplada, reportes/exportación, enlaces compartibles seguros y respaldos automáticos WAL-safe.
 
-- [x] Retirar la dependencia del proxy directo LAN (`:17580`) migrando a modo **Push puro** desde el celular (Cargador de Juggluco → `https://nivela.dawnt-lab.dev`, Web Server del celular apagado).
-- [x] Inicializar y desplegar `back/` en **Rust (`axum` + `tokio` + `rusqlite`/SQLite WAL)** con `Dockerfile` y `docker-compose.yml` en `120 lab`, sirviendo `web/dist` sin nginx.
-- [x] Implementar adaptadores desacoplados en `back/src/adapters/` compatibles con **Juggluco / Nightscout Uploader**:
+- [x] Migrar a modo **Push puro** desde el celular hacia `back/` (sin depender de un servidor abierto en el teléfono).
+- [x] Inicializar y desplegar `back/` en **Rust (`axum` + `tokio` + `rusqlite`/SQLite WAL)** con `Dockerfile` y `docker-compose.yml`, sirviendo `web/dist` directamente sin nginx.
+- [x] Implementar adaptadores desacoplados en `back/src/adapters/` compatibles con clientes Nightscout / Juggluco Uploader:
   - [x] `POST /api/v1/entries` (con validación `api-secret` SHA-1 y texto plano).
   - [x] `POST /api/v1/treatments` y `GET /api/v1/treatments`.
   - [x] `GET /api/v1/entries/sgv.json`, `/sgv.json`, `/api/v1/status.json` y compatibilidad opcional `/juggluco/*`.
@@ -68,14 +68,14 @@
 - [x] Deduplicación por `(sensor_id, bucket_15s)` y aislamiento multi-sensor en cálculo de deltas sin mezclar sensores activos.
 - [x] Sistema de **enlaces compartibles** de solo lectura en el backend (`/api/nivela/shares`, tokens revocables y con expiración opcional para familia/médico).
 - [x] Sistema de **Web Push (VAPID ES256 + RFC 8291 `aes128gcm`)** en `back/src/push.rs` + `/api/nivela/push/*` (llaves persistidas en SQLite, worker en vivo alineado con `very-low` / `very-high`, histéresis, *snooze* y pérdida de señal opcional; contrato en `back/PUSH_API.md`).
-- [x] Suite de tests unitarios y de integración HTTP (`cargo test --release`: 9/9 pasando, incluyendo RFC 8291 §5 y coordinación Mesh).
-- [x] Respaldo nocturno automatizado en `120 lab` (`~/nivela/backup.sh` vía cron diario 04:00 CST → `~/backups/db/nivela/`, comprimido con retención de 30 días).
+- [x] Suite de tests unitarios y de integración HTTP (`cargo test --release`: 9/9 pasando, incluyendo RFC 8291 §5, permisos por rol y coordinación Mesh).
+- [x] Script de respaldo nocturno automatizado (`back/scripts/backup.sh` con `cron`, verificación de cabecera SQLite, compresión gzip y retención de 30 días).
 
-### ✅ Fase 2 — Reconstrucción del frontend (`web/` v2 — identidad Pico) *(completada y desplegada)*
-> **Objetivo:** rediseñar `web/` aplicando las skills de `frontend-design`, `emil-design-eng`, `apple-design`, `logo-design` y motion engineering para una experiencia clínica diaria de primer nivel.
+### ✅ Fase 2 — Reconstrucción del frontend (`web/` v2 — identidad Pico) *(completada)*
+> **Objetivo:** rediseñar `web/` para una experiencia clínica diaria rápida, clara y accesible en móvil y escritorio.
 
-- [x] Diseñar identidad visual **Pico** y logotipo SVG de **Nivela** (`brand/propuestas/`, `Logo.tsx`, favicon, `apple-touch-icon`, `manifest.webmanifest`).
-- [x] Conectar `web/` en tiempo real por **SSE** contra `back/` (`web/src/lib/nivela.ts`, dirección fija por `web/.env`, actualización instantánea sin polling de 30 s).
+- [x] Diseñar identidad visual **Pico** y logotipo SVG de **Nivela** (`Logo.tsx`, favicon, `apple-touch-icon`, `manifest.webmanifest`).
+- [x] Conectar `web/` en tiempo real por **SSE** contra `back/` (`web/src/lib/nivela.ts`, dirección configurada en `web/.env`, actualización instantánea sin polling de 30 s).
 - [x] Reconstruir dashboard clínico con motion engineering (`Hero.tsx` con indicador en vivo / dato antiguo, `GlucoseChart.tsx` interactivo con medición de tramos, `AgpChart.tsx`, `Count.tsx`, `Roll.tsx`, soporte `prefers-reduced-motion`).
 - [x] Alertas en navegador/PWA con límites editables (`very-low`/`very-high`), tonos integrados y audio propio (`AlertsModal.tsx`, `sound.ts`, `useAlerts.ts`) + **Web Push en segundo plano** (`sw.js`, `web/src/lib/push.ts` conectado a `/api/nivela/push/*`).
 - [x] Registro interactivo de eventos desde la web (comidas/CH, insulina, ejercicio, notas, calibraciones capilares → conectado a `/api/nivela/treatments`).
@@ -83,9 +83,9 @@
 - [x] Reportes médicos avanzados en UI (7 / 14 / 30 días, AGP configurable, comparativa día por día y descarga CSV/JSON/PDF → conectado a `/api/nivela/report` y `/api/nivela/export.*`).
 - [x] Modo mesita de noche (*bedside mode* en pantalla principal con Wake Lock) + control de aviso de pérdida de señal (`staleMinutes`) en la UI de avisos.
 - [x] Splash screen animado de la letra `n` trazándose (mismo trazo que Android), panel unificado de desbloqueo con secreto y vinculación de teléfonos/nodos por QR.
-- [x] Predicción causal a 30 min (`web/src/lib/forecast.ts`, banda de margen + curva punteada por zonas) y corrección de onda `.reading-ping` en el punto vivo al llegar cada lectura nueva.
+- [x] Predicción causal a 30 min (`web/src/lib/forecast.ts`, banda de margen + curva punteada por zonas), onda `.reading-ping` en el punto vivo al llegar cada lectura nueva y persistencia del último rango elegido (`3 h`, `6 h`, `12 h`, `24 h`, `7 d`).
 
-### ✅ Fase 3 — Red Mesh doméstica (`mesh/`) *(completada — lista para drivers GATT de Fase 4)*
+### ✅ Fase 3 — Red Mesh doméstica (`mesh/`) *(completada — lista para drivers GATT de Fase 4.5)*
 > **Objetivo:** eliminar zonas muertas de Bluetooth en casa usando múltiples dispositivos (laptops, teléfonos secundarios, Raspberry Pi, ESP32) conectados por Wi-Fi.
 
 - [x] Endpoints base de ingesta y registro de nodos Mesh en `back/` (`/api/nivela/mesh/ingest`, `/api/nivela/mesh/nodes` con `node_id`, `sensor_id`, `rssi`).
@@ -101,13 +101,13 @@
 > **Objetivo:** reemplazar progresivamente la UI antigua de Juggluco sin perder ningún sensor soportado.
 
 - [x] Extraer `core/` (`nivela-core`) en **Rust** con modelos, métricas clínicas, clasificador BLE multi-sensor, **servidor HTTP embebido en Rust puro** (`core/src/embedded_server.rs`) y bindings **UniFFI** (Kotlin + Swift) + CI en `.github/workflows/core-ci.yml` + script `./core/scripts/build-android.sh`.
-- [x] Enlazar `nivela-core` (`libnivela_core.so` `arm64-v8a` + `nivela_core.kt` + `RustEmbeddedServer`) en `app/` (`mobile`, sin inflar Wear, `minSdk 21`) para ofrecer servidor local `:17580` cuando no hay homelab.
-- [x] **Entregas 1, 2, 3 y paquete Glucy en `app/` + `web/`:** Shell 100 % Nivela de 4 pestañas (`Hoy` con Forecast 30 min, `1H/3D`, últimas lecturas, IOB/COB, franjas, registro rápido y estado vivo; `Historial` 30 d multi-día con **AGP 24 h** interactivo, tiempo real por zona, Mediana/SD/IQR y reporte **PDF/CSV/texto**; `Sensor` con barra de vida útil y *connection log*; `Hogar`), Ajustes con buscador, alarmas inteligentes (cambio rápido, predictiva, fin de sensor, vibrar primero, TTS + DND bypass), mini-gráfica en notificación, **2 widgets** (`2×1` y `4×2`) y **vinculación por QR** (`133/133` tests en verde).
-- [x] Endpoints de vinculación QR (`/api/nivela/devices/pair-code`, `/redeem`, tokens revocables `niv_dev_*`) y renombrado bloqueado de nodos Mesh (`PATCH /api/nivela/mesh/nodes/{node_id}`) desplegados en `back/` (`120 lab`).
+- [x] Enlazar `nivela-core` (`libnivela_core.so` `arm64-v8a` + `nivela_core.kt` + `RustEmbeddedServer`) en `app/` (`mobile`, sin inflar Wear, `minSdk 21`) para ofrecer servidor local `:17580` cuando no hay servidor propio.
+- [x] **Shell 100 % Nivela en `app/`:** 4 pestañas (`Hoy` con Forecast 30 min, `1H/3D`, rango persistente, últimas lecturas, IOB/COB, franjas, registro rápido y estado vivo; `Historial` 30 d multi-día con **AGP 24 h** interactivo, tiempo real por zona, Mediana/SD/IQR y reporte **PDF/CSV/texto**; `Sensor` con barra de vida útil y *connection log*; `Hogar`), Ajustes con buscador, alarmas inteligentes (cambio rápido, predictiva, fin de sensor, vibrar primero, TTS + DND bypass), mini-gráfica en notificación, **2 widgets** (`2×1` y `4×2`) y **vinculación por QR** (`144/144` tests en verde).
+- [x] Endpoints de vinculación QR (`/api/nivela/devices/pair-code`, `/redeem`, tokens revocables `niv_dev_*`) y renombrado bloqueado de nodos Mesh (`PATCH /api/nivela/mesh/nodes/{node_id}`).
 - [x] **Base de alimentos por país + OCR con *diff* + alarma abriendo la app (`app/`):** catálogo offline descargable por país desde Open Food Facts (11 países + alimentos base regionales), editor completo (crear/editar/favoritos/eliminar), escáner de código de barras (ZXing), foto de tabla nutrimental con OCR local offline (ML Kit `text-recognition`, NOM-051 ES + FDA EN) y **vista *diff* visual con checkboxes** al actualizar alimentos existentes; alarma que abre `NivelaDashboardActivity` al silenciar y opcionalmente sobre otras apps (`SYSTEM_ALERT_WINDOW`); y 5 nuevas familias de sensores en `Sensor`.
 - [x] **Migración en vivo a `com.dawnt.nivela` y UX de fuente de verdad (`app/`, `core/`, `back/`):**
-  - [x] Paquete oficial `com.dawnt.nivela`, emparejado BLE directo de AiDEX X sin QR, Juggluco clásico y builds de prueba eliminados del teléfono (`SM-S948B` en producción).
-  - [x] Recorrido sensor-primero, tarjeta superior de fuente de verdad, modos mutuamente excluyentes mostrados desactivados con motivo claro (homelab vs servidor embebido), QR embebido (`nivela://connect?...`) y dashboard web en vivo en `GET /` del servidor Rust `:17580`.
+  - [x] Paquete oficial `com.dawnt.nivela`, emparejado BLE directo de AiDEX X sin QR, app en uso diario real (sin depender de Juggluco instalado en paralelo).
+  - [x] Recorrido sensor-primero, tarjeta superior de fuente de verdad, modos mutuamente excluyentes mostrados desactivados con motivo claro (servidor central vs servidor embebido), QR embebido (`nivela://connect?...`) y dashboard web en vivo en `GET /` del servidor Rust `:17580`.
   - [x] Separación estricta de 3 niveles de permisos en `back/`: Admin maestro (`NIVELA_API_SECRET`), Nodos Mesh (`role == "mesh-node"`) y Teléfonos vinculados (`role == "phone"`, solo lectura + lecturas/eventos; no pueden invitar dispositivos ni modificar nodos Mesh).
 - [ ] **Pendientes operativos de Fase 4:**
   - [ ] Verificar reconexión automática tras reinicio del teléfono (`BOOT_COMPLETED`) en `com.dawnt.nivela`.
@@ -139,7 +139,7 @@
 > **Objetivo:** app nativa en **Swift + SwiftUI** reutilizando `nivela-core` (Rust `staticlib` → `NivelaCore.xcframework` vía UniFFI, cuyos bindings Swift ya genera `.github/workflows/core-ci.yml`).
 
 - [ ] **Pipeline de compilación sin Mac local:** estructurar `ios/` con **XcodeGen** (`project.yml`) y workflow en GitHub Actions (`macos-latest`) que compile `NivelaCore.xcframework` (arm64 iOS + simulador) y genere el `.ipa` automáticamente en cada release (o abrir en Xcode si hay Mac disponible).
-- [ ] **Etapa 5A — Cliente nativo iOS (conectado al homelab o servidor embebido):**
+- [ ] **Etapa 5A — Cliente nativo iOS (conectado al servidor central o embebido):**
   - [ ] UI SwiftUI con identidad Pico (gráfica interactiva, predicción a 30 min, historial, registro de eventos y modo mesita nativo).
   - [ ] Vinculación por QR (`nivela://pair` y `nivela://connect`) + conexión en tiempo real por SSE/HTTP a `back/`.
   - [ ] **Widgets** (pantalla de inicio y pantalla bloqueada), **Live Activities / Dynamic Island** y soporte **Apple Watch**.
@@ -152,4 +152,4 @@
   - *App Store pública:* viable para el modo cliente/seguidor; la lectura BLE directa de CGM de terceros suele requerir distribución por TestFlight o compilación propia (como Loop, Trio y xDrip4iOS).
 
 ### 🌐 Fase 6 (Final) — Acceso seguro fuera de casa
-- [ ] Publicar `nivela.dawnt-lab.dev` fuera de la LAN vía **Cloudflare Tunnel + Cloudflare Access** (con regla *Bypass* en `/api/v1/*` y `/api/nivela/mesh/*` protegida por `api-secret` para Juggluco y nodos), o usar el **Tailscale** existente en `100 admin`.
+- [ ] Documentar y endurecer el acceso remoto seguro al servidor central vía **Cloudflare Tunnel + Cloudflare Access** (con regla *Bypass* en `/api/nivela/*` y `/api/v1/*` protegida por secreto/token de dispositivo) o mediante **VPN privada (Tailscale / WireGuard)**.

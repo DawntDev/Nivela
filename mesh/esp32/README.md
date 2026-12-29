@@ -43,10 +43,10 @@ Diseño y referencia técnica para desplegar nodos dedicados por habitación (~$
   "version": "0.1.0",
   "sightings": [
     {
-      "sensorId": "x22222PKYVE",
+      "sensorId": "x22000DEMO1",
       "sensorType": "aidex-x",
       "mac": "AA:BB:CC:11:22:33",
-      "name": "AiDEX X-22222PKYVE",
+      "name": "AiDEX X-22000DEMO1",
       "rssi": -56,
       "connected": false
     }
@@ -55,7 +55,7 @@ Diseño y referencia técnica para desplegar nodos dedicados por habitación (~$
 ```
 
 4. **Por qué funciona el puente HTTP LAN → HTTPS:**
-   - Si el ESP32-C3 apunta al *hub* `nivela-mesh --relay-addr 0.0.0.0:17585` (o directo a `http://192.168.50.120:8088` dentro de la LAN), evita negociar TLS en microcontrolador y aun así participa en la topología, selección óptima y métricas de `GET /api/nivela/mesh/topology`.
+   - Si el ESP32-C3 apunta al *hub* `nivela-mesh --relay-addr 0.0.0.0:17585` (o directo a `http://<ip-del-servidor>:8088` dentro de la LAN), evita negociar TLS en microcontrolador y aun así participa en la topología, selección óptima y métricas de `GET /api/nivela/mesh/topology`.
 5. **LED de estado sugerido:**
    - Azul tenue: conectado a Wi-Fi, escuchando pasivamente.
    - Verde breve: avistamiento de sensor CGM reportado al coordinador.

@@ -1,32 +1,68 @@
 # Nivela
 
-Interfaz moderna y ecosistema abierto sobre **Juggluco** para monitorear glucosa en tiempo real desde cualquier sensor compatible (FreeStyle Libre 2/2+/3/3+, Dexcom G7/ONE+, Sibionics, AiDEX X / LinX, Accu-Chek SmartGuide, CareSens Air, etc.).
+Plataforma abierta y multi-sensor para monitoreo continuo de glucosa (CGM): app Android en Jetpack Compose, núcleo compartido en Rust, backend central en Rust + SQLite, visor web PWA y nodos Mesh domésticos.
 
-> Basado en [Juggluco](https://github.com/j-kaltes/Juggluco) (GPLv3). Se conserva toda la compatibilidad multi-sensor del motor original.
+Compatible con toda la gama de sensores soportados por el motor base (FreeStyle Libre 2/2+/3/3+, Dexcom G7/ONE+, Sibionics, AiDEX X / LinX, Accu-Chek SmartGuide, CareSens Air y más).
 
-## Estructura del repositorio
+> Basado en [Juggluco](https://github.com/j-kaltes/Juggluco) (`GPLv3`). Es informativo y no sustituye el consejo de tu equipo médico.
+
+---
+
+## Estructura del monorepo
 
 ```text
 Nivela/
-├── app/          # App Android + motor C++ (Juggluco completo, todos los sensores)
-├── back/         # Espacio reservado para el backend propio (hoy se usa el Web Server de Juggluco :17580)
-├── web/          # Interfaz web moderna de Nivela (React + TypeScript + Tailwind + Vite)
-├── ROADMAP.md    # Plan de evolución (incluyendo Modo Mesh doméstico y backend dedicado)
+├── app/          # App Android (com.dawnt.nivela, Kotlin + Compose + motor BLE/NFC)
+├── core/         # Núcleo compartido en Rust + UniFFI (13 familias CGM + servidor HTTP embebido)
+├── back/         # Backend central en Rust + Axum + SQLite WAL (SSE, Web Push, QR, Mesh, reportes)
+├── web/          # Interfaz web PWA (React + TypeScript + Tailwind + Vite)
+├── mesh/         # Nodos Mesh BLE pasivos (Windows, Linux/Pi, macOS, Android y diseño ESP32)
+├── TODO.md       # Arquitectura detallada y estado por fases
 └── LICENSE.txt   # Licencia GPLv3
 ```
 
-## Inicio rápido (Interfaz Web)
+---
 
-1. Instala dependencias, escribe la dirección de tu servidor Nivela en `web/.env` y levanta el frontend:
+## Dos formas de usar Nivela
+
+### 1. Solo en tu teléfono (sin servidor propio)
+Instala la app Android (`app/`). Empareja tu sensor y úsala de forma local con alarmas (incluso rompiendo modo silencio), historial de 30 días, AGP 24 h, predicción a 30 min, registro de comidas/insulina y base de alimentos con OCR.
+Si quieres ver tu glucosa desde otro dispositivo en la misma red Wi-Fi, activa el **servidor embebido en Rust (`:17580`)** dentro de la pestaña **Hogar**: muestra un QR (`nivela://connect?...`) para otro teléfono Nivela y sirve un visor en vivo en `http://<ip-del-telefono>:17580`.
+
+### 2. Con servidor propio (`back/` + `web/` + `mesh/`)
+Ideal para historial ilimitado, acceso desde cualquier navegador/iPhone, enlaces compartibles de solo lectura para familia o médico, alertas Web Push y nodos Mesh por habitación.
+
+1. **Compila el frontend (`web/`):**
    ```bash
    cd web
    pnpm install
-   cp .env.example .env   # y pon tu dirección en NIVELA_URL
-   pnpm dev
+   cp .env.example .env   # opcional: define NIVELA_URL si sirves web y back en orígenes distintos
+   pnpm build             # genera web/dist
    ```
-2. Abre la URL local en tu navegador. Sin `NIVELA_URL` arranca en **Modo Demo**. La dirección no se puede cambiar desde la página: se edita `web/.env` y se vuelve a compilar.
+   *(Sin `NIVELA_URL`, la web desplegada habla con el mismo dominio que la sirve; en desarrollo local arranca en **Modo Demo**).*
 
-## Ver desde cualquier dispositivo / compartir
+2. **Levanta el backend (`back/`) con Docker Compose:**
+   ```bash
+   # Crea un archivo .env en la raíz con NIVELA_API_SECRET=<tu-secreto-largo>
+   cp -r web/dist ./dist
+   docker compose up -d --build
+   ```
+   El servicio escucha en `:8088` (configurable en [docker-compose.yml](docker-compose.yml)) y sirve tanto la API como `web/dist` sin necesidad de nginx. Colócalo detrás de tu reverse proxy HTTPS preferido (Traefik, Caddy, Nginx, Cloudflare Tunnel o Tailscale).
 
-- **Misma red Wi-Fi:** abre `http://<IP-de-tu-PC-o-servidor>:5173` (o la versión compilada de `web/dist`) apuntando al servidor de Juggluco.
-- **Fuera de casa (iPhone, familia, médico):** puedes exponer el puerto `17580` de Juggluco (o `juggluco-server` en Linux) mediante Tailscale / Cloudflare Tunnel / reverse proxy HTTPS y abrir **Nivela Web** desde cualquier navegador.
+3. **Vincula tu teléfono por QR:**
+   Abre la web → **Configuración** → desbloquea con tu `NIVELA_API_SECRET` → genera un QR de un solo uso y escanéalo desde **Hogar** en la app Android. Cada teléfono recibe un token propio revocable (`role: phone`) que puede leer y subir lecturas/eventos, pero solo el administrador maestro puede invitar dispositivos o administrar nodos Mesh.
+
+---
+
+## Compatibilidad
+
+Además de su API nativa (`/api/nivela/*`), el backend incluye adaptadores opcionales (`ENABLE_NIGHTSCOUT_ADAPTER`, `ENABLE_JUGGLUCO_COMPAT`) para clientes compatibles con Nightscout y Juggluco Uploader.
+
+## Documentación por módulo
+
+- [TODO.md](TODO.md) — Arquitectura completa y plan por fases
+- [back/README.md](back/README.md) — Variables de entorno, API nativa, permisos y respaldos
+- [back/MESH_API.md](back/MESH_API.md) — Contrato HTTP del coordinador Mesh y emparejado por QR
+- [back/PUSH_API.md](back/PUSH_API.md) — Contrato Web Push (VAPID + RFC 8291)
+- [core/README.md](core/README.md) — `nivela-core` (Rust + UniFFI + 13 drivers CGM)
+- [mesh/README.md](mesh/README.md) — Instalación nativa de nodos Mesh sin Docker
