@@ -33,8 +33,8 @@ export function AlertsModal({ alerts, unit, demo, onClose }: AlertsModalProps) {
   return (
     <Dialog ref={ref} id="alerts-title" title="Avisos" onClose={onClose}>
       <p className="mt-3 text-base" style={{ color: 'var(--muted)' }}>
-        Una alarma que suena hasta que la detienes cuando tu glucosa pasa un límite. Funciona con la página abierta, aunque estés en
-        otra pestaña.
+        Una alarma que suena hasta que la detienes cuando tu glucosa pasa un límite. Para sonar necesita la página abierta,
+        aunque estés en otra pestaña.
       </p>
 
       {!settings.on ? (
@@ -44,7 +44,7 @@ export function AlertsModal({ alerts, unit, demo, onClose }: AlertsModalProps) {
           </button>
           {permission === 'default' && (
             <p className="mt-3 text-[0.9375rem]" style={{ color: 'var(--muted)' }}>
-              El navegador te pedirá permiso. Solo se usa para esto, y nada sale de este dispositivo.
+              El navegador te pedirá permiso. Solo se usa para avisarte de tu glucosa.
             </p>
           )}
         </div>
@@ -60,6 +60,7 @@ export function AlertsModal({ alerts, unit, demo, onClose }: AlertsModalProps) {
               )}
             </div>
           )}
+          {permission === 'granted' && <ClosedPage alerts={alerts} />}
           {alerts.soundFailed && (
             <p role="alert" className="mt-5 text-[0.9375rem] font-semibold">
               El navegador no dejó sonar. Permite el audio en los ajustes del sitio, junto a la dirección, y vuelve a
@@ -101,8 +102,7 @@ export function AlertsModal({ alerts, unit, demo, onClose }: AlertsModalProps) {
             El volumen final lo pone tu equipo: súbelo antes de dormir y pulsa «Probar».
           </p>
           <p className="mt-3 text-[0.9375rem] font-semibold">
-            No sustituye las alarmas de tu sensor: si cierras la página, se duerme el equipo o se corta la conexión, aquí
-            no suena nada.
+            No sustituye las alarmas de tu sensor: si se duerme el equipo o se corta la conexión, puede que no te enteres.
           </p>
 
           <div className="mt-6 flex flex-wrap gap-3">
@@ -118,6 +118,44 @@ export function AlertsModal({ alerts, unit, demo, onClose }: AlertsModalProps) {
         </>
       )}
     </Dialog>
+  );
+}
+
+/** Qué pasa al cerrar la página, y una prueba real que va y vuelve por el servidor. */
+function ClosedPage({ alerts }: { alerts: Alerts }) {
+  const [test, setTest] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle');
+  const { pushStatus } = alerts;
+  if (pushStatus === 'off') return null; // aún conectando
+  return (
+    <div className="mt-5 rounded-3xl px-5 py-4 text-[0.9375rem]" style={{ backgroundColor: 'var(--surface-subtle)' }}>
+      {pushStatus === 'on' ? (
+        <>
+          <p>
+            <strong className="font-semibold">Con la página cerrada</strong> también te avisa: llega una notificación con el
+            sonido corto del sistema.
+          </p>
+          <button
+            type="button"
+            className="mt-1 min-h-11 text-left font-semibold underline"
+            disabled={test === 'sending'}
+            onClick={async () => {
+              setTest('sending');
+              setTest((await alerts.testPush()) ? 'sent' : 'failed');
+            }}
+          >
+            {test === 'sending' ? 'Enviando…' : 'Enviar notificación de prueba'}
+          </button>
+          <p role="status">
+            {test === 'sent' && 'Enviada. Debe aparecer en unos segundos.'}
+            {test === 'failed' && 'El servidor no pudo enviarla. Inténtalo de nuevo en un momento.'}
+          </p>
+        </>
+      ) : pushStatus === 'failed' ? (
+        <p>No se pudieron activar los avisos con la página cerrada. Se vuelve a intentar cada minuto.</p>
+      ) : (
+        <p>Aquí solo te avisa con la página abierta. Con ella cerrada, no llega nada.</p>
+      )}
+    </div>
   );
 }
 

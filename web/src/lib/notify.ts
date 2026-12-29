@@ -9,15 +9,31 @@ export function notifyStatus(): NotifyStatus {
   return Notification.permission;
 }
 
-/** Android solo admite notificaciones desde un service worker. */
+/**
+ * Android solo admite notificaciones desde un service worker. Volver a registrarlo no busca una versión
+ * nueva, y una vieja puede no saber recibir los avisos del servidor: se pide y se espera a que mande.
+ */
 export async function prepareNotifications(): Promise<void> {
   if (notifyStatus() !== 'granted') return;
   try {
-    await navigator.serviceWorker.register('/sw.js');
+    const reg = await navigator.serviceWorker.register('/sw.js');
+    if (reg.active) await Promise.race([reg.update(), pause(8000)]);
+    const next = reg.installing ?? reg.waiting;
+    if (next) await Promise.race([activated(next), pause(5000)]);
   } catch {
-    // Sin service worker se intenta con el constructor clásico
+    // Sin service worker, o sin red para actualizarlo, se sigue con lo que haya
   }
 }
+
+const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+const activated = (worker: ServiceWorker) =>
+  new Promise<void>((resolve) => {
+    const check = () => {
+      if (worker.state === 'activated' || worker.state === 'redundant') resolve();
+    };
+    worker.addEventListener('statechange', check);
+    check();
+  });
 
 export async function askPermission(): Promise<NotifyStatus> {
   if (notifyStatus() === 'default') await Notification.requestPermission();

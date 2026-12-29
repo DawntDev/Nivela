@@ -16,7 +16,10 @@ import {
 } from './alerts';
 import { formatAge, formatDelta, formatGlucose, getTrendMeta, getZoneLabel } from './glucose';
 import { askPermission, clearNotifications, notifyStatus, prepareNotifications, showNotification } from './notify';
+import { snoozePush, stopPush, syncPush, testPush, type PushAuth, type PushStatus } from './push';
 import { isAudioReady, playSound, PREVIEW_SECONDS, stopSound, unlockAudio, type Tone } from './sound';
+
+const MINUTE = 60_000;
 
 export interface Ringing {
   zone: AlertZone;
@@ -30,14 +33,17 @@ interface Input {
   unit: GlucoseUnit;
   /** En la demostración no se avisa solo; probar sí funciona. */
   demo: boolean;
+  /** Credenciales del servidor que sirve esta página, o null si las lecturas vienen de otro lado. */
+  server: PushAuth | null;
 }
 
-export function useAlerts({ latest, now, unit, demo }: Input) {
+export function useAlerts({ latest, now, unit, demo, server }: Input) {
   const [settings, setSettings] = useState(loadSettings);
   const [permission, setPermission] = useState(notifyStatus);
   const [audioReady, setAudioReady] = useState(isAudioReady);
   const [soundFailed, setSoundFailed] = useState(false);
   const [ringing, setRinging] = useState<Ringing | null>(null);
+  const [pushStatus, setPushStatus] = useState<PushStatus>('off');
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
 
@@ -73,10 +79,14 @@ export function useAlerts({ latest, now, unit, demo }: Input) {
   /** Calla la alarma. Si la lectura sigue igual, vuelve a sonar pasado ese descanso. */
   const pause = useCallback(
     (minutes?: number) => {
-      if (ringing && !ringing.test) saveState(pauseFor(loadState(), minutes ?? REPEAT_MIN[ringing.zone], Date.now()));
+      if (ringing && !ringing.test) {
+        const rest = minutes ?? REPEAT_MIN[ringing.zone];
+        saveState(pauseFor(loadState(), rest, Date.now()));
+        if (server) void snoozePush(server, rest);
+      }
       silence();
     },
-    [ringing, silence]
+    [ringing, silence, server]
   );
   const stop = useCallback(() => pause(), [pause]);
   const snooze = useCallback(() => pause(SNOOZE_MIN), [pause]);
@@ -93,6 +103,44 @@ export function useAlerts({ latest, now, unit, demo }: Input) {
     window.addEventListener('pagehide', rearm);
     return () => window.removeEventListener('pagehide', rearm);
   }, [ringing]);
+
+  // El servidor avisa con la página cerrada: necesita saber los límites de este dispositivo
+  const { on, zones } = settings;
+  const low = zones['very-low'];
+  const high = zones['very-high'];
+  useEffect(() => {
+    if (!on || permission !== 'granted') return setPushStatus('off');
+    if (!server) return setPushStatus('unavailable');
+    let timer = 0;
+    let alive = true;
+    let done = 0;
+    const sync = async () => {
+      const status = await syncPush(settingsRef.current, unit, server);
+      if (!alive) return;
+      setPushStatus(status);
+      // Google puede rechazar un dispositivo recién suscrito, y el servidor entonces lo borra. Volver a
+      // registrarlo no cambia nada si seguía ahí, así que se repite pronto y luego de vez en cuando.
+      const next = status === 'failed' ? MINUTE : [0.25 * MINUTE, MINUTE][done++] ?? 30 * MINUTE;
+      if (status !== 'unavailable') timer = window.setTimeout(sync, next);
+    };
+    timer = window.setTimeout(sync, 700); // mientras se escribe un límite no se manda cada cifra
+    return () => {
+      alive = false;
+      window.clearTimeout(timer);
+    };
+  }, [on, permission, server, unit, low.on, low.limit, high.on, high.limit]);
+
+  // Si la alarma ya suena aquí, la notificación del servidor llega callada (ver sw.js)
+  const sounding = ringing !== null && !soundFailed;
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return;
+    const answer = (e: MessageEvent<{ type?: string }>) => {
+      if (e.data?.type === 'nivela-ringing') e.ports[0]?.postMessage(sounding);
+    };
+    navigator.serviceWorker.addEventListener('message', answer);
+    navigator.serviceWorker.startMessages();
+    return () => navigator.serviceWorker.removeEventListener('message', answer);
+  }, [sounding]);
 
   // Con los avisos puestos, el primer toque en cualquier parte de la página habilita el sonido
   useEffect(() => {
@@ -143,7 +191,8 @@ export function useAlerts({ latest, now, unit, demo }: Input) {
     silence();
     saveState(IDLE);
     update({ ...settingsRef.current, on: false });
-  }, [silence, update]);
+    void stopPush(server);
+  }, [silence, update, server]);
 
   /** `tone` permite escuchar uno recién elegido sin esperar a que se guarde. */
   const listen = useCallback((zone: AlertZone, tone?: Tone | 'file') => {
@@ -161,6 +210,7 @@ export function useAlerts({ latest, now, unit, demo }: Input) {
   );
 
   return {
+    pushStatus, testPush: () => (server ? testPush(settings, unit, server) : Promise.resolve(false)),
     settings, update, permission, ringing, soundFailed, stop, snooze, enable, disable, listen, test,
     needsTouch: settings.on && !demo && !audioReady,
   };
