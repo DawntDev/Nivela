@@ -98,12 +98,30 @@ pub struct MeshNode {
     #[serde(rename = "nodeId")]
     pub node_id: String,
     pub name: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub room: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub platform: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub capabilities: String,
     #[serde(rename = "lastSeenMs")]
     pub last_seen_ms: i64,
+    #[serde(rename = "ageSeconds", default)]
+    pub age_seconds: i64,
+    #[serde(default)]
+    pub online: bool,
     #[serde(rename = "lastSensorId", skip_serializing_if = "Option::is_none")]
     pub last_sensor_id: Option<String>,
     #[serde(rename = "lastRssi", skip_serializing_if = "Option::is_none")]
     pub last_rssi: Option<i32>,
+    #[serde(rename = "entriesRelayed", default)]
+    pub entries_relayed: i64,
+    #[serde(rename = "sightingsCount", default)]
+    pub sightings_count: i64,
+    #[serde(rename = "uptimeSecs", default)]
+    pub uptime_secs: i64,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub version: String,
 }
 
 #[derive(Debug, Clone, Serialize, Default)]

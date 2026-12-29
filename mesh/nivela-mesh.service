@@ -1,0 +1,14 @@
+[Unit]
+Description=Nivela Mesh BLE Passive Scanner & LAN Relay Node
+After=network-online.target bluetooth.service
+Wants=network-online.target bluetooth.service
+
+[Service]
+Type=simple
+EnvironmentFile=/etc/nivela-mesh.env
+ExecStart=/usr/local/bin/nivela-mesh
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

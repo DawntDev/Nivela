@@ -1,0 +1,99 @@
+# Nivela Mesh Coordinator API Contract
+
+Contrato HTTP entre los nodos domésticos (`mesh/` en Linux/Raspberry Pi, futuros nodos ESP32 `esp-rs`, y apps móviles) y el servidor central (`back/`).
+
+Todos los endpoints de escritura (`POST`/`DELETE`) requieren el header `api-secret` (texto plano o SHA-1 hex). Los endpoints de lectura (`GET`) respetan el modo de lectura normal (`NIVELA_PUBLIC_READ`, `?token=`, o `api-secret`).
+
+---
+
+## 1. Heartbeat y avistamientos pasivos BLE
+
+`POST /api/nivela/mesh/heartbeat`
+
+Cada nodo reporta periódicamente (cada 10–15 s) su salud y los sensores CGM detectados en escucha pasiva BLE (sin abrir GATT). El servidor suaviza el RSSI con media exponencial (EMA `α = 0.35`) y responde con las **directivas** de rol (`leader` vs `passive`) para ese nodo.
+
+```json
+{
+  "nodeId": "cachyos-oficina",
+  "name": "Laptop Oficina",
+  "room": "Oficina",
+  "platform": "linux-bluez",
+  "capabilities": "passive,relay",
+  "uptimeSecs": 420,
+  "version": "0.1.0",
+  "sightings": [
+    {
+      "sensorId": "x22222PKYVE",
+      "sensorType": "aidex-x",
+      "mac": "AA:BB:CC:11:22:33",
+      "name": "AiDEX X-22222PKYVE",
+      "rssi": -58,
+      "connected": false
+    }
+  ]
+}
+```
+
+Respuesta:
+```json
+{
+  "ok": true,
+  "serverTime": 1798528000000,
+  "nodeId": "cachyos-oficina",
+  "sightingsUpdated": 1,
+  "directives": [
+    {
+      "sensorId": "x22222PKYVE",
+      "role": "passive",
+      "recommendedNodeId": "rpi-recamara",
+      "activeLeaderNodeId": "rpi-recamara",
+      "leaseExpiresAtMs": 1798528045000,
+      "reason": "current_leader_strongest"
+    }
+  ]
+}
+```
+
+---
+
+## 2. Ingesta y *relay* de lecturas con deduplicación
+
+`POST /api/nivela/mesh/ingest`
+
+Envía lecturas de glucosa (`entries[]`, mismo formato agnóstico que `/api/nivela/entries`), avistamientos BLE opcionales (`sightings[]`) y metadatos del nodo.
+
+- Deduplicación en SQLite por `(sensor_id, bucket_15s)`.
+- Si varios nodos reportan la misma lectura, se conserva el `node_id` y `rssi` de mejor señal.
+- Emite evento SSE `"entries"` (o `"mesh"` si solo hubo cambios de señal).
+
+---
+
+## 3. Coordinación de relevo (*Leader Handoff* GATT)
+
+La mayoría de los sensores CGM (Libre, Dexcom, AiDEX X, Sibionics, Accu-Chek) solo permiten **una conexión GATT activa** a la vez.
+
+- `POST /api/nivela/mesh/lease/acquire`
+  ```json
+  { "nodeId": "rpi-recamara", "sensorId": "x22222PKYVE", "rssi": -54, "ttlSeconds": 45 }
+  ```
+  Reglas de elección:
+  1. Solo nodos con capacidad `gatt` pueden ser líderes GATT.
+  2. Histéresis de **+8 dB** en `rssiAvg` y permanencia mínima (*dwell*) de **45 s** antes de arrebatar el relevo a un líder sano (evita *flapping* entre habitaciones).
+  3. Si el lease expira (`45 s`) o el líder pierde señal del sensor (`> 90 s`), el relevo es inmediato.
+
+- `POST /api/nivela/mesh/lease/release`
+  ```json
+  { "nodeId": "rpi-recamara", "sensorId": "x22222PKYVE" }
+  ```
+  Relevo voluntario inmediato (al apagar un nodo o salir de casa).
+
+---
+
+## 4. Topología y métricas en vivo (para `web/` y diagnóstico)
+
+- `GET /api/nivela/mesh/nodes` — lista de nodos registrados con estado `online`, `ageSeconds`, `room`, `platform`, `capabilities`, `entriesRelayed`, `sightingsCount`, `lastRssi`.
+- `GET /api/nivela/mesh/topology` — mapa completo en vivo:
+  - `onlineNodes`, `totalNodes`, `activeSensors`
+  - `nodes[]`
+  - `sensors[]`: por cada sensor detectado, el `recommendedNodeId` (fuente óptima), `selectionReason`, `activeLease` (líder GATT actual + contador de relevos), y `candidates[]` ordenados por `rssiAvg` con etiqueta de calidad (`excellent`, `good`, `fair`, `weak`).
+- `DELETE /api/nivela/mesh/nodes/{node_id}` — elimina un nodo dado de baja (requiere `api-secret`).
