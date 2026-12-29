@@ -221,17 +221,32 @@ impl Db {
                 e.id = format!("niv_{}_{}", e.date, random_hex(4));
             }
 
-            // Compute delta & direction from immediate preceding point of the same sensor (multi-sensor isolated)
+            // Compute delta & direction using a ~5 min window (3–15 min) so 1-min CGM jitter
+            // doesn't produce false DoubleUp/DoubleDown spikes; fall back to the immediate previous
+            // point only when less than 3 minutes of sensor history exists.
             if e.delta == 0.0 || e.direction.is_empty() || e.direction == "NONE" {
-                let prev: Option<(i64, i32)> = tx
+                let target_5m = e.date - 5 * 60_000;
+                let prev_5m: Option<(i64, i32)> = tx
                     .query_row(
                         "SELECT timestamp_ms, sgv FROM glucose_entries
-                         WHERE sensor_id = ?1 AND bucket_15s < ?2 AND timestamp_ms >= ?3
-                         ORDER BY timestamp_ms DESC LIMIT 1",
-                        params![e.sensor_id, bucket_15s, e.date - 15 * 60_000],
+                         WHERE sensor_id = ?1 AND timestamp_ms <= ?2 AND timestamp_ms >= ?3
+                         ORDER BY ABS(timestamp_ms - ?4) ASC LIMIT 1",
+                        params![e.sensor_id, e.date - 3 * 60_000, e.date - 15 * 60_000, target_5m],
                         |row| Ok((row.get(0)?, row.get(1)?)),
                     )
                     .optional()?;
+                let prev = match prev_5m {
+                    Some(p) => Some(p),
+                    None => tx
+                        .query_row(
+                            "SELECT timestamp_ms, sgv FROM glucose_entries
+                             WHERE sensor_id = ?1 AND bucket_15s < ?2 AND timestamp_ms >= ?3
+                             ORDER BY timestamp_ms DESC LIMIT 1",
+                            params![e.sensor_id, bucket_15s, e.date - 15 * 60_000],
+                            |row| Ok((row.get(0)?, row.get(1)?)),
+                        )
+                        .optional()?,
+                };
                 if let Some((prev_ts, prev_sgv)) = prev {
                     let dt_min = (e.date - prev_ts) as f64 / 60_000.0;
                     if dt_min > 0.0 {
@@ -1548,5 +1563,44 @@ mod tests {
             let _ = std::fs::remove_file(format!("{}-wal", p.display()));
             let _ = std::fs::remove_file(format!("{}-shm", p.display()));
         }
+    }
+
+    #[test]
+    fn one_minute_jump_uses_five_minute_window_for_direction() {
+        let tmp: PathBuf = std::env::temp_dir().join(format!("nivela_trend_{}.db", random_hex(6)));
+        let db = Db::open(&tmp).unwrap();
+        let base = 1_798_519_000_000_i64;
+        // 1-min sensor: 99 -> 100 -> 101 -> 102 -> 101 -> 106
+        // Last 1-min jump is +5 mg/dL, but 5-min rate is (106-99)/5 = +1.4 mg/dL/min -> FortyFiveUp
+        let vals = [99, 100, 101, 102, 101, 106];
+        let entries: Vec<GlucoseEntry> = vals
+            .iter()
+            .enumerate()
+            .map(|(i, &sgv)| GlucoseEntry {
+                id: format!("t_{i}"),
+                entry_type: "sgv".into(),
+                sgv,
+                date: base + (i as i64) * 60_000,
+                date_string: String::new(),
+                direction: "NONE".into(),
+                delta: 0.0,
+                device: "Nivela Android".into(),
+                sensor_id: "x22000DEMO1".into(),
+                sensor_type: "cgm".into(),
+                node_id: "direct".into(),
+                rssi: None,
+                source: "upload".into(),
+            })
+            .collect();
+        db.upsert_entries(entries).unwrap();
+        let list = db.get_entries_window(0, 10).unwrap();
+        let last = list.last().unwrap();
+        assert_eq!(last.sgv, 106);
+        assert_eq!(last.delta, 7.0);
+        assert_eq!(last.direction, "FortyFiveUp");
+
+        let _ = std::fs::remove_file(&tmp);
+        let _ = std::fs::remove_file(format!("{}-wal", tmp.display()));
+        let _ = std::fs::remove_file(format!("{}-shm", tmp.display()));
     }
 }
