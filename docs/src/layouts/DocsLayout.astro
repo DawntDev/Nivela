@@ -22,8 +22,8 @@ const { prev, next } = getPrevNext(currentPath);
 
 <BaseLayout title={title} description={description}>
   <div class="mx-auto grid max-w-[1400px] grid-cols-1 gap-8 px-4 pt-8 sm:px-6 lg:grid-cols-[250px_minmax(0,1fr)] lg:px-8 xl:grid-cols-[250px_minmax(0,1fr)_220px]">
-    <!-- Sidebar izquierdo -->
-    <aside class="hidden lg:block">
+    <!-- Sidebar izquierdo persistente (no se recarga al cambiar de página) -->
+    <aside transition:persist="docs-sidebar" class="hidden lg:block">
       <nav aria-label="Secciones de documentación" class="sticky top-24 flex flex-col gap-6">
         {
           groups.map((group) => (
@@ -38,13 +38,9 @@ const { prev, next } = getPrevNext(currentPath);
                     <li>
                       <a
                         href={item.href}
+                        data-nav-link={item.href}
                         aria-current={active ? 'page' : undefined}
-                        class="block rounded-2xl px-3.5 py-2.5 text-[0.9375rem] font-semibold transition-colors"
-                        style={
-                          active
-                            ? 'background-color: var(--accent); color: var(--on-accent);'
-                            : 'color: var(--ink);'
-                        }
+                        class="side-link block rounded-2xl px-3.5 py-2.5 text-[0.9375rem] font-semibold transition-colors"
                       >
                         {item.title}
                       </a>
@@ -59,7 +55,7 @@ const { prev, next } = getPrevNext(currentPath);
     </aside>
 
     <!-- Contenido principal -->
-    <main class="min-w-0">
+    <main transition:name="page-main" class="min-w-0">
       <header class="mb-8 border-b pb-7" style="border-color: var(--border);">
         {
           eyebrow && (

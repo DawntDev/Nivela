@@ -16,6 +16,7 @@ export function VideoWalkthrough({ video, compact = false }: Props) {
   const [playing, setPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
+  const [loadError, setLoadError] = useState(false);
   const reduce = useReducedMotion();
 
   const activeChapter = (() => {
@@ -45,18 +46,39 @@ export function VideoWalkthrough({ video, compact = false }: Props) {
     };
   }, []);
 
+  const playSafe = () => {
+    const el = videoRef.current;
+    if (!el) return;
+    setLoadError(false);
+    if (el.readyState === 0) el.load();
+    el.play().catch(() => {
+      el.load();
+      el.play().catch(() => setLoadError(true));
+    });
+  };
+
   const togglePlay = () => {
     const el = videoRef.current;
     if (!el) return;
-    if (el.paused) void el.play();
+    if (el.paused) playSafe();
     else el.pause();
   };
 
   const jumpTo = (seconds: number) => {
     const el = videoRef.current;
     if (!el) return;
-    el.currentTime = seconds;
-    void el.play();
+    const seekAndPlay = () => {
+      try {
+        el.currentTime = seconds;
+      } catch {}
+      playSafe();
+    };
+    if (el.readyState >= 1) {
+      seekAndPlay();
+    } else {
+      el.addEventListener('loadedmetadata', seekAndPlay, { once: true });
+      el.load();
+    }
   };
 
   const replay = () => jumpTo(0);
@@ -101,37 +123,56 @@ export function VideoWalkthrough({ video, compact = false }: Props) {
 
         {/* Video player */}
         <div
-          className="group relative overflow-hidden rounded-2xl border"
+          className="overflow-hidden rounded-2xl border"
           style={{ backgroundColor: '#070c24', borderColor: 'var(--border)' }}
         >
-          <video
-            ref={videoRef}
-            src={video.src}
-            poster={video.poster}
-            playsInline
-            muted
-            loop
-            preload="metadata"
-            onClick={togglePlay}
-            className="block w-full cursor-pointer"
-            style={{ aspectRatio: video.aspect === 'wide' ? '16 / 10' : '16 / 10', objectFit: 'cover' }}
-          />
-
-          {!playing && (
-            <button
-              type="button"
+          <div className="group relative">
+            <video
+              ref={videoRef}
+              poster={video.poster}
+              playsInline
+              muted
+              loop
+              preload="auto"
               onClick={togglePlay}
-              aria-label={`Reproducir ${video.title}`}
-              className="absolute inset-0 flex items-center justify-center bg-[#0a1238]/35 transition-colors hover:bg-[#0a1238]/20"
+              onError={() => setLoadError(true)}
+              onCanPlay={() => setLoadError(false)}
+              className="block w-full cursor-pointer"
+              style={{ aspectRatio: '16 / 10', objectFit: 'cover' }}
             >
-              <span
-                className="flex h-16 w-16 items-center justify-center rounded-full shadow-xl transition-transform group-hover:scale-105"
-                style={{ backgroundColor: '#1f3bff', color: '#ffffff' }}
+              <source src={video.webm} type="video/webm" />
+              <source src={video.mp4} type="video/mp4" />
+            </video>
+
+            {loadError && (
+              <div className="absolute inset-x-4 top-4 rounded-2xl bg-[#0a1238]/90 px-4 py-2.5 text-xs font-semibold text-[#ffd37a]">
+                No se pudo reproducir el video en este navegador.{' '}
+                <a href={video.webm} className="underline">
+                  Abrir WebM
+                </a>{' '}
+                ·{' '}
+                <a href={video.mp4} className="underline">
+                  Abrir MP4
+                </a>
+              </div>
+            )}
+
+            {!playing && (
+              <button
+                type="button"
+                onClick={togglePlay}
+                aria-label={`Reproducir ${video.title}`}
+                className="absolute inset-0 flex items-center justify-center bg-[#0a1238]/35 transition-colors hover:bg-[#0a1238]/20"
               >
-                <Play size={28} weight="fill" className="translate-x-0.5" />
-              </span>
-            </button>
-          )}
+                <span
+                  className="flex h-16 w-16 items-center justify-center rounded-full shadow-xl transition-transform group-hover:scale-105"
+                  style={{ backgroundColor: '#1f3bff', color: '#ffffff' }}
+                >
+                  <Play size={28} weight="fill" className="translate-x-0.5" />
+                </span>
+              </button>
+            )}
+          </div>
 
           {/* Barra inferior de controles */}
           <div className="flex items-center gap-3 px-4 py-2.5 text-xs font-semibold text-[#e6f0ff]" style={{ backgroundColor: 'rgba(10, 18, 56, 0.9)' }}>

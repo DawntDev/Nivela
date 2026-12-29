@@ -32,6 +32,7 @@ function run(cmd, args, opts = {}) {
 
 async function transcode(rawWebm, slug, posterSeek = '00:00:03') {
   const mp4 = join(OUT_DIR, `${slug}.mp4`);
+  const webm = join(OUT_DIR, `${slug}.webm`);
   const poster = join(OUT_DIR, `${slug}-poster.png`);
   await run('ffmpeg', [
     '-y',
@@ -40,7 +41,34 @@ async function transcode(rawWebm, slug, posterSeek = '00:00:03') {
     '-i',
     rawWebm,
     '-c:v',
+    'libvpx-vp9',
+    '-crf',
+    '32',
+    '-b:v',
+    '0',
+    '-row-mt',
+    '1',
+    '-deadline',
+    'good',
+    '-cpu-used',
+    '2',
+    '-pix_fmt',
+    'yuv420p',
+    '-an',
+    webm,
+  ]);
+  await run('ffmpeg', [
+    '-y',
+    '-loglevel',
+    'error',
+    '-i',
+    rawWebm,
+    '-c:v',
     'libx264',
+    '-profile:v',
+    'main',
+    '-level',
+    '4.0',
     '-preset',
     'medium',
     '-crf',
@@ -64,7 +92,7 @@ async function transcode(rawWebm, slug, posterSeek = '00:00:03') {
     '1',
     poster,
   ]);
-  console.log(`  ✓ ${slug}.mp4 + poster`);
+  console.log(`  ✓ ${slug}.webm + .mp4 + poster`);
 }
 
 /** Arranca la web real de Nivela en Modo Demo (sin dominio privado) para grabarla en vivo. */

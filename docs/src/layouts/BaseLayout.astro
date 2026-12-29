@@ -55,6 +55,7 @@ const topLinks = [
   </head>
   <body>
     <header
+      transition:persist="site-header"
       class="sticky top-0 z-40 h-[68px] border-b backdrop-blur-md"
       style="background-color: color-mix(in srgb, var(--canvas) 84%, transparent); border-color: var(--border);"
     >
@@ -103,13 +104,9 @@ const topLinks = [
               return (
                 <a
                   href={link.href}
+                  data-nav-link={link.href}
                   aria-current={active ? 'page' : undefined}
-                  class="rounded-full px-3.5 py-2 text-[0.9375rem] font-semibold whitespace-nowrap transition-colors"
-                  style={
-                    active
-                      ? 'background-color: var(--accent); color: var(--on-accent);'
-                      : 'color: var(--ink);'
-                  }
+                  class="nav-pill rounded-full px-3.5 py-2 text-[0.9375rem] font-semibold whitespace-nowrap transition-colors"
                 >
                   {link.label}
                 </a>
@@ -164,6 +161,7 @@ const topLinks = [
 
     <div
       id="mobile-menu"
+      transition:persist="mobile-menu"
       class="hidden border-b px-4 py-4 lg:hidden"
       style="background-color: var(--surface); border-color: var(--border);"
     >
@@ -174,12 +172,9 @@ const topLinks = [
             return (
               <a
                 href={link.href}
-                class="rounded-full px-4 py-2 text-sm font-semibold"
-                style={
-                  active
-                    ? 'background-color: var(--accent); color: var(--on-accent);'
-                    : 'background-color: var(--surface-subtle); color: var(--ink);'
-                }
+                data-nav-link={link.href}
+                aria-current={active ? 'page' : undefined}
+                class="mobile-nav-pill rounded-full px-4 py-2 text-sm font-semibold"
               >
                 {link.label}
               </a>
@@ -188,15 +183,15 @@ const topLinks = [
         }
         <a
           href="/web"
-          class="rounded-full px-4 py-2 text-sm font-semibold"
-          style="background-color: var(--surface-subtle); color: var(--ink);"
+          data-nav-link="/web"
+          class="mobile-nav-pill rounded-full px-4 py-2 text-sm font-semibold"
         >
           Web PWA
         </a>
         <a
           href="/arquitectura"
-          class="rounded-full px-4 py-2 text-sm font-semibold"
-          style="background-color: var(--surface-subtle); color: var(--ink);"
+          data-nav-link="/arquitectura"
+          class="mobile-nav-pill rounded-full px-4 py-2 text-sm font-semibold"
         >
           Arquitectura
         </a>
@@ -205,7 +200,7 @@ const topLinks = [
 
     <slot />
 
-    <footer class="mt-20 border-t" style="border-color: var(--border);">
+    <footer transition:persist="site-footer" class="mt-20 border-t" style="border-color: var(--border);">
       <div class="mx-auto flex max-w-[1400px] flex-col gap-6 px-4 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
         <div>
           <p class="font-display text-lg font-bold">Nivela</p>
@@ -227,7 +222,25 @@ const topLinks = [
     </footer>
 
     <script is:inline>
+      function syncActiveNav() {
+        const clean = window.location.pathname.replace(/\/+$/, '') || '/';
+        document.querySelectorAll('[data-nav-link]').forEach((el) => {
+          if (el.getAttribute('data-nav-link') === clean) {
+            el.setAttribute('aria-current', 'page');
+          } else {
+            el.removeAttribute('aria-current');
+          }
+        });
+        const menu = document.getElementById('mobile-menu');
+        const menuBtn = document.getElementById('mobile-menu-btn');
+        if (menu && !menu.classList.contains('hidden')) {
+          menu.classList.add('hidden');
+          menuBtn?.setAttribute('aria-expanded', 'false');
+        }
+      }
+
       function initChrome() {
+        syncActiveNav();
         const themeBtn = document.getElementById('theme-toggle');
         if (themeBtn && !themeBtn.dataset.bound) {
           themeBtn.dataset.bound = '1';
