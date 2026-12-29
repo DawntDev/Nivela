@@ -181,8 +181,12 @@ export interface MeshNode {
   room?: string;
   platform?: string;
   online?: boolean;
+  ageSeconds?: number;
   lastSeenMs: number;
+  lastSensorId?: string;
   lastRssi?: number;
+  entriesRelayed?: number;
+  sightingsCount?: number;
 }
 export const listSensors = (src: Source) => request<Sensor[]>(src, 'GET', 'sensors?days=30');
 export const listNodes = (src: Source) => request<MeshNode[]>(src, 'GET', 'mesh/nodes');
