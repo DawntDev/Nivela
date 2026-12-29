@@ -2,9 +2,11 @@ package dev.dawnt.nivela.mesh
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -15,17 +17,25 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.concurrent.Executors
 
 class MainActivity : Activity() {
     private lateinit var prefs: MeshPrefs
     private lateinit var statusView: TextView
+    private lateinit var pairStatusView: TextView
     private lateinit var toggleBtn: Button
+    private lateinit var redeemBtn: Button
     private lateinit var serverInput: EditText
-    private lateinit var secretInput: EditText
+    private lateinit var codeInput: EditText
+    private lateinit var tokenInput: EditText
     private lateinit var roomInput: EditText
     private lateinit var nameInput: EditText
     private lateinit var watchInput: EditText
 
+    private val io = Executors.newSingleThreadExecutor()
     private val handler = Handler(Looper.getMainLooper())
     private val refreshTick = object : Runnable {
         override fun run() {
@@ -57,7 +67,7 @@ class MainActivity : Activity() {
         )
         root.addView(
             TextView(this).apply {
-                text = "Servicio pasivo BLE en segundo plano (sin competir con tu teléfono principal)."
+                text = "Escanea el QR de Nodo Mesh con la cámara o canjea el código de 6 letras generado por el administrador."
                 textSize = 13f
                 setTextColor(Color.parseColor("#94A3B8"))
                 setPadding(0, (4 * dp).toInt(), 0, (16 * dp).toInt())
@@ -67,13 +77,38 @@ class MainActivity : Activity() {
         statusView = TextView(this).apply {
             textSize = 14f
             setTextColor(Color.parseColor("#38BDF8"))
-            setPadding(0, 0, 0, (16 * dp).toInt())
+            setPadding(0, 0, 0, (8 * dp).toInt())
         }
         root.addView(statusView)
 
-        serverInput = addField(root, "Servidor Nivela", prefs.serverUrl, InputType.TYPE_TEXT_VARIATION_URI, gap)
-        secretInput = addField(root, "API Secret", prefs.apiSecret, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD, gap)
-        roomInput = addField(root, "Habitación (ej. Sala, Recámara)", prefs.room, InputType.TYPE_CLASS_TEXT, gap)
+        pairStatusView = TextView(this).apply {
+            textSize = 13f
+            setTextColor(Color.parseColor("#FBBF24"))
+            setPadding(0, 0, 0, (12 * dp).toInt())
+        }
+        root.addView(pairStatusView)
+
+        serverInput = addField(root, "Servidor Nivela (homelab o teléfono embebido)", prefs.serverUrl, InputType.TYPE_TEXT_VARIATION_URI, gap)
+        codeInput = addField(root, "Código de vinculación Mesh (6 letras o URI nivela://pair)", "", InputType.TYPE_CLASS_TEXT, gap)
+
+        redeemBtn = Button(this).apply {
+            text = "Canjear código Mesh"
+            textSize = 15f
+            setTextColor(Color.WHITE)
+            setBackgroundColor(Color.parseColor("#2563EB"))
+            setPadding(pad, (12 * dp).toInt(), pad, (12 * dp).toInt())
+            setOnClickListener { onRedeemCode() }
+        }
+        root.addView(
+            redeemBtn,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { topMargin = (10 * dp).toInt() },
+        )
+
+        tokenInput = addField(root, "Token Nodo Mesh (niv_dev_...)", prefs.apiSecret, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD, gap)
+        roomInput = addField(root, "Habitación (heredada de la web si se configuró)", prefs.room, InputType.TYPE_CLASS_TEXT, gap)
         nameInput = addField(root, "Nombre del nodo", prefs.nodeName, InputType.TYPE_CLASS_TEXT, gap)
         watchInput = addField(root, "Sensores extra a vigilar (opcional, ej. x22000DEMO1)", prefs.watchSensors, InputType.TYPE_CLASS_TEXT, gap)
 
@@ -95,6 +130,13 @@ class MainActivity : Activity() {
         }
         setContentView(scroll)
         refreshUi()
+        // Al girar la pantalla vuelve el mismo enlace, con un código que ya se usó
+        if (savedInstanceState == null) handleIncomingIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent?) {
+        super.onNewIntent(intent)
+        if (intent != null) handleIncomingIntent(intent)
     }
 
     override fun onResume() {
@@ -105,6 +147,92 @@ class MainActivity : Activity() {
     override fun onPause() {
         super.onPause()
         handler.removeCallbacks(refreshTick)
+    }
+
+    private fun handleIncomingIntent(intent: Intent) {
+        val data = intent.data ?: return
+        if (data.scheme == "nivela" && data.host == "pair") {
+            // Cualquier página puede abrir este enlace: sin confirmar, podría desviar el nodo a otro servidor
+            AlertDialog.Builder(this)
+                .setTitle("¿Vincular este nodo?")
+                .setMessage("Enviará lo que detecte a:\n${data.getQueryParameter("server").orEmpty()}")
+                .setPositiveButton("Vincular") { _, _ ->
+                    applyPairUri(data)
+                    onRedeemCode()
+                }
+                .setNegativeButton("Cancelar", null)
+                .show()
+        }
+    }
+
+    private fun applyPairUri(uri: Uri) {
+        uri.getQueryParameter("server")?.takeIf { it.isNotBlank() }?.let { serverInput.setText(it) }
+        uri.getQueryParameter("code")?.takeIf { it.isNotBlank() }?.let { codeInput.setText(it.trim().uppercase()) }
+    }
+
+    private fun onRedeemCode() {
+        val raw = codeInput.text.toString().trim()
+        if (raw.startsWith("nivela://pair", ignoreCase = true)) {
+            applyPairUri(Uri.parse(raw))
+        }
+        val server = serverInput.text.toString().trim().trimEnd('/')
+        val code = codeInput.text.toString().trim().uppercase()
+        if (server.isEmpty() || code.length < 4) {
+            pairStatusView.text = "Indica la dirección del servidor y el código de 6 letras."
+            return
+        }
+        redeemBtn.isEnabled = false
+        pairStatusView.text = "Canjeando código Mesh..."
+        io.execute {
+            try {
+                val conn = (URL("$server/api/nivela/devices/redeem").openConnection() as HttpURLConnection).apply {
+                    requestMethod = "POST"
+                    connectTimeout = 8_000
+                    readTimeout = 10_000
+                    doOutput = true
+                    setRequestProperty("Content-Type", "application/json")
+                }
+                val body = JSONObject().put("code", code).toString()
+                conn.outputStream.use { it.write(body.toByteArray()) }
+                val status = conn.responseCode
+                val respText = (if (status in 200..299) conn.inputStream else conn.errorStream)
+                    ?.bufferedReader()?.readText().orEmpty()
+                conn.disconnect()
+                if (status !in 200..299) {
+                    handler.post {
+                        redeemBtn.isEnabled = true
+                        pairStatusView.text = "Código rechazado (HTTP $status). Genera uno nuevo en el admin."
+                    }
+                    return@execute
+                }
+                val j = JSONObject(respText)
+                val role = j.optString("role")
+                val token = j.optString("deviceToken")
+                val room = j.optString("room")
+                val label = j.optString("label")
+                if (role != "mesh-node" || !token.startsWith("niv_dev_")) {
+                    handler.post {
+                        redeemBtn.isEnabled = true
+                        pairStatusView.text = "Ese código no es de Nodo Mesh (rol: $role)."
+                    }
+                    return@execute
+                }
+                handler.post {
+                    redeemBtn.isEnabled = true
+                    tokenInput.setText(token)
+                    if (room.isNotBlank()) roomInput.setText(room)
+                    if (label.isNotBlank()) nameInput.setText(label)
+                    codeInput.setText("")
+                    savePrefs()
+                    pairStatusView.text = "Token Mesh vinculado correctamente. Ya puedes iniciar el servicio."
+                }
+            } catch (e: Exception) {
+                handler.post {
+                    redeemBtn.isEnabled = true
+                    pairStatusView.text = "No se pudo conectar al servidor: ${e.message}"
+                }
+            }
+        }
     }
 
     private fun addField(parent: LinearLayout, label: String, initial: String, inputType: Int, gap: Int): EditText {
@@ -129,7 +257,7 @@ class MainActivity : Activity() {
 
     private fun savePrefs() {
         prefs.serverUrl = serverInput.text.toString()
-        prefs.apiSecret = secretInput.text.toString()
+        prefs.apiSecret = tokenInput.text.toString()
         prefs.room = roomInput.text.toString()
         prefs.nodeName = nameInput.text.toString()
         prefs.watchSensors = watchInput.text.toString()
@@ -141,6 +269,10 @@ class MainActivity : Activity() {
             prefs.enabled = false
             stopService(Intent(this, MeshNodeService::class.java))
             refreshUi()
+            return
+        }
+        if (!prefs.apiSecret.trim().startsWith("niv_dev_")) {
+            pairStatusView.text = "Se requiere un token Mesh (niv_dev_...). Canjea primero un código de Nodo Mesh."
             return
         }
         val missing = requiredPermissions().filter {
