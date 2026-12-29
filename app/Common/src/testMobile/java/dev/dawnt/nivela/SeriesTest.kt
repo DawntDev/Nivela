@@ -6,6 +6,7 @@ import dev.dawnt.nivela.domain.between
 import dev.dawnt.nivela.domain.chartRange
 import dev.dawnt.nivela.domain.chartRuns
 import dev.dawnt.nivela.domain.hourTicks
+import dev.dawnt.nivela.domain.isLate
 import dev.dawnt.nivela.domain.mergeSensors
 import dev.dawnt.nivela.domain.monotoneSlopes
 import dev.dawnt.nivela.domain.nearestIndex
@@ -43,6 +44,17 @@ class SeriesTest {
         val new = listOf(at(8, 150.0), at(13, 151.0), at(18, 152.0))
         assertEquals(listOf(90.0, 91.0, 150.0, 151.0, 152.0), mergeSensors(listOf(old, emptyList(), new)).map { it.mgdl })
         assertEquals(emptyList<GlucoseReading>(), mergeSensors(emptyList()))
+    }
+
+    @Test
+    fun `en vivo dura lo que tarda la siguiente lectura`() {
+        val minute = List(20) { at(it.toLong()) }
+        val five = List(20) { at(it * 5L) }
+        assertEquals(false, isLate(minute, (19 + 3) * MIN))
+        assertEquals(true, isLate(minute, (19 + 4) * MIN))
+        assertEquals(false, isLate(five, (95 + 7) * MIN))
+        assertEquals(true, isLate(five, (95 + 8) * MIN))
+        assertEquals(true, isLate(emptyList(), 0))
     }
 
     @Test

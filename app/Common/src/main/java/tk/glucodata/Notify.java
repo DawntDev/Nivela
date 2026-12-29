@@ -930,8 +930,61 @@ private Notification.Builder   mkbuilder(String type) {
 //static final private boolean  alertseperate=true;
 
 
+/* Nivela has its own foreground service that already shows the glucose. While it runs, keeprunning uses the same
+   notification (same id), so that there is only one. */
+static private volatile Notification shared=null;
+static private volatile int sharedid=0;
+static private boolean alarmshown=false;
+
+static void share(int id,Notification notif) {
+    final boolean first=shared==null;
+    sharedid=id;
+    shared=notif;
+    final var service=keeprunning.theservice;
+    if(first&&service!=null) {
+        try {
+            service.startForeground(id,notif);
+            }
+        catch(Throwable e) {
+            Log.stack(LOG_ID,"share",e);
+            }
+        }
+    }
+static void unshare() {
+    if(shared==null)
+        return;
+    shared=null;
+    final var service=keeprunning.theservice;
+    if(service!=null) {
+        try {
+            foregroundnot(service);
+            if(showalways)
+                showoldglucose();
+            }
+        catch(Throwable e) {
+            Log.stack(LOG_ID,"unshare",e);
+            }
+        }
+    }
+
 void fornotify(Notification notif) {
+    fornotify(notif,false);
+    }
+/* stopbutton: a low or high alarm of the classic screens, with a button to stop it */
+private void fornotify(Notification notif,boolean stopbutton) {
     {if(doLog) {Log.i(LOG_ID, "fornotify ");};};
+    if(!isWearable&&shared!=null) {
+        // Not the category: "glucose is back" after a loss of signal is also CATEGORY_ALARM
+        if(stopbutton) {
+            notificationManager.notify(glucosealarmid,notif);
+            alarmshown=true;
+            }
+        else if(alarmshown) {
+            notificationManager.cancel(glucosealarmid);
+            alarmshown=false;
+            }
+        return;
+        }
     if(isWearable) {
               notificationManager.notify(glucosealarmid,notif);
         }
@@ -1046,6 +1099,11 @@ private void novalue() {
 //    notificationManager.notify(glucosenotificationid,getforgroundnotification());
     }
 public void foregroundno(Service service) {
+    final var common=shared;
+    if(common!=null) {
+        service.startForeground(sharedid, common);
+        return;
+        }
     Notification not=getforgroundnotification();
     service.startForeground(glucosenotificationid, not);
     {if(doLog) {Log.i(LOG_ID,"startforeground");};};
@@ -1082,7 +1140,7 @@ static void test2() {
 
 private  void  arrowplacelargenotification(int kind,float glvalue,String message,notGlucose glucose,String type,boolean once) {
         hasvalue=true;
-    fornotify(makearrownotification(kind,glvalue,message,glucose,type,once));
+    fornotify(makearrownotification(kind,glvalue,message,glucose,type,once),(kind<2||kind>4)&&!once);
 
     }
  public void  lossofsensornotification(int draw,String message,String type,boolean once) {

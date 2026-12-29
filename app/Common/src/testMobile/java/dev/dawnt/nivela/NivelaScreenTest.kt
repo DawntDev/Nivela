@@ -239,6 +239,17 @@ class NivelaScreenTest {
     }
 
     @Test
+    fun `una lectura atrasada no dice en vivo`() {
+        show()
+        rule.onNodeWithText("En vivo", substring = true).assertExists()
+        ui = ui.copy(snapshot = ui.snapshot!!.let { it.copy(readings = it.readings.map { r -> r.copy(timeMs = r.timeMs - 8 * MIN) }) })
+        settle()
+        rule.onNodeWithText("En vivo", substring = true).assertDoesNotExist()
+        rule.onNodeWithText("Última lectura hace 10 min").assertExists()
+        shoot("late")
+    }
+
+    @Test
     fun `cambia de periodo`() {
         show()
         rule.onNodeWithText(text(R.string.nivela_hours, 24)).performClick()

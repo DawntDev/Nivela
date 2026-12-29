@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- La flecha de la notificación, sobre el fondo que pone el sistema. -->
+    <color name="nivela_notification_ink">#1B1B1F</color>
+</resources>
