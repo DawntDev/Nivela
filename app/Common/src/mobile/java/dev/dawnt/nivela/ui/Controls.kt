@@ -105,9 +105,9 @@ fun SettingRow(
 
 /** Fila que lleva a otro sitio; se toca entera. */
 @Composable
-fun OpenRow(@DrawableRes icon: Int, title: String, note: String?, onClick: () -> Unit, modifier: Modifier = Modifier, tint: Color = NivelaTheme.colors.accent) {
+fun OpenRow(@DrawableRes icon: Int, title: String, note: String?, onClick: () -> Unit, modifier: Modifier = Modifier, tint: Color = NivelaTheme.colors.accent, enabled: Boolean = true) {
     val colors = NivelaTheme.colors
-    Pressable(onClick, Color.Transparent, colors.ink, modifier.fillMaxWidth(), RoundedCornerShape(12.dp), Alignment.CenterStart) {
+    Pressable(onClick, Color.Transparent, colors.ink, modifier.fillMaxWidth().graphicsLayer { alpha = if (enabled) 1f else 0.55f }, RoundedCornerShape(12.dp), Alignment.CenterStart, enabled = enabled) {
         // Con letra muy grande la flecha caería sola a otra línea
         val chevron = @Composable { Icon(R.drawable.nivela_ic_chevron, colors.muted) }
         SettingRow(icon, title, note, tint = tint, trailing = chevron.takeIf { LocalDensity.current.fontScale <= 1.5f })
@@ -204,12 +204,13 @@ fun Pill(text: String, modifier: Modifier = Modifier, ok: Boolean = true) {
 
 /** Botón pequeño al final de una fila. Con [warn], en el amarillo de los avisos. */
 @Composable
-fun SmallButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, warn: Boolean = false, description: String? = null) {
+fun SmallButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, warn: Boolean = false, description: String? = null, enabled: Boolean = true) {
     val colors = NivelaTheme.colors
     val ink = if (warn) WarnInk else colors.ink
     Pressable(
         onClick, if (warn) WarnFill else colors.surfaceSubtle, ink,
-        modifier.heightIn(min = 48.dp).then(if (description == null) Modifier else Modifier.semantics { contentDescription = description }),
+        modifier.heightIn(min = 48.dp).graphicsLayer { alpha = if (enabled) 1f else 0.55f }.then(if (description == null) Modifier else Modifier.semantics { contentDescription = description }),
+        enabled = enabled,
     ) {
         Row(Modifier.padding(horizontal = 15.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             if (warn) {

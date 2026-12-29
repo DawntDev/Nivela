@@ -2,7 +2,10 @@
 package dev.dawnt.nivela.ui
 
 import android.content.Intent
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -10,9 +13,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -24,9 +32,7 @@ import dev.dawnt.nivela.data.MeshNode
 import dev.dawnt.nivela.data.ServerConfig
 import dev.dawnt.nivela.data.ServerStatus
 import dev.dawnt.nivela.data.Settings
-import dev.dawnt.nivela.data.lanAddress
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.update
+import dev.dawnt.nivela.data.embeddedConnectUri
 import tk.glucodata.NivelaQr
 import tk.glucodata.R
 
@@ -34,24 +40,71 @@ import tk.glucodata.R
 fun Home(ui: NivelaUi, state: DashboardState, nav: Nav, actions: NivelaActions) {
     val colors = NivelaTheme.colors
     Page(stringResource(R.string.nivela_tab_home), nav) {
+        SourceStatusCard(ui, state)
         val server = ui.settings.server
         if (server != null) {
             Nodes(ui)
             RowsCard(
                 { ServerRow(server, ui.server, state.nowMs) { nav.show(Sheet.Server) } },
-                { MirrorRow(ui.settings, actions) },
-                { LinkRow(nav) },
             )
             if (state.fromHome) Text(stringResource(R.string.nivela_mirroring), NivelaType.small, colors.muted, Modifier.padding(horizontal = 4.dp))
-        } else Card {
-            Text(stringResource(R.string.nivela_no_server), NivelaType.title, colors.ink)
-            Text(stringResource(R.string.nivela_no_server_note), NivelaType.body, colors.muted, Modifier.padding(top = 4.dp, bottom = 14.dp))
-            WideButton(linkTitle(), { nav.show(Sheet.Link) }, icon = R.drawable.nivela_ic_scan)
-            WideButton(stringResource(R.string.nivela_server_connect), { nav.show(Sheet.Server) }, Modifier.padding(top = 10.dp), primary = false)
+        } else {
+            val blocked = ui.settings.embeddedServer
+            Card {
+                Text(stringResource(R.string.nivela_no_server), NivelaType.title, colors.ink)
+                Text(
+                    stringResource(if (blocked) R.string.nivela_server_disabled_by_embedded else R.string.nivela_no_server_note),
+                    NivelaType.body, colors.muted, Modifier.padding(top = 4.dp, bottom = 14.dp),
+                )
+                WideButton(linkTitle(), { nav.show(Sheet.Link) }, enabled = !blocked, icon = R.drawable.nivela_ic_scan)
+                WideButton(stringResource(R.string.nivela_server_connect), { nav.show(Sheet.Server) }, Modifier.padding(top = 10.dp), primary = false, enabled = !blocked)
+            }
         }
         EmbeddedCard(ui, actions)
     }
 }
+
+/** Explica en una tarjeta cuál es la fuente de la verdad en este teléfono ahora mismo. */
+@Composable
+private fun SourceStatusCard(ui: NivelaUi, state: DashboardState) {
+    val colors = NivelaTheme.colors
+    val server = ui.settings.server
+    val (title, note, pill, ok) = when {
+        server != null && (state.fromHome || ui.sensors.isEmpty()) -> Quad(
+            stringResource(R.string.nivela_source_reading_server, server.host),
+            stringResource(R.string.nivela_source_reading_server_note),
+            stringResource(if (ui.server.problem == null) R.string.nivela_connected else R.string.nivela_server_offline),
+            ui.server.problem == null,
+        )
+        server != null -> Quad(
+            stringResource(R.string.nivela_source_syncing_server, server.host),
+            stringResource(R.string.nivela_source_syncing_server_note),
+            stringResource(if (ui.server.problem == null) R.string.nivela_connected else R.string.nivela_server_offline),
+            ui.server.problem == null,
+        )
+        ui.settings.embeddedServer && ui.embedded is EmbeddedServerStatus.Running -> Quad(
+            stringResource(R.string.nivela_source_embedded),
+            stringResource(R.string.nivela_source_embedded_note),
+            stringResource(R.string.nivela_active),
+            true,
+        )
+        else -> Quad(
+            stringResource(R.string.nivela_source_phone_only),
+            stringResource(R.string.nivela_source_phone_only_note),
+            stringResource(R.string.nivela_source_active),
+            true,
+        )
+    }
+    Card {
+        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+            Text(title, NivelaType.title, colors.ink, Modifier.weight(1f).padding(end = 10.dp))
+            Pill(pill, ok = ok)
+        }
+        Text(note, NivelaType.small, colors.muted, Modifier.padding(top = 6.dp))
+    }
+}
+
+private data class Quad(val title: String, val note: String, val pill: String, val ok: Boolean)
 
 @Composable
 private fun Nodes(ui: NivelaUi) {
@@ -123,7 +176,8 @@ fun ServerRow(server: ServerConfig, status: ServerStatus, nowMs: Long, onEdit: (
 fun linkTitle() = stringResource(if (NivelaQr.contract() != null) R.string.nivela_link_qr else R.string.nivela_link_code)
 
 @Composable
-fun LinkRow(nav: Nav) = OpenRow(R.drawable.nivela_ic_scan, linkTitle(), stringResource(R.string.nivela_link_note), { nav.show(Sheet.Link) })
+fun LinkRow(nav: Nav, enabled: Boolean = true, note: String = stringResource(R.string.nivela_link_note)) =
+    OpenRow(R.drawable.nivela_ic_scan, linkTitle(), note, { nav.show(Sheet.Link) }, enabled = enabled)
 
 @Composable
 fun MirrorRow(settings: Settings, actions: NivelaActions) = SwitchRow(
@@ -137,36 +191,60 @@ fun EmbeddedCard(ui: NivelaUi, actions: NivelaActions) {
     val colors = NivelaTheme.colors
     val context = LocalContext.current
     val status = ui.embedded
+    val remote = ui.settings.server
     val available = status != EmbeddedServerStatus.Unavailable
+    val enabled = available && remote == null
+    val note = when {
+        remote != null -> stringResource(R.string.nivela_embedded_disabled_by_server, remote.host)
+        status == EmbeddedServerStatus.Unavailable -> stringResource(R.string.nivela_embedded_unavailable)
+        status == EmbeddedServerStatus.Stopped -> stringResource(R.string.nivela_embedded_note)
+        status is EmbeddedServerStatus.Running -> stringResource(R.string.nivela_embedded_running)
+        else -> stringResource(R.string.nivela_embedded_failed)
+    }
     RowsCard(
         {
             SwitchRow(
-                R.drawable.nivela_ic_phone, stringResource(R.string.nivela_embedded),
-                stringResource(
-                    when (status) {
-                        EmbeddedServerStatus.Unavailable -> R.string.nivela_embedded_unavailable
-                        EmbeddedServerStatus.Stopped -> R.string.nivela_embedded_note
-                        is EmbeddedServerStatus.Running -> R.string.nivela_embedded_running
-                        is EmbeddedServerStatus.Failed -> R.string.nivela_embedded_failed
-                    },
-                ),
-                available && ui.settings.embeddedServer, { on -> actions.update { it.copy(embeddedServer = on) } }, enabled = available,
+                R.drawable.nivela_ic_phone,
+                stringResource(R.string.nivela_embedded),
+                note,
+                enabled && ui.settings.embeddedServer,
+                { on -> actions.update { it.copy(embeddedServer = on) } },
+                enabled = enabled,
             )
         },
-        {
-            val port = (status as? EmbeddedServerStatus.Running)?.port ?: EmbeddedServerController.DEFAULT_PORT
-            val address = ui.lanAddress?.let { "http://$it:$port" }
-            Column(Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Fact(stringResource(R.string.nivela_embedded_port), "$port")
-                if (available) Fact(stringResource(R.string.nivela_embedded_address), address ?: stringResource(R.string.nivela_embedded_no_lan))
-                if (status is EmbeddedServerStatus.Running) {
-                    Fact(stringResource(R.string.nivela_server_key), ui.settings.embeddedSecret)
-                    if (address != null) SmallButton(stringResource(R.string.nivela_embedded_share), {
-                        val text = context.getString(R.string.nivela_embedded_share_text, address, ui.settings.embeddedSecret)
-                        context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
-                    })
+        if (remote != null) null else {
+            {
+                val port = (status as? EmbeddedServerStatus.Running)?.port ?: EmbeddedServerController.DEFAULT_PORT
+                val address = ui.lanAddress?.let { "http://$it:$port" }
+                Column(Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Fact(stringResource(R.string.nivela_embedded_port), "$port")
+                    if (available) Fact(stringResource(R.string.nivela_embedded_address), address ?: stringResource(R.string.nivela_embedded_no_lan))
+                    if (status is EmbeddedServerStatus.Running) {
+                        Fact(stringResource(R.string.nivela_server_key), ui.settings.embeddedSecret)
+                        if (address != null) {
+                            val qr = remember(address, ui.settings.embeddedSecret) {
+                                NivelaQr.encodeQr(embeddedConnectUri(address, ui.settings.embeddedSecret), 420)
+                            }
+                            if (qr != null) {
+                                Column(
+                                    Modifier.fillMaxWidth().padding(top = 6.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    Box(Modifier.clip(RoundedCornerShape(16.dp)).background(Color.White).padding(10.dp)) {
+                                        Image(qr.asImageBitmap(), stringResource(R.string.nivela_embedded_qr_note), Modifier.size(164.dp))
+                                    }
+                                    Text(stringResource(R.string.nivela_embedded_qr_note), NivelaType.small, colors.muted)
+                                }
+                            }
+                            SmallButton(stringResource(R.string.nivela_embedded_share), {
+                                val text = context.getString(R.string.nivela_embedded_share_text, address, ui.settings.embeddedSecret)
+                                context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
+                            })
+                        }
+                    }
+                    if (status is EmbeddedServerStatus.Failed) Text(status.reason, NivelaType.small, colors.ink)
                 }
-                if (status is EmbeddedServerStatus.Failed) Text(status.reason, NivelaType.small, colors.ink)
             }
         },
     )

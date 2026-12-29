@@ -275,7 +275,7 @@ class NivelaDashboardActivity : ComponentActivity(), NivelaActions {
 
     override suspend fun connect(config: ServerConfig): ServerProblem? = try {
         graph.hub.check(config)
-        update { it.copy(server = config) }
+        update { it.copy(server = config, embeddedServer = false) }
         null
     } catch (e: ServerException) {
         e.problem
@@ -283,7 +283,7 @@ class NivelaDashboardActivity : ComponentActivity(), NivelaActions {
 
     // En el ámbito del proceso: cerrar la hoja a medio canje perdería una clave que ya no se puede volver a pedir
     override suspend fun pair(code: PairCode): PairResult =
-        graph.scope.async { graph.hub.pair(code, Build.MODEL) { config -> graph.settings.update { it.copy(server = config) } } }.await()
+        graph.scope.async { graph.hub.pair(code, Build.MODEL) { config -> graph.settings.update { it.copy(server = config, embeddedServer = false) } } }.await()
 
     override fun shareText(text: String) = share(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text))
 

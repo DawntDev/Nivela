@@ -31,14 +31,15 @@ import dev.dawnt.nivela.data.Settings
 import dev.dawnt.nivela.data.isHomeHost
 import dev.dawnt.nivela.data.normalizePairCode
 import dev.dawnt.nivela.data.normalizeServerUrl
+import dev.dawnt.nivela.data.parseConnectUri
 import dev.dawnt.nivela.data.parsePairUri
 import kotlinx.coroutines.launch
 import tk.glucodata.NivelaQr
 import tk.glucodata.R
 
 /**
- * Vincula el teléfono con el código de un solo uso que enseña la web: con la cámara o a mano. Antes de
- * canjearlo se enseña el servidor, para que un QR ajeno no conecte el teléfono sin avisar.
+ * Vincula el teléfono con el código de un solo uso que enseña la web o con el QR del servidor embebido de
+ * otro teléfono. Antes de conectar se enseña el servidor, para que un QR ajeno no lo cambie sin avisar.
  */
 @Composable
 fun LinkSheet(settings: Settings, nav: Nav, actions: NivelaActions) {
@@ -47,6 +48,7 @@ fun LinkSheet(settings: Settings, nav: Nav, actions: NivelaActions) {
     val keyboard = LocalSoftwareKeyboardController.current
     var url by rememberSaveable { mutableStateOf(settings.server?.url.orEmpty()) }
     var code by rememberSaveable { mutableStateOf("") }
+    var directSecret by remember { mutableStateOf<String?>(null) }
     var scanned by rememberSaveable { mutableStateOf(false) }
     var error by rememberSaveable { mutableStateOf<Int?>(null) }
     var busy by remember { mutableStateOf(false) }
@@ -58,18 +60,39 @@ fun LinkSheet(settings: Settings, nav: Nav, actions: NivelaActions) {
         rememberLauncherForActivityResult(it) { text: String? ->
             if (text == null) return@rememberLauncherForActivityResult
             val pair = parsePairUri(text)
-            error = if (pair == null) R.string.nivela_link_bad_qr else null
+            val direct = if (pair == null) parseConnectUri(text) else null
+            error = if (pair == null && direct == null) R.string.nivela_link_bad_qr else null
             if (pair != null) {
                 url = pair.server
                 code = pair.code
+                directSecret = null
+                scanned = true
+            } else if (direct != null) {
+                url = direct.url
+                code = ""
+                directSecret = direct.secret
                 scanned = true
             }
         }
     }
 
     fun link() {
-        val clean = normalizePairCode(code)
         if (busy) return
+        val secret = directSecret
+        if (secret != null) {
+            if (server == null) {
+                error = R.string.nivela_server_bad_address
+                return
+            }
+            busy = true
+            scope.launch {
+                val problem = actions.connect(ServerConfig(server, secret))
+                busy = false
+                if (problem == null) result = PairResult(true, null) else error = problem.message
+            }
+            return
+        }
+        val clean = normalizePairCode(code)
         error = when {
             clean == null -> R.string.nivela_link_code_length
             server == null -> R.string.nivela_server_bad_address
@@ -101,7 +124,7 @@ fun LinkSheet(settings: Settings, nav: Nav, actions: NivelaActions) {
                 Text(stringResource(R.string.nivela_link_by_hand), NivelaType.label, colors.ink, Modifier.padding(top = 4.dp).semantics { heading() })
             }
             Field(
-                stringResource(R.string.nivela_link_code_field), code, { code = it.take(12).uppercase(); error = null }, "ES5XPY",
+                stringResource(R.string.nivela_link_code_field), code, { code = it.take(12).uppercase(); directSecret = null; error = null }, "ES5XPY",
                 keyboard = KeyboardOptions(KeyboardCapitalization.Characters, autoCorrectEnabled = false, imeAction = ImeAction.Next),
             )
             Field(
@@ -116,9 +139,9 @@ fun LinkSheet(settings: Settings, nav: Nav, actions: NivelaActions) {
         error?.let { Text(stringResource(it), NivelaType.smallStrong, colors.zones.veryHigh, Modifier.semantics { liveRegion = LiveRegionMode.Assertive }) }
         WideButton(
             stringResource(if (busy) R.string.nivela_link_busy else R.string.nivela_link_do), { link() },
-            primary = scanned || launcher == null, enabled = !busy && code.isNotBlank() && url.isNotBlank(),
+            primary = scanned || launcher == null, enabled = !busy && url.isNotBlank() && (directSecret != null || code.isNotBlank()),
         )
-        if (scanned) WideButton(stringResource(R.string.nivela_link_scan_again), { scanned = false; code = ""; error = null }, primary = false, enabled = !busy)
+        if (scanned) WideButton(stringResource(R.string.nivela_link_scan_again), { scanned = false; code = ""; directSecret = null; error = null }, primary = false, enabled = !busy)
         else WideButton(stringResource(R.string.nivela_link_classic), { nav.close(); nav.show(Sheet.Server) }, primary = false, enabled = !busy)
     }
 }

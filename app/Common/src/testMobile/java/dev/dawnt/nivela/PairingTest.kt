@@ -11,7 +11,9 @@ import dev.dawnt.nivela.data.PairResult
 import dev.dawnt.nivela.data.ServerConfig
 import dev.dawnt.nivela.data.ServerProblem
 import dev.dawnt.nivela.data.Settings
+import dev.dawnt.nivela.data.embeddedConnectUri
 import dev.dawnt.nivela.data.normalizePairCode
+import dev.dawnt.nivela.data.parseConnectUri
 import dev.dawnt.nivela.data.parsePairUri
 import dev.dawnt.nivela.data.reportCsv
 import dev.dawnt.nivela.domain.DiaryEvent
@@ -62,6 +64,14 @@ class PairingTest {
         )) assertNull(bad, parsePairUri(bad))
         assertEquals("ES5XPY", normalizePairCode(" es5-xpy "))
         assertNull(normalizePairCode("ES5XPÑ"))
+    }
+
+    @Test
+    fun `genera y lee el QR del servidor embebido`() {
+        val uri = embeddedConnectUri("http://192.168.1.34:17580", "k9p4x2m7v8q3")
+        assertEquals(ServerConfig("http://192.168.1.34:17580", "k9p4x2m7v8q3"), parseConnectUri(uri))
+        assertNull(parsePairUri(uri))
+        assertNull(parseConnectUri("nivela://pair?server=http%3A%2F%2F192.168.1.34%3A17580&code=ES5XPY"))
     }
 
     private class Request(val line: String, val headers: String, val body: String)

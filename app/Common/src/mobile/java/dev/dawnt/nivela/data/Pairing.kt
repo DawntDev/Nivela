@@ -2,6 +2,7 @@
 package dev.dawnt.nivela.data
 
 import java.net.URLDecoder
+import java.net.URLEncoder
 
 private const val CODE_LENGTH = 6
 
@@ -25,12 +26,31 @@ fun normalizePairCode(input: String): String? {
  * con cualquier otra cosa, incluidos los QR para nodos: su código no sirve para un teléfono.
  */
 fun parsePairUri(text: String): PairCode? {
-    val query = Regex("^nivela://pair/?\\?(.+)$", RegexOption.IGNORE_CASE).find(text.trim())?.groupValues?.get(1) ?: return null
-    val values = query.substringBefore('#').split('&').associate { part ->
-        val value = runCatching { URLDecoder.decode(part.substringAfter('=', ""), "UTF-8") }.getOrNull() ?: return null
-        part.substringBefore('=').lowercase() to value
-    }
+    val values = parseQuery(text, "pair") ?: return null
     if (values["role"]?.isNotBlank() == true && !values["role"].equals("phone", ignoreCase = true)) return null
     val server = normalizeServerUrl(values["server"]?.takeIf(String::isNotBlank) ?: values["url"] ?: return null) ?: return null
     return PairCode(server, normalizePairCode(values["code"] ?: return null) ?: return null)
+}
+
+/** URI para compartir el servidor embebido de este teléfono mediante QR. */
+fun embeddedConnectUri(serverUrl: String, secret: String): String {
+    val encUrl = URLEncoder.encode(serverUrl, "UTF-8")
+    val encSecret = URLEncoder.encode(secret, "UTF-8")
+    return "nivela://connect?server=$encUrl&secret=$encSecret"
+}
+
+/** Lee `nivela://connect?server=http%3A%2F%2F192.168.1.34%3A17580&secret=…` (QR del servidor embebido). */
+fun parseConnectUri(text: String): ServerConfig? {
+    val values = parseQuery(text, "connect") ?: return null
+    val server = normalizeServerUrl(values["server"]?.takeIf(String::isNotBlank) ?: values["url"] ?: return null) ?: return null
+    val secret = values["secret"]?.trim().orEmpty()
+    return ServerConfig(server, secret)
+}
+
+private fun parseQuery(text: String, action: String): Map<String, String>? {
+    val query = Regex("^nivela://$action/?\\?(.+)$", RegexOption.IGNORE_CASE).find(text.trim())?.groupValues?.get(1) ?: return null
+    return query.substringBefore('#').split('&').associate { part ->
+        val value = runCatching { URLDecoder.decode(part.substringAfter('=', ""), "UTF-8") }.getOrNull() ?: return null
+        part.substringBefore('=').lowercase() to value
+    }
 }

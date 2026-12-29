@@ -101,7 +101,11 @@ fun SettingsSheet(ui: NivelaUi, state: DashboardState, nav: Nav, actions: Nivela
     val context = LocalContext.current
     val config = LocalConfiguration.current
     // Lo que en este teléfono no se enseña, tampoco se encuentra
-    val hidden = setOfNotNull(Setting.Bluetooth.takeIf { ui.sensors.isEmpty() }, Setting.Mirror.takeIf { ui.settings.server == null })
+    val hidden = setOfNotNull(
+        Setting.Bluetooth.takeIf { ui.sensors.isEmpty() },
+        Setting.Mirror.takeIf { ui.settings.server == null },
+        Setting.Link.takeIf { ui.settings.server != null },
+    )
     val found = remember(query, config) { searchSettings(query) { context.getString(it) } } - hidden
     SearchField(query, { query = it })
     if (!searching) Summary(ui, actions)
@@ -545,16 +549,26 @@ private fun Permissions(ui: NivelaUi, actions: NivelaActions, found: Set<Setting
 @Composable
 private fun Server(ui: NivelaUi, state: DashboardState, nav: Nav, actions: NivelaActions, found: Set<Setting>) = Section(R.string.nivela_server, R.string.nivela_server_note) {
     val server = ui.settings.server
-    val link = found.row(Setting.Link) { LinkRow(nav) }
     if (server != null) FoundRows(
         found.row(Setting.Connection) { ServerRow(server, ui.server, state.nowMs) { nav.show(Sheet.Server) } },
         found.row(Setting.Mirror) { MirrorRow(ui.settings, actions) },
-        link,
-    ) else FoundRows(link, found.row(Setting.Connection) {
-        SettingRow(R.drawable.nivela_ic_server, stringResource(R.string.nivela_no_server), stringResource(R.string.nivela_only_phone), tint = NivelaTheme.colors.muted) {
-            SmallButton(stringResource(R.string.nivela_server_do_connect), { nav.show(Sheet.Server) })
-        }
-    })
+    ) else {
+        val blocked = ui.settings.embeddedServer
+        val blockedNote = stringResource(R.string.nivela_server_disabled_by_embedded)
+        FoundRows(
+            found.row(Setting.Link) { LinkRow(nav, enabled = !blocked, note = if (blocked) blockedNote else stringResource(R.string.nivela_link_note)) },
+            found.row(Setting.Connection) {
+                SettingRow(
+                    R.drawable.nivela_ic_server,
+                    stringResource(R.string.nivela_no_server),
+                    if (blocked) blockedNote else stringResource(R.string.nivela_only_phone),
+                    tint = NivelaTheme.colors.muted,
+                ) {
+                    SmallButton(stringResource(R.string.nivela_server_do_connect), { nav.show(Sheet.Server) }, enabled = !blocked)
+                }
+            },
+        )
+    }
     if (Setting.Embedded in found) EmbeddedCard(ui, actions)
 }
 
