@@ -19,13 +19,15 @@ Agente ligero en **Rust** + app servicio en **Android** para convertir cualquier
 
 ---
 
-## Token del servidor
+## Permisos para gestionar nodos
 
-Para agregar, revocar o quitar nodos, la web y la app piden el token del servidor. Es el valor de `NIVELA_API_SECRET` en el archivo `.env` con el que se inició `back/`.
+Agregar, revocar o quitar nodos requiere permisos de administrador.
 
-- Se escribe una vez por dispositivo y queda guardado. En la app se borra con *Olvidar token del servidor*, y también al cambiar de servidor.
-- Si el servidor es el propio teléfono (*Hogar → Servidor en este teléfono*), no se pide: la app usa su clave.
-- No sirve para conectar un nodo. Cada nodo recibe su propio token (`niv_dev_…`) al canjear su código.
+- **En la app** no se escribe ninguna clave: cuenta el token propio del teléfono. En la web, entra a *Conectar teléfono o nodo*, elige *Teléfono*, marca **Permisos de administrador** y escanea el QR desde *Hogar → Nodos Mesh*. Un teléfono que ya estaba vinculado necesita escanear un QR nuevo. El token anterior sigue activo hasta que lo revoques en la web.
+- **En la web** se escribe el token del servidor: el valor de `NIVELA_API_SECRET` en el archivo `.env` con el que se inició `back/`.
+- Si el servidor es el propio teléfono (*Hogar → Servidor en este teléfono*), ese teléfono ya es administrador.
+- Los permisos se quitan revocando el teléfono en la web. No hace falta cambiar `NIVELA_API_SECRET`.
+- Un token de teléfono no sirve para conectar un nodo. Cada nodo recibe el suyo (`niv_dev_…`) al canjear su código.
 
 ---
 
@@ -73,6 +75,7 @@ Al instalar cualquier nodo Mesh se instala automáticamente el comando `nivela`:
 nivela status      # Muestra si corre y cuándo llegó el último pulso al servidor (y qué sensor ve)
 nivela log -f      # Ver los logs del nodo en vivo (o `nivela log -n 50`)
 nivela restart     # Reinicia el nodo (`start` / `stop` también disponibles)
+nivela update      # Descarga el último binario y CLI conservando tu token y habitación
 nivela deactivate  # Detiene el nodo y borra servicio, binarios, logs y PATH sin dejar rastro
 ```
 
