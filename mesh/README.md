@@ -65,6 +65,17 @@ bash mesh/scripts/install-macos.sh \
   --code "CODIGO6"
 ```
 
+### Mini CLI `nivela` (Windows, Linux y macOS)
+
+Al instalar cualquier nodo Mesh se instala automáticamente el comando `nivela`:
+
+```bash
+nivela status      # Muestra si corre y cuándo llegó el último pulso al servidor (y qué sensor ve)
+nivela log -f      # Ver los logs del nodo en vivo (o `nivela log -n 50`)
+nivela restart     # Reinicia el nodo (`start` / `stop` también disponibles)
+nivela deactivate  # Detiene el nodo y borra servicio, binarios, logs y PATH sin dejar rastro
+```
+
 ### Android (teléfonos viejos enchufados por habitación)
 1. Instala `nivela-mesh-android.apk` (desde GitHub Releases o compilando `mesh/android/`).
 2. Escanea con la cámara el QR de **Nodo Mesh** y confirma el servidor, o abre **Nivela Mesh**, escribe la dirección y el código de 6 caracteres y toca **Canjear código Mesh**.
