@@ -1,0 +1,45 @@
+/* Fuentes: https://fonts.googleapis.com/css2?family=Funnel+Display:wght@400;500;600;700&family=Funnel+Sans:wght@400;500;600&display=swap */
+@layer base {
+  :root {
+    --font-display: 'Funnel Display', system-ui, sans-serif;
+    --font-body: 'Funnel Sans', system-ui, sans-serif;
+    --radius-panel: 28px;
+    --canvas: #e6eff0;
+    --surface: #ffffff;
+    --surface-subtle: #dce9ea;
+    --ink: #0e2226;
+    --muted: #46626a;
+    --border: #c5d6d8;
+    --accent: #0e2226;
+    --on-accent: #ffffff;
+    --brand: #cdf24a;
+    --in-range: #0f6b4d;
+    --high: #8f4a00;
+    --very-high: #a33a00;
+    --low: #b3202a;
+    --very-low: #7f101b;
+    --accent-soft: rgba(14, 34, 38, 0.12);
+    --grid-line: rgba(14, 34, 38, 0.08);
+    --band-fill: rgba(15, 107, 77, 0.1);
+  }
+
+  .dark {
+    --canvas: #0a181b;
+    --surface: #122529;
+    --surface-subtle: #1a3338;
+    --ink: #eaf4f4;
+    --muted: #9db7bb;
+    --border: #29464c;
+    --accent: #cdf24a;
+    --on-accent: #0e2226;
+    --brand: #cdf24a;
+    --in-range: #5fd6a8;
+    --high: #ffb454;
+    --very-high: #ff9a3d;
+    --low: #ff8a7a;
+    --very-low: #ff6b5e;
+    --accent-soft: rgba(205, 242, 74, 0.12);
+    --grid-line: rgba(234, 244, 244, 0.08);
+    --band-fill: rgba(95, 214, 168, 0.1);
+  }
+}

@@ -1,0 +1,71 @@
+/* Pico: Eléctrico (claro) y Medianoche (oscuro). Copia de web/src/index.css, que es la fuente.
+   Tipografías: Gabarito (títulos y cifras) y Figtree (texto). */
+@layer base {
+  :root {
+    color-scheme: light;
+    --canvas: #eef2ff;
+    --surface: #ffffff;
+    --surface-subtle: #dde5ff;
+    --ink: #0c1452;
+    --muted: #4a5288;
+    --border: #cbd6fb;
+    --accent: #1f3bff;
+    --on-accent: #ffffff;
+    --accent-soft: rgba(31, 59, 255, 0.1);
+
+    --in-range: #17805a;
+    --high: #b36b00;
+    --very-high: #c8401f;
+    --low: #1f6fd0;
+    --very-low: #1a3fa8;
+    --carbs: #7a2fd0;
+    --insulin: #1f3bff;
+
+    --grid-line: rgba(12, 20, 82, 0.1);
+    --band-fill: rgba(23, 128, 90, 0.1);
+
+    --block: #0c1452;
+    --on-block: #ffffff;
+    --on-block-muted: #bfd0ff;
+
+    --hero: #1f3bff;
+    --hero-ink: #ffffff;
+    --hero-soft: #d6e0ff;
+    --hero-line: #ffffff;
+    --hero-dot: #bfd0ff;
+  }
+
+  .dark {
+    color-scheme: dark;
+    --canvas: #0a1238;
+    --surface: #101b4f;
+    --surface-subtle: #1d2d78;
+    --ink: #e6f0ff;
+    --muted: #a9b9e6;
+    --border: #2a3e9a;
+    --accent: #7db8ff;
+    --on-accent: #0a1238;
+    --accent-soft: rgba(125, 184, 255, 0.14);
+
+    --in-range: #4bd3a0;
+    --high: #ffc95c;
+    --very-high: #ff8560;
+    --low: #6ec6ff;
+    --very-low: #4a83ff;
+    --carbs: #d0b0ff;
+    --insulin: #7db8ff;
+
+    --grid-line: rgba(230, 240, 255, 0.12);
+    --band-fill: rgba(75, 211, 160, 0.12);
+
+    --block: #16257a;
+    --on-block: #ffffff;
+    --on-block-muted: #bfd0ff;
+
+    --hero: #0a1238;
+    --hero-ink: #e6f0ff;
+    --hero-soft: #a9b9e6;
+    --hero-line: #7db8ff;
+    --hero-dot: #e6f0ff;
+  }
+}
