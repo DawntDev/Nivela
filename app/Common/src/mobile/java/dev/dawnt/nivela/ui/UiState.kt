@@ -102,6 +102,9 @@ interface NivelaActions {
     /** Conecta un sensor detectado por Bluetooth (AiDEX X / LinX / Lumi / Smart); devuelve el id o null si falló. */
     fun pairBleSensor(deviceName: String, address: String? = null): String? = null
 
+    /** Con varios sensores puestos, cuál da la cifra y las alarmas. */
+    fun useSensor(name: String) = update { it.copy(mainSensor = name) }
+
     /** Comprueba el servidor y, si responde, lo guarda. Devuelve el problema, o null si quedó conectado. */
     suspend fun connect(config: ServerConfig): ServerProblem?
 
@@ -152,7 +155,7 @@ interface FoodActions {
 
 enum class Tab { Today, History, Sensor, Home }
 
-enum class Sheet { Settings, Log, Pair, Server, Link, Mesh, Share, Foods, Food, FoodEdit }
+enum class Sheet { Settings, Log, Pair, Calibrate, Server, Link, Mesh, Share, Foods, Food, FoodEdit }
 
 /** Lo que se está escribiendo en el editor: un alimento guardado si hay [id], o uno nuevo con lo que ya se sepa. */
 data class FoodDraft(
@@ -266,6 +269,8 @@ class DashboardState(
     val unit: GlucoseUnit,
     val range: TargetRange,
     val sensor: String?,
+    /** El sensor de este teléfono que da la cifra; null si no hay o si llega del servidor. */
+    val main: String?,
     val fromHome: Boolean,
     val trend: Trend,
     val delta: Double?,
@@ -299,6 +304,7 @@ fun dashboardState(snapshot: GlucoseSnapshot?, nowMs: Long, hours: Int, range: T
         unit = data.unit,
         range = range,
         sensor = data.sensor,
+        main = data.main,
         fromHome = data.origin == Origin.Home,
         trend = trendOf(data.mgdlPerMinute),
         delta = recentDelta(data.readings),

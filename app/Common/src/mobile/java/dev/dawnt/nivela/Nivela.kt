@@ -68,7 +68,7 @@ class NivelaGraph(
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val serverClient = server
     val settings = SettingsStore(context)
-    val repository = JugglucoRepository(settings.settings.map { it.mmol }.distinctUntilChanged())
+    val repository = JugglucoRepository(settings.settings.map { it.mmol }.distinctUntilChanged()) { settings.settings.value.mainSensor }
     val hub = GlucoseHub(scope, repository, server, settings.settings)
     val events = EventStore(File(context.filesDir, "nivela-events.json"), scope)
     val foods = FoodStore(context.filesDir, scope, settings.settings.map { FoodCountry.of(it.foodCountry) ?: FoodCountry.detect() }.distinctUntilChanged())

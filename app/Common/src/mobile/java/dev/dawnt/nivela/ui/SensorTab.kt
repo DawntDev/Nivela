@@ -58,15 +58,12 @@ fun SensorTab(ui: NivelaUi, state: DashboardState, nav: Nav, actions: NivelaActi
     val colors = NivelaTheme.colors
     Page(stringResource(R.string.nivela_tab_sensor), nav) {
         if (ui.sensors.isEmpty()) NoSensor(state)
-        for (sensor in ui.sensors) SensorCard(sensor, state)
-        if (ui.sensors.isNotEmpty()) ConnectionCard(ui.links, ui.sensors.size)
-        if (ui.sensors.isNotEmpty()) {
-            CalibrateCard(state, actions)
-            WideButton(stringResource(R.string.nivela_change_sensor), { nav.show(Sheet.Pair) }, icon = R.drawable.nivela_ic_sensor)
-            WideButton(stringResource(R.string.nivela_sensor_details), { actions.open(Screen.Sensors) }, primary = false)
-        } else {
-            WideButton(stringResource(R.string.nivela_pair), { nav.show(Sheet.Pair) }, icon = R.drawable.nivela_ic_sensor)
+        for (sensor in ui.sensors.sortedByDescending { it.name == state.main }) {
+            SensorCard(sensor, state, nav, actions, several = ui.sensors.size > 1)
         }
+        if (ui.sensors.isNotEmpty()) WideButton(stringResource(R.string.nivela_add_sensor), { nav.show(Sheet.Pair) }, primary = false, icon = R.drawable.nivela_ic_plus)
+        if (ui.sensors.isNotEmpty()) ConnectionCard(ui.links, ui.sensors.size)
+        if (ui.sensors.isEmpty()) WideButton(stringResource(R.string.nivela_pair), { nav.show(Sheet.Pair) }, icon = R.drawable.nivela_ic_sensor)
         if (Problem.Bluetooth in ui.problems) RowsCard({
             SettingRow(R.drawable.nivela_ic_bluetooth, stringResource(R.string.nivela_bluetooth_off), stringResource(R.string.nivela_bluetooth_off_note), tint = colors.zones.high) {
                 SmallButton(stringResource(R.string.nivela_fix), { actions.fix(Problem.Bluetooth) }, warn = true)
@@ -91,7 +88,7 @@ private fun NoSensor(state: DashboardState) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SensorCard(sensor: SensorInfo, state: DashboardState) {
+private fun SensorCard(sensor: SensorInfo, state: DashboardState, nav: Nav, actions: NivelaActions, several: Boolean) {
     val colors = NivelaTheme.colors
     val context = LocalContext.current
     val clock = rememberClock()
@@ -99,7 +96,7 @@ private fun SensorCard(sensor: SensorInfo, state: DashboardState) {
     val left = sensor.daysLeft(state.nowMs)
     val used = sensor.used(state.nowMs)
     Card {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Column(Modifier.weight(1f).semantics(mergeDescendants = true) { }) {
                 when (left) {
                     null -> Text(sensor.family.label, NivelaType.title, colors.ink)
@@ -110,7 +107,8 @@ private fun SensorCard(sensor: SensorInfo, state: DashboardState) {
                     }
                 }
             }
-            SensorShape(sensor.family, Modifier.size(80.dp, 60.dp))
+            RoundButton(R.drawable.nivela_ic_ruler, stringResource(R.string.nivela_calibrate), colors.ink, { nav.show(Sheet.Calibrate) }, background = colors.surfaceSubtle)
+            RoundButton(R.drawable.nivela_ic_bang, stringResource(R.string.nivela_sensor_details), colors.ink, { actions.open(Screen.Sensors) }, background = colors.surfaceSubtle)
         }
         if (used != null) {
             LifeBar(used, Modifier.padding(top = 14.dp))
@@ -127,7 +125,12 @@ private fun SensorCard(sensor: SensorInfo, state: DashboardState) {
     val quiet = sensor.lastReadingMs <= 0 || state.nowMs - sensor.lastReadingMs > STALE_MS
     val signal = if (quiet) Signal.None else signalOf(sensor.rssi)
     RowsCard(
-        { Line({ Icon(R.drawable.nivela_ic_target, colors.ink, size = 24.dp) }, sensor.family.label, sensor.name) },
+        { Line({ Icon(R.drawable.nivela_ic_target, colors.ink, size = 24.dp) }, sensor.family.label, sensor.name, if (!several) null else {
+            {
+                if (sensor.name == state.main) Pill(stringResource(R.string.nivela_sensor_in_use))
+                else SmallButton(stringResource(R.string.nivela_sensor_use), { actions.useSensor(sensor.name) })
+            }
+        }) },
         {
             val since = when {
                 sensor.linked -> stringResource(R.string.nivela_connected_since, clock.time(sensor.connectedMs))
@@ -163,7 +166,7 @@ private fun LastReading(sensor: SensorInfo, state: DashboardState) {
     }
     val seconds = ((now - sensor.lastReadingMs) / 1000).coerceAtLeast(0).toInt()
     val age = if (seconds < 120) stringResource(R.string.nivela_seconds_ago, seconds) else ageText(sensor.lastReadingMs, now)
-    val latest = state.latest?.takeIf { !state.fromHome }
+    val latest = state.latest?.takeIf { !state.fromHome && (state.main == null || state.main == sensor.name) }
     val every = remember(state.readings) { cadenceMinutes(state.readings) }?.takeIf { latest != null }
     Line(
         { Icon(R.drawable.nivela_ic_clock, NivelaTheme.colors.ink, size = 24.dp) }, stringResource(R.string.nivela_last_reading, age),
@@ -206,20 +209,20 @@ private fun ConnectionCard(links: List<LinkEvent>, sensors: Int) {
     }
 }
 
-/** Calibrar mientras la glucosa cambia rápido compara dos momentos distintos: el sensor va unos minutos atrás. */
+/**
+ * Calibrar mientras la glucosa cambia rápido compara dos momentos distintos: el sensor va unos minutos atrás.
+ * Con [several] lo advierte: el motor calcula el ajuste de cada sensor con la misma medición, no de uno solo.
+ */
 @Composable
-private fun CalibrateCard(state: DashboardState, actions: NivelaActions) {
-    val colors = NivelaTheme.colors
+fun CalibrateSheet(state: DashboardState, nav: Nav, actions: NivelaActions, several: Boolean) = SheetFrame(stringResource(R.string.nivela_calibrate), nav) {
     val fast = state.trend in setOf(Trend.DoubleUp, Trend.Up, Trend.Down, Trend.DoubleDown)
     val old = state.stale || state.fromHome
-    Card {
-        Text(stringResource(R.string.nivela_calibrate), NivelaType.label, colors.ink)
-        Text(
-            stringResource(if (old) R.string.nivela_calibrate_old else if (fast) R.string.nivela_calibrate_fast else R.string.nivela_calibrate_note),
-            NivelaType.small, colors.muted, Modifier.padding(top = 2.dp, bottom = 12.dp),
-        )
-        WideButton(stringResource(R.string.nivela_calibrate_now), { actions.open(Screen.Calibrate) }, primary = false, enabled = !fast && !old)
-    }
+    Text(stringResource(if (several) R.string.nivela_calibrate_note_all else R.string.nivela_calibrate_note), NivelaType.body, NivelaTheme.colors.muted)
+    if (old || fast) Text(stringResource(if (old) R.string.nivela_calibrate_old else R.string.nivela_calibrate_fast), NivelaType.label, NivelaTheme.colors.ink)
+    WideButton(stringResource(R.string.nivela_calibrate_now), {
+        nav.close()
+        actions.open(Screen.Calibrate)
+    }, enabled = !fast && !old)
 }
 
 /** Fila con un dibujo suelto, sin el cuadro de color de Ajustes. */
