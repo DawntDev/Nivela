@@ -1,0 +1,45 @@
+name: Nivela Core CI (Golden Tests & UniFFI Bindings)
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - "core/**"
+      - ".github/workflows/core-ci.yml"
+  pull_request:
+    paths:
+      - "core/**"
+
+jobs:
+  test-and-bindgen:
+    name: Golden Tests + Kotlin/Swift UniFFI Bindings
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Run unit & golden tests
+        working-directory: core
+        run: cargo test --release
+
+      - name: Build shared library and generate Kotlin + Swift UniFFI bindings
+        working-directory: core
+        run: |
+          cargo build --release
+          cargo run --release --bin uniffi-bindgen -- generate \
+            --library target/release/libnivela_core.so \
+            --language kotlin \
+            --out-dir bindings/kotlin
+          cargo run --release --bin uniffi-bindgen -- generate \
+            --library target/release/libnivela_core.so \
+            --language swift \
+            --out-dir bindings/swift
+          ls -lh bindings/kotlin/uniffi/nivela_core/ bindings/swift/
+
+      - name: Upload generated UniFFI bindings
+        uses: actions/upload-artifact@v4
+        with:
+          name: nivela-core-uniffi-bindings
+          path: core/bindings/
