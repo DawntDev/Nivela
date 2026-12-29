@@ -21,6 +21,8 @@ interface HeroProps {
   low: number;
   high: number;
   dark: boolean;
+  live: boolean;
+  sensor?: string;
   status: string;
   onUnit: (u: GlucoseUnit) => void;
   onToggleTheme: () => void;
@@ -40,8 +42,15 @@ export function Hero(p: HeroProps) {
   const headline = !latest
     ? 'Esperando la primera lectura'
     : stale
-      ? `Sin lecturas nuevas. La última fue ${formatAge(latest.timestamp, p.now)}`
+      ? 'Dato antiguo'
       : `${getZoneLabel(zone)}, ${trend.label.toLowerCase()}`;
+
+  const age = latest ? formatAge(latest.timestamp, p.now) : '';
+  const ageLine = !latest
+    ? ''
+    : stale
+      ? age.charAt(0).toUpperCase() + age.slice(1)
+      : `${formatDelta(latest.deltaMgdl, unit)}, ${age}`;
 
   return (
     <header className="hero pb-6 sm:pb-9" data-state={state}>
@@ -94,12 +103,38 @@ export function Hero(p: HeroProps) {
             <h1 key={state + trend.label} className="swap font-display max-w-md text-[min(1.875rem,13vw)] font-semibold leading-tight tracking-tight text-balance sm:text-4xl">
               {headline}
             </h1>
-            <p className="mt-2 text-[1.0625rem]" style={{ color: 'var(--hero-soft)' }}>
-              {latest && !stale
-                ? `${formatDelta(latest.deltaMgdl, unit)}, ${formatAge(latest.timestamp, p.now)}. `
-                : ''}
-              {p.status}
-            </p>
+            {ageLine && (
+              <p className="mt-2 text-[1.0625rem]" style={{ color: 'var(--hero-soft)' }}>
+                {ageLine}
+              </p>
+            )}
+            {p.live && !stale ? (
+              <p
+                className="mt-1.5 flex items-center gap-2 text-[0.9375rem] font-medium"
+                style={{ color: 'var(--hero-soft)' }}
+                title="En vivo"
+              >
+                <span className="live-dot" aria-hidden="true" />
+                <span className="sr-only">En vivo: </span>
+                <span>{p.sensor || 'En vivo'}</span>
+              </p>
+            ) : latest && stale && !p.status ? (
+              <p
+                className="mt-1.5 flex items-center gap-2 text-[0.9375rem] font-medium"
+                style={{ color: 'var(--hero-soft)' }}
+                title="Sin lecturas recientes"
+              >
+                <span className="stale-dot" aria-hidden="true" />
+                <span className="sr-only">Sin lecturas recientes: </span>
+                <span>{p.sensor || 'Sin señal'}</span>
+              </p>
+            ) : (
+              p.status && (
+                <p className={`${ageLine ? 'mt-1.5' : 'mt-2'} text-[0.9375rem]`} style={{ color: 'var(--hero-soft)' }}>
+                  {p.status}
+                </p>
+              )
+            )}
           </div>
         </div>
         {p.children}

@@ -9,7 +9,7 @@ import {
   getGlucoseZone,
   getZoneLabel,
 } from '../lib/glucose';
-import { useViewTween } from '../lib/motion';
+import { useLinger, useViewTween } from '../lib/motion';
 import { useWidth } from '../lib/useWidth';
 
 const MIN = 60_000;
@@ -250,18 +250,21 @@ export function GlucoseChart(p: Props) {
         }
       />
     );
-  } else {
+  } else if (visible.length === 0) {
     readout = (
       <p className="text-[0.9375rem] sm:self-center" style={{ color: 'var(--hero-soft)' }}>
-        {visible.length === 0
-          ? 'No hay lecturas en este periodo.'
-          : small
-            ? 'Desliza el dedo por la curva para ver cada lectura.'
-            : 'Pasa por la curva para ver cada lectura, o arrastra para medir un tramo.'}
-        {events.length > 0 && ' Toca una comida o insulina para ver qué pasó después.'}
+        No hay lecturas en este periodo.
       </p>
     );
+  } else {
+    readout = null;
   }
+
+  const text = useLinger(
+    readout ? { key: sel?.kind === 'event' ? sel.id : range ? 'range' : cursor ? 'point' : 'empty', node: readout } : null
+  );
+  const pointer = useLinger(cursor);
+  const marker = pointer.shown;
 
   // Eventos muy juntos comparten botón; cada toque pasa al siguiente
   const groups: { left: number; items: TreatmentEvent[] }[] = [];
@@ -311,10 +314,12 @@ export function GlucoseChart(p: Props) {
         </div>
       </div>
 
-      <div className="no-print mt-4 flex min-h-[10.75rem] items-start min-[380px]:min-h-[9rem] sm:min-h-[5.75rem] xl:min-h-[4.5rem]">
-        <div key={sel?.kind === 'event' ? sel.id : range ? 'range' : cursor ? 'point' : 'idle'} className="swap flex w-full self-stretch">
-          {readout}
-        </div>
+      <div className={`no-print mt-4 flex items-start sm:min-h-[4.5rem] ${text.shown ? 'min-h-[4.5rem]' : ''}`}>
+        {text.shown && (
+          <div key={text.shown.key} className="reveal flex w-full self-stretch" data-open={text.open} inert={!text.open}>
+            {text.shown.node}
+          </div>
+        )}
       </div>
 
       <div ref={boxRef} className="relative select-none" style={{ height: H }}>
@@ -363,20 +368,22 @@ export function GlucoseChart(p: Props) {
               <circle className="pop" style={delay(first.current ? 760 : 0)} cx={x(last.timestamp)} cy={y(last.mgdl)} r={small ? 9 : 12} fill="var(--hero-dot)" />
             </g>
           )}
-          {cursor && (
-            <g>
-              <g className={glide} style={shift(x(cursor.timestamp), 0)}>
+          {marker && (
+            <g className="reveal-fade" data-open={pointer.open}>
+              <g className={glide} style={shift(x(marker.timestamp), 0)}>
                 <line y1={top} y2={bottom} stroke="var(--hero-ink)" strokeWidth={1.5} />
               </g>
-              <g className={glide} style={shift(x(cursor.timestamp), y(cursor.mgdl))}>
+              <g className={glide} style={shift(x(marker.timestamp), y(marker.mgdl))}>
                 <Dot cx={0} cy={0} r={9} />
               </g>
-              <g className={glide} style={shift(Math.min(right - labelW, Math.max(left, x(cursor.timestamp) - labelW / 2)), 0)}>
+              <g className={glide} style={shift(Math.min(right - labelW, Math.max(left, x(marker.timestamp) - labelW / 2)), 0)}>
+                <g className="reveal" data-open={pointer.open}>
                 <rect width={labelW} height={29 * scale} rx={14.5 * scale} fill="var(--hero-ink)" />
                 <text x={labelW / 2} y={20 * scale} textAnchor="middle" fontSize={15 * scale} fontWeight={700} fill="var(--hero)" className="tnum">
-                  {fmt(cursor.mgdl)}
-                  <tspan fontWeight={500}>{`  a las ${clock(cursor.timestamp)}`}</tspan>
+                  {fmt(marker.mgdl)}
+                  <tspan fontWeight={500}>{`  a las ${clock(marker.timestamp)}`}</tspan>
                 </text>
+                </g>
               </g>
             </g>
           )}
