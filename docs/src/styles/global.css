@@ -264,7 +264,7 @@
 
 @keyframes logo-draw {
   from {
-    stroke-dashoffset: 100;
+    stroke-dashoffset: 105;
   }
   to {
     stroke-dashoffset: 0;
@@ -292,13 +292,15 @@
 }
 
 .logo-stem {
-  stroke-dasharray: 100;
-  animation: logo-draw 340ms var(--ease-out) backwards;
+  stroke-dasharray: 105;
+  stroke-dashoffset: 0;
+  animation: logo-draw 380ms var(--ease-out) both;
 }
 
 .logo-arch {
-  stroke-dasharray: 100;
-  animation: logo-draw 720ms var(--ease-out) 140ms backwards;
+  stroke-dasharray: 105;
+  stroke-dashoffset: 0;
+  animation: logo-draw 760ms var(--ease-out) 160ms both;
 }
 
 .flow-line {

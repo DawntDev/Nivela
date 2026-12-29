@@ -1,4 +1,7 @@
-import { ArrowCounterClockwise, ArrowsOut, Pause, Play } from '@phosphor-icons/react';
+import { ArrowCounterClockwise } from '@phosphor-icons/react/dist/csr/ArrowCounterClockwise';
+import { ArrowsOut } from '@phosphor-icons/react/dist/csr/ArrowsOut';
+import { Pause } from '@phosphor-icons/react/dist/csr/Pause';
+import { Play } from '@phosphor-icons/react/dist/csr/Play';
 import { motion, useReducedMotion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import type { WalkthroughVideo } from '../data/nav';

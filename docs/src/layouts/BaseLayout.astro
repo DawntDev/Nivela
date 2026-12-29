@@ -60,7 +60,12 @@ const topLinks = [
     >
       <div class="mx-auto flex h-full max-w-[1400px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <a href="/" class="group flex items-center gap-2.5 rounded-full py-1 pr-2">
-          <svg viewBox="0 0 256 256" class="h-8 w-8 text-[var(--accent)]" aria-hidden="true">
+          <svg
+            id="brand-mark"
+            viewBox="0 0 256 256"
+            class="h-8 w-8 overflow-visible text-[var(--accent)]"
+            aria-hidden="true"
+          >
             <path
               class="logo-stem"
               d="M47 57 L47 199"
@@ -69,6 +74,7 @@ const topLinks = [
               stroke="currentColor"
               stroke-width="46"
               stroke-linecap="round"
+              stroke-linejoin="round"
             />
             <path
               class="logo-arch"
@@ -78,6 +84,7 @@ const topLinks = [
               stroke="currentColor"
               stroke-width="46"
               stroke-linecap="round"
+              stroke-linejoin="round"
             />
           </svg>
           <span class="font-display text-xl font-bold tracking-tight">nivela</span>
