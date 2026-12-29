@@ -1059,8 +1059,10 @@ extern "C" JNIEXPORT jstring JNICALL   fromjava(aidexXaddSensorByDeviceName)(JNI
       const char *name=sens->shortsensorname()->data();
       LOGGER("addSensorByDeviceName(%s)=%s\n",deviceName,name);
       sendstreaming(sens);  //TODO??
-      backup->resendResetDevices();
-      backup->wakebackup(wakeall);
+      if(backup) {
+         backup->resendResetDevices();
+         backup->wakebackup(wakeall);
+         }
       return env->NewStringUTF(name);
       }
    LOGGER("addSensorByDeviceName(%s)=nullptr\n",deviceName);

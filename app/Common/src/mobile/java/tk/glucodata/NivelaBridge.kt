@@ -142,15 +142,24 @@ object NivelaBridge {
         )
     }
 
+    /** Arranca el motor Bluetooth/red si hay sensores activos y aún no se inició desde MainActivity. */
+    fun ensureBluetooth(context: Context) {
+        if (!ready) return
+        if (SensorBluetooth.blueone == null && activeSensors().isNotEmpty()) {
+            Applic.possiblybluetooth(context.applicationContext)
+        }
+    }
+
     /** Conecta un sensor AiDEX X / LinX / Lumi / Smart directo por su nombre Bluetooth, sin QR. */
     fun pairBleSensor(context: Context, deviceName: String, address: String? = null): String? {
         if (!ready) return null
-        val name = Natives.aidexXaddSensorByDeviceName(deviceName)
-        if (name.isNullOrEmpty()) return null
-        MainActivity.tocalendarapp = true
+        if (Natives.getunit() == 0) Applic.app.setunit(2)
         if (!Natives.getusebluetooth() || SensorBluetooth.blueone == null) {
             Applic.setbluetooth(context.applicationContext, true)
         }
+        val name = Natives.aidexXaddSensorByDeviceName(deviceName)
+        if (name.isNullOrEmpty()) return null
+        MainActivity.tocalendarapp = true
         SensorBluetooth.updateDevices()
         if (!address.isNullOrEmpty() && android.bluetooth.BluetoothAdapter.checkBluetoothAddress(address)) {
             val cb = SensorBluetooth.mygatts()?.firstOrNull { it.SerialNumber == name }

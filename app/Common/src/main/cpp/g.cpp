@@ -463,7 +463,8 @@ extern "C" JNIEXPORT jlong JNICALL   fromjava(streamfromSensorptr)(JNIEnv *env, 
     }
 void    sendstreaming(SensorGlucoseData *hist) {
     setstreaming(hist);
-    backup->wakebackup(wakeall);
+    if(backup)
+        backup->wakebackup(wakeall);
 }
 extern "C" JNIEXPORT jboolean JNICALL   fromjava(useAgain)(JNIEnv *env, jclass cl,jlong sensorptr) {
     if(!sensorptr) {
