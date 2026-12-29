@@ -551,6 +551,95 @@ dialog[open]::backdrop {
   }
 }
 
+/* ---------- Reporte ---------- */
+.report-logo {
+  color: var(--accent);
+}
+.report-note {
+  margin-top: 1.5rem;
+  padding: 1rem 1.25rem;
+  border-radius: 24px;
+  background: var(--surface-subtle);
+}
+.report-block {
+  margin-top: 1.25rem;
+  padding: clamp(20px, 4vw, 36px);
+}
+.report-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 1.25rem 1.5rem;
+  margin-top: 2rem;
+}
+.report-days {
+  container-type: inline-size;
+}
+.report-days table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.report-days caption {
+  margin-bottom: 0.75rem;
+  text-align: left;
+}
+.report-days :is(th, td) {
+  padding: 0.625rem 0 0.625rem 1rem;
+  text-align: right;
+  white-space: nowrap;
+}
+.report-days :is(th:first-child, td.day-bar, th:nth-child(2)) {
+  text-align: left;
+}
+.report-days th:first-child {
+  padding-left: 0;
+}
+.report-days thead th {
+  color: var(--muted);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+.report-days tbody th {
+  font-weight: 600;
+}
+.report-days tbody tr {
+  border-top: 1px solid var(--border);
+}
+.report-days .day-bar {
+  width: 34%;
+}
+/* Sin sitio para siete columnas, cada día pasa a ser un bloque con sus cifras rotuladas */
+@container (width < 38rem) {
+  .report-days thead {
+    display: none;
+  }
+  .report-days tbody tr {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 5rem), 1fr));
+    gap: 0.5rem 0.75rem;
+    padding: 0.875rem 0;
+  }
+  .report-days tbody :is(th, td) {
+    padding: 0;
+    text-align: left;
+    white-space: normal;
+  }
+  .report-days tbody th,
+  .report-days .day-bar {
+    grid-column: 1 / -1;
+    width: auto;
+  }
+  .report-days td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--muted);
+    font-size: 0.875rem;
+  }
+}
+@page {
+  margin: 14mm;
+}
+
 /* ---------- Modo mesita ----------
    Más oscuro que Medianoche: de noche, el fondo es lo que alumbra el cuarto. */
 .bedside {
@@ -759,6 +848,7 @@ dialog[open]::backdrop {
   .dark,
   .dark [data-state],
   [data-state] {
+    color-scheme: light; /* con el tema oscuro, los márgenes de la hoja saldrían negros */
     --canvas: #ffffff;
     --surface: #ffffff;
     --surface-subtle: #f3f5fc;
@@ -801,5 +891,35 @@ dialog[open]::backdrop {
   }
   .no-print {
     display: none !important;
+  }
+  .report {
+    max-width: none;
+    padding: 0;
+    font-size: 11pt;
+  }
+  .report-body {
+    margin-top: 0;
+  }
+  .report .panel {
+    border-radius: 0;
+  }
+  .report-block {
+    margin-top: 7mm;
+    padding: 0;
+    break-inside: avoid;
+  }
+  .report-note {
+    margin-top: 5mm;
+  }
+  .report-days {
+    margin-top: 0;
+    break-inside: auto;
+    break-before: page;
+  }
+  .report-days :is(th, td) {
+    padding-block: 1.6mm;
+  }
+  .report-days tr {
+    break-inside: avoid;
   }
 }

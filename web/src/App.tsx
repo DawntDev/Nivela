@@ -1,3 +1,4 @@
+import { FileText } from 'lucide-react';
 import { flushSync } from 'react-dom';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { ConnectionConfig, GlucoseUnit } from './types';
@@ -20,9 +21,12 @@ import { ConnectionModal } from './components/ConnectionModal';
 import { EventForm } from './components/EventForm';
 import { EventList } from './components/EventList';
 import { Hero } from './components/Hero';
+import { RangeBar, rangeShares } from './components/RangeBar';
+import { Report } from './components/Report';
 import { Roll } from './components/Roll';
 import { prefersReducedMotion } from './lib/motion';
 import { useAlerts } from './lib/useAlerts';
+import { useReportRoute } from './lib/useReportRoute';
 
 const STORAGE_KEY = 'nivela.config.v1';
 const THEME_KEY = 'nivela.theme';
@@ -113,6 +117,7 @@ export function App() {
   const [now, setNow] = useState(Date.now());
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [alertsOpen, setAlertsOpen] = useState(false);
+  const report = useReportRoute();
   const [eventOpen, setEventOpen] = useState(false);
   const [bedsideOpen, setBedsideOpen] = useState(false);
   /** Cambia con cada conexión para descartar respuestas de la anterior. */
@@ -294,37 +299,14 @@ export function App() {
                 ? `Sensor ${activeSensor}`
                 : '';
   const pct = (v: number) => `${Math.round(v)} %`;
-  const zones = [
-    { name: 'Muy alta', pct: stats.veryHighPct, color: 'var(--very-high)' },
-    { name: 'Alta', pct: stats.highPct, color: 'var(--high)' },
-    { name: 'En rango', pct: stats.inRangePct, color: 'var(--in-range)' },
-    { name: 'Baja', pct: stats.lowPct, color: 'var(--low)' },
-    { name: 'Muy baja', pct: stats.veryLowPct, color: 'var(--very-low)' },
-  ];
-
-  // Porcentajes enteros que siempre suman 100: lo que sobra al redondear hacia abajo se
-  // reparte entre las zonas con el decimal más alto
-  const whole = zones.map((z) => Math.floor(z.pct));
-  if (stats.count) {
-    zones
-      .map((z, i) => ({ i, rest: z.pct - whole[i] }))
-      .sort((a, b) => b.rest - a.rest)
-      .slice(0, 100 - whole.reduce((a, b) => a + b, 0))
-      .forEach(({ i }) => whole[i]++);
-  }
-
-  // Barra de tiempo en rango: cada zona ocupa de start a end, con un hueco entre vecinas.
-  // Una zona con algo de tiempo siempre se ve, aunque sea menos del 1.5 %.
-  const widths = zones.map((z) => (z.pct > 0 ? Math.max(1.5, z.pct) : 0));
-  const total = widths.reduce((a, b) => a + b, 0) || 1;
-  const shares = zones.map((z, i) => {
-    const start = (widths.slice(i + 1).reduce((a, b) => a + b, 0) / total) * 100;
-    const end = start + (widths[i] / total) * 100;
-    return { ...z, whole: whole[i], start, end: widths[i] ? Math.max(start, end - (end < 99.9 ? 0.6 : 0)) : start };
-  });
+  const shares = useMemo(() => rangeShares(stats), [stats]);
 
   return (
     <div className="min-h-screen">
+      {report.open ? (
+        <Report config={config} unit={unit} points={points} treatments={treatments} now={now} onClose={report.hide} />
+      ) : (
+      <>
       <Hero
         latest={latest}
         now={now}
@@ -340,6 +322,7 @@ export function App() {
         onOpenSettings={() => setSettingsOpen(true)}
         alertsOn={alerts.settings.on}
         onOpenAlerts={() => setAlertsOpen(true)}
+        onOpenReport={report.show}
         onRecord={canRecord ? () => setEventOpen(true) : undefined}
       >
         <GlucoseChart
@@ -387,7 +370,7 @@ export function App() {
               <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
                 <div>
                   <div className="font-display text-[min(clamp(5.5rem,3.5rem+6vw,9rem),24vw)] font-bold leading-[0.8] tracking-[-0.04em]">
-                    {stats.count ? <Roll value={pct(whole[2])} /> : <span className="text-5xl">Sin datos</span>}
+                    {stats.count ? <Roll value={pct(shares[2].whole)} /> : <span className="text-5xl">Sin datos</span>}
                   </div>
                   <p className="mt-5 text-xl">
                     en rango, entre {formatGlucose(low, unit)} y {formatGlucose(high, unit)} {unit},{' '}
@@ -399,25 +382,7 @@ export function App() {
                   </p>
                 </div>
               </div>
-              <div>
-                <div className="relative h-5 overflow-hidden rounded-full" aria-hidden="true">
-                  {shares.map((z) => (
-                    <div
-                      key={z.name}
-                      className="share-clip absolute inset-0"
-                      style={{ backgroundColor: z.color, clipPath: `inset(0 ${100 - z.end}% 0 ${z.start}%)` }}
-                    />
-                  ))}
-                </div>
-                <ul className="mt-5 flex flex-col gap-x-6 gap-y-2 text-base sm:flex-row sm:flex-wrap">
-                  {[...shares].reverse().map((z) => (
-                    <li key={z.name} className="flex items-center gap-2">
-                      <span className="h-3 w-3 rounded-full" style={{ backgroundColor: z.color }} />
-                      {z.name} <strong className="tnum ml-auto whitespace-nowrap font-semibold sm:ml-0">{stats.count ? pct(z.whole) : '--'}</strong>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+              <RangeBar shares={shares} empty={!stats.count} />
             </div>
 
             <dl className="rise grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(8rem,calc(50%-1.25rem))),1fr))] gap-3 sm:gap-5 lg:col-span-2" style={{ '--delay': '50ms' } as CSSProperties}>
@@ -450,6 +415,10 @@ export function App() {
               Tus últimos 7 días, hora por hora. La línea es lo habitual (la mediana); la franja de adentro reúne la mitad de tus lecturas y la de afuera, 8 de cada 10.
             </p>
             <AgpChart points={points} now={now} buckets={agp} unit={unit} lowLimit={low} highLimit={high} />
+            <button type="button" onClick={report.show} className="btn-quiet no-print mt-6 flex items-center gap-2 text-left">
+              <FileText aria-hidden="true" className="h-5 w-5 shrink-0" />
+              Ver reporte de 7, 14 o 30 días
+            </button>
           </div>
 
           <div className="rise panel p-[24px] sm:p-[32px] lg:col-span-2" style={{ '--delay': '120ms' } as CSSProperties}>
@@ -478,6 +447,8 @@ export function App() {
         Nivela es código abierto (GPLv3), basado en Juggluco. Es informativo y no sustituye el consejo de tu equipo
         médico.
       </footer>
+      </>
+      )}
 
       <AlertBar alerts={alerts} />
       {alertsOpen && (
