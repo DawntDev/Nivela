@@ -6,6 +6,7 @@ use rand::RngCore;
 use rusqlite::{params, Connection, OptionalExtension};
 
 use crate::model::{direction_from_rate, GlucoseEntry, MeshNode, SensorSummary, ShareLink, Treatment};
+use crate::push::PushSubscription;
 
 #[derive(Clone)]
 pub struct Db {
@@ -74,6 +75,30 @@ impl Db {
                 last_seen_ms   INTEGER NOT NULL,
                 last_sensor_id TEXT,
                 last_rssi      INTEGER
+            );
+
+            CREATE TABLE IF NOT EXISTS server_meta (
+                key            TEXT PRIMARY KEY,
+                value          TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS push_subscriptions (
+                endpoint         TEXT PRIMARY KEY,
+                p256dh           TEXT NOT NULL,
+                auth             TEXT NOT NULL,
+                label            TEXT NOT NULL DEFAULT '',
+                unit             TEXT NOT NULL DEFAULT 'mg/dL',
+                enabled          INTEGER NOT NULL DEFAULT 1,
+                very_low_on      INTEGER NOT NULL DEFAULT 1,
+                very_low_limit   INTEGER NOT NULL DEFAULT 60,
+                very_high_on     INTEGER NOT NULL DEFAULT 1,
+                very_high_limit  INTEGER NOT NULL DEFAULT 270,
+                stale_minutes    INTEGER NOT NULL DEFAULT 0,
+                last_zone        TEXT,
+                next_at_ms       INTEGER NOT NULL DEFAULT 0,
+                last_stale_ms    INTEGER NOT NULL DEFAULT 0,
+                created_at       TEXT NOT NULL,
+                updated_at       TEXT NOT NULL
             );
             "#,
         )?;
@@ -613,6 +638,171 @@ impl Db {
         })?;
         rows.collect()
     }
+
+    pub fn get_meta(&self, key: &str) -> rusqlite::Result<Option<String>> {
+        let conn = self.conn.lock().expect("db mutex poisoned");
+        conn.query_row(
+            "SELECT value FROM server_meta WHERE key = ?1",
+            params![key],
+            |row| row.get(0),
+        )
+        .optional()
+    }
+
+    pub fn set_meta(&self, key: &str, value: &str) -> rusqlite::Result<()> {
+        let conn = self.conn.lock().expect("db mutex poisoned");
+        conn.execute(
+            "INSERT INTO server_meta (key, value) VALUES (?1, ?2) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            params![key, value],
+        )?;
+        Ok(())
+    }
+
+    pub fn upsert_push_subscription(&self, sub: &PushSubscription) -> rusqlite::Result<PushSubscription> {
+        let now = Utc::now().to_rfc3339();
+        let low_limit = sub.very_low_limit.clamp(40, 120);
+        let high_limit = sub.very_high_limit.clamp(130, 400);
+        let stale_min = sub.stale_minutes.clamp(0, 240);
+        let unit = if sub.unit.eq_ignore_ascii_case("mmol/L") {
+            "mmol/L"
+        } else {
+            "mg/dL"
+        };
+        let conn = self.conn.lock().expect("db mutex poisoned");
+        conn.execute(
+            r#"
+            INSERT INTO push_subscriptions
+                (endpoint, p256dh, auth, label, unit, enabled,
+                 very_low_on, very_low_limit, very_high_on, very_high_limit,
+                 stale_minutes, last_zone, next_at_ms, last_stale_ms, created_at, updated_at)
+            VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, NULL, 0, 0, ?12, ?12)
+            ON CONFLICT(endpoint) DO UPDATE SET
+                p256dh = excluded.p256dh,
+                auth = excluded.auth,
+                label = CASE WHEN excluded.label != '' THEN excluded.label ELSE push_subscriptions.label END,
+                unit = excluded.unit,
+                enabled = excluded.enabled,
+                very_low_on = excluded.very_low_on,
+                very_low_limit = excluded.very_low_limit,
+                very_high_on = excluded.very_high_on,
+                very_high_limit = excluded.very_high_limit,
+                stale_minutes = excluded.stale_minutes,
+                updated_at = excluded.updated_at
+            "#,
+            params![
+                sub.endpoint,
+                sub.p256dh,
+                sub.auth,
+                sub.label,
+                unit,
+                if sub.enabled { 1 } else { 0 },
+                if sub.very_low_on { 1 } else { 0 },
+                low_limit,
+                if sub.very_high_on { 1 } else { 0 },
+                high_limit,
+                stale_min,
+                now
+            ],
+        )?;
+        drop(conn);
+        Ok(self
+            .get_push_subscription(&sub.endpoint)?
+            .unwrap_or_else(|| sub.clone()))
+    }
+
+    pub fn get_push_subscription(&self, endpoint: &str) -> rusqlite::Result<Option<PushSubscription>> {
+        let conn = self.conn.lock().expect("db mutex poisoned");
+        conn.query_row(
+            r#"
+            SELECT endpoint, p256dh, auth, label, unit, enabled,
+                   very_low_on, very_low_limit, very_high_on, very_high_limit,
+                   stale_minutes, last_zone, next_at_ms, last_stale_ms, created_at, updated_at
+            FROM push_subscriptions
+            WHERE endpoint = ?1
+            "#,
+            params![endpoint],
+            row_to_push_sub,
+        )
+        .optional()
+    }
+
+    pub fn list_push_subscriptions(&self) -> rusqlite::Result<Vec<PushSubscription>> {
+        let conn = self.conn.lock().expect("db mutex poisoned");
+        let mut stmt = conn.prepare(
+            r#"
+            SELECT endpoint, p256dh, auth, label, unit, enabled,
+                   very_low_on, very_low_limit, very_high_on, very_high_limit,
+                   stale_minutes, last_zone, next_at_ms, last_stale_ms, created_at, updated_at
+            FROM push_subscriptions
+            ORDER BY updated_at DESC
+            "#,
+        )?;
+        let rows = stmt.query_map([], row_to_push_sub)?;
+        rows.collect()
+    }
+
+    pub fn update_push_state(
+        &self,
+        endpoint: &str,
+        last_zone: Option<&str>,
+        next_at_ms: i64,
+    ) -> rusqlite::Result<()> {
+        let conn = self.conn.lock().expect("db mutex poisoned");
+        conn.execute(
+            "UPDATE push_subscriptions SET last_zone = ?2, next_at_ms = ?3 WHERE endpoint = ?1",
+            params![endpoint, last_zone, next_at_ms],
+        )?;
+        Ok(())
+    }
+
+    pub fn snooze_push_subscription(&self, endpoint: &str, minutes: i64) -> rusqlite::Result<bool> {
+        let next_at = Utc::now().timestamp_millis() + minutes.clamp(1, 240) * 60_000;
+        let conn = self.conn.lock().expect("db mutex poisoned");
+        let changed = conn.execute(
+            "UPDATE push_subscriptions SET next_at_ms = ?2 WHERE endpoint = ?1",
+            params![endpoint, next_at],
+        )?;
+        Ok(changed > 0)
+    }
+
+    pub fn update_push_stale(&self, endpoint: &str, last_stale_ms: i64) -> rusqlite::Result<()> {
+        let conn = self.conn.lock().expect("db mutex poisoned");
+        conn.execute(
+            "UPDATE push_subscriptions SET last_stale_ms = ?2 WHERE endpoint = ?1",
+            params![endpoint, last_stale_ms],
+        )?;
+        Ok(())
+    }
+
+    pub fn delete_push_subscription(&self, endpoint: &str) -> rusqlite::Result<bool> {
+        let conn = self.conn.lock().expect("db mutex poisoned");
+        let changed = conn.execute(
+            "DELETE FROM push_subscriptions WHERE endpoint = ?1",
+            params![endpoint],
+        )?;
+        Ok(changed > 0)
+    }
+}
+
+fn row_to_push_sub(row: &rusqlite::Row<'_>) -> rusqlite::Result<PushSubscription> {
+    Ok(PushSubscription {
+        endpoint: row.get(0)?,
+        p256dh: row.get(1)?,
+        auth: row.get(2)?,
+        label: row.get(3)?,
+        unit: row.get(4)?,
+        enabled: row.get::<_, i32>(5)? != 0,
+        very_low_on: row.get::<_, i32>(6)? != 0,
+        very_low_limit: row.get(7)?,
+        very_high_on: row.get::<_, i32>(8)? != 0,
+        very_high_limit: row.get(9)?,
+        stale_minutes: row.get(10)?,
+        last_zone: row.get(11)?,
+        next_at_ms: row.get(12)?,
+        last_stale_ms: row.get(13)?,
+        created_at: row.get(14)?,
+        updated_at: row.get(15)?,
+    })
 }
 
 fn row_to_entry(row: &rusqlite::Row<'_>) -> rusqlite::Result<GlucoseEntry> {

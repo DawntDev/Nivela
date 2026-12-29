@@ -2,6 +2,7 @@ mod adapters;
 mod api;
 mod db;
 mod model;
+mod push;
 
 use std::env;
 use std::net::SocketAddr;
@@ -13,6 +14,7 @@ use tracing::{info, warn};
 
 use crate::api::{build_router, AdapterFlags, AppState};
 use crate::db::Db;
+use crate::push::PushService;
 
 fn env_or(key: &str, default: &str) -> String {
     env::var(key)
@@ -76,7 +78,18 @@ async fn main() {
     };
 
     let db = Db::open(&db_path).expect("failed to open SQLite WAL database");
+    let vapid_private_key = env::var("NIVELA_VAPID_PRIVATE_KEY").ok();
+    let vapid_subject = env_or("NIVELA_VAPID_SUBJECT", "mailto:alerts@nivela.dawnt-lab.dev");
+    let push = PushService::init(&db, vapid_private_key.as_deref(), vapid_subject)
+        .expect("failed to initialize Web Push VAPID service");
     let (tx, _) = broadcast::channel::<String>(64);
+
+    // Background Web Push alert worker (evaluates on every new reading + 60s repeat/stale tick)
+    tokio::spawn(push::run_push_worker(
+        db.clone(),
+        push.clone(),
+        tx.subscribe(),
+    ));
 
     // Optional legacy poller — off by default; push-first is preferred
     let juggluco_url = env_or("JUGGLUCO_URL", "");
@@ -95,6 +108,7 @@ async fn main() {
     let db_for_shutdown = db.clone();
     let state = AppState {
         db,
+        push,
         tx,
         api_secret,
         public_read,
