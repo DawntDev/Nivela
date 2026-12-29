@@ -323,9 +323,40 @@
   transform: translateY(0);
 }
 
+.nav-pill,
+.side-link {
+  color: var(--ink);
+}
+
+.nav-pill:hover,
+.side-link:hover {
+  background-color: var(--surface-subtle);
+}
+
+.nav-pill[aria-current='page'],
+.side-link[aria-current='page'] {
+  background-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.mobile-nav-pill {
+  background-color: var(--surface-subtle);
+  color: var(--ink);
+}
+
+.mobile-nav-pill[aria-current='page'] {
+  background-color: var(--accent);
+  color: var(--on-accent);
+}
+
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation-duration: 240ms;
+  animation: none;
+}
+
+::view-transition-old(page-main),
+::view-transition-new(page-main) {
+  animation-duration: 180ms;
   animation-timing-function: var(--ease-out);
 }
 

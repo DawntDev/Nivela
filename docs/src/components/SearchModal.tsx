@@ -1,3 +1,4 @@
+import { navigate as astroNavigate } from 'astro:transitions/client';
 import { ArrowRight } from '@phosphor-icons/react/dist/csr/ArrowRight';
 import { MagnifyingGlass } from '@phosphor-icons/react/dist/csr/MagnifyingGlass';
 import { PlayCircle } from '@phosphor-icons/react/dist/csr/PlayCircle';
@@ -75,7 +76,7 @@ export function SearchModal() {
 
   const navigate = (href: string) => {
     setOpen(false);
-    window.location.href = href;
+    void astroNavigate(href);
   };
 
   return (

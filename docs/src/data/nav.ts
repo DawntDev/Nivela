@@ -18,7 +18,8 @@ export interface WalkthroughVideo {
   title: string;
   summary: string;
   duration: string;
-  src: string;
+  webm: string;
+  mp4: string;
   poster: string;
   aspect: 'wide' | 'stage';
   relatedHref: string;
@@ -92,7 +93,8 @@ export const WALKTHROUGHS: WalkthroughVideo[] = [
     title: 'Emparejar tu primer sensor desde cero',
     summary: 'De abrir Nivela por primera vez a ver tu glucosa en vivo con predicción a 30 min y rango guardado.',
     duration: '0:11',
-    src: '/videos/app-sensor-onboarding.mp4',
+    webm: '/videos/app-sensor-onboarding.webm',
+    mp4: '/videos/app-sensor-onboarding.mp4',
     poster: '/videos/app-sensor-onboarding-poster.png',
     aspect: 'stage',
     relatedHref: '/sensores',
@@ -109,7 +111,8 @@ export const WALKTHROUGHS: WalkthroughVideo[] = [
     title: 'Activar el servidor embebido (:17580)',
     summary: 'Convierte tu teléfono en un servidor Rust en tu Wi-Fi con QR de conexión y visor web integrado.',
     duration: '0:08',
-    src: '/videos/app-servidor-embebido.mp4',
+    webm: '/videos/app-servidor-embebido.webm',
+    mp4: '/videos/app-servidor-embebido.mp4',
     poster: '/videos/app-servidor-embebido-poster.png',
     aspect: 'stage',
     relatedHref: '/empezar',
@@ -126,7 +129,8 @@ export const WALKTHROUGHS: WalkthroughVideo[] = [
     title: 'Vincular tu teléfono con código QR',
     summary: 'Conecta la app Android a tu backend Nivela en un paso, sin escribir URLs ni secretos largos.',
     duration: '0:08',
-    src: '/videos/app-vincular-homelab.mp4',
+    webm: '/videos/app-vincular-homelab.webm',
+    mp4: '/videos/app-vincular-homelab.mp4',
     poster: '/videos/app-vincular-homelab-poster.png',
     aspect: 'stage',
     relatedHref: '/servidor',
@@ -143,7 +147,8 @@ export const WALKTHROUGHS: WalkthroughVideo[] = [
     title: 'Recorrido completo del visor Web',
     summary: 'Grabado en vivo sobre Nivela Web (Modo Demo): splash animado, rangos, scrubbing, AGP 24 h y modo mesita.',
     duration: '0:17',
-    src: '/videos/web-dashboard-recorrido.mp4',
+    webm: '/videos/web-dashboard-recorrido.webm',
+    mp4: '/videos/web-dashboard-recorrido.mp4',
     poster: '/videos/web-dashboard-recorrido-poster.png',
     aspect: 'wide',
     relatedHref: '/web',
@@ -161,7 +166,8 @@ export const WALKTHROUGHS: WalkthroughVideo[] = [
     title: 'Alarmas que rompen silencio y OCR de alimentos',
     summary: 'Configura alertas críticas sobre No Molestar y actualiza tablas nutrimentales con revisión visual.',
     duration: '0:09',
-    src: '/videos/app-alarmas-alimentos.mp4',
+    webm: '/videos/app-alarmas-alimentos.webm',
+    mp4: '/videos/app-alarmas-alimentos.mp4',
     poster: '/videos/app-alarmas-alimentos-poster.png',
     aspect: 'stage',
     relatedHref: '/app',
