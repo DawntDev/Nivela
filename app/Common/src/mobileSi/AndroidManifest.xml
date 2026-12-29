@@ -3,9 +3,7 @@
     xmlns:android="http://schemas.android.com/apk/res/android"  >
 <!--   <uses-sdk android:minSdkVersion="${minSDK}" android:targetSdkVersion="${targetSDK}"
        tools:ignore="GradleOverrides" /> -->
-    <application android:name="tk.glucodata.Applic"
-        android:icon="@mipmap/ic_launcher"
-        >
+    <application android:name="tk.glucodata.Applic">
    <meta-data
         android:name="com.google.android.gms.version"
         android:value="@integer/google_play_services_version" />

@@ -151,7 +151,7 @@ android {
 
     //    buildConfigField 'int', 'noZXing', '1'
         //compileSdk 36
-        applicationId "tk.glucodata"
+        applicationId "com.dawnt.nivela"
 
          versionName '12.0.4'
 //    multiDexEnabled true
@@ -487,7 +487,6 @@ buildTypes {
         debug {
          manifestPlaceholders["requireWatch"] = "false"
          manifestPlaceholders["debuggable"] = "true"
-        applicationIdSuffix ".debug"
             versionNameSuffix 'DEBUG'
 
              buildConfigField 'int', 'doLog', '1'
@@ -497,9 +496,9 @@ buildTypes {
 
             signingConfig signingConfigs.alg
             externalNativeBuild.cmake {
-                cppFlags "$CPPSTD", "-DDEBUG=1", "-DSCANLOG=1", "-DAPPSUFFIX=\"quotes($applicationIdSuffix)\"","-DNDK_DEBUG=1","-UNDEBUG","-DMIRRORPORT=9113" 
+                cppFlags "$CPPSTD", "-DDEBUG=1", "-DSCANLOG=1", "-DAPPSUFFIX=\"quotes()\"","-DNDK_DEBUG=1","-UNDEBUG","-DMIRRORPORT=9113" 
 
-                cFlags "-DDEBUG=1", "-DSCANLOG=1", "-DAPPSUFFIX=\"quotes($applicationIdSuffix)\"","-DNDK_DEBUG=1","-UNDEBUG"
+                cFlags "-DDEBUG=1", "-DSCANLOG=1", "-DAPPSUFFIX=\"quotes()\"","-DNDK_DEBUG=1","-UNDEBUG"
 
 
             }
@@ -633,7 +632,7 @@ buildTypes {
 
             // One application identity controls Java and native Garmin defaults.
             // Use the final variant ID, including flavor/build-type suffixes.
-            def releaseId = variant.applicationId.get() == "tk.glucodata" ? 1 : 0
+            def releaseId = variant.applicationId.get() == "com.dawnt.nivela" ? 1 : 0
             variant.buildConfigFields.put("isReleaseID",
                     new com.android.build.api.variant.BuildConfigField(
                             "int", releaseId.toString(), "Derived from applicationId"))

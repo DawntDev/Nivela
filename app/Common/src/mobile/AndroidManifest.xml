@@ -61,9 +61,10 @@
 
     <application
         android:name=".Applic"
-        android:icon="@mipmap/ic_launcher"
-        android:label="@string/app_name"
-        android:theme="@style/AppTheme.Base">
+        android:icon="@drawable/nivela_launcher"
+        android:label="@string/nivela_name"
+        android:theme="@style/AppTheme.Base"
+        tools:replace="android:icon,android:label">
         <service android:name=".ActivityImportJob" android:exported="true" android:permission="android.permission.BIND_JOB_SERVICE" />
         <provider
             android:name="tk.glucodata.JugglucoChat$ExportProvider"
@@ -92,7 +93,8 @@
             android:name=".MainActivity"
             android:allowEmbedded="true"
             android:exported="true"
-            android:label="@string/app_name"
+            android:label="@string/nivela_name"
+            tools:replace="android:label"
             android:launchMode="singleTask"
             android:resizeableActivity="true"
             android:screenOrientation="unspecified"
@@ -100,11 +102,23 @@
  
 <!--       <property android:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY" android:value="true" /> -->
 
+            <intent-filter tools:node="remove">
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+
             <intent-filter>
                 <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
             </intent-filter>
 
         </activity>
+
+        <activity-alias
+            android:name=".glucodata"
+            android:label="@string/nivela_name"
+            android:targetActivity=".MainActivity"
+            tools:replace="android:label" />
         <!-- Panel Nivela (Compose). Su propia tarea, para que MainActivity (singleTask) no lo cierre al abrirse. -->
         <activity
             android:name="dev.dawnt.nivela.NivelaDashboardActivity"
