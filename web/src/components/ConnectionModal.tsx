@@ -1,6 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react';
 import type { ConnectionConfig, GlucoseUnit } from '../types';
 import { Dialog } from './Dialog';
+import { DevicesPanel, SharePanel } from './SharePanel';
 
 interface ConnectionModalProps {
   config: ConnectionConfig;
@@ -19,6 +20,7 @@ export function ConnectionModal({ config, unit, onClose, onSave }: ConnectionMod
   const ref = useRef<HTMLDialogElement | null>(null);
   const [draft, setDraft] = useState<ConnectionConfig>(config);
   const [copied, setCopied] = useState(false);
+  const connected = config.mode === 'nivela';
 
   const pickMode = (mode: ConnectionConfig['mode']) => {
     if (mode === draft.mode) return;
@@ -134,6 +136,22 @@ export function ConnectionModal({ config, unit, onClose, onSave }: ConnectionMod
           )}
         </div>
       </form>
+
+      {/* Sobre la conexión guardada, no la que se está editando arriba */}
+      {connected && draft.mode === 'nivela' && (
+        <>
+          {!config.shareToken && (
+            <SharePanel
+              source={config}
+              onSecret={(apiSecret) => {
+                setDraft((d) => ({ ...d, apiSecret }));
+                onSave({ ...config, apiSecret });
+              }}
+            />
+          )}
+          <DevicesPanel source={config} />
+        </>
+      )}
     </Dialog>
   );
 }
