@@ -96,4 +96,18 @@ La mayoría de los sensores CGM (Libre, Dexcom, AiDEX X, Sibionics, Accu-Chek) s
   - `onlineNodes`, `totalNodes`, `activeSensors`
   - `nodes[]`
   - `sensors[]`: por cada sensor detectado, el `recommendedNodeId` (fuente óptima), `selectionReason`, `activeLease` (líder GATT actual + contador de relevos), y `candidates[]` ordenados por `rssiAvg` con etiqueta de calidad (`excellent`, `good`, `fair`, `weak`).
-- `DELETE /api/nivela/mesh/nodes/{node_id}` — elimina un nodo dado de baja (requiere `api-secret`).
+- `PATCH /api/nivela/mesh/nodes/{node_id}` — renombra el nodo y/o cambia su habitación (`{ "name": "Laptop Oficina", "room": "Oficina" }`) y marca `user_locked = 1` para que futuros heartbeats no sobrescriban el nombre elegido por el usuario (requiere `api-secret` o token de dispositivo).
+- `DELETE /api/nivela/mesh/nodes/{node_id}` — elimina un nodo dado de baja (requiere `api-secret` o token de dispositivo).
+
+---
+
+## 5. Vinculación por QR y tokens por dispositivo
+
+Pensado para emparejar teléfonos Android/iOS y nodos Mesh domésticos con un solo escaneo (sin escribir URLs ni secretos manualmente):
+
+- `POST /api/nivela/devices/pair-code` (requiere `api-secret`) — genera un código de un solo uso (`ttlSeconds`, por defecto `300`, máximo `900`) y devuelve `code`, `expiresAtMs`, `serverUrl` y `qrPayload` (`nivela://pair?url=...&code=...`).
+- `POST /api/nivela/devices/redeem` (público, protegido por el código de un solo uso) — canjea `{ "code": "...", "deviceName": "Galaxy S25", "platform": "android", "role": "mobile" }` por un token revocable `niv_dev_*` guardado como hash SHA-256 en SQLite.
+- `GET /api/nivela/devices` (requiere `api-secret` o token de dispositivo) — lista los dispositivos vinculados con su plataforma, rol y `lastSeenMs`.
+- `DELETE /api/nivela/devices/{device_id}` (requiere `api-secret` o token de dispositivo) — revoca inmediatamente el token del dispositivo.
+
+Los tokens `niv_dev_*` se aceptan en los headers `x-device-token`, `api-secret`, `x-api-secret` o `Authorization: Bearer <token>`.

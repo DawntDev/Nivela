@@ -4,12 +4,16 @@ use std::sync::{Arc, Mutex};
 use chrono::{DateTime, Duration, Utc};
 use rand::RngCore;
 use rusqlite::{params, Connection, OptionalExtension};
+use sha2::{Digest, Sha256};
 
 use crate::mesh::{
     node_has_gatt, signal_quality, smooth_rssi, MeshLease, MeshSighting, MeshSightingInput,
     ONLINE_WINDOW_MS,
 };
-use crate::model::{direction_from_rate, GlucoseEntry, MeshNode, SensorSummary, ShareLink, Treatment};
+use crate::model::{
+    direction_from_rate, DeviceTokenSummary, GlucoseEntry, MeshNode, PairCodeInfo, SensorSummary,
+    ShareLink, Treatment,
+};
 use crate::push::PushSubscription;
 
 #[derive(Clone)]
@@ -85,7 +89,29 @@ impl Db {
                 entries_relayed INTEGER NOT NULL DEFAULT 0,
                 sightings_count INTEGER NOT NULL DEFAULT 0,
                 uptime_secs     INTEGER NOT NULL DEFAULT 0,
-                version         TEXT NOT NULL DEFAULT ''
+                version         TEXT NOT NULL DEFAULT '',
+                user_locked     INTEGER NOT NULL DEFAULT 0
+            );
+
+            CREATE TABLE IF NOT EXISTS pair_codes (
+                code            TEXT PRIMARY KEY,
+                role            TEXT NOT NULL DEFAULT 'phone',
+                room            TEXT NOT NULL DEFAULT '',
+                label           TEXT NOT NULL DEFAULT '',
+                created_at      TEXT NOT NULL,
+                expires_at      TEXT NOT NULL,
+                used            INTEGER NOT NULL DEFAULT 0
+            );
+
+            CREATE TABLE IF NOT EXISTS device_tokens (
+                device_id       TEXT PRIMARY KEY,
+                token_hash      TEXT UNIQUE NOT NULL,
+                label           TEXT NOT NULL,
+                role            TEXT NOT NULL DEFAULT 'phone',
+                room            TEXT NOT NULL DEFAULT '',
+                created_at      TEXT NOT NULL,
+                last_used_at    TEXT,
+                active          INTEGER NOT NULL DEFAULT 1
             );
 
             CREATE TABLE IF NOT EXISTS mesh_sightings (
@@ -689,8 +715,8 @@ impl Db {
             )
             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)
             ON CONFLICT(node_id) DO UPDATE SET
-                name = CASE WHEN excluded.name != '' THEN excluded.name ELSE mesh_nodes.name END,
-                room = CASE WHEN excluded.room != '' THEN excluded.room ELSE mesh_nodes.room END,
+                name = CASE WHEN mesh_nodes.user_locked = 1 THEN mesh_nodes.name WHEN excluded.name != '' THEN excluded.name ELSE mesh_nodes.name END,
+                room = CASE WHEN mesh_nodes.user_locked = 1 THEN mesh_nodes.room WHEN excluded.room != '' THEN excluded.room ELSE mesh_nodes.room END,
                 platform = CASE WHEN excluded.platform != '' THEN excluded.platform ELSE mesh_nodes.platform END,
                 capabilities = CASE WHEN excluded.capabilities != '' THEN excluded.capabilities ELSE mesh_nodes.capabilities END,
                 last_seen_ms = excluded.last_seen_ms,
@@ -748,6 +774,222 @@ impl Db {
         )?;
         let rows = stmt.query_map([], |row| row_to_mesh_node(row, now_ms))?;
         rows.collect()
+    }
+
+    pub fn rename_mesh_node(
+        &self,
+        node_id: &str,
+        name: Option<&str>,
+        room: Option<&str>,
+    ) -> rusqlite::Result<Option<MeshNode>> {
+        let now_ms = Utc::now().timestamp_millis();
+        let conn = self.conn.lock().expect("db mutex poisoned");
+        let changed = conn.execute(
+            r#"
+            UPDATE mesh_nodes
+            SET
+                name = COALESCE(?2, name),
+                room = COALESCE(?3, room),
+                user_locked = 1
+            WHERE node_id = ?1
+            "#,
+            params![
+                node_id,
+                name.map(str::trim).filter(|s| !s.is_empty()),
+                room.map(str::trim),
+            ],
+        )?;
+        if changed == 0 {
+            return Ok(None);
+        }
+        conn.query_row(
+            r#"
+            SELECT node_id, name, room, platform, capabilities, last_seen_ms,
+                   last_sensor_id, last_rssi, entries_relayed, sightings_count, uptime_secs, version
+            FROM mesh_nodes
+            WHERE node_id = ?1
+            "#,
+            params![node_id],
+            |row| row_to_mesh_node(row, now_ms),
+        )
+        .optional()
+    }
+
+    pub fn create_pair_code(
+        &self,
+        role: &str,
+        room: &str,
+        label: &str,
+        ttl_minutes: i64,
+    ) -> rusqlite::Result<PairCodeInfo> {
+        const ALPHABET: &[u8] = b"23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+        let mut raw = [0u8; 6];
+        rand::rng().fill_bytes(&mut raw);
+        let code: String = raw
+            .iter()
+            .map(|&b| ALPHABET[(b as usize) % ALPHABET.len()] as char)
+            .collect();
+
+        let clean_role = match role.trim().to_ascii_lowercase().as_str() {
+            "mesh-node" | "mesh" | "node" => "mesh-node",
+            _ => "phone",
+        };
+        let now = Utc::now();
+        let created_at = now.to_rfc3339();
+        let expires_at = (now + Duration::minutes(ttl_minutes.clamp(1, 60))).to_rfc3339();
+
+        let conn = self.conn.lock().expect("db mutex poisoned");
+        conn.execute(
+            "INSERT INTO pair_codes (code, role, room, label, created_at, expires_at, used) VALUES (?1, ?2, ?3, ?4, ?5, ?6, 0)",
+            params![code, clean_role, room.trim(), label.trim(), created_at, expires_at],
+        )?;
+
+        Ok(PairCodeInfo {
+            code,
+            role: clean_role.into(),
+            room: room.trim().into(),
+            label: label.trim().into(),
+            created_at,
+            expires_at,
+        })
+    }
+
+    pub fn redeem_pair_code(
+        &self,
+        code: &str,
+        override_label: Option<&str>,
+        override_room: Option<&str>,
+    ) -> rusqlite::Result<Option<(DeviceTokenSummary, String)>> {
+        let clean_code = code.trim().to_ascii_uppercase();
+        if clean_code.is_empty() {
+            return Ok(None);
+        }
+        let mut conn = self.conn.lock().expect("db mutex poisoned");
+        let tx = conn.transaction()?;
+
+        let found: Option<(String, String, String, String, i32)> = tx
+            .query_row(
+                "SELECT role, room, label, expires_at, used FROM pair_codes WHERE code = ?1",
+                params![clean_code],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?)),
+            )
+            .optional()?;
+
+        let Some((role, room, label, expires_at, used)) = found else {
+            return Ok(None);
+        };
+        if used != 0 {
+            return Ok(None);
+        }
+        if let Ok(exp) = DateTime::parse_from_rfc3339(&expires_at) {
+            if Utc::now() > exp.with_timezone(&Utc) {
+                return Ok(None);
+            }
+        }
+
+        tx.execute("UPDATE pair_codes SET used = 1 WHERE code = ?1", params![clean_code])?;
+
+        let device_id = format!("dev_{}", random_hex(6));
+        let raw_token = format!("niv_dev_{}", random_hex(24));
+        let token_hash = sha256_hex(&raw_token);
+        let final_label = override_label
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .unwrap_or(if label.is_empty() { "Dispositivo Nivela" } else { &label })
+            .to_string();
+        let final_room = override_room
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .unwrap_or(&room)
+            .to_string();
+        let now_iso = Utc::now().to_rfc3339();
+
+        tx.execute(
+            r#"
+            INSERT INTO device_tokens (device_id, token_hash, label, role, room, created_at, last_used_at, active)
+            VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?6, 1)
+            "#,
+            params![device_id, token_hash, final_label, role, final_room, now_iso],
+        )?;
+        tx.commit()?;
+
+        Ok(Some((
+            DeviceTokenSummary {
+                device_id,
+                label: final_label,
+                role,
+                room: final_room,
+                created_at: now_iso.clone(),
+                last_used_at: Some(now_iso),
+                active: true,
+            },
+            raw_token,
+        )))
+    }
+
+    pub fn validate_device_token(&self, raw_token: &str) -> rusqlite::Result<Option<DeviceTokenSummary>> {
+        if !raw_token.starts_with("niv_dev_") {
+            return Ok(None);
+        }
+        let hash = sha256_hex(raw_token);
+        let conn = self.conn.lock().expect("db mutex poisoned");
+        let found: Option<DeviceTokenSummary> = conn
+            .query_row(
+                r#"
+                SELECT device_id, label, role, room, created_at, last_used_at, active
+                FROM device_tokens
+                WHERE token_hash = ?1 AND active = 1
+                "#,
+                params![hash],
+                |row| {
+                    Ok(DeviceTokenSummary {
+                        device_id: row.get(0)?,
+                        label: row.get(1)?,
+                        role: row.get(2)?,
+                        room: row.get(3)?,
+                        created_at: row.get(4)?,
+                        last_used_at: row.get(5)?,
+                        active: row.get::<_, i32>(6)? != 0,
+                    })
+                },
+            )
+            .optional()?;
+
+        if let Some(ref dev) = found {
+            let _ = conn.execute(
+                "UPDATE device_tokens SET last_used_at = ?2 WHERE device_id = ?1",
+                params![dev.device_id, Utc::now().to_rfc3339()],
+            );
+        }
+        Ok(found)
+    }
+
+    pub fn list_devices(&self) -> rusqlite::Result<Vec<DeviceTokenSummary>> {
+        let conn = self.conn.lock().expect("db mutex poisoned");
+        let mut stmt = conn.prepare(
+            "SELECT device_id, label, role, room, created_at, last_used_at, active FROM device_tokens ORDER BY created_at DESC",
+        )?;
+        let rows = stmt.query_map([], |row| {
+            Ok(DeviceTokenSummary {
+                device_id: row.get(0)?,
+                label: row.get(1)?,
+                role: row.get(2)?,
+                room: row.get(3)?,
+                created_at: row.get(4)?,
+                last_used_at: row.get(5)?,
+                active: row.get::<_, i32>(6)? != 0,
+            })
+        })?;
+        rows.collect()
+    }
+
+    pub fn revoke_device(&self, device_id: &str) -> rusqlite::Result<bool> {
+        let conn = self.conn.lock().expect("db mutex poisoned");
+        let changed = conn.execute(
+            "DELETE FROM device_tokens WHERE device_id = ?1",
+            params![device_id],
+        )?;
+        Ok(changed > 0)
     }
 
     pub fn delete_mesh_node(&self, node_id: &str) -> rusqlite::Result<bool> {
@@ -1093,6 +1335,7 @@ fn ensure_mesh_node_columns(conn: &Connection) -> rusqlite::Result<()> {
         ("sightings_count", "INTEGER NOT NULL DEFAULT 0"),
         ("uptime_secs", "INTEGER NOT NULL DEFAULT 0"),
         ("version", "TEXT NOT NULL DEFAULT ''"),
+        ("user_locked", "INTEGER NOT NULL DEFAULT 0"),
     ];
     for (col, def) in additions {
         if !existing.iter().any(|c| c == col) {
@@ -1179,6 +1422,12 @@ pub(crate) fn random_hex(n_bytes: usize) -> String {
     let mut buf = vec![0u8; n_bytes];
     rand::rng().fill_bytes(&mut buf);
     hex::encode(buf)
+}
+
+fn sha256_hex(input: &str) -> String {
+    let mut h = Sha256::new();
+    h.update(input.as_bytes());
+    hex::encode(h.finalize())
 }
 
 #[cfg(test)]

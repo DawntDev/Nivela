@@ -94,6 +94,35 @@ pub struct ShareLink {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PairCodeInfo {
+    pub code: String,
+    pub role: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub room: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub label: String,
+    #[serde(rename = "createdAt")]
+    pub created_at: String,
+    #[serde(rename = "expiresAt")]
+    pub expires_at: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DeviceTokenSummary {
+    #[serde(rename = "deviceId")]
+    pub device_id: String,
+    pub label: String,
+    pub role: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub room: String,
+    #[serde(rename = "createdAt")]
+    pub created_at: String,
+    #[serde(rename = "lastUsedAt", skip_serializing_if = "Option::is_none")]
+    pub last_used_at: Option<String>,
+    pub active: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct MeshNode {
     #[serde(rename = "nodeId")]
     pub node_id: String,

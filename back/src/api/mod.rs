@@ -69,7 +69,8 @@ pub fn check_admin_secret(state: &AppState, headers: &HeaderMap, query_secret: O
         return true;
     }
     let candidate = headers
-        .get("api-secret")
+        .get("x-device-token")
+        .or_else(|| headers.get("api-secret"))
         .or_else(|| headers.get("x-api-secret"))
         .and_then(|v| v.to_str().ok())
         .or_else(|| {
@@ -82,6 +83,12 @@ pub fn check_admin_secret(state: &AppState, headers: &HeaderMap, query_secret: O
         .unwrap_or("");
 
     if candidate == state.api_secret {
+        return true;
+    }
+    // Supports revocable per-device credentials issued via QR pairing
+    if candidate.starts_with("niv_dev_")
+        && matches!(state.db.validate_device_token(candidate), Ok(Some(_)))
+    {
         return true;
     }
     // Supports SHA-1 hex digest too (used by Nightscout/Juggluco uploaders)
@@ -683,6 +690,149 @@ mod tests {
         let dec3: Value = serde_json::from_slice(&read_body(resp).await).unwrap();
         assert_eq!(dec3["granted"], true);
         assert_eq!(dec3["leaderNodeId"], "laptop-sala");
+
+        // Rename mesh node -> user-set name/room sticks across subsequent heartbeats!
+        let resp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method(Method::PATCH)
+                    .uri("/api/nivela/mesh/nodes/laptop-sala")
+                    .header("content-type", "application/json")
+                    .header("api-secret", "super-secret-key")
+                    .body(Body::from(r#"{"name":"Estudio Principal","room":"Estudio"}"#))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::OK);
+        let renamed: Value = serde_json::from_slice(&read_body(resp).await).unwrap();
+        assert_eq!(renamed["name"], "Estudio Principal");
+        assert_eq!(renamed["room"], "Estudio");
+
+        // Subsequent heartbeat with old name does NOT overwrite user's locked name/room
+        let resp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method(Method::POST)
+                    .uri("/api/nivela/mesh/heartbeat")
+                    .header("content-type", "application/json")
+                    .header("api-secret", "super-secret-key")
+                    .body(Body::from(hb1.to_string()))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::OK);
+        let resp = app
+            .clone()
+            .oneshot(Request::builder().uri("/api/nivela/mesh/nodes").body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        let nodes: Value = serde_json::from_slice(&read_body(resp).await).unwrap();
+        assert_eq!(nodes[0]["name"], "Estudio Principal");
+        assert_eq!(nodes[0]["room"], "Estudio");
+
+        // QR one-time pair code -> redeem once -> device token works -> revoke locks it out
+        let resp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method(Method::POST)
+                    .uri("/api/nivela/devices/pair-code")
+                    .header("content-type", "application/json")
+                    .header("api-secret", "super-secret-key")
+                    .body(Body::from(r#"{"role":"phone","label":"S26 Ultra"}"#))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::CREATED);
+        let pc: Value = serde_json::from_slice(&read_body(resp).await).unwrap();
+        let code = pc["code"].as_str().unwrap().to_string();
+        assert_eq!(code.len(), 6);
+        assert!(pc["qrUri"].as_str().unwrap().starts_with("nivela://pair?"));
+
+        // Redeem once succeeds
+        let resp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method(Method::POST)
+                    .uri("/api/nivela/devices/redeem")
+                    .header("content-type", "application/json")
+                    .body(Body::from(json!({"code": code, "label": "Mi Teléfono"}).to_string()))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::OK);
+        let redeemed: Value = serde_json::from_slice(&read_body(resp).await).unwrap();
+        let dev_id = redeemed["deviceId"].as_str().unwrap().to_string();
+        let dev_token = redeemed["deviceToken"].as_str().unwrap().to_string();
+        assert!(dev_token.starts_with("niv_dev_"));
+
+        // Second redeem of same code is rejected (one-time)
+        let resp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method(Method::POST)
+                    .uri("/api/nivela/devices/redeem")
+                    .header("content-type", "application/json")
+                    .body(Body::from(json!({"code": code}).to_string()))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::UNAUTHORIZED);
+
+        // Device token authenticates write requests cleanly
+        let resp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method(Method::POST)
+                    .uri("/api/nivela/entries")
+                    .header("content-type", "application/json")
+                    .header("x-device-token", &dev_token)
+                    .body(Body::from(r#"{"sgv":115,"sensorId":"x22222PKYVE"}"#))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::OK);
+
+        // Revoke device -> token immediately rejected
+        let resp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method(Method::DELETE)
+                    .uri(format!("/api/nivela/devices/{dev_id}"))
+                    .header("api-secret", "super-secret-key")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::OK);
+
+        let resp = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method(Method::POST)
+                    .uri("/api/nivela/entries")
+                    .header("content-type", "application/json")
+                    .header("x-device-token", &dev_token)
+                    .body(Body::from(r#"{"sgv":116,"sensorId":"x22222PKYVE"}"#))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), StatusCode::UNAUTHORIZED);
 
         cleanup(&db_path);
     }
