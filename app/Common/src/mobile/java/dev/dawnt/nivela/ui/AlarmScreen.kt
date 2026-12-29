@@ -63,7 +63,11 @@ fun AlarmScreen(state: AlarmState, onSilence: () -> Unit, onDone: (openNivela: B
         AlarmState.Quiet -> Box(Modifier.fillMaxSize().background(Night))
         is AlarmState.Ringing -> Frame(state.alarm, colorOf(state.alarm.kind), true, titleOf(state.alarm), null) { height ->
             Pressable(onSilence, Color.White, Color.White, Modifier.widthIn(max = 640.dp).fillMaxWidth().height(height), RoundedCornerShape(40.dp)) {
-                Text(stringResource(R.string.nivela_silence), NivelaType.headline.fixed(42.dp), colorOf(state.alarm.kind))
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(stringResource(R.string.nivela_silence), NivelaType.headline.fixed(42.dp), colorOf(state.alarm.kind))
+                    // La prueba no: esa vuelve a Ajustes
+                    if (!state.alarm.test) Text(stringResource(R.string.nivela_silence_opens), NivelaType.label.fixed(19.dp), colorOf(state.alarm.kind))
+                }
             }
         }
         is AlarmState.Silenced -> {

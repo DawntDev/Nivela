@@ -32,6 +32,8 @@ data class Settings(
     val vibrateFirst: Boolean = false,
     /** Dice la lectura en voz alta mientras suena. */
     val speak: Boolean = false,
+    /** La alarma se pone delante de cualquier otra app. Además hace falta el permiso de mostrarse sobre otras. */
+    val openAppOnAlarm: Boolean = true,
     /** La curva punteada de la próxima media hora. */
     val forecast: Boolean = true,
     val range: TargetRange = TargetRange.Standard,
@@ -44,6 +46,8 @@ data class Settings(
     val embeddedServer: Boolean = false,
     /** Clave del servidor embebido. Se crea sola: sin ella, cualquiera en el Wi-Fi leería la glucosa. */
     val embeddedSecret: String = "",
+    /** De dónde son los alimentos (ISO 3166); null para usar el país del teléfono. */
+    val foodCountry: String? = null,
 )
 
 /** Único lugar donde viven los ajustes de Nivela. Los lee también el servicio, aunque no haya pantalla. */
@@ -77,6 +81,7 @@ class SettingsStore(context: Context) {
             tone = enum("tone", default.tone),
             vibrateFirst = prefs.getBoolean("alarm.vibrateFirst", default.vibrateFirst),
             speak = prefs.getBoolean("alarm.speak", default.speak),
+            openAppOnAlarm = prefs.getBoolean("alarm.openApp", default.openAppOnAlarm),
             forecast = prefs.getBoolean("forecast", default.forecast),
             range = TargetRange(
                 prefs.getInt("range.low", default.range.low).coerceIn(TargetRange.LOW_LIMITS),
@@ -88,6 +93,7 @@ class SettingsStore(context: Context) {
             server = prefs.getString("server.url", null)?.let { ServerConfig(it, prefs.getString("server.secret", "").orEmpty()) },
             embeddedServer = prefs.getBoolean("embedded", default.embeddedServer),
             embeddedSecret = prefs.getString("embedded.secret", null) ?: newSecret().also { prefs.edit { putString("embedded.secret", it) } },
+            foodCountry = prefs.getString("food.country", null),
         )
     }
 
@@ -104,6 +110,7 @@ class SettingsStore(context: Context) {
         putString("tone", s.tone.name)
         putBoolean("alarm.vibrateFirst", s.vibrateFirst)
         putBoolean("alarm.speak", s.speak)
+        putBoolean("alarm.openApp", s.openAppOnAlarm)
         putBoolean("forecast", s.forecast)
         putInt("range.low", s.range.low)
         putInt("range.high", s.range.high)
@@ -111,6 +118,7 @@ class SettingsStore(context: Context) {
         putBoolean("monitor", s.monitor)
         putBoolean("mirror", s.mirror)
         putBoolean("embedded", s.embeddedServer)
+        putString("food.country", s.foodCountry)
         if (s.server == null) {
             remove("server.url")
             remove("server.secret")

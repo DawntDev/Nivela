@@ -6,14 +6,28 @@ import kotlin.math.ceil
 /** Cómo empieza a usarse un sensor. */
 enum class Pairing { Nfc, Code }
 
-/** Familias que el motor sabe leer; las tres primeras van destacadas al emparejar. */
-enum class SensorFamily(val label: String, val pairing: Pairing, val featured: Boolean = false) {
+/** Hasta dónde llega la app con una familia de sensores. */
+enum class Support {
+    /** El motor de este teléfono se conecta y lee la glucosa. */
+    Connects,
+
+    /** nivela-core ya la reconoce y entiende sus mensajes, pero la app todavía no se conecta a ella. */
+    Protocol,
+}
+
+/** Familias conocidas; las tres primeras van destacadas al emparejar. */
+enum class SensorFamily(val label: String, val pairing: Pairing, val featured: Boolean = false, val support: Support = Support.Connects) {
     Libre("FreeStyle Libre", Pairing.Nfc, true),
     AidexX("AiDEX X", Pairing.Code, true),
     Sibionics("Sibionics", Pairing.Code, true),
     Dexcom("Dexcom G7 / ONE+", Pairing.Code),
     CareSens("CareSens Air", Pairing.Code),
     AccuChek("Accu-Chek SmartGuide", Pairing.Code),
+    ICan("Sinocare iCan", Pairing.Code, support = Support.Protocol),
+    Anytime("Yuwell Anytime", Pairing.Code, support = Support.Protocol),
+    Medtrum("Medtrum Nano", Pairing.Code, support = Support.Protocol),
+    Ottai("Ottai / SyAi", Pairing.Code, support = Support.Protocol),
+    GlutecMq("Glutec MQ", Pairing.Code, support = Support.Protocol),
 }
 
 /** Códigos de SensorGlucoseData.getSensorgen2 en el motor. */

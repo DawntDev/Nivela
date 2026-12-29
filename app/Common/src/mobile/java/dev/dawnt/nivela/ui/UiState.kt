@@ -11,8 +11,11 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import dev.dawnt.nivela.data.EmbeddedServerStatus
+import dev.dawnt.nivela.data.FoodLibrary
 import dev.dawnt.nivela.data.GlucoseSnapshot
+import dev.dawnt.nivela.data.Lookup
 import dev.dawnt.nivela.data.MeshNode
+import dev.dawnt.nivela.data.OnlineFoods
 import dev.dawnt.nivela.data.Origin
 import dev.dawnt.nivela.data.Problem
 import dev.dawnt.nivela.data.PairCode
@@ -22,12 +25,17 @@ import dev.dawnt.nivela.data.ServerProblem
 import dev.dawnt.nivela.data.ServerStatus
 import dev.dawnt.nivela.data.Settings
 import dev.dawnt.nivela.data.Tone
+import dev.dawnt.nivela.data.decodeFacts
+import dev.dawnt.nivela.data.encodeFacts
 import dev.dawnt.nivela.data.lanAddress
 import dev.dawnt.nivela.domain.DiaryEvent
 import dev.dawnt.nivela.domain.EventKind
+import dev.dawnt.nivela.domain.Facts
+import dev.dawnt.nivela.domain.Food
 import dev.dawnt.nivela.domain.GlucoseReading
 import dev.dawnt.nivela.domain.GlucoseUnit
 import dev.dawnt.nivela.domain.GlucoseZone
+import dev.dawnt.nivela.domain.LabelReading
 import dev.dawnt.nivela.domain.LinkEvent
 import dev.dawnt.nivela.domain.SensorInfo
 import dev.dawnt.nivela.domain.Standard
@@ -41,6 +49,8 @@ import java.io.OutputStream
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import tk.glucodata.NivelaBridge.Screen
+import java.io.File
+import org.json.JSONObject
 
 /** Lo que enseña la pantalla, sin el reloj ni la navegación. */
 data class NivelaUi(
@@ -59,6 +69,7 @@ data class NivelaUi(
     val embedded: EmbeddedServerStatus = EmbeddedServerStatus.Unavailable,
     val lanAddress: String? = null,
     val alarmRinging: Boolean = false,
+    val foods: FoodLibrary = FoodLibrary(),
 ) {
     /** El último mes y lo que haya llegado después de leerlas. */
     fun allReadings(): List<GlucoseReading> {
@@ -71,6 +82,7 @@ data class NivelaUi(
 
 /** Lo que la pantalla puede pedir. Lo cumple la actividad; en los tests, un registro. */
 interface NivelaActions {
+    val foods: FoodActions
     fun update(change: (Settings) -> Settings)
     fun setMmol(mmol: Boolean)
     fun setRange(range: TargetRange)
@@ -94,15 +106,49 @@ interface NivelaActions {
     fun shareFile(name: String, type: String, write: (OutputStream) -> Unit)
 }
 
+/** Lo que se puede hacer con los alimentos. Lo cumple la biblioteca; en los tests, una de mentira. */
+interface FoodActions {
+    /** Crea el alimento o guarda sus cambios. */
+    fun save(food: Food)
+    fun remove(food: Food)
+
+    /** Deshace [remove]. */
+    fun restore(food: Food)
+
+    /** Baja el catálogo del país elegido; el avance llega en [FoodLibrary.download]. */
+    fun download()
+    suspend fun search(query: String): OnlineFoods
+    suspend fun lookup(barcode: String): Lookup
+
+    /** Lee la tabla nutrimental de una foto y la borra; null si no se reconoce ninguna. */
+    suspend fun readLabel(photo: File): LabelReading?
+}
+
 enum class Tab { Today, History, Sensor, Home }
 
-enum class Sheet { Settings, Log, Pair, Server, Link }
+enum class Sheet { Settings, Log, Pair, Server, Link, Foods, Food, FoodEdit }
+
+/** Lo que se está escribiendo en el editor: un alimento guardado si hay [id], o uno nuevo con lo que ya se sepa. */
+data class FoodDraft(
+    val id: String? = null, val name: String = "", val brand: String = "", val barcode: String = "", val facts: Facts = Facts(),
+    val liquid: Boolean = false, val favorite: Boolean = false,
+) {
+    fun encode(): String = encodeFacts(facts).putOpt("id", id).put("name", name).put("brand", brand).put("barcode", barcode).put("ml", liquid).put("favorite", favorite).toString()
+
+    companion object {
+        fun decode(text: String): FoodDraft = JSONObject(text).run {
+            FoodDraft(if (has("id")) getString("id") else null, getString("name"), getString("brand"), getString("barcode"), decodeFacts(this), getBoolean("ml"), getBoolean("favorite"))
+        }
+
+        fun of(food: Food) = FoodDraft(food.id, food.name, food.brand.orEmpty(), food.barcode.orEmpty(), food.facts, food.liquid, food.favorite)
+    }
+}
 
 class Toast(val text: String, val undo: (() -> Unit)? = null)
 
 /** Dónde está la persona. Sobrevive a los giros y a que Android cierre la app. */
 @Stable
-class Nav(tab: Tab = Tab.Today, hours: Int = 6, bedside: Boolean = false, sheets: List<Sheet> = emptyList(), logKind: EventKind? = null) {
+class Nav(tab: Tab = Tab.Today, hours: Int = 6, bedside: Boolean = false, sheets: List<Sheet> = emptyList(), logKind: EventKind? = null, food: String? = null, draft: FoodDraft? = null) {
     var tab by mutableStateOf(tab)
     var hours by mutableIntStateOf(hours)
     var bedside by mutableStateOf(bedside)
@@ -127,16 +173,48 @@ class Nav(tab: Tab = Tab.Today, hours: Int = 6, bedside: Boolean = false, sheets
         show(Sheet.Log)
     }
 
+    /** El id del alimento abierto. */
+    var food by mutableStateOf(food)
+        private set
+
+    fun openFood(id: String) {
+        food = id
+        show(Sheet.Food)
+    }
+
+    var draft by mutableStateOf(draft)
+        private set
+
+    fun editFood(draft: FoodDraft) {
+        this.draft = draft
+        show(Sheet.FoodEdit)
+    }
+
     fun close() {
         sheets = sheets.dropLast(1)
     }
 
+    fun closeAll() {
+        sheets = emptyList()
+    }
+
+    /** La curva en vivo, sin nada encima. */
+    fun live() {
+        closeAll()
+        toast = null
+        bedside = false
+        tab = Tab.Today
+    }
+
     companion object {
         val Saver = listSaver<Nav, Any>(
-            save = { listOf(it.tab.name, it.hours, it.bedside, it.sheets.map(Sheet::name), it.logKind?.name.orEmpty()) },
+            save = { listOf(it.tab.name, it.hours, it.bedside, it.sheets.map(Sheet::name), it.logKind?.name.orEmpty(), it.food.orEmpty(), it.draft?.encode().orEmpty()) },
             restore = {
                 @Suppress("UNCHECKED_CAST")
-                Nav(Tab.valueOf(it[0] as String), it[1] as Int, it[2] as Boolean, (it[3] as List<String>).map(Sheet::valueOf), EventKind.entries.firstOrNull { kind -> kind.name == it[4] })
+                Nav(
+                    Tab.valueOf(it[0] as String), it[1] as Int, it[2] as Boolean, (it[3] as List<String>).map(Sheet::valueOf), EventKind.entries.firstOrNull { kind -> kind.name == it[4] },
+                    (it[5] as String).ifEmpty { null }, (it[6] as String).ifEmpty { null }?.let(FoodDraft::decode),
+                )
             },
         )
     }

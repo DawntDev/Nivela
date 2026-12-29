@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Solo los reportes que se preparan para compartir. -->
+<!-- Los reportes que se comparten y la foto de una etiqueta, que se borra en cuanto se lee. -->
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
     <cache-path name="reports" path="nivela-reports/" />
+    <cache-path name="labels" path="nivela-labels/" />
 </paths>

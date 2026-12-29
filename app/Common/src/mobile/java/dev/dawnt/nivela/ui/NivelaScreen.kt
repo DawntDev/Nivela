@@ -116,10 +116,13 @@ private fun Shell(ui: NivelaUi, state: DashboardState, nav: Nav, actions: Nivela
         SheetHost(nav) { sheet ->
             when (sheet) {
                 Sheet.Settings -> SettingsSheet(ui, state, nav, actions)
-                Sheet.Log -> LogSheet(state, nav, actions)
+                Sheet.Log -> LogSheet(ui.foods, state, nav, actions)
                 Sheet.Pair -> PairSheet(nav, actions)
                 Sheet.Server -> ServerSheet(ui.settings, nav, actions)
                 Sheet.Link -> LinkSheet(ui.settings, nav, actions)
+                Sheet.Foods -> FoodsSheet(ui, nav, actions)
+                Sheet.Food -> FoodSheet(ui, nav, actions)
+                Sheet.FoodEdit -> FoodEditSheet(nav, actions)
             }
         }
         ToastHost(nav, Modifier.align(Alignment.BottomCenter))

@@ -113,6 +113,7 @@ fun SettingsSheet(ui: NivelaUi, state: DashboardState, nav: Nav, actions: Nivela
     for (group in SettingGroup.entries) if (found.any { it.group == group }) key(group) {
         when (group) {
             SettingGroup.Alarms -> Alarms(ui, state.unit, nav, actions, found)
+            SettingGroup.Foods -> Section(R.string.nivela_foods, R.string.nivela_foods_note) { FoodCatalog(ui, actions, found) { nav.show(Sheet.Foods) } }
             SettingGroup.Units -> Units(ui, state, actions)
             SettingGroup.Appearance -> Appearance(ui.settings, state.unit, actions, found)
             SettingGroup.Permissions -> Permissions(ui, actions, found)
@@ -156,6 +157,7 @@ private fun missing(ui: NivelaUi, actions: NivelaActions): List<Missing> = build
             Problem.FullScreen -> Missing(R.string.nivela_warn_full_screen, fix) { actions.fix(problem) }
             Problem.Battery -> Missing(R.string.nivela_warn_battery, fix) { actions.fix(problem) }
             Problem.Bluetooth -> Missing(R.string.nivela_warn_bluetooth, fix) { actions.fix(problem) }
+            Problem.Overlay -> continue
         },
     )
 }
@@ -229,6 +231,19 @@ private fun Alarms(ui: NivelaUi, unit: GlucoseUnit, nav: Nav, actions: NivelaAct
         },
         found.row(Setting.Speak) {
             SwitchRow(R.drawable.nivela_ic_volume, stringResource(R.string.nivela_speak), stringResource(R.string.nivela_speak_note), ui.settings.speak, { v -> actions.update { it.copy(speak = v) } })
+        },
+        found.row(Setting.OpenAppOnAlarm) {
+            val missingOverlay = Problem.Overlay in ui.problems
+            SwitchRow(
+                R.drawable.nivela_ic_expand,
+                stringResource(R.string.nivela_alarm_open),
+                stringResource(if (missingOverlay) R.string.nivela_alarm_open_missing else R.string.nivela_alarm_open_note),
+                ui.settings.openAppOnAlarm && !missingOverlay,
+                { v ->
+                    actions.update { it.copy(openAppOnAlarm = v) }
+                    if (v && missingOverlay) actions.fix(Problem.Overlay)
+                },
+            )
         },
         found.row(Setting.Volume) { VolumeRow(ui.problems, actions) },
         found.row(Setting.AlarmDnd) { DndRow(ui.problems, actions, R.string.nivela_dnd_permission, R.string.nivela_dnd_ok, R.string.nivela_dnd_missing) },

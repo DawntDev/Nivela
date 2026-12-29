@@ -65,7 +65,7 @@ class NivelaViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     val ui: StateFlow<NivelaUi> = combine(
-        base, problems, combine(graph.hub.serverStatus, graph.hub.nodes, graph.connectionLog, ::Triple), graph.embeddedServer.status, network(),
+        base.combine(graph.foods.library) { ui, foods -> ui.copy(foods = foods) }, problems, combine(graph.hub.serverStatus, graph.hub.nodes, graph.connectionLog, ::Triple), graph.embeddedServer.status, network(),
     ) { ui, problems, (server, nodes, links), embedded, address ->
         ui.copy(problems = problems, server = server, nodes = nodes, links = links, embedded = embedded, lanAddress = address)
     }.stateIn(viewModelScope, visible, NivelaUi(settings = graph.settings.settings.value))

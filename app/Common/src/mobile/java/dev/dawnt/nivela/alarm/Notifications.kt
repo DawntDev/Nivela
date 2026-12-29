@@ -8,7 +8,6 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
-import android.provider.Settings
 import android.text.format.DateFormat
 import android.util.Log
 import androidx.core.app.NotificationCompat
@@ -20,6 +19,7 @@ import dev.dawnt.nivela.NivelaDashboardActivity
 import dev.dawnt.nivela.data.GlucoseSnapshot
 import dev.dawnt.nivela.data.Origin
 import dev.dawnt.nivela.data.Settings as NivelaSettings
+import dev.dawnt.nivela.data.canOpenOverApps
 import dev.dawnt.nivela.domain.AlarmKind
 import dev.dawnt.nivela.domain.FORECAST_MINUTES
 import dev.dawnt.nivela.domain.GlucoseUnit
@@ -157,6 +157,10 @@ class Notifications(private val context: Context) {
             context, 2, Intent(context, NivelaReceiver::class.java).setAction(NivelaReceiver.SILENCE),
             PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 23) PendingIntent.FLAG_IMMUTABLE else 0),
         )
+        // Por la actividad y no por el receptor: Android no deja que un receptor abra pantallas
+        val silenceAndOpen = PendingIntentCompat.getActivity(
+            context, 5, alarmScreen(context).setAction(NivelaAlarmActivity.SILENCE), PendingIntent.FLAG_UPDATE_CURRENT, false,
+        )
         val title = context.getString(alarm.kind.title).let { if (alarm.test) context.getString(R.string.nivela_alarm_test, it) else it }
         val value = "${formatGlucose(alarm.mgdl, alarm.unit)} ${alarm.unit.label}"
         val notification = NotificationCompat.Builder(context, ALARM_CHANNEL)
@@ -174,6 +178,7 @@ class Notifications(private val context: Context) {
             .setOngoing(true)
             .setContentIntent(screen)
             .setFullScreenIntent(screen, true)
+            .addAction(0, context.getString(R.string.nivela_silence_open), silenceAndOpen)
             .addAction(0, context.getString(R.string.nivela_silence), silence)
             .build()
         // Quitarla antes hace que una alarma más grave vuelva a encender la pantalla
@@ -243,10 +248,10 @@ class DeviceAlarmOutput(
         // La voz repite la lectura más nueva, no la que había al empezar a sonar
         player.start(settings.tone, alarm.kind, settings.vibrateFirst, if (settings.speak) ({ context.spokenAlarm(current ?: alarm) }) else null)
         notifications.showAlarm(alarm)
-        // Con el teléfono bloqueado la abre la notificación. A la vista de la persona solo saldría un aviso
+        // Con el teléfono bloqueado la abre la notificación. Con la pantalla encendida solo saldría un aviso
         // pequeño, así que se abre desde aquí cuando Android lo permite
         val muted = !NotificationManagerCompat.from(context).areNotificationsEnabled()
-        if (visible() || (muted && Build.VERSION.SDK_INT >= 23 && Settings.canDrawOverlays(context))) {
+        if (visible() || ((settings.openAppOnAlarm || muted) && canOpenOverApps(context))) {
             runCatching { context.startActivity(Notifications.alarmScreen(context)) }
         }
     }

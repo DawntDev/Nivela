@@ -23,6 +23,8 @@
 <uses-permission android:name="android.permission.health.READ_HEALTH_DATA_HISTORY"/>
 <!-- Alarma de glucosa sobre la pantalla bloqueada. Solo en el teléfono: wear no la usa. -->
 <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT"/>
+<!-- La alarma se abre encima de otra app. Android lo concede en su pantalla de ajustes, desde Ajustes → Alarmas. -->
+<uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 <uses-feature android:name="android.hardware.type.automotive" android:required="false" />
 
 <queries>
@@ -118,6 +120,12 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Tras «Forzar detención», Android cambia el toque de los widgets por la actividad principal del
+                 paquete. Busca primero INFO y luego LAUNCHER, que también tiene MainActivity. -->
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.INFO" />
+            </intent-filter>
         </activity>
         <!-- Alarma a pantalla completa. Tarea propia y fuera de recientes: al cerrarla no arrastra el panel. -->
         <activity
@@ -161,7 +169,11 @@
             android:name="dev.dawnt.nivela.alarm.NivelaMonitorService"
             android:exported="false"
             android:foregroundServiceType="connectedDevice" />
-        <!-- Presta a otras apps solo el reporte que se comparte. -->
+        <!-- ML Kit lee las etiquetas sin red; esto quita el envío de sus estadísticas de uso. -->
+        <service
+            android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery"
+            tools:node="remove" />
+        <!-- Presta a otras apps solo el reporte que se comparte y, a la cámara, dónde guardar la foto de una etiqueta. -->
         <provider
             android:name="dev.dawnt.nivela.data.ReportProvider"
             android:authorities="${applicationId}.nivela.reports"

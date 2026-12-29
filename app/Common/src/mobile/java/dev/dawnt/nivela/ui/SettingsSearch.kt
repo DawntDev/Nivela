@@ -22,11 +22,12 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import java.text.Normalizer
+import dev.dawnt.nivela.domain.plainText
 import tk.glucodata.R
 
 enum class SettingGroup(@param:StringRes val title: Int) {
     Alarms(R.string.nivela_alarms),
+    Foods(R.string.nivela_foods),
     Units(R.string.nivela_units),
     Appearance(R.string.nivela_appearance),
     Permissions(R.string.nivela_permissions),
@@ -46,9 +47,13 @@ enum class Setting(val group: SettingGroup, @param:StringRes vararg val texts: I
     Tone(SettingGroup.Alarms, R.string.nivela_tone, R.string.nivela_tone_pico, R.string.nivela_tone_bell, R.string.nivela_tone_siren, R.string.nivela_tone_soft),
     VibrateFirst(SettingGroup.Alarms, R.string.nivela_vibrate_first, R.string.nivela_vibrate_first_note),
     Speak(SettingGroup.Alarms, R.string.nivela_speak, R.string.nivela_speak_note),
+    OpenAppOnAlarm(SettingGroup.Alarms, R.string.nivela_alarm_open, R.string.nivela_alarm_open_note),
     Volume(SettingGroup.Alarms, R.string.nivela_volume),
     AlarmDnd(SettingGroup.Alarms, R.string.nivela_dnd_permission),
     Test(SettingGroup.Alarms, R.string.nivela_test_alarm),
+    FoodCountry(SettingGroup.Foods, R.string.nivela_foods_country, R.string.nivela_foods_note),
+    FoodPack(SettingGroup.Foods, R.string.nivela_foods_saved, R.string.nivela_foods_download, R.string.nivela_foods_license),
+    FoodLibrary(SettingGroup.Foods, R.string.nivela_foods_manage, R.string.nivela_food_search),
     Range(SettingGroup.Units, R.string.nivela_unit, R.string.nivela_target, R.string.nivela_range_standard, R.string.nivela_range_tight, R.string.nivela_limit_low, R.string.nivela_limit_high),
     Theme(SettingGroup.Appearance, R.string.nivela_appearance_note, R.string.nivela_theme_system, R.string.nivela_theme_electric, R.string.nivela_theme_midnight),
     ChartForecast(SettingGroup.Appearance, R.string.nivela_chart_forecast, R.string.nivela_chart_forecast_note),
@@ -67,11 +72,8 @@ enum class Setting(val group: SettingGroup, @param:StringRes vararg val texts: I
     Credits(SettingGroup.Advanced, R.string.nivela_credits, R.string.nivela_credits_note),
 }
 
-private val MARKS = Regex("\\p{M}+")
 private val PLACEHOLDER = Regex("%\\d\\$[ds]")
 private val SPACES = Regex("\\s+")
-
-private fun plainText(text: String) = Normalizer.normalize(text, Normalizer.Form.NFD).replace(MARKS, "").lowercase()
 
 /**
  * Los ajustes en los que aparecen todas las palabras de [query], sin importar tildes ni mayúsculas. Cuenta el
@@ -86,9 +88,8 @@ fun searchSettings(query: String, text: (Int) -> String): Set<Setting> {
 }
 
 @Composable
-fun SearchField(query: String, onChange: (String) -> Unit, modifier: Modifier = Modifier) {
+fun SearchField(query: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, label: String = stringResource(R.string.nivela_search)) {
     val colors = NivelaTheme.colors
-    val label = stringResource(R.string.nivela_search)
     val keyboard = LocalSoftwareKeyboardController.current
     Row(
         modifier.fillMaxWidth().background(colors.surface, RoundedCornerShape(18.dp)).heightIn(min = 54.dp).padding(start = 16.dp, end = 3.dp),
