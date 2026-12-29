@@ -17,6 +17,100 @@ pub const HANDOFF_HYSTERESIS_DB: f64 = 8.0;
 /// Exponential moving average alpha for smoothing BLE RSSI readings.
 pub const EMA_ALPHA: f64 = 0.35;
 
+/// Tiempo que se espera a que un nodo vuelva con otra versión antes de dar la actualización por fallida.
+const TASK_TIMEOUT_MS: i64 = 10 * 60_000;
+/// Cuánto se sigue mostrando el resultado de una tarea terminada.
+const TASK_RESULT_SHOWN_MS: i64 = 60 * 60_000;
+
+/// Tarea que un administrador deja a un nodo. Solo existe `update`, y no lleva parámetros a propósito:
+/// el nodo decide de dónde descarga, así que un servidor comprometido no puede hacerle ejecutar nada.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct MeshTask {
+    pub id: String,
+    #[serde(rename = "type")]
+    pub kind: String,
+    /// `pending` (sin entregar), `running`, `done` o `failed`.
+    pub status: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub detail: String,
+    #[serde(rename = "requestedAtMs")]
+    pub requested_at_ms: i64,
+    /// Momento del último cambio de estado.
+    #[serde(rename = "updatedAtMs")]
+    pub updated_at_ms: i64,
+    #[serde(rename = "fromVersion", default)]
+    pub from_version: String,
+}
+
+/// Lo que el nodo cuenta en su heartbeat sobre la tarea que recibió.
+#[derive(Debug, Clone, Deserialize)]
+pub struct MeshTaskReport {
+    pub id: String,
+    pub status: String,
+    #[serde(default)]
+    pub detail: String,
+}
+
+impl MeshTask {
+    pub fn update(id: String, from_version: &str, now_ms: i64) -> Self {
+        Self {
+            id,
+            kind: "update".into(),
+            status: "pending".into(),
+            detail: String::new(),
+            requested_at_ms: now_ms,
+            updated_at_ms: now_ms,
+            from_version: from_version.to_string(),
+        }
+    }
+
+    fn set(&mut self, status: &str, detail: &str, now_ms: i64) {
+        self.status = status.into();
+        self.detail = detail.chars().take(80).collect();
+        self.updated_at_ms = now_ms;
+    }
+
+    /// Cómo se ve la tarea ahora: caduca si el nodo no volvió y desaparece un rato después de terminar.
+    pub fn visible(&self, now_ms: i64) -> Option<Self> {
+        let age = now_ms - self.updated_at_ms;
+        let mut t = self.clone();
+        match self.status.as_str() {
+            "running" if age > TASK_TIMEOUT_MS + TASK_RESULT_SHOWN_MS => None,
+            "running" if age > TASK_TIMEOUT_MS => {
+                t.status = "failed".into();
+                t.detail = "timeout".into();
+                Some(t)
+            }
+            "done" | "failed" if age > TASK_RESULT_SHOWN_MS => None,
+            _ => Some(t),
+        }
+    }
+
+    pub fn is_active(&self, now_ms: i64) -> bool {
+        self.visible(now_ms).is_some_and(|t| t.status == "pending" || t.status == "running")
+    }
+
+    /// Avanza la tarea con un heartbeat. Devuelve `true` si hay que entregársela al nodo (solo una vez).
+    pub fn on_heartbeat(&mut self, version: &str, report: Option<&MeshTaskReport>, now_ms: i64) -> bool {
+        let updated = !version.is_empty() && version != self.from_version;
+        match self.status.as_str() {
+            "pending" if updated => self.set("done", "", now_ms),
+            "pending" => {
+                self.set("running", "", now_ms);
+                return true;
+            }
+            "running" if updated => self.set("done", "", now_ms),
+            "running" => {
+                if let Some(r) = report.filter(|r| r.id == self.id && (r.status == "done" || r.status == "failed")) {
+                    self.set(&r.status, &r.detail, now_ms);
+                }
+            }
+            _ => {}
+        }
+        false
+    }
+}
+
 /// Passive BLE advertisement sighting reported by a mesh node.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct MeshSightingInput {
@@ -174,10 +268,17 @@ pub fn signal_quality(rssi_avg: f64) -> &'static str {
     }
 }
 
+fn has_capability(capabilities: &str, wanted: &str) -> bool {
+    capabilities.split(',').any(|c| c.trim().eq_ignore_ascii_case(wanted))
+}
+
 pub fn node_has_gatt(capabilities: &str) -> bool {
-    capabilities
-        .split(',')
-        .any(|c| c.trim().eq_ignore_ascii_case("gatt"))
+    has_capability(capabilities, "gatt")
+}
+
+/// El nodo sabe actualizarse solo (instalado con los scripts oficiales y desde la v0.2.1).
+pub fn node_can_update(capabilities: &str) -> bool {
+    has_capability(capabilities, "update")
 }
 
 /// Rank fresh candidates for a sensor and choose the optimal source node with hysteresis.
@@ -651,5 +752,29 @@ mod tests {
         );
         assert!(dec_b2.granted);
         assert_eq!(lease_b2.unwrap().handoff_count, 1);
+    }
+
+    #[test]
+    fn update_task_is_delivered_once_and_finishes_with_the_new_version() {
+        let mut t = MeshTask::update("t1".into(), "0.2.1", 0);
+        assert!(t.on_heartbeat("0.2.1", None, 10));
+        assert!(!t.on_heartbeat("0.2.1", None, 20), "no se entrega dos veces");
+        assert!(t.is_active(30));
+        assert!(!t.on_heartbeat("0.2.2", None, 40));
+        assert_eq!(t.visible(50).unwrap().status, "done");
+        assert!(t.visible(40 + TASK_RESULT_SHOWN_MS + 1).is_none());
+    }
+
+    #[test]
+    fn update_task_reports_failure_and_times_out() {
+        let report = |id: &str| MeshTaskReport { id: id.into(), status: "failed".into(), detail: "checksum".into() };
+        let mut t = MeshTask::update("t1".into(), "0.2.1", 0);
+        t.on_heartbeat("0.2.1", None, 10);
+        t.on_heartbeat("0.2.1", Some(&report("otra")), 20);
+        assert_eq!(t.status, "running");
+        let late = t.visible(10 + TASK_TIMEOUT_MS + 1).unwrap();
+        assert_eq!((late.status.as_str(), late.detail.as_str()), ("failed", "timeout"));
+        t.on_heartbeat("0.2.1", Some(&report("t1")), 30);
+        assert_eq!((t.status.as_str(), t.detail.as_str()), ("failed", "checksum"));
     }
 }

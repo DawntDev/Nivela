@@ -29,6 +29,8 @@ use crate::model::{
 };
 
 const MAX_READINGS: usize = 25_000;
+/// Dos lecturas del mismo sensor más cerca que esto son la misma medición.
+const SAME_READING_MS: i64 = 30_000;
 const NODE_ONLINE_MS: i64 = 90_000;
 const SIGHTING_FRESH_MS: i64 = 120_000;
 const DEFAULT_LEASE_TTL_MS: i64 = 45_000;
@@ -67,6 +69,100 @@ struct PairCodeEntry {
     used: bool,
 }
 
+/// Tiempo que se espera a que un nodo vuelva con otra versión antes de dar la actualización por fallida.
+const TASK_TIMEOUT_MS: i64 = 10 * 60_000;
+/// Cuánto se sigue mostrando el resultado de una tarea terminada.
+const TASK_RESULT_SHOWN_MS: i64 = 60 * 60_000;
+
+/// Tarea que un administrador deja a un nodo. Solo existe `update`, y no lleva parámetros a propósito:
+/// el nodo decide de dónde descarga, así que un servidor comprometido no puede hacerle ejecutar nada.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+struct MeshTask {
+    id: String,
+    #[serde(rename = "type")]
+    kind: String,
+    /// `pending` (sin entregar), `running`, `done` o `failed`.
+    status: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    detail: String,
+    #[serde(rename = "requestedAtMs")]
+    requested_at_ms: i64,
+    /// Momento del último cambio de estado.
+    #[serde(rename = "updatedAtMs")]
+    updated_at_ms: i64,
+    #[serde(rename = "fromVersion", default)]
+    from_version: String,
+}
+
+/// Lo que el nodo cuenta en su heartbeat sobre la tarea que recibió.
+#[derive(Debug, Clone, Deserialize)]
+struct MeshTaskReport {
+    id: String,
+    status: String,
+    #[serde(default)]
+    detail: String,
+}
+
+impl MeshTask {
+    fn update(id: String, from_version: &str, now_ms: i64) -> Self {
+        Self {
+            id,
+            kind: "update".into(),
+            status: "pending".into(),
+            detail: String::new(),
+            requested_at_ms: now_ms,
+            updated_at_ms: now_ms,
+            from_version: from_version.to_string(),
+        }
+    }
+
+    fn set(&mut self, status: &str, detail: &str, now_ms: i64) {
+        self.status = status.into();
+        self.detail = detail.chars().take(80).collect();
+        self.updated_at_ms = now_ms;
+    }
+
+    /// Cómo se ve la tarea ahora: caduca si el nodo no volvió y desaparece un rato después de terminar.
+    fn visible(&self, now_ms: i64) -> Option<Self> {
+        let age = now_ms - self.updated_at_ms;
+        let mut t = self.clone();
+        match self.status.as_str() {
+            "running" if age > TASK_TIMEOUT_MS + TASK_RESULT_SHOWN_MS => None,
+            "running" if age > TASK_TIMEOUT_MS => {
+                t.status = "failed".into();
+                t.detail = "timeout".into();
+                Some(t)
+            }
+            "done" | "failed" if age > TASK_RESULT_SHOWN_MS => None,
+            _ => Some(t),
+        }
+    }
+
+    fn is_active(&self, now_ms: i64) -> bool {
+        self.visible(now_ms).is_some_and(|t| t.status == "pending" || t.status == "running")
+    }
+
+    /// Avanza la tarea con un heartbeat. Devuelve `true` si hay que entregársela al nodo (solo una vez).
+    fn on_heartbeat(&mut self, version: &str, report: Option<&MeshTaskReport>, now_ms: i64) -> bool {
+        let updated = !version.is_empty() && version != self.from_version;
+        match self.status.as_str() {
+            "pending" if updated => self.set("done", "", now_ms),
+            "pending" => {
+                self.set("running", "", now_ms);
+                return true;
+            }
+            "running" if updated => self.set("done", "", now_ms),
+            "running" => {
+                if let Some(r) = report.filter(|r| r.id == self.id && (r.status == "done" || r.status == "failed")) {
+                    self.set(&r.status, &r.detail, now_ms);
+                }
+            }
+            _ => {}
+        }
+        false
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct MeshNodeRecord {
     node_id: String,
@@ -82,6 +178,8 @@ struct MeshNodeRecord {
     sightings_count: i64,
     uptime_secs: i64,
     version: String,
+    #[serde(default)]
+    task: Option<MeshTask>,
 }
 
 #[derive(Debug, Clone)]
@@ -339,21 +437,47 @@ pub fn embedded_server_upsert_readings(incoming: Vec<GlucoseReading>) -> u32 {
     upsert_readings_inner(&global_server().data, incoming)
 }
 
+/// Las lecturas del propio teléfono llevan `phone` (o `direct`); las demás las trajo un nodo.
+fn is_from_mesh(r: &GlucoseReading) -> bool {
+    !matches!(r.node_id.as_str(), "phone" | "direct" | "")
+}
+
 fn upsert_readings_inner(data: &SharedServerData, incoming: Vec<GlucoseReading>) -> u32 {
     let mut store = data.readings.lock().unwrap();
     for r in incoming {
         if !(18..=800).contains(&r.sgv_mgdl) {
             continue;
         }
-        let bucket = r.timestamp_ms / 15_000;
-        if let Some(pos) = store
-            .iter()
-            .position(|x| x.sensor_id == r.sensor_id && (x.timestamp_ms / 15_000) == bucket)
-        {
-            store[pos] = r;
+        // Misma medición que otra guardada. El teléfono manda sobre la mesh (su valor está calibrado) y entre
+        // nodos se queda la primera, con el nodo y el RSSI de mejor señal. Igual que `back/src/db.rs`.
+        let is_same = |x: &GlucoseReading| {
+            x.sensor_id == r.sensor_id && (x.timestamp_ms - r.timestamp_ms).abs() < SAME_READING_MS
+        };
+        if is_from_mesh(&r) {
+            let mut same = store.iter_mut().filter(|x| is_same(x)).peekable();
+            if same.peek().is_some() {
+                if let Some(kept) = same.next().filter(|k| is_from_mesh(k)) {
+                    if r.rssi.is_some_and(|new| kept.rssi.is_none_or(|old| new > old)) {
+                        kept.rssi = r.rssi;
+                        kept.node_id = r.node_id;
+                    }
+                }
+                continue;
+            }
         } else {
-            store.push(r);
+            store.retain(|x| !(is_from_mesh(x) && is_same(x)));
+            let nearest = store
+                .iter()
+                .enumerate()
+                .filter(|(_, x)| is_same(x))
+                .min_by_key(|(_, x)| (x.timestamp_ms - r.timestamp_ms).abs())
+                .map(|(i, _)| i);
+            if let Some(pos) = nearest {
+                store[pos] = r;
+                continue;
+            }
         }
+        store.push(r);
     }
     store.sort_by_key(|r| r.timestamp_ms);
     if store.len() > MAX_READINGS {
@@ -580,6 +704,14 @@ fn handle_connection(mut stream: TcpStream, data: &SharedServerData) {
         }
 
         // ---- Mesh Admin Endpoints (admin secret ONLY) ----
+        ("POST", p) if p.starts_with("/api/nivela/mesh/nodes/") && p.ends_with("/tasks") => {
+            if !check_admin_secret(data, credential) {
+                write_response(&mut stream, 401, "application/json", r#"{"error":"admin secret required"}"#);
+                return;
+            }
+            let node_id = percent_decode(p.trim_start_matches("/api/nivela/mesh/nodes/").trim_end_matches("/tasks"));
+            handle_create_node_task(&mut stream, data, &node_id, &req_body);
+        }
         ("PATCH", p) if p.starts_with("/api/nivela/mesh/nodes/") => {
             if !check_admin_secret(data, credential) {
                 write_response(&mut stream, 401, "application/json", r#"{"error":"admin secret required"}"#);
@@ -1033,6 +1165,13 @@ fn handle_mesh_heartbeat(stream: &mut TcpStream, data: &SharedServerData, dev: &
     );
     let node_gatt = capabilities.split(',').any(|c| c.trim().eq_ignore_ascii_case("gatt"));
     let directives = directives_for_node(&mesh, &node_id, node_gatt, now_ms);
+    let report = req.get("task").and_then(|v| serde_json::from_value::<MeshTaskReport>(v.clone()).ok());
+    let mut tasks = Vec::new();
+    if let Some(task) = mesh.nodes.get_mut(&node_id).and_then(|n| n.task.as_mut()) {
+        if task.on_heartbeat(version, report.as_ref(), now_ms) {
+            tasks.push(json!({"id": task.id, "type": task.kind}));
+        }
+    }
     mesh.save_to_disk();
 
     let resp = json!({
@@ -1040,7 +1179,8 @@ fn handle_mesh_heartbeat(stream: &mut TcpStream, data: &SharedServerData, dev: &
         "serverTime": now_ms,
         "nodeId": node_id,
         "sightingsUpdated": sightings_updated,
-        "directives": directives
+        "directives": directives,
+        "tasks": tasks
     });
     write_response(stream, 200, "application/json; charset=utf-8", &resp.to_string());
 }
@@ -1277,6 +1417,32 @@ fn handle_rename_mesh_node(stream: &mut TcpStream, data: &SharedServerData, node
     write_response(stream, 200, "application/json; charset=utf-8", &out.to_string());
 }
 
+fn handle_create_node_task(stream: &mut TcpStream, data: &SharedServerData, node_id: &str, body: &[u8]) {
+    let kind = serde_json::from_slice::<Value>(body)
+        .ok()
+        .and_then(|v| v.get("type").and_then(|t| t.as_str()).map(str::to_string));
+    if kind.as_deref() != Some("update") {
+        write_response(stream, 400, "application/json", r#"{"error":"unknown task type"}"#);
+        return;
+    }
+    let now_ms = Utc::now().timestamp_millis();
+    let mut mesh = data.mesh.lock().unwrap();
+    let Some(node) = mesh.nodes.get_mut(node_id) else {
+        write_response(stream, 404, "application/json", r#"{"error":"node not found"}"#);
+        return;
+    };
+    if !node.capabilities.split(',').any(|c| c.trim().eq_ignore_ascii_case("update")) {
+        write_response(stream, 409, "application/json", r#"{"error":"node cannot update itself"}"#);
+        return;
+    }
+    if !node.task.as_ref().is_some_and(|t| t.is_active(now_ms)) {
+        node.task = Some(MeshTask::update(random_hex(6), &node.version, now_ms));
+    }
+    let out = node_to_json(node, now_ms);
+    mesh.save_to_disk();
+    write_response(stream, 202, "application/json; charset=utf-8", &out.to_string());
+}
+
 fn apply_sightings(
     mesh: &mut MeshState,
     node_id: &str,
@@ -1389,6 +1555,7 @@ fn upsert_node_record(
                     sightings_count: sightings_added.max(0),
                     uptime_secs: uptime_secs.max(0),
                     version: version.to_string(),
+                    task: None,
                 },
             );
         }
@@ -1490,7 +1657,7 @@ fn build_topology_json(mesh: &MeshState, now_ms: i64) -> Value {
 fn node_to_json(n: &MeshNodeRecord, now_ms: i64) -> Value {
     let age_secs = ((now_ms - n.last_seen_ms) / 1000).max(0);
     let online = now_ms - n.last_seen_ms <= NODE_ONLINE_MS;
-    json!({
+    let mut out = json!({
         "nodeId": n.node_id,
         "name": n.name,
         "room": n.room,
@@ -1505,7 +1672,11 @@ fn node_to_json(n: &MeshNodeRecord, now_ms: i64) -> Value {
         "sightingsCount": n.sightings_count,
         "uptimeSecs": n.uptime_secs,
         "version": n.version
-    })
+    });
+    if let Some(task) = n.task.as_ref().and_then(|t| t.visible(now_ms)) {
+        out["task"] = json!(task);
+    }
+    out
 }
 
 fn device_to_json(d: &StoredDevice) -> Value {
@@ -1745,11 +1916,13 @@ fn write_response(stream: &mut TcpStream, status: u16, content_type: &str, body:
     let reason = match status {
         200 => "OK",
         201 => "Created",
+        202 => "Accepted",
         204 => "No Content",
         400 => "Bad Request",
         401 => "Unauthorized",
         404 => "Not Found",
         405 => "Method Not Allowed",
+        409 => "Conflict",
         _ => "OK",
     };
     let resp = format!(
@@ -1911,6 +2084,31 @@ mod tests {
         assert_eq!(code, 200);
         assert!(hb_resp.contains("\"leader\""));
 
+        // Tarea de actualización: solo admin, solo nodos que saben hacerlo, y se entrega una vez
+        let tasks_url = "/api/nivela/mesh/nodes/pc-win/tasks";
+        let update = Some(r#"{"type":"update"}"#);
+        assert_eq!(http_req(st.port, "POST", tasks_url, Some(&mesh_token), update).0, 401);
+        assert_eq!(http_req(st.port, "POST", tasks_url, Some("mi-clave"), update).0, 409);
+        let mut hb_up = hb.clone();
+        hb_up["capabilities"] = json!("passive,gatt,update");
+        hb_up["version"] = json!("0.2.1");
+        let beat = |body: &Value| -> Value {
+            let (code, raw) = http_req(st.port, "POST", "/api/nivela/mesh/heartbeat", Some(&mesh_token), Some(&body.to_string()));
+            assert_eq!(code, 200);
+            serde_json::from_str(&raw).unwrap()
+        };
+        assert_eq!(beat(&hb_up)["tasks"], json!([]));
+        assert_eq!(http_req(st.port, "POST", tasks_url, Some("mi-clave"), Some(r#"{"type":"shell"}"#)).0, 400);
+        assert_eq!(http_req(st.port, "POST", tasks_url, Some("mi-clave"), update).0, 202);
+        assert_eq!(beat(&hb_up)["tasks"][0]["type"], "update");
+        assert_eq!(beat(&hb_up)["tasks"], json!([]));
+        hb_up["version"] = json!("0.2.2");
+        beat(&hb_up);
+        let nodes: Value =
+            serde_json::from_str(&http_req(st.port, "GET", "/api/nivela/mesh/nodes", Some("mi-clave"), None).1).unwrap();
+        assert_eq!(nodes[0]["version"], "0.2.2");
+        assert_eq!(nodes[0]["task"]["status"], "done");
+
         // Mesh token CANNOT create new pair codes (admin only)
         assert_eq!(
             http_req(st.port, "POST", "/api/nivela/devices/pair-code", Some(&mesh_token), Some(r#"{"role":"phone"}"#)).0,
@@ -1947,5 +2145,34 @@ mod tests {
         let stopped = embedded_server_stop();
         assert!(!stopped.running);
         let _ = std::fs::remove_file(&state_file);
+    }
+
+    #[test]
+    fn same_reading_keeps_phone_value_and_never_duplicates() {
+        let data = SharedServerData::new();
+        let r = |node: &str, ts: i64, sgv: i32, rssi: Option<i32>| GlucoseReading {
+            id: format!("{node}_{ts}"),
+            sgv_mgdl: sgv,
+            timestamp_ms: ts,
+            direction: "Flat".into(),
+            delta_mgdl: 0.0,
+            sensor_id: "x22000DEMO1".into(),
+            sensor_type: "aidex-x".into(),
+            node_id: node.into(),
+            rssi,
+        };
+        let t = 1_800_000_000_000_i64;
+        // Dos nodos oyen el mismo minuto con 25 s de diferencia
+        upsert_readings_inner(&data, vec![r("a", t, 130, Some(-80)), r("b", t + 25_000, 130, Some(-50))]);
+        {
+            let store = data.readings.lock().unwrap();
+            assert_eq!(store.len(), 1);
+            assert_eq!((store[0].timestamp_ms, store[0].node_id.as_str()), (t, "b"));
+        }
+        // El teléfono sustituye ese valor; un nodo que llega después ya no lo cambia; el minuto siguiente es otra lectura
+        upsert_readings_inner(&data, vec![r("phone", t + 2_000, 100, None)]);
+        upsert_readings_inner(&data, vec![r("b", t + 20_000, 130, Some(-50)), r("b", t + 60_000, 131, Some(-50))]);
+        let store = data.readings.lock().unwrap();
+        assert_eq!(store.iter().map(|x| x.sgv_mgdl).collect::<Vec<_>>(), [100, 131]);
     }
 }

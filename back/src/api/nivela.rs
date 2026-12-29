@@ -18,8 +18,9 @@ use crate::api::{
 };
 use crate::db::random_hex;
 use crate::mesh::{
+    node_can_update,
     build_topology, directives_for_node, evaluate_lease_request, node_has_gatt,
-    MeshSightingInput, LEASE_TTL_MS, SIGHTING_FRESH_MS,
+    MeshSightingInput, MeshTaskReport, LEASE_TTL_MS, SIGHTING_FRESH_MS,
 };
 use crate::model::{
     compute_agp, compute_daily_summaries, compute_stats, entries_to_csv, GlucoseEntry,
@@ -60,6 +61,7 @@ pub fn routes() -> Router<AppState> {
             "/api/nivela/mesh/nodes/{node_id}",
             patch(handle_rename_mesh_node).delete(handle_delete_mesh_node),
         )
+        .route("/api/nivela/mesh/nodes/{node_id}/tasks", post(handle_create_node_task))
         .route("/api/nivela/mesh/topology", get(handle_mesh_topology))
         .route("/api/nivela/mesh/lease/acquire", post(handle_mesh_lease_acquire))
         .route("/api/nivela/mesh/lease/release", post(handle_mesh_lease_release))
@@ -731,6 +733,7 @@ struct MeshHeartbeatReq {
     version: String,
     #[serde(default)]
     sightings: Vec<MeshSightingInput>,
+    task: Option<MeshTaskReport>,
 }
 
 async fn handle_mesh_heartbeat(
@@ -786,6 +789,12 @@ async fn handle_mesh_heartbeat(
         return (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"error": e.to_string()}))).into_response();
     }
 
+    let task = state
+        .db
+        .advance_node_task(&node_id, req.version.trim(), req.task.as_ref(), now_ms)
+        .unwrap_or_default();
+    let tasks: Vec<_> = task.iter().map(|t| json!({"id": t.id, "type": t.kind})).collect();
+
     let topology = current_mesh_topology(&state, now_ms);
     let node_gatt = state
         .db
@@ -801,7 +810,8 @@ async fn handle_mesh_heartbeat(
         "serverTime": now_ms,
         "nodeId": node_id,
         "sightingsUpdated": sightings_saved,
-        "directives": directives
+        "directives": directives,
+        "tasks": tasks
     }))
     .into_response()
 }
@@ -1089,6 +1099,46 @@ async fn handle_rename_mesh_node(
             Json(updated).into_response()
         }
         Ok(None) => (StatusCode::NOT_FOUND, Json(json!({"error": "node not found"}))).into_response(),
+        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"error": e.to_string()}))).into_response(),
+    }
+}
+
+#[derive(Deserialize)]
+struct NodeTaskReq {
+    #[serde(rename = "type")]
+    kind: String,
+}
+
+async fn handle_create_node_task(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<QueryParams>,
+    Path(node_id): Path<String>,
+    Json(req): Json<NodeTaskReq>,
+) -> Response {
+    if !check_master_admin(&state, &headers, q.secret.as_deref()) {
+        return (StatusCode::UNAUTHORIZED, Json(json!({"error": "unauthorized"}))).into_response();
+    }
+    if req.kind != "update" {
+        return (StatusCode::BAD_REQUEST, Json(json!({"error": "unknown task type"}))).into_response();
+    }
+    let node = match state.db.get_mesh_node(&node_id) {
+        Ok(Some(n)) => n,
+        Ok(None) => return (StatusCode::NOT_FOUND, Json(json!({"error": "node not found"}))).into_response(),
+        Err(e) => return (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"error": e.to_string()}))).into_response(),
+    };
+    if !node_can_update(&node.capabilities) {
+        return (StatusCode::CONFLICT, Json(json!({"error": "node cannot update itself"}))).into_response();
+    }
+    let done = state
+        .db
+        .request_node_update(&node_id, Utc::now().timestamp_millis())
+        .and_then(|_| state.db.get_mesh_node(&node_id));
+    match done {
+        Ok(updated) => {
+            let _ = state.tx.send("mesh".into());
+            (StatusCode::ACCEPTED, Json(updated)).into_response()
+        }
         Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"error": e.to_string()}))).into_response(),
     }
 }

@@ -883,6 +883,40 @@ mod tests {
         assert_eq!(nodes[0]["name"], "Estudio Principal");
         assert_eq!(nodes[0]["room"], "Estudio");
 
+        // Tarea «actualizar»: solo admin, solo nodos que saben hacerlo, y se entrega una única vez
+        async fn send(app: &Router, uri: &str, secret: &str, body: Value) -> (StatusCode, Value) {
+            let req = Request::builder()
+                .method(Method::POST)
+                .uri(uri)
+                .header("content-type", "application/json")
+                .header("api-secret", secret)
+                .body(Body::from(body.to_string()))
+                .unwrap();
+            let resp = app.clone().oneshot(req).await.unwrap();
+            let status = resp.status();
+            (status, serde_json::from_slice(&read_body(resp).await).unwrap_or(Value::Null))
+        }
+        let tasks = "/api/nivela/mesh/nodes/laptop-sala/tasks";
+        let hb = "/api/nivela/mesh/heartbeat";
+        let beat = |version: &str| json!({"nodeId": "laptop-sala", "capabilities": "passive,gatt,update", "version": version});
+        assert_eq!(send(&app, tasks, &mesh_token_1, json!({"type": "update"})).await.0, StatusCode::UNAUTHORIZED);
+        assert_eq!(send(&app, tasks, "super-secret-key", json!({"type": "update"})).await.0, StatusCode::CONFLICT);
+        send(&app, hb, &mesh_token_1, beat("0.2.1")).await;
+        assert_eq!(send(&app, tasks, "super-secret-key", json!({"type": "shell"})).await.0, StatusCode::BAD_REQUEST);
+        let (code, node) = send(&app, tasks, "super-secret-key", json!({"type": "update"})).await;
+        assert_eq!((code, node["task"]["status"].as_str()), (StatusCode::ACCEPTED, Some("pending")));
+        assert_eq!(send(&app, hb, &mesh_token_1, beat("0.2.1")).await.1["tasks"][0]["type"], "update");
+        assert_eq!(send(&app, hb, &mesh_token_1, beat("0.2.1")).await.1["tasks"], json!([]));
+        send(&app, hb, &mesh_token_1, beat("0.2.2")).await;
+        let resp = app
+            .clone()
+            .oneshot(Request::builder().uri("/api/nivela/mesh/nodes").body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        let nodes: Value = serde_json::from_slice(&read_body(resp).await).unwrap();
+        let mine = nodes.as_array().unwrap().iter().find(|n| n["nodeId"] == "laptop-sala").unwrap();
+        assert_eq!((mine["version"].as_str(), mine["task"]["status"].as_str()), (Some("0.2.2"), Some("done")));
+
         // A mesh-node token created with web-configured label/room ("Juegos") wins over CLI values
         let juegos_token = issue_mesh_token(app.clone(), "PC Juegos", "Juegos").await;
         let resp = app
