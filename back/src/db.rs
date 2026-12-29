@@ -276,12 +276,15 @@ impl Db {
                    sensor_id, sensor_type, node_id, rssi, source, date_string
             FROM glucose_entries
             WHERE timestamp_ms >= ?1
-            ORDER BY timestamp_ms ASC
+            ORDER BY timestamp_ms DESC
             LIMIT ?2
             "#,
         )?;
-        let rows = stmt.query_map(params![since_ms, limit as i64], row_to_entry)?;
-        rows.collect()
+        let mut entries: Vec<GlucoseEntry> = stmt
+            .query_map(params![since_ms, limit as i64], row_to_entry)?
+            .collect::<rusqlite::Result<_>>()?;
+        entries.reverse();
+        Ok(entries)
     }
 
     pub fn get_entries_range(
@@ -1225,6 +1228,11 @@ mod tests {
         assert_eq!(list[1].sgv, 122);
         assert_eq!(list[1].delta, 12.0);
         assert_eq!(list[1].direction, "SingleUp");
+
+        // When capped by limit, get_entries_window keeps the NEWEST readings in ASC order
+        let newest_only = db.get_entries_window(0, 1).unwrap();
+        assert_eq!(newest_only.len(), 1);
+        assert_eq!(newest_only[0].sgv, 122);
 
         let _ = std::fs::remove_file(&tmp);
         let _ = std::fs::remove_file(format!("{}-wal", tmp.display()));
