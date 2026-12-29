@@ -812,11 +812,20 @@ private boolean openNivelaScreen(Intent intent) {
             case "pair": if(BuildConfig.SiBionics==1) PhotoScan.scan(this,REQUEST_BARCODE); break;
             case "sensors": bluediag.start(this); break;
             case "settings": tk.glucodata.settings.Settings.set(this); break;
-            case "nightscout": NightPost.config(this,null); break;
+            case "compat": NightPost.config(this,null); break;
+            case "calibrate": openCalibration(); break;
             default: break;
             }
         });
     return true;
+    }
+
+/** A fingerstick to compare with; first the calibration options when calibration is still off. */
+private void openCalibration() {
+    if(!Natives.getDoCalibrate()||Natives.staticnum())
+        tk.glucodata.settings.Calibration.show(this,null);
+    else
+        curve.numberview.addnumberview(this,1,System.currentTimeMillis(),Float.MAX_VALUE,Natives.getbloodvar(),-1);
     }
 
 //GestureDetector mGestureDetector;

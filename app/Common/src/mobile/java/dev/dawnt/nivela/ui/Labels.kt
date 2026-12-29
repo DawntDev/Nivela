@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dev.dawnt.nivela.ui
 
+import android.content.Context
 import android.text.format.DateFormat
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
@@ -9,14 +10,17 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.core.os.ConfigurationCompat
+import dev.dawnt.nivela.domain.DiaryEvent
+import dev.dawnt.nivela.domain.EventKind
 import dev.dawnt.nivela.domain.GlucoseUnit
 import dev.dawnt.nivela.domain.GlucoseZone
 import dev.dawnt.nivela.domain.Trend
 import dev.dawnt.nivela.domain.formatDelta
-import tk.glucodata.R
+import dev.dawnt.nivela.domain.formatGlucose
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import tk.glucodata.R
 
 @get:StringRes
 val GlucoseZone.label: Int
@@ -79,4 +83,48 @@ fun rememberClock(): Clock {
     val locale = ConfigurationCompat.getLocales(LocalConfiguration.current)[0] ?: Locale.getDefault()
     val is24 = DateFormat.is24HourFormat(context)
     return remember(is24, locale) { Clock(is24, locale) }
+}
+
+/** «29 dic», «lun 29 dic» y «lun», en el orden de cada idioma. */
+class Dates(private val locale: Locale) {
+    private fun format(skeleton: String) = SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, skeleton), locale)
+    private val long = format("EEEdMMM")
+    private val weekday = SimpleDateFormat("EEE", locale)
+    fun day(ms: Long): String = long.format(Date(ms))
+    fun weekday(ms: Long): String = weekday.format(Date(ms)).trimEnd('.')
+}
+
+@Composable
+fun rememberDates(): Dates {
+    val locale = ConfigurationCompat.getLocales(LocalConfiguration.current)[0] ?: Locale.getDefault()
+    return remember(locale) { Dates(locale) }
+}
+
+@get:StringRes
+val EventKind.label: Int
+    get() = when (this) {
+        EventKind.Carbs -> R.string.nivela_event_carbs
+        EventKind.Insulin -> R.string.nivela_event_insulin
+        EventKind.Exercise -> R.string.nivela_event_exercise
+        EventKind.Fingerstick -> R.string.nivela_event_fingerstick
+        EventKind.Note -> R.string.nivela_event_note
+    }
+
+fun EventKind.unitLabel(unit: GlucoseUnit): String = when (this) {
+    EventKind.Carbs -> "g"
+    EventKind.Insulin -> "U"
+    EventKind.Exercise -> "min"
+    EventKind.Fingerstick -> unit.label
+    EventKind.Note -> ""
+}
+
+/** 4 y no 4.0; 0.5 tal cual. */
+fun plain(value: Double): String = String.format(Locale.US, "%.1f", value).removeSuffix(".0")
+
+/** «Café, 20 g». */
+fun Context.eventText(event: DiaryEvent, unit: GlucoseUnit): String {
+    val name = event.name ?: getString(event.kind.label)
+    val amount = event.amount ?: return name
+    val number = if (event.kind == EventKind.Fingerstick) formatGlucose(amount, unit) else plain(amount)
+    return getString(R.string.nivela_event_amount, name, "$number ${event.kind.unitLabel(unit)}".trim())
 }

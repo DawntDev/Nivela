@@ -16,13 +16,70 @@ object NivelaBridge {
 
     /** Pantallas clásicas a las que se puede ir; los valores los reconoce MainActivity.openNivelaScreen. */
     enum class Screen(val id: String) {
-        Classic(""), Pair("pair"), Sensors("sensors"), Settings("settings"), Nightscout("nightscout")
+        Classic(""), Pair("pair"), Sensors("sensors"), Calibrate("calibrate"), Compat("compat")
     }
+
+    /** Lo que el motor sabe de un sensor activo. Las horas valen 0 si aún no las conoce. */
+    class Sensor(
+        val name: String,
+        /** Código de familia de SensorGlucoseData.getSensorgen2. */
+        val generation: Int,
+        val startMs: Long,
+        val endMs: Long,
+        /** dBm; null mientras el sensor no lo dé. */
+        val rssi: Int?,
+        val lastReadingMs: Long,
+    )
 
     /** Falso si no cargó la biblioteca nativa o no hay espacio: llamar a Natives cerraría la app. */
     val ready: Boolean get() = Applic.stopprogram == 0 && Applic.initproccalled
 
     val usesMmol: Boolean get() = Natives.getunit() == 1
+
+    /** Cambia la unidad en todo el motor: notificación clásica, widget y reloj. Hilo principal. */
+    fun setMmol(mmol: Boolean) {
+        if (ready && mmol != usesMmol) Applic.app.setunit(if (mmol) 1 else 2)
+    }
+
+    /** El rango objetivo se guarda también en el motor, para que sus gráficas y las de Nivela coincidan. */
+    fun setTargetRange(lowMgdl: Int, highMgdl: Int) {
+        if (!ready) return
+        val factor = if (usesMmol) Applic.mgdLmult.toFloat() else 1f
+        Natives.setTargetRange(lowMgdl / factor, highMgdl / factor)
+    }
+
+    /**
+     * [listener] corre en el hilo que trajo la lectura, casi siempre el de Bluetooth, con el teléfono
+     * despierto solo un instante: debe ser breve y pedir su propio wake lock si necesita más.
+     */
+    fun onReading(listener: (() -> Unit)?) {
+        SuperGattCallback.onreading = listener?.let { Runnable(it) }
+    }
+
+    /** Sensores activos, en el orden del motor. Hilo principal, como [activeSensors]. */
+    fun sensors(): List<Sensor> {
+        if (!ready) return emptyList()
+        val connections = SensorBluetooth.mygatts()?.toList().orEmpty()
+        return activeSensors().filter { it != 0L }.map { pointer ->
+            val name = Natives.namefromSensorptr(pointer)
+            val connection = connections.firstOrNull { it.SerialNumber == name }
+            // getSensorEndData lee exactamente 11 caracteres; con un nombre más corto lanzaría una excepción
+            val end = if (name.length >= 11) (Natives.getSensorEndData(name) and 0xFFFFFFFFL) * 1000 else 0
+            Sensor(
+                name = name,
+                generation = Natives.getSensorptrLibreVersion(pointer),
+                startMs = connection?.sensorstartmsec ?: 0,
+                endMs = end,
+                rssi = connection?.readrssi?.takeIf { it < 0 },
+                lastReadingMs = lastTime(pointer),
+            )
+        }
+    }
+
+    private fun lastTime(sensor: Long): Long {
+        val count = readingCount(sensor)
+        return if (count > 0) seconds(Natives.streamfromSensorptr(sensor, count - 1)) * 1000 else 0
+    }
 
     /**
      * Punteros a los sensores activos. Recalcula una lista global del motor, así que se llama desde el

@@ -1,0 +1,230 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package dev.dawnt.nivela
+
+import android.app.Application
+import dev.dawnt.nivela.alarm.ToneSynth
+import dev.dawnt.nivela.data.GlucoseHub
+import dev.dawnt.nivela.data.GlucoseRepository
+import dev.dawnt.nivela.data.GlucoseSnapshot
+import dev.dawnt.nivela.data.HttpNivelaServer
+import dev.dawnt.nivela.data.MeshNode
+import dev.dawnt.nivela.data.NivelaServer
+import dev.dawnt.nivela.data.Origin
+import dev.dawnt.nivela.data.Overview
+import dev.dawnt.nivela.data.ServerConfig
+import dev.dawnt.nivela.data.ServerException
+import dev.dawnt.nivela.data.ServerProblem
+import dev.dawnt.nivela.data.Settings
+import dev.dawnt.nivela.data.SettingsStore
+import dev.dawnt.nivela.data.ThemeChoice
+import dev.dawnt.nivela.data.Tone
+import dev.dawnt.nivela.data.choose
+import dev.dawnt.nivela.data.decode
+import dev.dawnt.nivela.data.encode
+import dev.dawnt.nivela.data.normalizeServerUrl
+import dev.dawnt.nivela.data.parseOverview
+import dev.dawnt.nivela.data.parseTopology
+import dev.dawnt.nivela.domain.DiaryEvent
+import dev.dawnt.nivela.domain.EventKind
+import dev.dawnt.nivela.domain.GlucoseReading
+import dev.dawnt.nivela.domain.GlucoseUnit
+import dev.dawnt.nivela.domain.TargetRange
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import java.net.ServerSocket
+import kotlin.concurrent.thread
+import kotlin.math.abs
+
+private const val NOW = 1_767_024_000_000L
+private const val MINUTE = 60_000L
+
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class, sdk = [35])
+class DataTest {
+    private fun snapshot(ageMin: Long, mgdl: Double, origin: Origin = Origin.Phone, unit: GlucoseUnit = GlucoseUnit.MgDl) =
+        GlucoseSnapshot(listOf(GlucoseReading(NOW - ageMin * MINUTE, mgdl)), unit = unit, origin = origin)
+
+    @Test
+    fun `manda el sensor de este telefono mientras este al dia`() {
+        val home = snapshot(1, 90.0, Origin.Home)
+        val fresh = snapshot(10, 120.0, unit = GlucoseUnit.MmolL)
+        assertSame(fresh, choose(fresh, home, NOW))
+        val shown = choose(snapshot(20, 120.0, unit = GlucoseUnit.MmolL), home, NOW)!!
+        assertEquals(Origin.Home, shown.origin)
+        assertEquals("la unidad sigue siendo la de este teléfono", GlucoseUnit.MmolL, shown.unit)
+        val old = snapshot(20, 120.0)
+        assertSame(old, choose(old, snapshot(40, 90.0, Origin.Home), NOW))
+        assertNull(choose(null, home, NOW))
+    }
+
+    private class FakeServer(private val answer: () -> Overview) : NivelaServer {
+        override suspend fun overview(server: ServerConfig, hours: Int) = answer()
+        override suspend fun topology(server: ServerConfig) = emptyList<MeshNode>()
+    }
+
+    private val noSensor = object : GlucoseRepository {
+        override val snapshots = flowOf(GlucoseSnapshot())
+        override suspend fun history(fromMs: Long) = emptyList<GlucoseReading>()
+    }
+
+    private fun <T> withHub(settings: Settings, server: NivelaServer, body: suspend (GlucoseHub) -> T): T = runBlocking {
+        val scope = CoroutineScope(Dispatchers.Default)
+        try {
+            withTimeout(10_000) { body(GlucoseHub(scope, noSensor, server, MutableStateFlow(settings)) { NOW }) }
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    private val overview = Overview(listOf(GlucoseReading(NOW - MINUTE, 101.0)), emptyList(), 0f, "Libre 3")
+    private val connected = Settings(server = ServerConfig("http://casa.lan", "x"))
+
+    @Test
+    fun `sin sensor cerca muestra los datos de casa`() = withHub(connected, FakeServer { overview }) { hub ->
+        val shown = hub.snapshots.first { it?.readings?.isNotEmpty() == true }!!
+        assertEquals(Origin.Home, shown.origin)
+        assertEquals(101.0, shown.readings.last().mgdl, 0.0)
+        assertTrue(hub.serverStatus.value.online)
+    }
+
+    @Test
+    fun `con el espejo apagado no pregunta al servidor`() {
+        var asked = false
+        withHub(connected.copy(mirror = false), FakeServer { asked = true; overview }) { hub ->
+            assertTrue(hub.snapshots.first { it != null }!!.readings.isEmpty())
+            assertTrue(hub.history(14).isEmpty())
+        }
+        assertFalse(asked)
+    }
+
+    @Test
+    fun `un servidor que falla se cuenta como problema y no como datos`() =
+        withHub(connected, FakeServer { throw ServerException(ServerProblem.Unauthorized) }) { hub ->
+            val watching = hub.snapshots.first { it != null }
+            assertTrue(watching!!.readings.isEmpty())
+            assertEquals(ServerProblem.Unauthorized, hub.serverStatus.first { it.problem != null }.problem)
+        }
+
+    @Test
+    fun `lee la respuesta del servidor`() {
+        val parsed = parseOverview(
+            """{"entries":[{"date":2000,"sgv":120},{"date":1000,"sgv":110},{"date":2000,"sgv":120},{"date":3000,"sgv":0}],
+            "latest":{"date":2000,"sgv":120,"direction":"SingleDown","device":"Libre 3"},
+            "treatments":[{"_id":"a","timestamp":1500,"eventType":"Meal Bolus","carbs":45,"notes":"Comida"},{"_id":"b"}]}""",
+        )
+        assertEquals(listOf(110.0, 120.0), parsed.readings.map { it.mgdl })
+        assertEquals("Libre 3", parsed.sensor)
+        assertTrue(parsed.mgdlPerMinute!! < -2)
+        assertEquals(listOf(DiaryEvent("a", 1500, EventKind.Carbs, 45.0, "Comida")), parsed.events)
+        assertTrue(runCatching { parseOverview("""{"ok":true}""") }.isFailure)
+        assertTrue(parseOverview("""{"entries":[],"latest":null}""").readings.isEmpty())
+    }
+
+    @Test
+    fun `lee los nodos con el lider y los apagados al final`() {
+        val nodes = parseTopology(
+            """{"nodes":[{"nodeId":"d","name":"cocina","online":false,"ageSeconds":720,"platform":"esp32"},
+            {"nodeId":"a","name":"pi","room":"Recámara","platform":"linux-rpi","online":true,"ageSeconds":3,"lastRssi":-54}],
+            "sensors":[{"activeLease":{"leaderNodeId":"a"}},{"activeLease":null}]}""",
+        )
+        assertEquals(listOf("Recámara", "cocina"), nodes.map { it.name })
+        assertEquals(listOf(true, false), nodes.map { it.leader })
+        assertEquals("Raspberry Pi", nodes[0].platform)
+    }
+
+    /** Un servidor de verdad, de una sola respuesta. Devuelve la petición que recibió. */
+    private fun answering(response: String, body: suspend (ServerConfig) -> Unit): String {
+        var request = ""
+        ServerSocket(0).use { socket ->
+            val worker = thread {
+                socket.accept().use { client ->
+                    val input = client.getInputStream().bufferedReader()
+                    request = generateSequence { input.readLine()?.takeIf(String::isNotEmpty) }.joinToString("\n")
+                    client.getOutputStream().write(response.toByteArray())
+                }
+            }
+            runBlocking { body(ServerConfig("http://127.0.0.1:${socket.localPort}", "secreta")) }
+            worker.join(5_000)
+        }
+        return request
+    }
+
+    private fun problemOf(response: String): ServerProblem? {
+        var problem: ServerProblem? = null
+        answering(response) { config ->
+            problem = (runCatching { HttpNivelaServer().overview(config, 1) }.exceptionOrNull() as? ServerException)?.problem
+        }
+        return problem
+    }
+
+    @Test
+    fun `pide con la clave y distingue cada fallo`() {
+        val json = """{"entries":[],"latest":null}"""
+        val request = answering("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: ${json.length}\r\nConnection: close\r\n\r\n$json") {
+            assertTrue(HttpNivelaServer().overview(it, 24).readings.isEmpty())
+        }
+        assertTrue(request.startsWith("GET /api/nivela/overview?hours=24 "))
+        assertTrue(request.contains("api-secret: secreta"))
+        val end = "Content-Length: 0\r\nConnection: close\r\n\r\n"
+        assertEquals(ServerProblem.Unauthorized, problemOf("HTTP/1.1 401 Unauthorized\r\n$end"))
+        assertEquals(ServerProblem.NotNivela, problemOf("HTTP/1.1 302 Found\r\nLocation: http://127.0.0.1:1/\r\n$end"))
+        assertEquals(ServerProblem.NotNivela, problemOf("HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n$end"))
+        assertEquals(ServerProblem.Failed, problemOf("HTTP/1.1 500 Error\r\n$end"))
+    }
+
+    @Test
+    fun `completa la direccion del servidor sin mandar la clave en claro por internet`() {
+        assertEquals("http://192.168.1.20:8080", normalizeServerUrl(" 192.168.1.20:8080/ "))
+        assertEquals("http://casa.local", normalizeServerUrl("casa.local"))
+        assertEquals("https://nivela.example.com", normalizeServerUrl("nivela.example.com"))
+        assertEquals("http://nivela.example.com", normalizeServerUrl("http://nivela.example.com"))
+        for (bad in listOf("", "  ", "ftp://casa", "con espacio.com", "http://", "https://u:p@casa.com", "casa.com?x=1")) assertNull(bad, normalizeServerUrl(bad))
+    }
+
+    @Test
+    fun `los registros sobreviven a guardarse`() {
+        val events = listOf(
+            DiaryEvent("1", 5, EventKind.Insulin, 4.5, "Rápida"), DiaryEvent("2", 6, EventKind.Note, null, "con \"comillas\""), DiaryEvent("3", 7, EventKind.Carbs, 20.0),
+        )
+        assertEquals(events, decode(encode(events)))
+    }
+
+    @Test
+    fun `los ajustes se guardan y se respeta el tema de la version anterior`() {
+        val app = RuntimeEnvironment.getApplication()
+        app.getSharedPreferences("nivela", 0).edit().putBoolean("dark", true).commit()
+        val store = SettingsStore(app)
+        assertEquals(ThemeChoice.Midnight, store.settings.value.theme)
+        store.update { it.copy(theme = ThemeChoice.System, range = TargetRange(75, 150), tone = Tone.Siren, server = ServerConfig("http://a", "b")) }
+        val again = SettingsStore(app).settings.value
+        assertEquals(store.settings.value, again)
+        assertTrue(again.embeddedSecret.length >= 12)
+        assertFalse("la clave no se imprime", ServerConfig("http://a", "secreta").toString().contains("secreta"))
+    }
+
+    @Test
+    fun `cada tono suena fuerte y se repite sin chasquidos`() {
+        for (tone in Tone.entries) {
+            val samples = ToneSynth.loop(tone)
+            assertTrue("$tone dura menos de lo previsto", samples.size > ToneSynth.SAMPLE_RATE / 2)
+            assertTrue("$tone es muy débil", samples.maxOf { abs(it.toInt()) } > Short.MAX_VALUE / 3)
+            assertTrue("$tone hace clic al repetirse", abs(samples.first() - samples.last()) < 600)
+        }
+    }
+}

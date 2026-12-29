@@ -3,10 +3,13 @@ package dev.dawnt.nivela
 
 import android.app.Application
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -24,22 +27,25 @@ class NivelaDashboardActivityTest {
     @get:Rule
     val rule = createAndroidComposeRule<NivelaDashboardActivity>()
 
+    @After
+    fun forget() = Nivela.replace(null)
+
     private fun text(id: Int) = rule.activity.getString(id)
 
     @Test
     fun `sin motor lo explica y lleva a la pantalla clasica`() {
-        rule.onNodeWithText(text(R.string.nivela_engine_failed)).assertIsDisplayed()
-        rule.onNodeWithText(text(R.string.nivela_settings_note)).assertExists()
-        rule.onNodeWithContentDescription(text(R.string.nivela_settings)).performClick()
+        rule.waitUntil(5_000) { runCatching { rule.onNodeWithText(text(R.string.nivela_engine_failed)).assertIsDisplayed() }.isSuccess }
+        // El servicio también arranca al abrir la app; aquí interesa la pantalla
+        rule.onNodeWithText(text(R.string.nivela_classic)).performClick()
         val intent = shadowOf(rule.activity).nextStartedActivity
         assertEquals(MainActivity::class.java.name, intent.component?.className)
-        assertEquals("settings", intent.getStringExtra("nivela.screen"))
     }
 
     @Test
-    fun `el tema elegido se conserva al recrear`() {
-        rule.onNodeWithContentDescription(text(R.string.nivela_theme_dark)).performClick()
+    fun `el tema elegido y la hoja abierta se conservan al recrear`() {
+        rule.onNodeWithContentDescription(text(R.string.nivela_settings)).performClick()
+        rule.onNodeWithText(text(R.string.nivela_theme_midnight)).performScrollTo().performClick()
         rule.activityRule.scenario.recreate()
-        rule.onNodeWithContentDescription(text(R.string.nivela_theme_light)).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.nivela_theme_midnight)).performScrollTo().assertIsSelected()
     }
 }

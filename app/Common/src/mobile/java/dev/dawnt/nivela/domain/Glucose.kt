@@ -30,12 +30,22 @@ object Standard {
     const val VERY_HIGH = 250.0
 }
 
+/** Rango objetivo elegido en Ajustes, en mg/dL. No cambia cuándo suenan las alarmas. */
+data class TargetRange(val low: Int = 70, val high: Int = 180) {
+    companion object {
+        val Standard = TargetRange()
+        val Tight = TargetRange(70, 140)
+        val LOW_LIMITS = 65..100
+        val HIGH_LIMITS = 130..200
+    }
+}
+
 enum class GlucoseZone { VeryLow, Low, InRange, High, VeryHigh }
 
-fun zoneOf(mgdl: Double): GlucoseZone = when {
+fun zoneOf(mgdl: Double, range: TargetRange = TargetRange.Standard): GlucoseZone = when {
     mgdl < Standard.VERY_LOW -> GlucoseZone.VeryLow
-    mgdl < Standard.LOW -> GlucoseZone.Low
-    mgdl <= Standard.HIGH -> GlucoseZone.InRange
+    mgdl < range.low -> GlucoseZone.Low
+    mgdl <= range.high -> GlucoseZone.InRange
     mgdl <= Standard.VERY_HIGH -> GlucoseZone.High
     else -> GlucoseZone.VeryHigh
 }
@@ -114,7 +124,7 @@ private fun round(value: Double, decimals: Int): Double {
     return Math.round(value * k) / k
 }
 
-fun computeStats(readings: List<GlucoseReading>): ClinicalStats? {
+fun computeStats(readings: List<GlucoseReading>, range: TargetRange = TargetRange.Standard): ClinicalStats? {
     if (readings.isEmpty()) return null
     val n = readings.size
     val zones = IntArray(GlucoseZone.entries.size)
@@ -125,7 +135,7 @@ fun computeStats(readings: List<GlucoseReading>): ClinicalStats? {
         sum += r.mgdl
         min = minOf(min, r.mgdl)
         max = maxOf(max, r.mgdl)
-        zones[zoneOf(r.mgdl).ordinal]++
+        zones[zoneOf(r.mgdl, range).ordinal]++
     }
     val mean = sum / n
     val sd = sqrt(readings.sumOf { (it.mgdl - mean) * (it.mgdl - mean) } / n)

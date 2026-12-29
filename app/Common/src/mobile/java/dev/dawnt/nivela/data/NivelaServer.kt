@@ -1,0 +1,194 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package dev.dawnt.nivela.data
+
+import dev.dawnt.nivela.domain.DiaryEvent
+import dev.dawnt.nivela.domain.EventKind
+import dev.dawnt.nivela.domain.GlucoseReading
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runInterruptible
+import org.json.JSONArray
+import org.json.JSONException
+import org.json.JSONObject
+import java.io.ByteArrayOutputStream
+import java.io.IOException
+import java.io.InputStream
+import java.net.HttpURLConnection
+import java.net.URL
+
+/** Lo que Nivela usa de GET /api/nivela/overview. */
+class Overview(
+    /** De la más antigua a la más reciente. */
+    val readings: List<GlucoseReading>,
+    val events: List<DiaryEvent>,
+    val mgdlPerMinute: Float?,
+    val sensor: String?,
+)
+
+enum class Signal { Excellent, Good, Weak, None }
+
+data class MeshNode(
+    val id: String,
+    val name: String,
+    val platform: String,
+    val online: Boolean,
+    val ageSeconds: Long,
+    val rssi: Int?,
+    /** Tiene la conexión con el sensor; lo decide el servidor. */
+    val leader: Boolean,
+) {
+    val signal: Signal
+        get() = when {
+            !online || rssi == null -> Signal.None
+            rssi >= -60 -> Signal.Excellent
+            rssi >= -75 -> Signal.Good
+            else -> Signal.Weak
+        }
+}
+
+/** Por qué no se pudo hablar con el servidor, en términos que la pantalla puede explicar. */
+enum class ServerProblem { Unreachable, Unauthorized, NotNivela, Failed }
+
+class ServerException(val problem: ServerProblem, cause: Throwable? = null) : IOException(problem.name, cause)
+
+/** Cliente de lectura del servidor de casa. Contrato en back/MESH_API.md y back/src/api/nivela.rs. */
+interface NivelaServer {
+    suspend fun overview(server: ServerConfig, hours: Int): Overview
+    suspend fun topology(server: ServerConfig): List<MeshNode>
+}
+
+class HttpNivelaServer : NivelaServer {
+    override suspend fun overview(server: ServerConfig, hours: Int) = get(server, "overview?hours=$hours", ::parseOverview)
+    override suspend fun topology(server: ServerConfig) = get(server, "mesh/topology", ::parseTopology)
+
+    private suspend fun <T> get(server: ServerConfig, path: String, parse: (String) -> T): T {
+        val body = runInterruptible(Dispatchers.IO) { fetch(server, path) }
+        return try {
+            parse(body)
+        } catch (e: JSONException) {
+            throw ServerException(ServerProblem.NotNivela, e)
+        }
+    }
+
+    private fun fetch(server: ServerConfig, path: String): String {
+        val connection = try {
+            URL("${server.url}/api/nivela/$path").openConnection() as HttpURLConnection
+        } catch (e: IOException) {
+            throw ServerException(ServerProblem.Unreachable, e)
+        }
+        try {
+            connection.connectTimeout = 8_000
+            connection.readTimeout = 15_000
+            // Una redirección se llevaría la clave a otro equipo
+            connection.instanceFollowRedirects = false
+            connection.setRequestProperty("Accept", "application/json")
+            if (server.secret.isNotEmpty()) connection.setRequestProperty("api-secret", server.secret)
+            val code = connection.responseCode
+            if (code == 401 || code == 403) throw ServerException(ServerProblem.Unauthorized)
+            if (code == 404 || code in 300..399) throw ServerException(ServerProblem.NotNivela)
+            if (code != 200) throw ServerException(ServerProblem.Failed)
+            if (connection.contentType?.contains("json") != true) throw ServerException(ServerProblem.NotNivela)
+            return connection.inputStream.use { it.readLimited() }
+        } catch (e: ServerException) {
+            throw e
+        } catch (e: IOException) {
+            throw ServerException(ServerProblem.Unreachable, e)
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private fun InputStream.readLimited(): String {
+        val out = ByteArrayOutputStream()
+        val buffer = ByteArray(16 * 1024)
+        while (true) {
+            val n = read(buffer)
+            if (n < 0) return out.toString("UTF-8")
+            out.write(buffer, 0, n)
+            if (out.size() > MAX_BYTES) throw ServerException(ServerProblem.Failed)
+        }
+    }
+
+    private companion object {
+        /** 14 días a una lectura por minuto son unos 6 MB. */
+        const val MAX_BYTES = 24 * 1024 * 1024
+    }
+}
+
+private fun JSONArray?.objects(): List<JSONObject> = if (this == null) emptyList() else List(length()) { getJSONObject(it) }
+private fun JSONObject.text(key: String): String? = if (isNull(key)) null else optString(key).trim().takeIf(String::isNotEmpty)
+private fun JSONObject.number(key: String): Double? = if (isNull(key)) null else optDouble(key).takeIf(Double::isFinite)
+
+internal fun parseOverview(body: String): Overview {
+    val json = JSONObject(body)
+    // Sin esto, cualquier JSON con otra forma pasaría por un servidor sin lecturas
+    val entries = json.getJSONArray("entries").objects()
+    val readings = entries
+        .map { GlucoseReading(it.getLong("date"), it.getDouble("sgv")) }
+        .filter { it.mgdl > 0 && it.timeMs > 0 }
+        .sortedBy { it.timeMs }
+        .distinctBy { it.timeMs }
+    val latest = if (json.isNull("latest")) null else json.getJSONObject("latest")
+    return Overview(
+        readings = readings,
+        events = json.optJSONArray("treatments").objects().mapNotNull(::parseEvent),
+        mgdlPerMinute = latest?.text("direction")?.let(::rateOf),
+        sensor = latest?.text("sensorId") ?: latest?.text("device"),
+    )
+}
+
+/** El punto medio de cada tramo de direction_from_rate en back/src/model.rs. */
+private fun rateOf(direction: String): Float? = when (direction) {
+    "DoubleUp" -> 3.5f
+    "SingleUp" -> 2.5f
+    "FortyFiveUp" -> 1.5f
+    "Flat" -> 0f
+    "FortyFiveDown" -> -1.5f
+    "SingleDown" -> -2.5f
+    "DoubleDown" -> -3.5f
+    else -> null
+}
+
+private fun parseEvent(json: JSONObject): DiaryEvent? {
+    val time = json.optLong("timestamp").takeIf { it > 0 } ?: return null
+    val carbs = json.number("carbs")?.takeIf { it > 0 }
+    val insulin = json.number("insulin")?.takeIf { it > 0 }
+    val minutes = json.number("duration")?.takeIf { it > 0 }
+    val glucose = json.number("glucose")?.takeIf { it > 0 }
+    val (kind, amount) = when {
+        carbs != null -> EventKind.Carbs to carbs
+        insulin != null -> EventKind.Insulin to insulin
+        glucose != null -> EventKind.Fingerstick to glucose
+        minutes != null || json.optString("eventType").contains("exercise", ignoreCase = true) -> EventKind.Exercise to minutes
+        else -> EventKind.Note to null
+    }
+    return DiaryEvent(json.text("_id") ?: "server-$time", time, kind, amount, json.text("notes"))
+}
+
+internal fun parseTopology(body: String): List<MeshNode> {
+    val json = JSONObject(body)
+    val leaders = json.optJSONArray("sensors").objects().mapNotNull {
+        if (it.isNull("activeLease")) null else it.getJSONObject("activeLease").text("leaderNodeId")
+    }.toSet()
+    return json.getJSONArray("nodes").objects().map {
+        val id = it.getString("nodeId")
+        val name = it.text("name") ?: id
+        MeshNode(
+            id = id,
+            name = it.text("room") ?: name,
+            platform = platformName(it.text("platform")) ?: name,
+            online = it.optBoolean("online"),
+            ageSeconds = it.optLong("ageSeconds"),
+            rssi = it.number("lastRssi")?.toInt(),
+            leader = id in leaders,
+        )
+    }.sortedWith(compareByDescending<MeshNode> { it.online }.thenByDescending { it.rssi ?: Int.MIN_VALUE }.thenBy { it.name })
+}
+
+private fun platformName(platform: String?): String? = when {
+    platform == null -> null
+    platform.contains("esp32", true) -> "ESP32"
+    platform.contains("rpi", true) || platform.contains("raspberry", true) -> "Raspberry Pi"
+    platform.contains("android", true) -> "Android"
+    platform.contains("linux", true) -> "Linux"
+    else -> platform
+}

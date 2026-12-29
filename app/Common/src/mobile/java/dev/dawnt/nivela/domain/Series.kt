@@ -109,6 +109,28 @@ fun monotoneSlopes(xs: FloatArray, ys: FloatArray): FloatArray {
     }
 }
 
+/** Un día del calendario local: de medianoche a medianoche, dure 23, 24 o 25 horas. */
+data class Day(val fromMs: Long, val toMs: Long)
+
+/** Los últimos [count] días, del más antiguo a hoy. */
+fun recentDays(nowMs: Long, count: Int, zone: TimeZone = TimeZone.getDefault()): List<Day> {
+    val clock = Calendar.getInstance(zone).apply {
+        timeInMillis = nowMs
+        set(Calendar.HOUR_OF_DAY, 0)
+        set(Calendar.MINUTE, 0)
+        set(Calendar.SECOND, 0)
+        set(Calendar.MILLISECOND, 0)
+        add(Calendar.DAY_OF_MONTH, 1)
+    }
+    val days = ArrayDeque<Day>()
+    repeat(count) {
+        val end = clock.timeInMillis
+        clock.add(Calendar.DAY_OF_MONTH, -1)
+        days.addFirst(Day(clock.timeInMillis, end))
+    }
+    return days
+}
+
 /** Marcas en horas redondas del reloj local, separadas lo justo para que quepan [maxTicks]. */
 fun hourTicks(fromMs: Long, toMs: Long, maxTicks: Float, zone: TimeZone = TimeZone.getDefault()): List<Long> {
     val hours = (toMs - fromMs) / 3_600_000f
@@ -128,9 +150,9 @@ fun hourTicks(fromMs: Long, toMs: Long, maxTicks: Float, zone: TimeZone = TimeZo
     return ticks
 }
 
-/** Escala vertical: siempre incluye el rango 70–180 con aire, y crece si las lecturas se salen. */
-fun chartRange(readings: List<GlucoseReading>): ClosedFloatingPointRange<Double> {
-    val lo = minOf(Standard.LOW - 16, (readings.minOfOrNull { it.mgdl } ?: Double.MAX_VALUE) - 8)
-    val hi = maxOf(Standard.HIGH + 24, (readings.maxOfOrNull { it.mgdl } ?: 0.0) + 12)
+/** Escala vertical: siempre incluye el rango objetivo con aire, y crece si las lecturas se salen. */
+fun chartRange(readings: List<GlucoseReading>, range: TargetRange = TargetRange.Standard): ClosedFloatingPointRange<Double> {
+    val lo = minOf(range.low - 16.0, (readings.minOfOrNull { it.mgdl } ?: Double.MAX_VALUE) - 8)
+    val hi = maxOf(range.high + 24.0, (readings.maxOfOrNull { it.mgdl } ?: 0.0) + 12)
     return lo..hi
 }

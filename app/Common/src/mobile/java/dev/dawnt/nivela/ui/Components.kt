@@ -71,6 +71,7 @@ fun Pressable(
     modifier: Modifier = Modifier,
     shape: Shape = CircleShape,
     contentAlignment: Alignment = Alignment.Center,
+    enabled: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val interaction = remember { MutableInteractionSource() }
@@ -83,14 +84,21 @@ fun Pressable(
             .then(if (focused) Modifier.border(3.dp, focusColor, shape) else Modifier)
             .clip(shape)
             .background(color)
-            .clickable(interaction, indication = null, role = Role.Button, onClick = onClick),
+            .clickable(interaction, indication = null, enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = contentAlignment,
     ) { content() }
 }
 
 @Composable
-fun RoundButton(@DrawableRes icon: Int, label: String, color: Color, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Pressable(onClick, Color.Transparent, color, modifier.size(48.dp).semantics { contentDescription = label }) {
+fun RoundButton(
+    @DrawableRes icon: Int,
+    label: String,
+    color: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    background: Color = Color.Transparent,
+) {
+    Pressable(onClick, background, color, modifier.size(48.dp).semantics { contentDescription = label }) {
         Icon(icon, color, size = 22.dp)
     }
 }
