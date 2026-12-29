@@ -1,0 +1,23 @@
+# Dependencies & builds
+node_modules/
+web/dist/
+web/.vite/
+*.tsbuildinfo
+
+# Local env & data
+.env
+.env.local
+back/data/
+
+# Android / Gradle
+app/.gradle/
+app/build/
+app/Common/build/
+app/Common/.cxx/
+*.apk
+*.aab
+
+# OS / Editors
+.DS_Store
+.idea/
+*.swp
