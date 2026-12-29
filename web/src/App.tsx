@@ -323,6 +323,7 @@ export function App() {
         alertsOn={alerts.settings.on}
         onOpenAlerts={() => setAlertsOpen(true)}
         onOpenReport={report.show}
+        onBedside={() => void openBedside()}
         onRecord={canRecord ? () => setEventOpen(true) : undefined}
       >
         <GlucoseChart
@@ -457,7 +458,6 @@ export function App() {
           unit={unit}
           demo={config.mode === 'demo'}
           onClose={() => setAlertsOpen(false)}
-          onBedside={() => void openBedside()}
         />
       )}
       {bedsideOpen && (

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { MoonStar, Play, Upload } from 'lucide-react';
+import { Play, Upload } from 'lucide-react';
 import type { GlucoseUnit } from '../types';
 import {
   ALERT_ZONES,
@@ -22,7 +22,6 @@ interface AlertsModalProps {
   unit: GlucoseUnit;
   demo: boolean;
   onClose: () => void;
-  onBedside: () => void;
 }
 
 const PROBLEM: Partial<Record<NotifyStatus, string>> = {
@@ -35,29 +34,10 @@ const PROBLEM: Partial<Record<NotifyStatus, string>> = {
   default: 'Falta dar permiso para las notificaciones. El sonido y el aviso dentro de la página sí funcionan.',
 };
 
-export function AlertsModal({ alerts, unit, demo, onClose, onBedside }: AlertsModalProps) {
+export function AlertsModal({ alerts, unit, demo, onClose }: AlertsModalProps) {
   const ref = useRef<HTMLDialogElement | null>(null);
   const { settings, permission } = alerts;
   const problem = settings.on ? PROBLEM[permission] : undefined;
-  const bedside = (
-    <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3 rounded-3xl px-5 py-4" style={{ backgroundColor: 'var(--surface-subtle)' }}>
-      <p className="min-w-0 flex-1 basis-56 text-[0.9375rem]">
-        <strong className="block text-[1.0625rem] font-semibold">Modo mesita</strong>
-        Para dormir: tu glucosa en grande sobre una pantalla oscura que no se apaga.
-      </p>
-      <button
-        type="button"
-        className="btn-primary flex items-center gap-2"
-        onClick={() => {
-          onBedside(); // primero, mientras dura el gesto: la pantalla completa lo exige
-          ref.current?.close();
-        }}
-      >
-        <MoonStar aria-hidden="true" className="h-5 w-5 shrink-0" />
-        Abrir
-      </button>
-    </div>
-  );
 
   return (
     <Dialog ref={ref} id="alerts-title" title="Avisos" onClose={onClose}>
@@ -76,7 +56,6 @@ export function AlertsModal({ alerts, unit, demo, onClose, onBedside }: AlertsMo
               El navegador te pedirá permiso. Solo se usa para avisarte de tu glucosa.
             </p>
           )}
-          {bedside}
         </div>
       ) : (
         <>
@@ -91,7 +70,6 @@ export function AlertsModal({ alerts, unit, demo, onClose, onBedside }: AlertsMo
             </div>
           )}
           {permission === 'granted' && <ClosedPage alerts={alerts} />}
-          {bedside}
           {alerts.soundFailed && (
             <p role="alert" className="mt-5 text-[0.9375rem] font-semibold">
               El navegador no dejó sonar. Permite el audio en los ajustes del sitio, junto a la dirección, y vuelve a

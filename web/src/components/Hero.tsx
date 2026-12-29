@@ -1,4 +1,4 @@
-import { ArrowRight, Moon, Plus, FileText, SlidersHorizontal, Sun, Bell, BellRing } from 'lucide-react';
+import { ArrowRight, Moon, MoonStar, Plus, FileText, SlidersHorizontal, Sun, Bell, BellRing } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { GlucosePoint, GlucoseUnit } from '../types';
 import {
@@ -13,6 +13,9 @@ import { Count } from './Count';
 
 /** Sin lectura en este tiempo, el número ya no se presenta como actual. */
 const STALE_MS = 15 * 60_000;
+
+const ACTION =
+  'flex min-h-11 items-center gap-1.5 rounded-full bg-(--hero-tint) pl-3 pr-4 text-left text-[0.9375rem] font-semibold sm:gap-2 sm:pl-4 sm:pr-5 sm:text-base';
 
 interface HeroProps {
   latest: GlucosePoint | null;
@@ -32,6 +35,7 @@ interface HeroProps {
   /** Falta cuando la conexión no permite registrar eventos. */
   onRecord?: () => void;
   onOpenReport: () => void;
+  onBedside: () => void;
   /** La gráfica principal. */
   children: ReactNode;
 }
@@ -143,16 +147,18 @@ export function Hero(p: HeroProps) {
                 </p>
               )
             )}
-            {p.onRecord && (
-              <button
-                type="button"
-                onClick={p.onRecord}
-                className="no-print mt-4 flex min-h-11 items-center gap-2 rounded-full bg-(--hero-tint) pl-4 pr-5 text-base font-semibold"
-              >
-                <Plus aria-hidden="true" className="h-5 w-5 shrink-0" />
-                Registrar evento
+            <div className="no-print mt-4 flex flex-wrap gap-2">
+              {p.onRecord && (
+                <button type="button" onClick={p.onRecord} className={ACTION}>
+                  <Plus aria-hidden="true" className="h-5 w-5 shrink-0" />
+                  Registrar evento
+                </button>
+              )}
+              <button type="button" onClick={p.onBedside} className={ACTION}>
+                <MoonStar aria-hidden="true" className="h-5 w-5 shrink-0" />
+                Modo mesita
               </button>
-            )}
+            </div>
           </div>
         </div>
         {p.children}
