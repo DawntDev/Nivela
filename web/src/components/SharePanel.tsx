@@ -32,7 +32,7 @@ const message = (e: unknown) => (e instanceof Error ? e.message : 'Algo falló. 
 export function SharePanel({ source, onSecret }: { source: Source; onSecret: (secret: string) => void }) {
   const [links, setLinks] = useState<ShareLink[] | null>(null);
   const [locked, setLocked] = useState(false);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState<boolean | null>(null);
   const [secret, setSecret] = useState('');
   const [secretError, setSecretError] = useState('');
   const [error, setError] = useState('');
@@ -40,7 +40,9 @@ export function SharePanel({ source, onSecret }: { source: Source; onSecret: (se
   const [labelError, setLabelError] = useState('');
   const [hours, setHours] = useState(24 * 30);
   const [busy, setBusy] = useState(false);
+  const [copiedPublic, setCopiedPublic] = useState<'no' | 'yes' | 'failed'>('no');
   const labelRef = useRef<HTMLInputElement | null>(null);
+  const copyTimer = useRef(0);
 
   const load = useCallback(async () => {
     try {
@@ -55,12 +57,30 @@ export function SharePanel({ source, onSecret }: { source: Source; onSecret: (se
 
   useEffect(() => {
     let alive = true;
-    void load();
-    void isPublic(source).then((v) => alive && setOpen(v));
+    setOpen(null);
+    void isPublic(source).then((pub) => {
+      if (!alive) return;
+      setOpen(pub);
+      if (!pub) void load();
+    });
     return () => {
       alive = false;
+      window.clearTimeout(copyTimer.current);
     };
   }, [load, source]);
+
+  const publicUrl = source.baseUrl.trim().replace(/\/+$/, '') || window.location.origin;
+
+  const copyPublicUrl = async () => {
+    window.clearTimeout(copyTimer.current);
+    try {
+      await navigator.clipboard.writeText(publicUrl);
+      setCopiedPublic('yes');
+      copyTimer.current = window.setTimeout(() => setCopiedPublic('no'), 2500);
+    } catch {
+      setCopiedPublic('failed');
+    }
+  };
 
   const unlock = async (e: FormEvent) => {
     e.preventDefault();
@@ -93,18 +113,43 @@ export function SharePanel({ source, onSecret }: { source: Source; onSecret: (se
     setBusy(false);
   };
 
+  if (open === null) return null;
+
+  if (open) {
+    return (
+      <Section id="share-title" title="Compartir">
+        <div className="mt-3 space-y-3 rounded-3xl px-5 py-4 text-[0.9375rem]" style={{ backgroundColor: 'var(--surface-subtle)' }}>
+          <p>
+            <strong className="font-semibold">Tu servidor permite leer sin enlace.</strong> Quien esté en tu red puede ver tus
+            datos aunque revoques el suyo. Se cierra con NIVELA_PUBLIC_READ=false en el servidor.
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" className="btn-quiet flex items-center gap-2" onClick={() => void copyPublicUrl()}>
+              {copiedPublic === 'yes' ? (
+                <Check aria-hidden="true" className="h-5 w-5 shrink-0" />
+              ) : (
+                <Copy aria-hidden="true" className="h-5 w-5 shrink-0" />
+              )}
+              {copiedPublic === 'yes' ? 'Enlace copiado' : 'Copiar enlace'}
+            </button>
+            <p role="status" className="text-[0.9375rem] font-semibold empty:hidden">
+              {copiedPublic === 'failed' ? 'Cópialo a mano:' : ''}
+            </p>
+          </div>
+          {copiedPublic === 'failed' && (
+            <input readOnly value={publicUrl} aria-label="Enlace de tu servidor" onFocus={(e) => e.target.select()} className="field mt-0!" />
+          )}
+        </div>
+      </Section>
+    );
+  }
+
   return (
     <Section id="share-title" title="Compartir">
       <p className="mt-2 text-[0.9375rem]" style={{ color: 'var(--muted)' }}>
         Un enlace para que alguien vea tu glucosa sin poder cambiar nada. Solo abre donde se pueda llegar a tu servidor: si
         está en tu red, desde tu red.
       </p>
-      {open && (
-        <p className="mt-3 rounded-3xl px-5 py-4 text-[0.9375rem]" style={{ backgroundColor: 'var(--surface-subtle)' }}>
-          <strong className="font-semibold">Tu servidor permite leer sin enlace.</strong> Quien esté en tu red puede ver tus
-          datos aunque revoques el suyo. Se cierra con NIVELA_PUBLIC_READ=false en el servidor.
-        </p>
-      )}
 
       {locked ? (
         <form onSubmit={(e) => void unlock(e)} noValidate className="mt-5 space-y-4" aria-label="Secreto para compartir">
