@@ -9,7 +9,7 @@ use std::path::PathBuf;
 
 use tokio::net::TcpListener;
 use tokio::sync::broadcast;
-use tracing::info;
+use tracing::{info, warn};
 
 use crate::api::{build_router, AdapterFlags, AppState};
 use crate::db::Db;
@@ -46,8 +46,23 @@ async fn main() {
         )
         .init();
 
-    let addr_str = env_or("NIVELA_ADDR", "0.0.0.0:8080");
     let db_path = PathBuf::from(env_or("NIVELA_DB_PATH", "./data/nivela.db"));
+
+    // Optional CLI subcommand: `nivela-back backup <dest_path> [source_db_path]`
+    let args: Vec<String> = env::args().collect();
+    if args.get(1).map(String::as_str) == Some("backup") {
+        let dest = args
+            .get(2)
+            .map(PathBuf::from)
+            .expect("usage: nivela-back backup <dest_path> [source_db_path]");
+        let src = args.get(3).map(PathBuf::from).unwrap_or(db_path);
+        let db = Db::open(&src).expect("failed to open SQLite WAL database for backup");
+        db.backup_to(&dest).expect("failed to create WAL-safe SQLite backup");
+        info!(source = %src.display(), dest = %dest.display(), "SQLite backup completed");
+        return;
+    }
+
+    let addr_str = env_or("NIVELA_ADDR", "0.0.0.0:8080");
     let api_secret = env_or("NIVELA_API_SECRET", "");
     let public_read = env_bool("NIVELA_PUBLIC_READ", true);
     let low_limit = env_i32("NIVELA_LOW_LIMIT", 70);
@@ -77,6 +92,7 @@ async fn main() {
         ));
     }
 
+    let db_for_shutdown = db.clone();
     let state = AppState {
         db,
         tx,
@@ -105,9 +121,32 @@ async fn main() {
         .with_graceful_shutdown(shutdown_signal())
         .await
         .expect("server failed");
+
+    match db_for_shutdown.checkpoint_wal() {
+        Ok(()) => info!("SQLite WAL checkpoint complete"),
+        Err(e) => warn!(error = %e, "SQLite WAL checkpoint failed during shutdown"),
+    }
 }
 
 async fn shutdown_signal() {
-    let _ = tokio::signal::ctrl_c().await;
-    info!("shutting down Nivela backend...");
+    let ctrl_c = async {
+        let _ = tokio::signal::ctrl_c().await;
+    };
+
+    #[cfg(unix)]
+    let terminate = async {
+        if let Ok(mut sig) = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()) {
+            sig.recv().await;
+        } else {
+            std::future::pending::<()>().await;
+        }
+    };
+
+    #[cfg(not(unix))]
+    let terminate = std::future::pending::<()>();
+
+    tokio::select! {
+        _ = ctrl_c => info!("received SIGINT, shutting down Nivela backend..."),
+        _ = terminate => info!("received SIGTERM, shutting down Nivela backend..."),
+    }
 }
