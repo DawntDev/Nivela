@@ -88,9 +88,10 @@
 
 - [x] Endpoints base de ingesta y registro de nodos Mesh en `back/` (`/api/nivela/mesh/ingest`, `/api/nivela/mesh/nodes` con `node_id`, `sensor_id`, `rssi`).
 - [x] Selección automática de fuente óptima y métricas por nodo en `back/` (`back/src/mesh.rs`: suavizado EMA de RSSI, histéresis de +8 dB, *dwell* mínimo de 45 s, `POST /api/nivela/mesh/heartbeat`, `GET /api/nivela/mesh/topology`, `DELETE /api/nivela/mesh/nodes/{node_id}`, contrato en `back/MESH_API.md`).
-- [x] Crear agente ligero en **Rust puro** (`mesh/`, sin dependencias C) para Linux / laptops / Raspberry Pi (`Dockerfile` + `nivela-mesh.service`):
-  - [x] Escucha pasiva BLE multi-sensor vía BlueZ D-Bus (`zbus`, `Transport=le`, `DuplicateData=true`, sin competir por GATT, clasificador para Libre 2/3, Dexcom, AiDEX X/LinX, Accu-Chek, CareSens Air y Sibionics).
+- [x] Crear agente ligero multiplataforma en **Rust** (`mesh/`, binarios nativos sin Docker para Linux x86_64/ARM64, Windows `.exe` WinRT y macOS CoreBluetooth + instaladores `systemd` / Windows / `launchd`):
+  - [x] Escucha pasiva BLE multi-sensor vía BlueZ D-Bus (`zbus` en Linux) y `btleplug` (Windows/macOS), sin competir por GATT, con clasificador para Libre 2/3, Dexcom, AiDEX X/LinX, Accu-Chek, CareSens Air y Sibionics.
   - [x] *Relay* automático por Wi-Fi/LAN al servidor central con *hub* HTTP local opcional (`--relay-addr`), *spool* offline en JSONL y deduplicación por `(sensorId, bucket_15s)`.
+- [x] App servicio ligera en **Android** (`mesh/android/`, Kotlin Foreground Service BLE pasivo para reciclar teléfonos viejos por habitación) + **GitHub Actions** (`.github/workflows/mesh-release.yml`) para compilar y publicar automáticamente `.exe`, binarios Linux/Pi, macOS y `.apk` en GitHub Releases.
 - [x] Implementar coordinación de relevo (*leader handoff*): *leases* exclusivos por sensor (`/api/nivela/mesh/lease/acquire` y `release`, `HandoffManager` + trait `GattDriverHook`) garantizando un solo nodo activo en GATT por sensor a la vez.
 - [x] Explorar y documentar nodos dedicados de bajo costo en **ESP32 (`esp-rs`)** por habitación (`mesh/esp32/README.md`: BoM ESP32-C3/S3, pila NimBLE pasiva y puente LAN → HTTPS).
 
