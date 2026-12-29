@@ -1,4 +1,5 @@
 pub mod drivers;
+pub mod embedded_server;
 pub mod model;
 pub mod sensors;
 

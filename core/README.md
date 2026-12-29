@@ -8,6 +8,7 @@ Librería compartida en **Rust puro** (cero dependencias OpenSSL) con modelos cl
 |---|---|---|
 | `model.rs` | Modelos, TIR, GMI, CV, AGP 24 h, resúmenes diarios, bucket 15 s | 100 % Rust puro |
 | `sensors.rs` | Clasificador BLE multi-sensor (8 familias CGM) | 100 % Rust puro |
+| `embedded_server.rs` | **Servidor HTTP embebido** para usar Nivela sin homelab (`/health`, `/api/nivela/overview`, `/api/nivela/entries`, `/api/nivela/export.csv`, `/sgv.json`, `/api/v1/entries/sgv.json`, HTML en vivo en `/`, `api-secret` opcional y CORS) | 100 % Rust puro (`std::net`) |
 | `drivers/accu_chek.rs` | **Accu-Chek SmartGuide** (`ShortFloat`, mediciones, errores, baja `<40`, comandos) | 100 % Rust puro |
 | `drivers/aidex_x.rs` | **AiDEX X / LinX** (CRC8/16/32, derivación MD5 128-bit, AES-128-CFB128, Op 101 y anuncios pasivos Nordic `0x0059`) | 100 % Rust puro |
 | `drivers/sibionics3.rs` | **Sibionics GS3 V3** (AES-128-OFB por paquete, auth, historial y registros) | 100 % Rust puro |
@@ -21,4 +22,10 @@ Librería compartida en **Rust puro** (cero dependencias OpenSSL) con modelos cl
 
 ```bash
 docker build --progress=plain ./core
+```
+
+Para compilar `libnivela_core.so` (`arm64-v8a`) y regenerar `nivela_core.kt` directo en `app/Common/src/mobile/`:
+
+```bash
+./core/scripts/build-android.sh
 ```
