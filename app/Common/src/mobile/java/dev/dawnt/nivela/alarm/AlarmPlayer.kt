@@ -35,14 +35,36 @@ class AlarmPlayer(private val context: Context) {
     private val totalSilence = TotalSilence(context)
     private var track: AudioTrack? = null
     private var vibrating = false
+    private val voice = AlarmVoice(context, attributes) { talking ->
+        duck = if (talking) 0.15f else 1f
+        applyVolume()
+    }
 
-    /** Suena y vibra hasta [stop]. Empieza a medio volumen y sube, más deprisa si es urgente. */
-    fun start(tone: Tone, kind: AlarmKind) {
+    /** Volumen de la rampa, y cuánto baja mientras habla la voz. */
+    private var level = 1f
+    private var duck = 1f
+
+    /**
+     * Suena y vibra hasta [stop]. Empieza a medio volumen y sube, más deprisa si es urgente.
+     *
+     * @param vibrateFirst solo vibra durante [VIBRATE_FIRST_MS]; si el teléfono no vibra, suena ya
+     * @param say lo que se lee en voz alta, con la lectura de ese momento; null si no se quiere voz
+     */
+    fun start(tone: Tone, kind: AlarmKind, vibrateFirst: Boolean = false, say: (() -> String)? = null) {
         stop()
         totalSilence.lift()
-        play(tone, loops = -1)
-        ramp(System.nanoTime(), if (kind == AlarmKind.Urgent) 8_000 else 25_000)
         vibrate(kind)
+        val sound = {
+            play(tone, loops = -1)
+            ramp(System.nanoTime(), if (kind == AlarmKind.Urgent) 8_000 else 25_000)
+            if (say != null) speak(say)
+        }
+        if (vibrateFirst && vibrating) handler.postDelayed(sound, VIBRATE_FIRST_MS) else sound()
+    }
+
+    private fun speak(say: () -> String) {
+        voice.say(say())
+        handler.postDelayed({ speak(say) }, SPEAK_EVERY_MS)
     }
 
     /** Una muestra corta, con el volumen real de alarma. */
@@ -59,6 +81,9 @@ class AlarmPlayer(private val context: Context) {
             it.release()
         }
         track = null
+        voice.stop()
+        duck = 1f
+        level = 1f
         if (vibrating) vibrator()?.cancel()
         vibrating = false
         totalSilence.restore()
@@ -85,8 +110,13 @@ class AlarmPlayer(private val context: Context) {
 
     private fun ramp(startNs: Long, durationMs: Long) {
         val progress = ((System.nanoTime() - startNs) / 1e6 / durationMs).coerceIn(0.0, 1.0).toFloat()
-        track?.setVolume(0.45f + 0.55f * progress)
+        level = 0.45f + 0.55f * progress
+        applyVolume()
         if (progress < 1f) handler.postDelayed({ ramp(startNs, durationMs) }, 250)
+    }
+
+    private fun applyVolume() {
+        track?.setVolume(level * duck)
     }
 
     /** Distinta para cada alarma, para reconocerla sin mirar. */
@@ -94,7 +124,8 @@ class AlarmPlayer(private val context: Context) {
         val pattern = when (kind) {
             AlarmKind.Urgent -> longArrayOf(0, 900, 150, 900, 250)
             AlarmKind.Low -> longArrayOf(0, 500, 200, 500, 700)
-            AlarmKind.High -> longArrayOf(0, 180, 120, 180, 120, 180, 900)
+            AlarmKind.Forecast, AlarmKind.Falling -> longArrayOf(0, 500, 900)
+            AlarmKind.High, AlarmKind.Rising -> longArrayOf(0, 180, 120, 180, 120, 180, 900)
             AlarmKind.Lost -> longArrayOf(0, 300, 1_200)
         }
         val vibrator = vibrator()?.takeIf { it.hasVibrator() } ?: return
@@ -112,6 +143,11 @@ class AlarmPlayer(private val context: Context) {
     private fun vibrator(): Vibrator? =
         if (Build.VERSION.SDK_INT >= 31) context.getSystemService<VibratorManager>()?.defaultVibrator
         else context.getSystemService()
+
+    companion object {
+        const val VIBRATE_FIRST_MS = 15_000L
+        private const val SPEAK_EVERY_MS = 30_000L
+    }
 }
 
 /**

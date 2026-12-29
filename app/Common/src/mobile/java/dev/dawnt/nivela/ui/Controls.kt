@@ -2,9 +2,14 @@
 package dev.dawnt.nivela.ui
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -43,10 +48,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -65,7 +72,7 @@ fun Card(modifier: Modifier = Modifier, padding: PaddingValues = PaddingValues(1
 fun RowsCard(vararg rows: (@Composable () -> Unit)?, modifier: Modifier = Modifier) {
     Card(modifier, PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
         rows.filterNotNull().forEachIndexed { i, row ->
-            if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(NivelaTheme.colors.border))
+            if (i > 0) Divider()
             row()
         }
     }
@@ -106,6 +113,35 @@ fun OpenRow(@DrawableRes icon: Int, title: String, note: String?, onClick: () ->
         SettingRow(icon, title, note, tint = tint, trailing = chevron.takeIf { LocalDensity.current.fontScale <= 1.5f })
     }
 }
+
+/** Fila que despliega lo que lleva debajo. Ocupa su propia tarjeta. */
+@Composable
+fun Fold(
+    @DrawableRes icon: Int,
+    title: String,
+    note: String?,
+    open: Boolean,
+    onOpen: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    tint: Color = NivelaTheme.colors.accent,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val colors = NivelaTheme.colors
+    val turn = animateFloatAsState(if (open) -90f else 90f, tween(200), label = "chevron")
+    val spoken = stringResource(if (open) R.string.nivela_expanded else R.string.nivela_collapsed)
+    Card(modifier, PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
+        SettingRow(
+            icon, title, note,
+            Modifier.clickable(remember { MutableInteractionSource() }, null, role = Role.Button) { onOpen(!open) }.semantics { stateDescription = spoken }, tint,
+        ) { Icon(R.drawable.nivela_ic_chevron, colors.ink, Modifier.graphicsLayer { rotationZ = turn.value }) }
+        AnimatedVisibility(open, enter = expandVertically(tween(260, easing = Motion.EaseOut)) + fadeIn(), exit = shrinkVertically(tween(200, easing = Motion.EaseOut)) + fadeOut()) {
+            Column(content = content)
+        }
+    }
+}
+
+@Composable
+fun Divider() = Box(Modifier.fillMaxWidth().height(1.dp).background(NivelaTheme.colors.border))
 
 @Composable
 fun IconTile(@DrawableRes icon: Int, tint: Color, modifier: Modifier = Modifier) {

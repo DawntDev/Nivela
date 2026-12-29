@@ -134,7 +134,7 @@ fun recentDays(nowMs: Long, count: Int, zone: TimeZone = TimeZone.getDefault()):
 /** Marcas en horas redondas del reloj local, separadas lo justo para que quepan [maxTicks]. */
 fun hourTicks(fromMs: Long, toMs: Long, maxTicks: Float, zone: TimeZone = TimeZone.getDefault()): List<Long> {
     val hours = (toMs - fromMs) / 3_600_000f
-    val stepMinutes = intArrayOf(30, 60, 120, 180, 360, 720).firstOrNull { hours * 60 / it <= maxTicks } ?: 720
+    val stepMinutes = intArrayOf(30, 60, 120, 180, 360, 720, 1440).firstOrNull { hours * 60 / it <= maxTicks } ?: 1440
     val clock = Calendar.getInstance(zone).apply {
         timeInMillis = fromMs
         set(Calendar.HOUR_OF_DAY, 0)
@@ -145,7 +145,8 @@ fun hourTicks(fromMs: Long, toMs: Long, maxTicks: Float, zone: TimeZone = TimeZo
     val ticks = mutableListOf<Long>()
     while (clock.timeInMillis <= toMs) {
         if (clock.timeInMillis >= fromMs) ticks += clock.timeInMillis
-        clock.add(Calendar.MINUTE, stepMinutes)
+        // Un día no siempre dura 24 horas
+        if (stepMinutes == 1440) clock.add(Calendar.DAY_OF_MONTH, 1) else clock.add(Calendar.MINUTE, stepMinutes)
     }
     return ticks
 }
@@ -172,6 +173,26 @@ fun dayParts(readings: List<GlucoseReading>, range: TargetRange = TargetRange.St
     val byPart = readings.groupBy { hourOfDay(it.timeMs, zone) / 6 }
     return DayPart.entries.map { PartStats(it, computeStats(byPart[it.ordinal].orEmpty(), range)) }
 }
+
+/** Una lectura con lo que cambió desde la anterior; [deltaMgdl] es null tras un corte. */
+data class RecentReading(val reading: GlucoseReading, val deltaMgdl: Double?, val trend: Trend)
+
+/** Las últimas [count] lecturas, la más nueva primero. La flecha resume unos 5 minutos; el cambio, solo un paso. */
+fun recentReadings(readings: List<GlucoseReading>, count: Int): List<RecentReading> =
+    (readings.lastIndex downTo maxOf(0, readings.size - count)).map { i ->
+        val previous = readings.getOrNull(i - 1)?.takeIf { readings[i].timeMs - it.timeMs <= STALE_MS }
+        val rate = recentDelta(readings.subList(maxOf(0, i - 15), i + 1))?.let { it / 5 }
+        RecentReading(readings[i], previous?.let { readings[i].mgdl - it.mgdl }, trendOf(rate?.toFloat()))
+    }
+
+/** Cada cuántos minutos llega una lectura, según las últimas; null si aún no se sabe. */
+fun cadenceMinutes(readings: List<GlucoseReading>): Int? {
+    val steps = readings.takeLast(12).zipWithNext { a, b -> b.timeMs - a.timeMs }.sorted()
+    return if (steps.size < 2) null else Math.round(steps[steps.size / 2] / 60_000.0).toInt().coerceAtLeast(1)
+}
+
+/** Parte de los días que ya pasó, en milisegundos. */
+fun elapsedMs(days: List<Day>, nowMs: Long): Long = days.sumOf { (minOf(it.toMs, nowMs) - it.fromMs).coerceAtLeast(0) }
 
 /** Cobertura de varios días juntos; del día de hoy solo cuenta lo que ya pasó. */
 fun joinedCoverage(days: List<Day>, byDay: List<List<GlucoseReading>>, nowMs: Long): Double {

@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.toSize
+import dev.dawnt.nivela.domain.ForecastPoint
 import dev.dawnt.nivela.domain.GlucoseReading
 import dev.dawnt.nivela.domain.GlucoseUnit
 import dev.dawnt.nivela.domain.DiaryEvent
@@ -128,6 +129,7 @@ private data class Plot(val left: Float, val right: Float, val top: Float, val b
  * @param readings todo el historial cargado, para que la curva entre por el borde izquierdo
  * @param visible solo las lecturas del periodo, que son las que se pueden señalar
  * @param events las comidas se marcan con un triángulo al pie
+ * @param forecast la próxima media hora: punteada y con su margen, para que no se confunda con lo medido
  */
 @Composable
 fun GlucoseChart(
@@ -136,7 +138,7 @@ fun GlucoseChart(
     view: ChartView,
     unit: GlucoseUnit,
     colors: HeroColors,
-    clock: Clock,
+    times: ChartTimes,
     selected: GlucoseReading?,
     description: String,
     selectedDescription: String?,
@@ -146,6 +148,7 @@ fun GlucoseChart(
     modifier: Modifier = Modifier,
     range: TargetRange = TargetRange.Standard,
     events: List<DiaryEvent> = emptyList(),
+    forecast: List<ForecastPoint> = emptyList(),
 ) {
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
@@ -230,7 +233,7 @@ fun GlucoseChart(
             Modifier.fillMaxSize().drawWithCache {
                 val runs = cache.at(size.width / density.density)
                 val plot = plotOf(size)
-                drawCurve(runs, plot, tween.current, unit, colors, clock, measurer, compact, range, events) { reveal.value }
+                drawCurve(runs, plot, tween.current, unit, colors, times, measurer, compact, range, events, forecast) { reveal.value }
             },
         )
         Spacer(
@@ -246,7 +249,7 @@ fun GlucoseChart(
                     if (shown > 0f) drawCircle(colors.dot, radius * (0.9f + 0.1f * shown), center, shown)
                 }
                 selected?.takeIf { it.timeMs in now.fromMs..now.toMs }?.let {
-                    drawCursor(it, plot, now, unit, colors, clock, measurer)
+                    drawCursor(it, plot, now, unit, colors, times, measurer)
                 }
             },
         )
@@ -300,11 +303,12 @@ private fun CacheDrawScope.drawCurve(
     view: ChartView,
     unit: GlucoseUnit,
     colors: HeroColors,
-    clock: Clock,
+    times: ChartTimes,
     measurer: TextMeasurer,
     compact: Boolean,
     range: TargetRange,
     events: List<DiaryEvent>,
+    forecast: List<ForecastPoint>,
     reveal: () -> Float,
 ): DrawResult {
     val low = range.low.toDouble()
@@ -321,9 +325,10 @@ private fun CacheDrawScope.drawCurve(
         val limit = it == low || it == high
         measurer.measure(formatGlucose(it, unit), NivelaType.axis.copy(fontWeight = if (limit) FontWeight.Bold else FontWeight.Normal))
     }
-    val slot = measurer.measure(clock.time(view.toMs), NivelaType.axis).size.width + 20.dp.toPx()
-    val times = hourTicks(view.fromMs, view.toMs, minOf(8f, (plot.right - plot.left) / slot))
-    val timeLabels = times.map { measurer.measure(clock.time(it), NivelaType.axis, maxLines = 1) }
+    val slot = measurer.measure(times.axis(view.toMs), NivelaType.axis).size.width + 20.dp.toPx()
+    // Con varios días, una marca por medianoche
+    val ticks = hourTicks(view.fromMs, view.toMs, minOf(if (times.days) 4f else 8f, (plot.right - plot.left) / slot))
+    val timeLabels = ticks.map { measurer.measure(times.axis(it), NivelaType.axis, maxLines = 1) }
 
     val curve = Path()
     val above = Path()
@@ -341,6 +346,15 @@ private fun CacheDrawScope.drawCurve(
             area.close()
         }
     }
+
+    val ahead = Path()
+    val margin = Path()
+    if (forecast.size > 1) {
+        val xs = FloatArray(forecast.size) { plot.x(forecast[it].timeMs, view) }
+        ahead.addSmooth(xs, FloatArray(forecast.size) { plot.y(forecast[it].mgdl, view) })
+        margin.addBand(xs, FloatArray(forecast.size) { plot.y(forecast[it].high, view) }, FloatArray(forecast.size) { plot.y(forecast[it].low, view) })
+    }
+    val dots = Stroke((if (compact) 3.5f else 4.5f).dp.toPx(), cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(0.5f, 8.dp.toPx()), 8.dp.toPx()))
 
     // La curva toma el color de la zona por la que pasa, con un solo degradado fijado a la escala
     val end = plot.bottom + 8.dp.toPx()
@@ -382,7 +396,7 @@ private fun CacheDrawScope.drawCurve(
             val label = valueLabels[i]
             drawText(label, if (limit) colors.ink else colors.soft, Offset(plot.left - 9.dp.toPx() - label.size.width, y - label.size.height / 2f))
         }
-        times.forEachIndexed { i, t ->
+        ticks.forEachIndexed { i, t ->
             val label = timeLabels[i]
             val x = plot.x(t, view) - label.size.width / 2f
             if (x >= plot.left - 8.dp.toPx() && x + label.size.width <= size.width) {
@@ -393,6 +407,8 @@ private fun CacheDrawScope.drawCurve(
         clipRect(plot.left - overhang, 0f, shown, end) {
             clipRect(bottom = highY.coerceAtLeast(0f)) { drawPath(above, brush, 0.2f) }
             clipRect(top = lowY) { drawPath(below, brush, 0.2f) }
+            drawPath(margin, colors.ink, 0.14f)
+            drawPath(ahead, brush, style = dots)
             drawPath(curve, brush, style = stroke)
         }
     }
@@ -414,12 +430,12 @@ private fun DrawScope.drawCursor(
     view: ChartView,
     unit: GlucoseUnit,
     colors: HeroColors,
-    clock: Clock,
+    times: ChartTimes,
     measurer: TextMeasurer,
 ) {
     val x = plot.x(reading.timeMs, view)
     val y = plot.y(reading.mgdl, view)
-    val label = measurer.measure("${formatGlucose(reading.mgdl, unit)}  ${clock.time(reading.timeMs)}", NivelaType.axis.copy(fontWeight = FontWeight.Bold))
+    val label = measurer.measure("${formatGlucose(reading.mgdl, unit)}  ${times.moment(reading.timeMs)}", NivelaType.axis.copy(fontWeight = FontWeight.Bold))
     val width = label.size.width + 24.dp.toPx()
     val height = label.size.height + 10.dp.toPx()
     val left = (x - width / 2).coerceIn(0f, maxOf(0f, size.width - width))

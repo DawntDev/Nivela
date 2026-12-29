@@ -132,6 +132,31 @@
             android:theme="@style/Theme.Nivela"
             android:turnScreenOn="true"
             tools:targetApi="27" />
+        <!-- Widgets de Nivela. El de Juggluco sigue aparte, arriba. -->
+        <receiver
+            android:name="dev.dawnt.nivela.widget.CompactWidget"
+            android:exported="false"
+            android:icon="@drawable/nivela_launcher"
+            android:label="@string/nivela_widget_compact">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/nivela_widget_compact_info" />
+        </receiver>
+        <receiver
+            android:name="dev.dawnt.nivela.widget.CurveWidget"
+            android:exported="false"
+            android:icon="@drawable/nivela_launcher"
+            android:label="@string/nivela_widget_curve">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/nivela_widget_curve_info" />
+        </receiver>
         <service
             android:name="dev.dawnt.nivela.alarm.NivelaMonitorService"
             android:exported="false"

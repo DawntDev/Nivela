@@ -200,7 +200,7 @@ private fun Key(color: Color, height: Dp, text: String) = Row(verticalAlignment 
 }
 
 /** Área entre dos curvas suaves: va por la de arriba y vuelve por la de abajo. */
-private fun Path.addBand(xs: FloatArray, upper: FloatArray, lower: FloatArray) {
+internal fun Path.addBand(xs: FloatArray, upper: FloatArray, lower: FloatArray) {
     addSmooth(xs, upper)
     val slopes = monotoneSlopes(xs, lower)
     lineTo(xs.last(), lower.last())

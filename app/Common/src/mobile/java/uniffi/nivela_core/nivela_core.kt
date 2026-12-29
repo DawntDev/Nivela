@@ -829,6 +829,52 @@ internal interface UniffiForeignFutureCompleteVoid : com.sun.jna.Callback {
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 // A JNA Library to expose the extern-C FFI definitions.
 // This is an implementation detail which will be called internally by the public API.
 
@@ -880,6 +926,14 @@ internal interface UniffiLib : Library {
     ): RustBuffer.ByValue
     fun uniffi_nivela_core_fn_func_aidex_trend_to_rate(`trend`: Byte,uniffi_out_err: UniffiRustCallStatus, 
     ): Float
+    fun uniffi_nivela_core_fn_func_anytime_parse_computed_record(`bytes`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nivela_core_fn_func_anytime_parse_raw_records(`bytes`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nivela_core_fn_func_anytime_sum(`bytes`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Byte
+    fun uniffi_nivela_core_fn_func_anytime_verify_sum(`bytes`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Byte
     fun uniffi_nivela_core_fn_func_caresens_map_history_point(`seqId`: Int,`lastSeqId`: Int,`lastTimeSecs`: Long,`mgdlExact`: Double,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     fun uniffi_nivela_core_fn_func_caresens_parse_raw_packet(`payload`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -928,6 +982,18 @@ internal interface UniffiLib : Library {
     ): RustBuffer.ByValue
     fun uniffi_nivela_core_fn_func_gs3_valid_frame(`frame`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): Byte
+    fun uniffi_nivela_core_fn_func_ican_aes_cbc_decrypt_pkcs7(`ciphertext`: RustBuffer.ByValue,`key`: RustBuffer.ByValue,`iv`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nivela_core_fn_func_ican_aes_cbc_encrypt_pkcs7(`plaintext`: RustBuffer.ByValue,`key`: RustBuffer.ByValue,`iv`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nivela_core_fn_func_ican_aes_ecb_decrypt(`ciphertext`: RustBuffer.ByValue,`key`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nivela_core_fn_func_ican_aes_ecb_encrypt(`plaintext`: RustBuffer.ByValue,`key`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nivela_core_fn_func_ican_build_auth_iv(`challenge`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nivela_core_fn_func_ican_parse_live_notification(`data`: RustBuffer.ByValue,`aesKey`: RustBuffer.ByValue,`authChallenge`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
     fun uniffi_nivela_core_fn_func_libre2_activation_payload(`uid8`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     fun uniffi_nivela_core_fn_func_libre2_crypt_nfc(`uid8`: RustBuffer.ByValue,`patchInfo6`: RustBuffer.ByValue,`fram344`: RustBuffer.ByValue,`us14day`: Byte,uniffi_out_err: UniffiRustCallStatus, 
@@ -950,9 +1016,35 @@ internal interface UniffiLib : Library {
     ): RustBuffer.ByValue
     fun uniffi_nivela_core_fn_func_libre3_trend_to_rate(`trend`: Byte,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
+    fun uniffi_nivela_core_fn_func_medtrum_build_authorize(`role`: Byte,`key`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nivela_core_fn_func_medtrum_crc8(`data`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Byte
+    fun uniffi_nivela_core_fn_func_medtrum_encode_pdus(`command`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nivela_core_fn_func_medtrum_key_gen(`serialNumber`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    ): Long
+    fun uniffi_nivela_core_fn_func_medtrum_legacy_key_gen(`serialNumber`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    ): Long
+    fun uniffi_nivela_core_fn_func_medtrum_parse_advertised_serial(`manufacturerData`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nivela_core_fn_func_medtrum_parse_cgm_record(`value`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nivela_core_fn_func_medtrum_parse_state_record(`value`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
     fun uniffi_nivela_core_fn_func_mgdl_to_mmol(`mgdl`: Int,uniffi_out_err: UniffiRustCallStatus, 
     ): Double
+    fun uniffi_nivela_core_fn_func_mq_build_confirm(`cmd`: Byte,`crcXorOut`: Short,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nivela_core_fn_func_mq_crc16_modbus(`data`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Short
+    fun uniffi_nivela_core_fn_func_mq_parse_bg_records(`payload`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nivela_core_fn_func_mq_parse_frame(`buffer`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
     fun uniffi_nivela_core_fn_func_nivela_core_version(uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nivela_core_fn_func_ottai_parse_payload(`payload`: RustBuffer.ByValue,`recordWidth`: Byte,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     fun uniffi_nivela_core_fn_func_sibionics_build_ask_index_cmd(`index`: Short,`start0`: Short,`encrypt`: Byte,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
@@ -1110,6 +1202,14 @@ internal interface UniffiLib : Library {
     ): Short
     fun uniffi_nivela_core_checksum_func_aidex_trend_to_rate(
     ): Short
+    fun uniffi_nivela_core_checksum_func_anytime_parse_computed_record(
+    ): Short
+    fun uniffi_nivela_core_checksum_func_anytime_parse_raw_records(
+    ): Short
+    fun uniffi_nivela_core_checksum_func_anytime_sum(
+    ): Short
+    fun uniffi_nivela_core_checksum_func_anytime_verify_sum(
+    ): Short
     fun uniffi_nivela_core_checksum_func_caresens_map_history_point(
     ): Short
     fun uniffi_nivela_core_checksum_func_caresens_parse_raw_packet(
@@ -1158,6 +1258,18 @@ internal interface UniffiLib : Library {
     ): Short
     fun uniffi_nivela_core_checksum_func_gs3_valid_frame(
     ): Short
+    fun uniffi_nivela_core_checksum_func_ican_aes_cbc_decrypt_pkcs7(
+    ): Short
+    fun uniffi_nivela_core_checksum_func_ican_aes_cbc_encrypt_pkcs7(
+    ): Short
+    fun uniffi_nivela_core_checksum_func_ican_aes_ecb_decrypt(
+    ): Short
+    fun uniffi_nivela_core_checksum_func_ican_aes_ecb_encrypt(
+    ): Short
+    fun uniffi_nivela_core_checksum_func_ican_build_auth_iv(
+    ): Short
+    fun uniffi_nivela_core_checksum_func_ican_parse_live_notification(
+    ): Short
     fun uniffi_nivela_core_checksum_func_libre2_activation_payload(
     ): Short
     fun uniffi_nivela_core_checksum_func_libre2_crypt_nfc(
@@ -1180,9 +1292,35 @@ internal interface UniffiLib : Library {
     ): Short
     fun uniffi_nivela_core_checksum_func_libre3_trend_to_rate(
     ): Short
+    fun uniffi_nivela_core_checksum_func_medtrum_build_authorize(
+    ): Short
+    fun uniffi_nivela_core_checksum_func_medtrum_crc8(
+    ): Short
+    fun uniffi_nivela_core_checksum_func_medtrum_encode_pdus(
+    ): Short
+    fun uniffi_nivela_core_checksum_func_medtrum_key_gen(
+    ): Short
+    fun uniffi_nivela_core_checksum_func_medtrum_legacy_key_gen(
+    ): Short
+    fun uniffi_nivela_core_checksum_func_medtrum_parse_advertised_serial(
+    ): Short
+    fun uniffi_nivela_core_checksum_func_medtrum_parse_cgm_record(
+    ): Short
+    fun uniffi_nivela_core_checksum_func_medtrum_parse_state_record(
+    ): Short
     fun uniffi_nivela_core_checksum_func_mgdl_to_mmol(
     ): Short
+    fun uniffi_nivela_core_checksum_func_mq_build_confirm(
+    ): Short
+    fun uniffi_nivela_core_checksum_func_mq_crc16_modbus(
+    ): Short
+    fun uniffi_nivela_core_checksum_func_mq_parse_bg_records(
+    ): Short
+    fun uniffi_nivela_core_checksum_func_mq_parse_frame(
+    ): Short
     fun uniffi_nivela_core_checksum_func_nivela_core_version(
+    ): Short
+    fun uniffi_nivela_core_checksum_func_ottai_parse_payload(
     ): Short
     fun uniffi_nivela_core_checksum_func_sibionics_build_ask_index_cmd(
     ): Short
@@ -1263,6 +1401,18 @@ private fun uniffiCheckApiChecksums(lib: UniffiLib) {
     if (lib.uniffi_nivela_core_checksum_func_aidex_trend_to_rate() != 59557.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_nivela_core_checksum_func_anytime_parse_computed_record() != 46385.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_func_anytime_parse_raw_records() != 59643.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_func_anytime_sum() != 56635.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_func_anytime_verify_sum() != 12357.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_nivela_core_checksum_func_caresens_map_history_point() != 15130.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1335,6 +1485,24 @@ private fun uniffiCheckApiChecksums(lib: UniffiLib) {
     if (lib.uniffi_nivela_core_checksum_func_gs3_valid_frame() != 48023.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_nivela_core_checksum_func_ican_aes_cbc_decrypt_pkcs7() != 4374.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_func_ican_aes_cbc_encrypt_pkcs7() != 52661.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_func_ican_aes_ecb_decrypt() != 41515.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_func_ican_aes_ecb_encrypt() != 54468.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_func_ican_build_auth_iv() != 38762.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_func_ican_parse_live_notification() != 36102.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_nivela_core_checksum_func_libre2_activation_payload() != 46416.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1368,10 +1536,49 @@ private fun uniffiCheckApiChecksums(lib: UniffiLib) {
     if (lib.uniffi_nivela_core_checksum_func_libre3_trend_to_rate() != 28350.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_nivela_core_checksum_func_medtrum_build_authorize() != 1579.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_func_medtrum_crc8() != 23055.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_func_medtrum_encode_pdus() != 31740.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_func_medtrum_key_gen() != 53074.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_func_medtrum_legacy_key_gen() != 702.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_func_medtrum_parse_advertised_serial() != 39991.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_func_medtrum_parse_cgm_record() != 8682.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_func_medtrum_parse_state_record() != 40673.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_nivela_core_checksum_func_mgdl_to_mmol() != 22448.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_nivela_core_checksum_func_mq_build_confirm() != 25325.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_func_mq_crc16_modbus() != 20069.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_func_mq_parse_bg_records() != 10572.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_func_mq_parse_frame() != 49778.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_nivela_core_checksum_func_nivela_core_version() != 34367.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_func_ottai_parse_payload() != 64773.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_nivela_core_checksum_func_sibionics_build_ask_index_cmd() != 42243.toShort()) {
@@ -1956,6 +2163,126 @@ public object FfiConverterTypeAidexReading: FfiConverterRustBuffer<AidexReading>
 
 
 
+data class AnytimeComputedRecord (
+    var `glucoseId`: kotlin.UShort, 
+    var `hypoEarlyWarnMinutes`: kotlin.UByte, 
+    var `hyperEarlyWarnMinutes`: kotlin.UByte, 
+    var `ibNa`: kotlin.Float, 
+    var `iwNa`: kotlin.Float, 
+    var `temperatureC`: kotlin.Float, 
+    var `gluMmol`: kotlin.Float, 
+    var `gluMgdl`: kotlin.Int, 
+    var `referenceBgMmol`: kotlin.Float, 
+    var `errorCode`: kotlin.UByte, 
+    var `trend`: kotlin.UByte, 
+    var `warnCode`: kotlin.UByte, 
+    var `hasGlucose`: kotlin.Boolean
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAnytimeComputedRecord: FfiConverterRustBuffer<AnytimeComputedRecord> {
+    override fun read(buf: ByteBuffer): AnytimeComputedRecord {
+        return AnytimeComputedRecord(
+            FfiConverterUShort.read(buf),
+            FfiConverterUByte.read(buf),
+            FfiConverterUByte.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterUByte.read(buf),
+            FfiConverterUByte.read(buf),
+            FfiConverterUByte.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: AnytimeComputedRecord) = (
+            FfiConverterUShort.allocationSize(value.`glucoseId`) +
+            FfiConverterUByte.allocationSize(value.`hypoEarlyWarnMinutes`) +
+            FfiConverterUByte.allocationSize(value.`hyperEarlyWarnMinutes`) +
+            FfiConverterFloat.allocationSize(value.`ibNa`) +
+            FfiConverterFloat.allocationSize(value.`iwNa`) +
+            FfiConverterFloat.allocationSize(value.`temperatureC`) +
+            FfiConverterFloat.allocationSize(value.`gluMmol`) +
+            FfiConverterInt.allocationSize(value.`gluMgdl`) +
+            FfiConverterFloat.allocationSize(value.`referenceBgMmol`) +
+            FfiConverterUByte.allocationSize(value.`errorCode`) +
+            FfiConverterUByte.allocationSize(value.`trend`) +
+            FfiConverterUByte.allocationSize(value.`warnCode`) +
+            FfiConverterBoolean.allocationSize(value.`hasGlucose`)
+    )
+
+    override fun write(value: AnytimeComputedRecord, buf: ByteBuffer) {
+            FfiConverterUShort.write(value.`glucoseId`, buf)
+            FfiConverterUByte.write(value.`hypoEarlyWarnMinutes`, buf)
+            FfiConverterUByte.write(value.`hyperEarlyWarnMinutes`, buf)
+            FfiConverterFloat.write(value.`ibNa`, buf)
+            FfiConverterFloat.write(value.`iwNa`, buf)
+            FfiConverterFloat.write(value.`temperatureC`, buf)
+            FfiConverterFloat.write(value.`gluMmol`, buf)
+            FfiConverterInt.write(value.`gluMgdl`, buf)
+            FfiConverterFloat.write(value.`referenceBgMmol`, buf)
+            FfiConverterUByte.write(value.`errorCode`, buf)
+            FfiConverterUByte.write(value.`trend`, buf)
+            FfiConverterUByte.write(value.`warnCode`, buf)
+            FfiConverterBoolean.write(value.`hasGlucose`, buf)
+    }
+}
+
+
+
+data class AnytimeRawRecord (
+    var `indexInPacket`: kotlin.UInt, 
+    var `glucoseId`: kotlin.UShort, 
+    var `ibNa`: kotlin.Float, 
+    var `iwNa`: kotlin.Float, 
+    var `temperatureC`: kotlin.Float
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAnytimeRawRecord: FfiConverterRustBuffer<AnytimeRawRecord> {
+    override fun read(buf: ByteBuffer): AnytimeRawRecord {
+        return AnytimeRawRecord(
+            FfiConverterUInt.read(buf),
+            FfiConverterUShort.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterFloat.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: AnytimeRawRecord) = (
+            FfiConverterUInt.allocationSize(value.`indexInPacket`) +
+            FfiConverterUShort.allocationSize(value.`glucoseId`) +
+            FfiConverterFloat.allocationSize(value.`ibNa`) +
+            FfiConverterFloat.allocationSize(value.`iwNa`) +
+            FfiConverterFloat.allocationSize(value.`temperatureC`)
+    )
+
+    override fun write(value: AnytimeRawRecord, buf: ByteBuffer) {
+            FfiConverterUInt.write(value.`indexInPacket`, buf)
+            FfiConverterUShort.write(value.`glucoseId`, buf)
+            FfiConverterFloat.write(value.`ibNa`, buf)
+            FfiConverterFloat.write(value.`iwNa`, buf)
+            FfiConverterFloat.write(value.`temperatureC`, buf)
+    }
+}
+
+
+
 /**
  * Decoded CareSens Air calibrated history point (`airsavehistory` in `air/java.cpp`).
  */
@@ -2535,6 +2862,46 @@ public object FfiConverterTypeGs3Record: FfiConverterRustBuffer<Gs3Record> {
 
 
 
+data class ICanLiveReading (
+    var `sequenceNumber`: kotlin.UShort, 
+    var `statusByte`: kotlin.UByte, 
+    var `glucoseMmol`: kotlin.Float, 
+    var `glucoseMgdl`: kotlin.Int
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeICanLiveReading: FfiConverterRustBuffer<ICanLiveReading> {
+    override fun read(buf: ByteBuffer): ICanLiveReading {
+        return ICanLiveReading(
+            FfiConverterUShort.read(buf),
+            FfiConverterUByte.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterInt.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: ICanLiveReading) = (
+            FfiConverterUShort.allocationSize(value.`sequenceNumber`) +
+            FfiConverterUByte.allocationSize(value.`statusByte`) +
+            FfiConverterFloat.allocationSize(value.`glucoseMmol`) +
+            FfiConverterInt.allocationSize(value.`glucoseMgdl`)
+    )
+
+    override fun write(value: ICanLiveReading, buf: ByteBuffer) {
+            FfiConverterUShort.write(value.`sequenceNumber`, buf)
+            FfiConverterUByte.write(value.`statusByte`, buf)
+            FfiConverterFloat.write(value.`glucoseMmol`, buf)
+            FfiConverterInt.write(value.`glucoseMgdl`, buf)
+    }
+}
+
+
+
 /**
  * Decrypted 44-byte Libre 2 EU BLE stream packet with CRC-16 validity flag.
  */
@@ -2795,6 +3162,266 @@ public object FfiConverterTypeLingoRealtime: FfiConverterRustBuffer<LingoRealtim
 
 
 
+data class MedtrumCgmRecord (
+    var `phase`: MedtrumPhase, 
+    var `status`: kotlin.UShort, 
+    var `sequence`: kotlin.UShort, 
+    var `sensorId`: kotlin.UShort, 
+    var `signal`: kotlin.UShort, 
+    var `rateLevel`: kotlin.UByte, 
+    var `intercept`: kotlin.Byte, 
+    var `calibrationFactor`: kotlin.UShort, 
+    var `glucoseMgdl`: kotlin.Double?
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeMedtrumCgmRecord: FfiConverterRustBuffer<MedtrumCgmRecord> {
+    override fun read(buf: ByteBuffer): MedtrumCgmRecord {
+        return MedtrumCgmRecord(
+            FfiConverterTypeMedtrumPhase.read(buf),
+            FfiConverterUShort.read(buf),
+            FfiConverterUShort.read(buf),
+            FfiConverterUShort.read(buf),
+            FfiConverterUShort.read(buf),
+            FfiConverterUByte.read(buf),
+            FfiConverterByte.read(buf),
+            FfiConverterUShort.read(buf),
+            FfiConverterOptionalDouble.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: MedtrumCgmRecord) = (
+            FfiConverterTypeMedtrumPhase.allocationSize(value.`phase`) +
+            FfiConverterUShort.allocationSize(value.`status`) +
+            FfiConverterUShort.allocationSize(value.`sequence`) +
+            FfiConverterUShort.allocationSize(value.`sensorId`) +
+            FfiConverterUShort.allocationSize(value.`signal`) +
+            FfiConverterUByte.allocationSize(value.`rateLevel`) +
+            FfiConverterByte.allocationSize(value.`intercept`) +
+            FfiConverterUShort.allocationSize(value.`calibrationFactor`) +
+            FfiConverterOptionalDouble.allocationSize(value.`glucoseMgdl`)
+    )
+
+    override fun write(value: MedtrumCgmRecord, buf: ByteBuffer) {
+            FfiConverterTypeMedtrumPhase.write(value.`phase`, buf)
+            FfiConverterUShort.write(value.`status`, buf)
+            FfiConverterUShort.write(value.`sequence`, buf)
+            FfiConverterUShort.write(value.`sensorId`, buf)
+            FfiConverterUShort.write(value.`signal`, buf)
+            FfiConverterUByte.write(value.`rateLevel`, buf)
+            FfiConverterByte.write(value.`intercept`, buf)
+            FfiConverterUShort.write(value.`calibrationFactor`, buf)
+            FfiConverterOptionalDouble.write(value.`glucoseMgdl`, buf)
+    }
+}
+
+
+
+data class MedtrumStateRecord (
+    var `version`: kotlin.UByte, 
+    var `phase`: MedtrumPhase, 
+    var `status`: kotlin.UShort, 
+    var `sensorId`: kotlin.UShort, 
+    var `sequence`: kotlin.UShort, 
+    var `signal`: kotlin.UShort, 
+    var `calibrationFactor`: kotlin.UShort, 
+    var `runningTime`: kotlin.UInt, 
+    var `insertTime`: kotlin.UInt, 
+    var `nextCalibrationSequence`: kotlin.UShort, 
+    var `batteryMillivolts`: kotlin.UShort
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeMedtrumStateRecord: FfiConverterRustBuffer<MedtrumStateRecord> {
+    override fun read(buf: ByteBuffer): MedtrumStateRecord {
+        return MedtrumStateRecord(
+            FfiConverterUByte.read(buf),
+            FfiConverterTypeMedtrumPhase.read(buf),
+            FfiConverterUShort.read(buf),
+            FfiConverterUShort.read(buf),
+            FfiConverterUShort.read(buf),
+            FfiConverterUShort.read(buf),
+            FfiConverterUShort.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterUShort.read(buf),
+            FfiConverterUShort.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: MedtrumStateRecord) = (
+            FfiConverterUByte.allocationSize(value.`version`) +
+            FfiConverterTypeMedtrumPhase.allocationSize(value.`phase`) +
+            FfiConverterUShort.allocationSize(value.`status`) +
+            FfiConverterUShort.allocationSize(value.`sensorId`) +
+            FfiConverterUShort.allocationSize(value.`sequence`) +
+            FfiConverterUShort.allocationSize(value.`signal`) +
+            FfiConverterUShort.allocationSize(value.`calibrationFactor`) +
+            FfiConverterUInt.allocationSize(value.`runningTime`) +
+            FfiConverterUInt.allocationSize(value.`insertTime`) +
+            FfiConverterUShort.allocationSize(value.`nextCalibrationSequence`) +
+            FfiConverterUShort.allocationSize(value.`batteryMillivolts`)
+    )
+
+    override fun write(value: MedtrumStateRecord, buf: ByteBuffer) {
+            FfiConverterUByte.write(value.`version`, buf)
+            FfiConverterTypeMedtrumPhase.write(value.`phase`, buf)
+            FfiConverterUShort.write(value.`status`, buf)
+            FfiConverterUShort.write(value.`sensorId`, buf)
+            FfiConverterUShort.write(value.`sequence`, buf)
+            FfiConverterUShort.write(value.`signal`, buf)
+            FfiConverterUShort.write(value.`calibrationFactor`, buf)
+            FfiConverterUInt.write(value.`runningTime`, buf)
+            FfiConverterUInt.write(value.`insertTime`, buf)
+            FfiConverterUShort.write(value.`nextCalibrationSequence`, buf)
+            FfiConverterUShort.write(value.`batteryMillivolts`, buf)
+    }
+}
+
+
+
+data class MqBgRecord (
+    var `indexInPacket`: kotlin.UInt, 
+    var `marker`: kotlin.UByte, 
+    var `packetIndex`: kotlin.UShort, 
+    var `sampleCurrent`: kotlin.UShort, 
+    var `batteryRaw`: kotlin.UByte
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeMqBgRecord: FfiConverterRustBuffer<MqBgRecord> {
+    override fun read(buf: ByteBuffer): MqBgRecord {
+        return MqBgRecord(
+            FfiConverterUInt.read(buf),
+            FfiConverterUByte.read(buf),
+            FfiConverterUShort.read(buf),
+            FfiConverterUShort.read(buf),
+            FfiConverterUByte.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: MqBgRecord) = (
+            FfiConverterUInt.allocationSize(value.`indexInPacket`) +
+            FfiConverterUByte.allocationSize(value.`marker`) +
+            FfiConverterUShort.allocationSize(value.`packetIndex`) +
+            FfiConverterUShort.allocationSize(value.`sampleCurrent`) +
+            FfiConverterUByte.allocationSize(value.`batteryRaw`)
+    )
+
+    override fun write(value: MqBgRecord, buf: ByteBuffer) {
+            FfiConverterUInt.write(value.`indexInPacket`, buf)
+            FfiConverterUByte.write(value.`marker`, buf)
+            FfiConverterUShort.write(value.`packetIndex`, buf)
+            FfiConverterUShort.write(value.`sampleCurrent`, buf)
+            FfiConverterUByte.write(value.`batteryRaw`, buf)
+    }
+}
+
+
+
+data class MqFrame (
+    var `cmd`: kotlin.UByte, 
+    var `payload`: kotlin.ByteArray, 
+    var `crcValid`: kotlin.Boolean
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeMqFrame: FfiConverterRustBuffer<MqFrame> {
+    override fun read(buf: ByteBuffer): MqFrame {
+        return MqFrame(
+            FfiConverterUByte.read(buf),
+            FfiConverterByteArray.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: MqFrame) = (
+            FfiConverterUByte.allocationSize(value.`cmd`) +
+            FfiConverterByteArray.allocationSize(value.`payload`) +
+            FfiConverterBoolean.allocationSize(value.`crcValid`)
+    )
+
+    override fun write(value: MqFrame, buf: ByteBuffer) {
+            FfiConverterUByte.write(value.`cmd`, buf)
+            FfiConverterByteArray.write(value.`payload`, buf)
+            FfiConverterBoolean.write(value.`crcValid`, buf)
+    }
+}
+
+
+
+data class OttaiRecord (
+    var `dataNo`: kotlin.UShort, 
+    var `voltage`: kotlin.UByte, 
+    var `runtimeSec`: kotlin.UInt, 
+    var `rawCurrent`: kotlin.UShort, 
+    var `temperatureC`: kotlin.Double, 
+    var `sane`: kotlin.Boolean, 
+    var `isAverageTick`: kotlin.Boolean
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeOttaiRecord: FfiConverterRustBuffer<OttaiRecord> {
+    override fun read(buf: ByteBuffer): OttaiRecord {
+        return OttaiRecord(
+            FfiConverterUShort.read(buf),
+            FfiConverterUByte.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterUShort.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: OttaiRecord) = (
+            FfiConverterUShort.allocationSize(value.`dataNo`) +
+            FfiConverterUByte.allocationSize(value.`voltage`) +
+            FfiConverterUInt.allocationSize(value.`runtimeSec`) +
+            FfiConverterUShort.allocationSize(value.`rawCurrent`) +
+            FfiConverterDouble.allocationSize(value.`temperatureC`) +
+            FfiConverterBoolean.allocationSize(value.`sane`) +
+            FfiConverterBoolean.allocationSize(value.`isAverageTick`)
+    )
+
+    override fun write(value: OttaiRecord, buf: ByteBuffer) {
+            FfiConverterUShort.write(value.`dataNo`, buf)
+            FfiConverterUByte.write(value.`voltage`, buf)
+            FfiConverterUInt.write(value.`runtimeSec`, buf)
+            FfiConverterUShort.write(value.`rawCurrent`, buf)
+            FfiConverterDouble.write(value.`temperatureC`, buf)
+            FfiConverterBoolean.write(value.`sane`, buf)
+            FfiConverterBoolean.write(value.`isAverageTick`, buf)
+    }
+}
+
+
+
 /**
  * Single decoded Sibionics GS1/GS2 glucose record (`glucoseItem` + `itime`/`index`/`reindex`).
  */
@@ -2990,6 +3617,38 @@ public object FfiConverterTypeAccuPacketOutcome : FfiConverterRustBuffer<AccuPac
 
 
 
+enum class MedtrumPhase {
+    
+    SETUP,
+    TRANSITION,
+    HYDRATION,
+    MEASURING;
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeMedtrumPhase: FfiConverterRustBuffer<MedtrumPhase> {
+    override fun read(buf: ByteBuffer) = try {
+        MedtrumPhase.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: MedtrumPhase) = 4UL
+
+    override fun write(value: MedtrumPhase, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+
 enum class SensorFamily {
     
     LIBRE2,
@@ -2999,6 +3658,11 @@ enum class SensorFamily {
     ACCU_CHEK,
     CARE_SENS_AIR,
     SIBIONICS,
+    I_CAN,
+    ANYTIME,
+    MEDTRUM,
+    OTTAI,
+    GLUTEC_MQ,
     GENERIC_CGM,
     WATCHED;
     companion object
@@ -3158,6 +3822,38 @@ public object FfiConverterTypeSibionicsPacket : FfiConverterRustBuffer<Sibionics
 }
 
 
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalUInt: FfiConverterRustBuffer<kotlin.UInt?> {
+    override fun read(buf: ByteBuffer): kotlin.UInt? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterUInt.read(buf)
+    }
+
+    override fun allocationSize(value: kotlin.UInt?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterUInt.allocationSize(value)
+        }
+    }
+
+    override fun write(value: kotlin.UInt?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterUInt.write(value, buf)
+        }
+    }
+}
 
 
 
@@ -3421,6 +4117,38 @@ public object FfiConverterOptionalTypeAidexReading: FfiConverterRustBuffer<Aidex
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeAnytimeComputedRecord: FfiConverterRustBuffer<AnytimeComputedRecord?> {
+    override fun read(buf: ByteBuffer): AnytimeComputedRecord? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeAnytimeComputedRecord.read(buf)
+    }
+
+    override fun allocationSize(value: AnytimeComputedRecord?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeAnytimeComputedRecord.allocationSize(value)
+        }
+    }
+
+    override fun write(value: AnytimeComputedRecord?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeAnytimeComputedRecord.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalTypeCareSensGlucosePoint: FfiConverterRustBuffer<CareSensGlucosePoint?> {
     override fun read(buf: ByteBuffer): CareSensGlucosePoint? {
         if (buf.get().toInt() == 0) {
@@ -3581,6 +4309,38 @@ public object FfiConverterOptionalTypeGs3DeviceTime: FfiConverterRustBuffer<Gs3D
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeICanLiveReading: FfiConverterRustBuffer<ICanLiveReading?> {
+    override fun read(buf: ByteBuffer): ICanLiveReading? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeICanLiveReading.read(buf)
+    }
+
+    override fun allocationSize(value: ICanLiveReading?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeICanLiveReading.allocationSize(value)
+        }
+    }
+
+    override fun write(value: ICanLiveReading?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeICanLiveReading.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalTypeLibre2DecryptedBle: FfiConverterRustBuffer<Libre2DecryptedBle?> {
     override fun read(buf: ByteBuffer): Libre2DecryptedBle? {
         if (buf.get().toInt() == 0) {
@@ -3709,6 +4469,102 @@ public object FfiConverterOptionalTypeLingoRealtime: FfiConverterRustBuffer<Ling
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeMedtrumCgmRecord: FfiConverterRustBuffer<MedtrumCgmRecord?> {
+    override fun read(buf: ByteBuffer): MedtrumCgmRecord? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeMedtrumCgmRecord.read(buf)
+    }
+
+    override fun allocationSize(value: MedtrumCgmRecord?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeMedtrumCgmRecord.allocationSize(value)
+        }
+    }
+
+    override fun write(value: MedtrumCgmRecord?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeMedtrumCgmRecord.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeMedtrumStateRecord: FfiConverterRustBuffer<MedtrumStateRecord?> {
+    override fun read(buf: ByteBuffer): MedtrumStateRecord? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeMedtrumStateRecord.read(buf)
+    }
+
+    override fun allocationSize(value: MedtrumStateRecord?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeMedtrumStateRecord.allocationSize(value)
+        }
+    }
+
+    override fun write(value: MedtrumStateRecord?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeMedtrumStateRecord.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeMqFrame: FfiConverterRustBuffer<MqFrame?> {
+    override fun read(buf: ByteBuffer): MqFrame? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeMqFrame.read(buf)
+    }
+
+    override fun allocationSize(value: MqFrame?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeMqFrame.allocationSize(value)
+        }
+    }
+
+    override fun write(value: MqFrame?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeMqFrame.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalSequenceTypeGs3Record: FfiConverterRustBuffer<List<Gs3Record>?> {
     override fun read(buf: ByteBuffer): List<Gs3Record>? {
         if (buf.get().toInt() == 0) {
@@ -3797,6 +4653,34 @@ public object FfiConverterSequenceString: FfiConverterRustBuffer<List<kotlin.Str
 /**
  * @suppress
  */
+public object FfiConverterSequenceByteArray: FfiConverterRustBuffer<List<kotlin.ByteArray>> {
+    override fun read(buf: ByteBuffer): List<kotlin.ByteArray> {
+        val len = buf.getInt()
+        return List<kotlin.ByteArray>(len) {
+            FfiConverterByteArray.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<kotlin.ByteArray>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterByteArray.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<kotlin.ByteArray>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterByteArray.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeAgpBucket: FfiConverterRustBuffer<List<AgpBucket>> {
     override fun read(buf: ByteBuffer): List<AgpBucket> {
         val len = buf.getInt()
@@ -3843,6 +4727,34 @@ public object FfiConverterSequenceTypeAidexReading: FfiConverterRustBuffer<List<
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeAidexReading.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeAnytimeRawRecord: FfiConverterRustBuffer<List<AnytimeRawRecord>> {
+    override fun read(buf: ByteBuffer): List<AnytimeRawRecord> {
+        val len = buf.getInt()
+        return List<AnytimeRawRecord>(len) {
+            FfiConverterTypeAnytimeRawRecord.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<AnytimeRawRecord>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeAnytimeRawRecord.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<AnytimeRawRecord>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeAnytimeRawRecord.write(it, buf)
         }
     }
 }
@@ -3927,6 +4839,62 @@ public object FfiConverterSequenceTypeGs3Record: FfiConverterRustBuffer<List<Gs3
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeGs3Record.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeMqBgRecord: FfiConverterRustBuffer<List<MqBgRecord>> {
+    override fun read(buf: ByteBuffer): List<MqBgRecord> {
+        val len = buf.getInt()
+        return List<MqBgRecord>(len) {
+            FfiConverterTypeMqBgRecord.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<MqBgRecord>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeMqBgRecord.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<MqBgRecord>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeMqBgRecord.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeOttaiRecord: FfiConverterRustBuffer<List<OttaiRecord>> {
+    override fun read(buf: ByteBuffer): List<OttaiRecord> {
+        val len = buf.getInt()
+        return List<OttaiRecord>(len) {
+            FfiConverterTypeOttaiRecord.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<OttaiRecord>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeOttaiRecord.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<OttaiRecord>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeOttaiRecord.write(it, buf)
         }
     }
 }
@@ -4174,6 +5142,54 @@ public object FfiConverterSequenceTypeSibionicsRecord: FfiConverterRustBuffer<Li
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_nivela_core_fn_func_aidex_trend_to_rate(
         FfiConverterByte.lower(`trend`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Parse a 19-byte computed-glucose record (`0x0C`).
+         */ fun `anytimeParseComputedRecord`(`bytes`: kotlin.ByteArray): AnytimeComputedRecord? {
+            return FfiConverterOptionalTypeAnytimeComputedRecord.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_func_anytime_parse_computed_record(
+        FfiConverterByteArray.lower(`bytes`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Parse CT3 9-byte (+8-byte continuation) raw current records (`0x07` / `0x08`).
+         */ fun `anytimeParseRawRecords`(`bytes`: kotlin.ByteArray): List<AnytimeRawRecord> {
+            return FfiConverterSequenceTypeAnytimeRawRecord.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_func_anytime_parse_raw_records(
+        FfiConverterByteArray.lower(`bytes`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * 8-bit wrapping sum of bytes.
+         */ fun `anytimeSum`(`bytes`: kotlin.ByteArray): kotlin.UByte {
+            return FfiConverterUByte.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_func_anytime_sum(
+        FfiConverterByteArray.lower(`bytes`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Verify trailing 8-bit sum byte.
+         */ fun `anytimeVerifySum`(`bytes`: kotlin.ByteArray): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_func_anytime_verify_sum(
+        FfiConverterByteArray.lower(`bytes`),_status)
 }
     )
     }
@@ -4468,6 +5484,78 @@ public object FfiConverterSequenceTypeSibionicsRecord: FfiConverterRustBuffer<Li
     
 
         /**
+         * AES-128-CBC + PKCS7 decrypt in pure Rust.
+         */ fun `icanAesCbcDecryptPkcs7`(`ciphertext`: kotlin.ByteArray, `key`: kotlin.ByteArray, `iv`: kotlin.ByteArray): kotlin.ByteArray? {
+            return FfiConverterOptionalByteArray.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_func_ican_aes_cbc_decrypt_pkcs7(
+        FfiConverterByteArray.lower(`ciphertext`),FfiConverterByteArray.lower(`key`),FfiConverterByteArray.lower(`iv`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * AES-128-CBC + PKCS7 encrypt in pure Rust.
+         */ fun `icanAesCbcEncryptPkcs7`(`plaintext`: kotlin.ByteArray, `key`: kotlin.ByteArray, `iv`: kotlin.ByteArray): kotlin.ByteArray? {
+            return FfiConverterOptionalByteArray.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_func_ican_aes_cbc_encrypt_pkcs7(
+        FfiConverterByteArray.lower(`plaintext`),FfiConverterByteArray.lower(`key`),FfiConverterByteArray.lower(`iv`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * AES-128-ECB decrypt a single 16-byte block.
+         */ fun `icanAesEcbDecrypt`(`ciphertext`: kotlin.ByteArray, `key`: kotlin.ByteArray): kotlin.ByteArray? {
+            return FfiConverterOptionalByteArray.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_func_ican_aes_ecb_decrypt(
+        FfiConverterByteArray.lower(`ciphertext`),FfiConverterByteArray.lower(`key`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * AES-128-ECB encrypt a single 16-byte block.
+         */ fun `icanAesEcbEncrypt`(`plaintext`: kotlin.ByteArray, `key`: kotlin.ByteArray): kotlin.ByteArray? {
+            return FfiConverterOptionalByteArray.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_func_ican_aes_ecb_encrypt(
+        FfiConverterByteArray.lower(`plaintext`),FfiConverterByteArray.lower(`key`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Build the 16-byte CBC IV from the 4-byte F3 auth challenge (`[1]=c0, [6]=c1, [10]=c2, [15]=c3`).
+         */ fun `icanBuildAuthIv`(`challenge`: kotlin.ByteArray): kotlin.ByteArray? {
+            return FfiConverterOptionalByteArray.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_func_ican_build_auth_iv(
+        FfiConverterByteArray.lower(`challenge`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Parse a 19-byte iCan live notification (`[seqLo, seqHi, 0x02, 16B AES-CBC/PKCS7]`).
+         */ fun `icanParseLiveNotification`(`data`: kotlin.ByteArray, `aesKey`: kotlin.ByteArray, `authChallenge`: kotlin.ByteArray): ICanLiveReading? {
+            return FfiConverterOptionalTypeICanLiveReading.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_func_ican_parse_live_notification(
+        FfiConverterByteArray.lower(`data`),FfiConverterByteArray.lower(`aesKey`),FfiConverterByteArray.lower(`authChallenge`),_status)
+}
+    )
+    }
+    
+
+        /**
          * Build the 5-byte NFC activation payload (`activation_payload_eu`).
          */ fun `libre2ActivationPayload`(`uid8`: kotlin.ByteArray): kotlin.ByteArray? {
             return FfiConverterOptionalByteArray.lift(
@@ -4600,6 +5688,99 @@ public object FfiConverterSequenceTypeSibionicsRecord: FfiConverterRustBuffer<Li
     
 
         /**
+         * Build an AUTH_REQ payload (`[0x05][role][0u32][key u32 LE]`).
+         */ fun `medtrumBuildAuthorize`(`role`: kotlin.UByte, `key`: kotlin.ULong): kotlin.ByteArray {
+            return FfiConverterByteArray.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_func_medtrum_build_authorize(
+        FfiConverterUByte.lower(`role`),FfiConverterULong.lower(`key`),_status)
+}
+    )
+    }
+    
+ fun `medtrumCrc8`(`data`: kotlin.ByteArray): kotlin.UByte {
+            return FfiConverterUByte.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_func_medtrum_crc8(
+        FfiConverterByteArray.lower(`data`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Frame a command with `[u16 LE length]` and split into 20-byte ATT PDUs.
+         */ fun `medtrumEncodePdus`(`command`: kotlin.ByteArray): List<kotlin.ByteArray> {
+            return FfiConverterSequenceByteArray.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_func_medtrum_encode_pdus(
+        FfiConverterByteArray.lower(`command`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Derive modern authorization key (firmware > 1.86, role 201) from 32-bit transmitter serial.
+         */ fun `medtrumKeyGen`(`serialNumber`: kotlin.ULong): kotlin.ULong {
+            return FfiConverterULong.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_func_medtrum_key_gen(
+        FfiConverterULong.lower(`serialNumber`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Derive legacy authorization key (firmware <= 1.86, role 2).
+         */ fun `medtrumLegacyKeyGen`(`serialNumber`: kotlin.ULong): kotlin.ULong {
+            return FfiConverterULong.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_func_medtrum_legacy_key_gen(
+        FfiConverterULong.lower(`serialNumber`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Extract transmitter serial u32 from Medtrum `0x4781` manufacturer data.
+         */ fun `medtrumParseAdvertisedSerial`(`manufacturerData`: kotlin.ByteArray): kotlin.UInt? {
+            return FfiConverterOptionalUInt.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_func_medtrum_parse_advertised_serial(
+        FfiConverterByteArray.lower(`manufacturerData`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Parse a raw 20+ byte `CGM_DATA` notification.
+         */ fun `medtrumParseCgmRecord`(`value`: kotlin.ByteArray): MedtrumCgmRecord? {
+            return FfiConverterOptionalTypeMedtrumCgmRecord.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_func_medtrum_parse_cgm_record(
+        FfiConverterByteArray.lower(`value`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Parse a `readState` (`0x41`) 37+ byte response record.
+         */ fun `medtrumParseStateRecord`(`value`: kotlin.ByteArray): MedtrumStateRecord? {
+            return FfiConverterOptionalTypeMedtrumStateRecord.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_func_medtrum_parse_state_record(
+        FfiConverterByteArray.lower(`value`),_status)
+}
+    )
+    }
+    
+
+        /**
          * Convert mg/dL to mmol/L rounded to 1 decimal place.
          */ fun `mgdlToMmol`(`mgdl`: kotlin.Int): kotlin.Double {
             return FfiConverterDouble.lift(
@@ -4612,12 +5793,72 @@ public object FfiConverterSequenceTypeSibionicsRecord: FfiConverterRustBuffer<Li
     
 
         /**
+         * Build a 7-byte confirm frame (`crc_xor_out = 0x0000` for Protocol01, `0x0100` for Protocol02).
+         */ fun `mqBuildConfirm`(`cmd`: kotlin.UByte, `crcXorOut`: kotlin.UShort): kotlin.ByteArray {
+            return FfiConverterByteArray.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_func_mq_build_confirm(
+        FfiConverterUByte.lower(`cmd`),FfiConverterUShort.lower(`crcXorOut`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * CRC16-Modbus (poly 0xA001, init 0xFFFF).
+         */ fun `mqCrc16Modbus`(`data`: kotlin.ByteArray): kotlin.UShort {
+            return FfiConverterUShort.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_func_mq_crc16_modbus(
+        FfiConverterByteArray.lower(`data`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Extract 6-byte BG records out of a `0x04` (`CMD_NOTIFY_BG_DATA`) payload.
+         */ fun `mqParseBgRecords`(`payload`: kotlin.ByteArray): List<MqBgRecord> {
+            return FfiConverterSequenceTypeMqBgRecord.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_func_mq_parse_bg_records(
+        FfiConverterByteArray.lower(`payload`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Parse a `[0x5A, 0xA5, CMD, LEN, payload..., CRC_HI, CRC_LO]` BLE notification.
+         */ fun `mqParseFrame`(`buffer`: kotlin.ByteArray): MqFrame? {
+            return FfiConverterOptionalTypeMqFrame.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_func_mq_parse_frame(
+        FfiConverterByteArray.lower(`buffer`),_status)
+}
+    )
+    }
+    
+
+        /**
          * Returns the version of the shared `nivela-core` Rust library.
          */ fun `nivelaCoreVersion`(): kotlin.String {
             return FfiConverterString.lift(
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_nivela_core_fn_func_nivela_core_version(
         _status)
+}
+    )
+    }
+    
+
+        /**
+         * Frame and parse an Ottai decrypted BLE payload with explicit record width (`8` or `9` bytes).
+         */ fun `ottaiParsePayload`(`payload`: kotlin.ByteArray, `recordWidth`: kotlin.UByte): List<OttaiRecord> {
+            return FfiConverterSequenceTypeOttaiRecord.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_func_ottai_parse_payload(
+        FfiConverterByteArray.lower(`payload`),FfiConverterUByte.lower(`recordWidth`),_status)
 }
     )
     }

@@ -14,6 +14,7 @@ import dev.dawnt.nivela.domain.isStale
 import dev.dawnt.nivela.domain.recentDelta
 import dev.dawnt.nivela.domain.trendOf
 import dev.dawnt.nivela.domain.zoneOf
+import dev.dawnt.nivela.domain.zoneMinutes
 import dev.dawnt.nivela.domain.zoneShares
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -123,5 +124,24 @@ class GlucoseTest {
         assertEquals(1.0, coverage(full, 0, hour), 0.0)
         assertEquals(0.5, coverage(full, 0, 2 * hour), 0.001)
         assertEquals(0.0, coverage(emptyList(), 0, hour), 0.0)
+    }
+
+    @Test
+    fun `mediana, cuartiles y desviacion`() {
+        val stats = computeStats(listOf(200.0, 100.0, 140.0, 120.0, 160.0).mapIndexed { i, v -> GlucoseReading(i * 300_000L, v) })!!
+        assertEquals(140.0, stats.medianMgdl, 1e-9)
+        assertEquals(120.0 to 160.0, stats.q1Mgdl to stats.q3Mgdl)
+        assertEquals(40.0, stats.iqrMgdl, 1e-9)
+        assertEquals("√1184", 34.4, stats.sdMgdl, 1e-9)
+        val even = computeStats(listOf(100.0, 110.0, 130.0, 200.0).mapIndexed { i, v -> GlucoseReading(i * 300_000L, v) })!!
+        assertEquals("entre las dos de en medio", 120.0, even.medianMgdl, 1e-9)
+        assertEquals(0.0, computeStats(listOf(GlucoseReading(0, 99.0)))!!.iqrMgdl, 0.0)
+    }
+
+    @Test
+    fun `el tiempo de las cinco zonas suma el tiempo con sensor`() {
+        val stats = computeStats(List(288) { GlucoseReading(it * 300_000L, if (it < 3) 50.0 else if (it < 11) 65.0 else if (it < 274) 120.0 else if (it < 287) 200.0 else 260.0) })!!
+        assertEquals(listOf(15, 40, 1315, 65, 5), zoneMinutes(stats, 24 * 3_600_000L))
+        for (covered in listOf(0L, 61_000L, 7 * 60_000L, 1_234 * 60_000L)) assertEquals((covered / 60_000).toInt(), zoneMinutes(stats, covered).sum())
     }
 }

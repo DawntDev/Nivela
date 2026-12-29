@@ -28,6 +28,12 @@ data class Settings(
     val theme: ThemeChoice = ThemeChoice.System,
     val alarms: AlarmSwitches = AlarmSwitches(),
     val tone: Tone = Tone.Pico,
+    /** Vibra un momento antes de sonar, por si basta con eso. */
+    val vibrateFirst: Boolean = false,
+    /** Dice la lectura en voz alta mientras suena. */
+    val speak: Boolean = false,
+    /** La curva punteada de la próxima media hora. */
+    val forecast: Boolean = true,
     val range: TargetRange = TargetRange.Standard,
     /** Solo se usa si el motor no arrancó; si no, manda la unidad del motor. */
     val mmol: Boolean = false,
@@ -64,8 +70,14 @@ class SettingsStore(context: Context) {
                 low = prefs.getBoolean("alarm.low", true),
                 high = prefs.getBoolean("alarm.high", true),
                 lost = prefs.getBoolean("alarm.lost", true),
+                rate = prefs.getBoolean("alarm.rate", default.alarms.rate),
+                forecast = prefs.getBoolean("alarm.forecast", default.alarms.forecast),
+                sensorEnd = prefs.getBoolean("alarm.sensorEnd", default.alarms.sensorEnd),
             ),
             tone = enum("tone", default.tone),
+            vibrateFirst = prefs.getBoolean("alarm.vibrateFirst", default.vibrateFirst),
+            speak = prefs.getBoolean("alarm.speak", default.speak),
+            forecast = prefs.getBoolean("forecast", default.forecast),
             range = TargetRange(
                 prefs.getInt("range.low", default.range.low).coerceIn(TargetRange.LOW_LIMITS),
                 prefs.getInt("range.high", default.range.high).coerceIn(TargetRange.HIGH_LIMITS),
@@ -86,7 +98,13 @@ class SettingsStore(context: Context) {
         putBoolean("alarm.low", s.alarms.low)
         putBoolean("alarm.high", s.alarms.high)
         putBoolean("alarm.lost", s.alarms.lost)
+        putBoolean("alarm.rate", s.alarms.rate)
+        putBoolean("alarm.forecast", s.alarms.forecast)
+        putBoolean("alarm.sensorEnd", s.alarms.sensorEnd)
         putString("tone", s.tone.name)
+        putBoolean("alarm.vibrateFirst", s.vibrateFirst)
+        putBoolean("alarm.speak", s.speak)
+        putBoolean("forecast", s.forecast)
         putInt("range.low", s.range.low)
         putInt("range.high", s.range.high)
         putBoolean("mmol", s.mmol)

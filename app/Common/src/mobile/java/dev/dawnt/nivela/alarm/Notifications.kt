@@ -9,16 +9,19 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
+import android.text.format.DateFormat
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.PendingIntentCompat
 import androidx.core.content.getSystemService
+import androidx.core.os.ConfigurationCompat
 import dev.dawnt.nivela.NivelaDashboardActivity
 import dev.dawnt.nivela.data.GlucoseSnapshot
 import dev.dawnt.nivela.data.Origin
-import dev.dawnt.nivela.data.Tone
+import dev.dawnt.nivela.data.Settings as NivelaSettings
 import dev.dawnt.nivela.domain.AlarmKind
+import dev.dawnt.nivela.domain.FORECAST_MINUTES
 import dev.dawnt.nivela.domain.GlucoseUnit
 import dev.dawnt.nivela.domain.TargetRange
 import dev.dawnt.nivela.domain.Trend
@@ -28,7 +31,13 @@ import dev.dawnt.nivela.domain.isStale
 import dev.dawnt.nivela.domain.recentDelta
 import dev.dawnt.nivela.domain.trendOf
 import dev.dawnt.nivela.domain.zoneOf
+import dev.dawnt.nivela.ui.Clock
+import dev.dawnt.nivela.ui.Dates
+import dev.dawnt.nivela.ui.MiniChart
+import dev.dawnt.nivela.ui.colorsFor
+import dev.dawnt.nivela.ui.dashboardState
 import dev.dawnt.nivela.ui.label
+import java.util.Locale
 import tk.glucodata.R
 
 val AlarmKind.title: Int
@@ -36,6 +45,9 @@ val AlarmKind.title: Int
         AlarmKind.Urgent -> R.string.nivela_alarm_urgent_title
         AlarmKind.Low -> R.string.nivela_alarm_low_title
         AlarmKind.High -> R.string.nivela_alarm_high_title
+        AlarmKind.Forecast -> R.string.nivela_alarm_forecast_title
+        AlarmKind.Falling -> R.string.nivela_alarm_falling_title
+        AlarmKind.Rising -> R.string.nivela_alarm_rising_title
         AlarmKind.Lost -> R.string.nivela_alarm_lost_title
     }
 
@@ -58,9 +70,15 @@ fun Context.changeText(deltaMgdl: Double?, unit: GlucoseUnit): String = when (de
         ?: getString(R.string.nivela_unit_change, unit.label, getString(R.string.nivela_no_change).lowercase())
 }
 
-/** Las dos notificaciones de Nivela: la lectura, siempre a la vista y muda, y la alarma. */
+/** «Cerca de 62 mg/dL en 30 min», para una baja que todavía no llega. */
+fun Context.predictedText(alarm: Alarm): String? = alarm.predictedMgdl?.let {
+    getString(R.string.nivela_predicted, "${formatGlucose(it, alarm.unit)} ${alarm.unit.label}", FORECAST_MINUTES)
+}
+
+/** Las notificaciones de Nivela: la lectura, siempre a la vista y muda; la alarma, y el aviso de fin de sensor. */
 class Notifications(private val context: Context) {
     private val manager = NotificationManagerCompat.from(context)
+    private val chart by lazy { MiniChart(context) }
 
     /**
      * Se llama también al volver de los ajustes del sistema: Android solo respeta setBypassDnd si el canal se
@@ -86,9 +104,15 @@ class Notifications(private val context: Context) {
                 enableLights(true)
             },
         )
+        system.createNotificationChannel(
+            NotificationChannel(SENSOR_CHANNEL, context.getString(R.string.nivela_channel_sensor), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = context.getString(R.string.nivela_channel_sensor_note)
+            },
+        )
     }
 
-    fun reading(snapshot: GlucoseSnapshot?, range: TargetRange, nowMs: Long): Notification {
+    /** La lectura de la barra; al desplegarla, las últimas 3 horas. [dark] elige los colores de la curva. */
+    fun reading(snapshot: GlucoseSnapshot?, range: TargetRange, nowMs: Long, dark: Boolean = false): Notification {
         val latest = snapshot?.readings?.lastOrNull()
         val builder = NotificationCompat.Builder(context, READING_CHANNEL)
             .setSmallIcon(R.drawable.nivela_ic_notification)
@@ -112,9 +136,16 @@ class Notifications(private val context: Context) {
                 .build()
         } else {
             val zone = context.getString(zoneOf(latest.mgdl, range).label)
-            builder.setContentTitle("$value ${trendOf(snapshot.mgdlPerMinute).glyph}".trim() + "  $zone")
-                .setContentText(context.changeText(recentDelta(snapshot.readings), snapshot.unit))
-                .build()
+            val trend = trendOf(snapshot.mgdlPerMinute)
+            val change = context.changeText(recentDelta(snapshot.readings), snapshot.unit)
+            builder.setContentTitle("$value ${trend.glyph}".trim() + "  $zone").setContentText(change)
+            val colors = colorsFor(dark).hero(dashboardState(snapshot, nowMs, 3, range).hero)
+            val picture = runCatching { chart.notification(snapshot, range, trend, colors) }.onFailure { Log.w("Nivela", "no chart", it) }.getOrNull()
+            if (picture != null) builder.setStyle(
+                NotificationCompat.BigPictureStyle().bigPicture(picture).setSummaryText(change)
+                    .setContentDescription(context.getString(R.string.nivela_notification_chart)),
+            )
+            builder.build()
         }
     }
 
@@ -132,7 +163,10 @@ class Notifications(private val context: Context) {
             .setSmallIcon(R.drawable.nivela_ic_notification)
             .setColor(0xFF1F3BFF.toInt())
             .setContentTitle(title)
-            .setContentText(if (alarm.kind == AlarmKind.Lost) context.getString(R.string.nivela_last_value, value) else "$value ${alarm.trend.glyph}".trim())
+            .setContentText(
+                if (alarm.kind == AlarmKind.Lost) context.getString(R.string.nivela_last_value, value)
+                else listOfNotNull("$value ${alarm.trend.glyph}".trim(), context.predictedText(alarm)).joinToString(". "),
+            )
             .setWhen(alarm.readingMs)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_MAX)
@@ -148,6 +182,24 @@ class Notifications(private val context: Context) {
     }
 
     fun hideAlarm() = manager.cancel(ALARM_ID)
+
+    /** Un aviso normal, con el sonido de cualquier notificación: que a un sensor le quede un día no despierta a nadie. */
+    fun showSensorEnd(hours: Int, endMs: Long) {
+        val locale = ConfigurationCompat.getLocales(context.resources.configuration)[0] ?: Locale.getDefault()
+        val at = context.getString(R.string.nivela_sensor_ends, Dates(locale).day(endMs), Clock(DateFormat.is24HourFormat(context), locale).time(endMs))
+        post(
+            SENSOR_ID,
+            NotificationCompat.Builder(context, SENSOR_CHANNEL)
+                .setSmallIcon(R.drawable.nivela_ic_notification)
+                .setColor(0xFF1F3BFF.toInt())
+                .setContentTitle(context.getString(R.string.nivela_sensor_end_title, hours))
+                .setContentText(at)
+                .setCategory(NotificationCompat.CATEGORY_REMINDER)
+                .setAutoCancel(true)
+                .setContentIntent(open())
+                .build(),
+        )
+    }
 
     private fun post(id: Int, notification: Notification) {
         try {
@@ -166,6 +218,8 @@ class Notifications(private val context: Context) {
     companion object {
         const val READING_ID = 41_001
         private const val ALARM_ID = 41_002
+        private const val SENSOR_ID = 41_003
+        private const val SENSOR_CHANNEL = "nivela.sensor"
         private const val READING_CHANNEL = "nivela.reading"
         const val ALARM_CHANNEL = "nivela.alarm"
 
@@ -182,8 +236,12 @@ class DeviceAlarmOutput(
     /** Hay una pantalla de Nivela a la vista. */
     private val visible: () -> Boolean,
 ) : AlarmOutput {
-    override fun ring(alarm: Alarm, tone: Tone) {
-        player.start(tone, alarm.kind)
+    private var current: Alarm? = null
+
+    override fun ring(alarm: Alarm, settings: NivelaSettings) {
+        current = alarm
+        // La voz repite la lectura más nueva, no la que había al empezar a sonar
+        player.start(settings.tone, alarm.kind, settings.vibrateFirst, if (settings.speak) ({ context.spokenAlarm(current ?: alarm) }) else null)
         notifications.showAlarm(alarm)
         // Con el teléfono bloqueado la abre la notificación. A la vista de la persona solo saldría un aviso
         // pequeño, así que se abre desde aquí cuando Android lo permite
@@ -191,6 +249,10 @@ class DeviceAlarmOutput(
         if (visible() || (muted && Build.VERSION.SDK_INT >= 23 && Settings.canDrawOverlays(context))) {
             runCatching { context.startActivity(Notifications.alarmScreen(context)) }
         }
+    }
+
+    override fun update(alarm: Alarm) {
+        current = alarm
     }
 
     override fun hush() {

@@ -93,7 +93,7 @@
     <string name="nivela_log">Registrar</string>
     <string name="nivela_logged">Registrado: %1$s</string>
     <string name="nivela_log_other">Otra cosa</string>
-    <string name="nivela_log_note">Nivela solo registra. No calcula ni recomienda dosis.</string>
+    <string name="nivela_log_note">Nivela solo registra. No recomienda dosis; lo que sigue activo es una estimación.</string>
     <string name="nivela_note_hint">¿Qué pasó?</string>
     <string name="nivela_fav_coffee">Café</string>
     <string name="nivela_fav_insulin">Insulina rápida</string>
@@ -340,6 +340,69 @@
     <string name="nivela_link_done_note">La conexión funciona. Este teléfono ya tiene su propia clave, y puedes quitarla desde la web.</string>
     <string name="nivela_link_unchecked">La clave quedó guardada, pero no pudimos comprobar la conexión. Se volverá a intentar sola.</string>
     <string name="nivela_link_finish">Listo</string>
+    <string name="nivela_alarm_forecast_title">Baja en camino</string>
+    <string name="nivela_alarm_falling_title">Glucosa bajando rápido</string>
+    <string name="nivela_alarm_rising_title">Glucosa subiendo rápido</string>
+    <string name="nivela_predicted">Cerca de %1$s en %2$d min</string>
+    <string name="nivela_forecast_legend">Punteado: cerca de %1$s en %2$d min, estimado</string>
+    <string name="nivela_speak_glucose">Glucosa %1$s</string>
+    <string name="nivela_channel_sensor">Fin del sensor</string>
+    <string name="nivela_channel_sensor_note">Un aviso normal cuando a tu sensor le quedan 24 y 6 horas.</string>
+    <string name="nivela_sensor_end_title">A tu sensor le quedan menos de %1$d h</string>
+    <string name="nivela_notification_chart">Gráfica de las últimas 3 horas</string>
+    <string name="nivela_widget_age">hace %s</string>
+    <string name="nivela_widget_compact">Glucosa</string>
+    <string name="nivela_widget_compact_note">Tu glucosa, hacia dónde va y hace cuánto se midió.</string>
+    <string name="nivela_widget_curve">Glucosa y curva</string>
+    <string name="nivela_widget_curve_note">Tu glucosa con las últimas 3 horas.</string>
+    <string name="nivela_recent">Últimas lecturas</string>
+    <string name="nivela_every_minutes">Una cada %1$d min</string>
+    <string name="nivela_active_insulin">%1$s U activas</string>
+    <string name="nivela_active_carbs">%1$s g activos</string>
+    <string name="nivela_active_insulin_a11y">Insulina activa, estimada: %1$s unidades</string>
+    <string name="nivela_active_carbs_a11y">Carbohidratos activos, estimados: %1$s gramos</string>
+    <string name="nivela_seconds_ago">hace %1$d s</string>
+    <string name="nivela_days_hours">%1$d d %2$d h</string>
+    <string name="nivela_sensor_used">Lleva %1$s</string>
+    <string name="nivela_sensor_left">Le quedan %1$s</string>
+    <string name="nivela_sensor_started">Empezó el %1$s, %2$s</string>
+    <string name="nivela_connected_since">Conectado desde las %1$s</string>
+    <string name="nivela_lost_since">Sin conexión desde las %1$s</string>
+    <string name="nivela_connection_log">Registro de conexión</string>
+    <string name="nivela_connection_log_note">Conexiones, lecturas y cortes</string>
+    <string name="nivela_connection_log_empty">Todavía no hay nada que enseñar.</string>
+    <string name="nivela_connection_lost">Se cortó la conexión</string>
+    <string name="nivela_time_span">%1$s a %2$s</string>
+    <string name="nivela_minutes">%1$d min</string>
+    <string name="nivela_duration">%1$d h %2$d min</string>
+    <string name="nivela_median">Mediana</string>
+    <string name="nivela_sd">Desviación estándar</string>
+    <string name="nivela_iqr">Rango intercuartil</string>
+    <string name="nivela_iqr_note">Mitad central: %1$s–%2$s</string>
+    <string name="nivela_goal_gmi" formatted="false">Meta &lt;7.0 %</string>
+    <string name="nivela_goal_cv" formatted="false">Estable &lt;36 %</string>
+    <string name="nivela_goal_cv_missed" formatted="false">Variable, 36 % o más</string>
+    <string name="nivela_goals_note">Son las metas de la mayoría de los adultos. Las tuyas pueden ser otras: acuérdalas con tu equipo médico.</string>
+    <string name="nivela_share_pdf">Exportar PDF</string>
+    <string name="nivela_report_created">Creado el %1$s</string>
+    <string name="nivela_report_profile">Perfil de 24 horas</string>
+    <string name="nivela_report_curve">Curva del día</string>
+    <string name="nivela_report_method">El tiempo en cada zona es el tiempo con sensor, repartido según las lecturas. GMI = 3.31 + 0.02392 × promedio en mg/dL.</string>
+    <string name="nivela_alarm_rate">Cambio rápido</string>
+    <string name="nivela_alarm_rate_note">Si sube o baja %1$s por minuto o más</string>
+    <string name="nivela_alarm_forecast">Baja en camino</string>
+    <string name="nivela_alarm_forecast_note">Si tu tendencia te lleva por debajo de %1$s en media hora</string>
+    <string name="nivela_alarm_sensor">Fin del sensor</string>
+    <string name="nivela_alarm_sensor_note">Una notificación normal a falta de 24 h y de 6 h</string>
+    <string name="nivela_vibrate_first">Vibrar primero</string>
+    <string name="nivela_vibrate_first_note">15 segundos de vibración antes del sonido</string>
+    <string name="nivela_speak">Leer en voz alta</string>
+    <string name="nivela_speak_note">Dice tu glucosa mientras suena la alarma</string>
+    <string name="nivela_chart_forecast">Predicción en la gráfica</string>
+    <string name="nivela_chart_forecast_note">Estimación a 30 min según tu tendencia. No sabe de comida ni de insulina</string>
+    <string name="nivela_search">Buscar en Ajustes</string>
+    <string name="nivela_search_clear">Borrar búsqueda</string>
+    <string name="nivela_search_none">Ningún ajuste coincide con «%1$s».</string>
     <plurals name="nivela_days_left">
         <item quantity="one">Queda 1 día</item>
         <item quantity="many">Quedan %1$d días</item>
@@ -354,5 +417,10 @@
         <item quantity="one">Falta 1 ajuste para tus alarmas</item>
         <item quantity="many">Faltan %1$d ajustes para tus alarmas</item>
         <item quantity="other">Faltan %1$d ajustes para tus alarmas</item>
+    </plurals>
+    <plurals name="nivela_readings">
+        <item quantity="one">1 lectura</item>
+        <item quantity="many">%1$d lecturas</item>
+        <item quantity="other">%1$d lecturas</item>
     </plurals>
 </resources>

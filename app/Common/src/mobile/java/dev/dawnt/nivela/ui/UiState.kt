@@ -28,6 +28,7 @@ import dev.dawnt.nivela.domain.EventKind
 import dev.dawnt.nivela.domain.GlucoseReading
 import dev.dawnt.nivela.domain.GlucoseUnit
 import dev.dawnt.nivela.domain.GlucoseZone
+import dev.dawnt.nivela.domain.LinkEvent
 import dev.dawnt.nivela.domain.SensorInfo
 import dev.dawnt.nivela.domain.Standard
 import dev.dawnt.nivela.domain.TargetRange
@@ -36,6 +37,7 @@ import dev.dawnt.nivela.domain.isStale
 import dev.dawnt.nivela.domain.recentDelta
 import dev.dawnt.nivela.domain.trendOf
 import dev.dawnt.nivela.domain.zoneOf
+import java.io.OutputStream
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import tk.glucodata.NivelaBridge.Screen
@@ -49,6 +51,8 @@ data class NivelaUi(
     val history: List<GlucoseReading>? = null,
     val events: List<DiaryEvent> = emptyList(),
     val sensors: List<SensorInfo> = emptyList(),
+    /** Registro de conexión, del más antiguo al más reciente. */
+    val links: List<LinkEvent> = emptyList(),
     val problems: Set<Problem> = emptySet(),
     val server: ServerStatus = ServerStatus(),
     val nodes: List<MeshNode>? = null,
@@ -86,8 +90,8 @@ interface NivelaActions {
 
     fun shareText(text: String)
 
-    /** [content] se calcula fuera del hilo de la pantalla: un mes son decenas de miles de filas. */
-    fun shareFile(name: String, content: () -> String)
+    /** [write] corre fuera del hilo de la pantalla: un mes son decenas de miles de filas. */
+    fun shareFile(name: String, type: String, write: (OutputStream) -> Unit)
 }
 
 enum class Tab { Today, History, Sensor, Home }

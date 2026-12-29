@@ -117,7 +117,22 @@ data class ClinicalStats(
     val zonePercent: List<Double>,
     val minMgdl: Double,
     val maxMgdl: Double,
-)
+    val medianMgdl: Double,
+    /** Cuartiles: la mitad central de las lecturas cae entre los dos. */
+    val q1Mgdl: Double,
+    val q3Mgdl: Double,
+    /** Lecturas por zona, en el orden de [GlucoseZone]. */
+    val zoneCount: List<Int>,
+) {
+    /** Rango intercuartil. */
+    val iqrMgdl: Double get() = q3Mgdl - q1Mgdl
+}
+
+/** Metas del consenso para la mayoría de los adultos: GMI menor de 7 % y CV menor de 36 %. */
+object Goals {
+    const val GMI = 7.0
+    const val CV = 36.0
+}
 
 private fun round(value: Double, decimals: Int): Double {
     val k = if (decimals == 1) 10.0 else 100.0
@@ -139,6 +154,7 @@ fun computeStats(readings: List<GlucoseReading>, range: TargetRange = TargetRang
     }
     val mean = sum / n
     val sd = sqrt(readings.sumOf { (it.mgdl - mean) * (it.mgdl - mean) } / n)
+    val sorted = DoubleArray(n) { readings[it].mgdl }.apply { sort() }
     return ClinicalStats(
         count = n,
         averageMgdl = round(mean, 1),
@@ -148,7 +164,23 @@ fun computeStats(readings: List<GlucoseReading>, range: TargetRange = TargetRang
         zonePercent = zones.map { round(it * 100.0 / n, 1) },
         minMgdl = min,
         maxMgdl = max,
+        medianMgdl = percentile(sorted, 0.50),
+        q1Mgdl = percentile(sorted, 0.25),
+        q3Mgdl = percentile(sorted, 0.75),
+        zoneCount = zones.toList(),
     )
+}
+
+/**
+ * Minutos en cada zona, en el orden de [GlucoseZone]: el tiempo con sensor, repartido según las lecturas.
+ * Los minutos sobrantes del redondeo van a las partes más grandes, para que las cinco sumen lo cubierto.
+ */
+fun zoneMinutes(stats: ClinicalStats, coveredMs: Long): List<Int> {
+    val total = (coveredMs / 60_000).toInt().coerceAtLeast(0)
+    val exact = stats.zoneCount.map { it.toDouble() * total / stats.count }
+    val whole = exact.map { floor(it).toInt() }.toMutableList()
+    exact.indices.sortedByDescending { exact[it] - whole[it] }.take(total - whole.sum()).forEach { whole[it]++ }
+    return whole
 }
 
 /** Parte de la barra que ocupa una zona, de 0 a 1, y su porcentaje entero. */

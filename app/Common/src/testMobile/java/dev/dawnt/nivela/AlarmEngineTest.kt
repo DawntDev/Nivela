@@ -9,7 +9,6 @@ import dev.dawnt.nivela.alarm.AlarmState
 import dev.dawnt.nivela.alarm.NivelaAlarmEngine
 import dev.dawnt.nivela.data.GlucoseSnapshot
 import dev.dawnt.nivela.data.Settings
-import dev.dawnt.nivela.data.Tone
 import dev.dawnt.nivela.domain.AlarmSwitches
 import dev.dawnt.nivela.domain.GlucoseReading
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,7 +31,7 @@ class AlarmEngineTest {
     private val log = mutableListOf<String>()
     private val settings = MutableStateFlow(Settings())
     private val output = object : AlarmOutput {
-        override fun ring(alarm: Alarm, tone: Tone) { log += alarm.kind.name }
+        override fun ring(alarm: Alarm, settings: Settings) { log += alarm.kind.name }
         override fun hush() { log += "hush" }
     }
 
@@ -114,5 +113,35 @@ class AlarmEngineTest {
         engine.evaluate()
         assertEquals(AlarmState.Quiet, engine.state.value)
         assertEquals("hush", log.last())
+    }
+
+    /** Una lectura cada 5 minutos hasta ahora, bajando [rate] mg/dL por minuto. */
+    private fun falling(last: Double, rate: Double) = GlucoseSnapshot(List(9) { GlucoseReading(now - (8 - it) * 5 * MINUTE, last + (8 - it) * 5 * rate) }, -rate.toFloat())
+
+    @Test
+    fun `una baja en camino suena antes, dice a donde va y cede ante la baja de verdad`() {
+        settings.value = Settings(alarms = AlarmSwitches(forecast = true))
+        engine.onSnapshot(falling(95.0, 1.5))
+        assertEquals(listOf("Forecast"), log)
+        assertTrue((engine.state.value as AlarmState.Ringing).alarm.predictedMgdl!! < 70)
+        engine.silence()
+        now += 5 * MINUTE
+        engine.onSnapshot(falling(66.0, 1.5))
+        assertEquals("silenciar la previa no calla la real", "Low", log.last())
+        assertEquals(null, (engine.state.value as AlarmState.Ringing).alarm.predictedMgdl)
+    }
+
+    @Test
+    fun `una tendencia que va y viene no suena cada minuto`() {
+        settings.value = Settings(alarms = AlarmSwitches(rate = true))
+        engine.onSnapshot(falling(140.0, 3.2))
+        engine.onSnapshot(falling(140.0, 1.0))
+        assertEquals(listOf("Falling", "hush"), log)
+        now += MINUTE
+        engine.onSnapshot(falling(136.0, 3.2))
+        assertEquals(2, log.size)
+        now += 15 * MINUTE
+        engine.onSnapshot(falling(130.0, 3.2))
+        assertEquals("Falling", log.last())
     }
 }

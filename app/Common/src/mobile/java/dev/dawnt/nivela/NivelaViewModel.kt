@@ -9,7 +9,6 @@ import dev.dawnt.nivela.data.SystemHealth
 import dev.dawnt.nivela.data.lanAddress
 import dev.dawnt.nivela.domain.GlucoseReading
 import dev.dawnt.nivela.domain.SensorInfo
-import dev.dawnt.nivela.domain.familyOf
 import dev.dawnt.nivela.ui.NivelaUi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -51,9 +50,7 @@ class NivelaViewModel(app: Application) : AndroidViewModel(app) {
         var sensors = emptyList<SensorInfo>()
         var ticks = 0
         while (true) {
-            if (ticks++ % 15 == 0) sensors = NivelaBridge.sensors().map {
-                SensorInfo(it.name, familyOf(it.generation), it.startMs, it.endMs, it.rssi, it.lastReadingMs)
-            }
+            if (ticks++ % 15 == 0) sensors = graph.checkSensors()
             emit(Engine(sensors, NivelaBridge.alarmRinging))
             delay(1_000)
         }
@@ -68,9 +65,9 @@ class NivelaViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     val ui: StateFlow<NivelaUi> = combine(
-        base, problems, combine(graph.hub.serverStatus, graph.hub.nodes, ::Pair), graph.embeddedServer.status, network(),
-    ) { ui, problems, (server, nodes), embedded, address ->
-        ui.copy(problems = problems, server = server, nodes = nodes, embedded = embedded, lanAddress = address)
+        base, problems, combine(graph.hub.serverStatus, graph.hub.nodes, graph.connectionLog, ::Triple), graph.embeddedServer.status, network(),
+    ) { ui, problems, (server, nodes, links), embedded, address ->
+        ui.copy(problems = problems, server = server, nodes = nodes, links = links, embedded = embedded, lanAddress = address)
     }.stateIn(viewModelScope, visible, NivelaUi(settings = graph.settings.settings.value))
 
     private fun network() = flow {

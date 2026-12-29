@@ -63,6 +63,12 @@ fun ageText(timeMs: Long, nowMs: Long): String {
     }
 }
 
+/** «5 d 3 h» o, con menos de un día, «3 h 20 min». */
+fun Context.spanText(ms: Long): String {
+    val minutes = (ms.coerceAtLeast(0) / 60_000).toInt()
+    return if (minutes < 24 * 60) durationText(minutes) else getString(R.string.nivela_days_hours, minutes / (24 * 60), minutes / 60 % 24)
+}
+
 @Composable
 fun deltaText(deltaMgdl: Double?, unit: GlucoseUnit): String = when (deltaMgdl) {
     null -> stringResource(R.string.nivela_unknown)
@@ -96,6 +102,15 @@ class Dates(private val locale: Locale) {
     fun date(ms: Long): String = short.format(Date(ms))
     fun day(ms: Long): String = long.format(Date(ms))
     fun weekday(ms: Long): String = weekday.format(Date(ms)).trimEnd('.')
+}
+
+/** Horas para la gráfica: con varios días a la vista, la hora sola no dice cuál. */
+class ChartTimes(private val clock: Clock, private val dates: Dates, val days: Boolean) {
+    /** Al pie: la hora, o el día en su medianoche. */
+    fun axis(ms: Long): String = if (days) dates.weekday(ms) else clock.time(ms)
+
+    /** La de una lectura señalada. */
+    fun moment(ms: Long): String = if (days) "${dates.weekday(ms)} ${clock.time(ms)}" else clock.time(ms)
 }
 
 @Composable
