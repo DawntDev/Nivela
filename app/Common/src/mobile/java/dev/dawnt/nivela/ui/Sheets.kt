@@ -311,7 +311,7 @@ fun PairSheet(ui: NivelaUi, nav: Nav, actions: NivelaActions) {
     }
 
     val connectDirect = { sensor: FoundSensor ->
-        val paired = actions.pairBleSensor(sensor.deviceName)
+        val paired = actions.pairBleSensor(sensor.deviceName, sensor.address)
         if (paired != null) {
             nav.close()
             nav.toast = Toast(connectedMsg.format(sensor.deviceName))

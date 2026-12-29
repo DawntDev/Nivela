@@ -266,8 +266,8 @@ class NivelaDashboardActivity : ComponentActivity(), NivelaActions {
     }
     override fun open(screen: Screen) = NivelaBridge.open(this, screen)
 
-    override fun pairBleSensor(deviceName: String): String? {
-        val name = NivelaBridge.pairBleSensor(this, deviceName)
+    override fun pairBleSensor(deviceName: String, address: String?): String? {
+        val name = NivelaBridge.pairBleSensor(this, deviceName, address)
         if (name != null) graph.repository.refresh()
         return name
     }

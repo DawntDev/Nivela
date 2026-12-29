@@ -102,6 +102,24 @@ fun scanNearbySensors(context: Context, durationMs: Long = 10_000L): Flow<Sensor
     val seen = LinkedHashMap<String, FoundSensor>()
     var secondsLeft = ((durationMs + 999L) / 1000L).toInt().coerceAtLeast(1)
 
+    // Incluir sensores CGM ya vinculados en el Bluetooth del teléfono (p. ej. al migrar desde otra app)
+    try {
+        for (device in adapter?.bondedDevices.orEmpty()) {
+            val rawName = device.name ?: continue
+            val match = classifyBleSensor(rawName) ?: continue
+            val address = device.address ?: rawName
+            seen[address] = FoundSensor(
+                deviceName = rawName.trim(),
+                address = address,
+                family = match.first,
+                rssi = -55,
+                directBle = match.second,
+            )
+        }
+    } catch (e: SecurityException) {
+        Log.w("Nivela", "Could not read bonded Bluetooth devices", e)
+    }
+
     fun sorted(): List<FoundSensor> = seen.values.sortedWith(
         compareByDescending<FoundSensor> { it.directBle }.thenByDescending { it.rssi },
     )
@@ -141,7 +159,7 @@ fun scanNearbySensors(context: Context, durationMs: Long = 10_000L): Flow<Sensor
         .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY)
         .build()
 
-    trySend(SensorScanState.Scanning(emptyList(), secondsLeft))
+    trySend(SensorScanState.Scanning(sorted(), secondsLeft))
     val started = try {
         scanner.startScan(null, settings, callback)
         true
