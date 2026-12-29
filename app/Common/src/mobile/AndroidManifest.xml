@@ -101,6 +101,22 @@
             </intent-filter>
 
         </activity>
+        <!-- Panel Nivela (Compose). Su propia tarea, para que MainActivity (singleTask) no lo cierre al abrirse. -->
+        <activity
+            android:name="dev.dawnt.nivela.NivelaDashboardActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
+            android:exported="true"
+            android:icon="@drawable/nivela_launcher"
+            android:label="@string/nivela_name"
+            android:launchMode="singleTask"
+            android:resizeableActivity="true"
+            android:taskAffinity="${applicationId}.nivela"
+            android:theme="@style/Theme.Nivela">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
 <activity
     android:name="tk.glucodata.MyCaptureActivity"
     android:exported="false"

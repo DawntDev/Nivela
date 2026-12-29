@@ -1,0 +1,383 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package dev.dawnt.nivela.ui
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.horizontalDrag
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.CacheDrawScope
+import androidx.compose.ui.draw.DrawResult
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.changedToUp
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.toSize
+import dev.dawnt.nivela.domain.GlucoseReading
+import dev.dawnt.nivela.domain.GlucoseUnit
+import dev.dawnt.nivela.domain.Standard
+import dev.dawnt.nivela.domain.chartRuns
+import dev.dawnt.nivela.domain.formatGlucose
+import dev.dawnt.nivela.domain.hourTicks
+import dev.dawnt.nivela.domain.monotoneSlopes
+import dev.dawnt.nivela.domain.nearestIndex
+import kotlin.math.abs
+import kotlin.math.roundToInt
+
+/** Lo que abarca la gráfica: tiempo en horizontal, mg/dL en vertical. */
+data class ChartView(val fromMs: Long, val toMs: Long, val low: Double, val high: Double)
+
+private fun between(a: ChartView, b: ChartView, t: Float) = ChartView(
+    a.fromMs + ((b.fromMs - a.fromMs) * t.toDouble()).toLong(),
+    a.toMs + ((b.toMs - a.toMs) * t.toDouble()).toLong(),
+    a.low + (b.low - a.low) * t,
+    a.high + (b.high - a.high) * t,
+)
+
+/** Lleva la vista de un periodo a otro. Si se cambia a medio camino, sigue desde donde va. */
+private class ViewTween(initial: ChartView) {
+    private var start by mutableStateOf(initial)
+    private var end by mutableStateOf(initial)
+    private val progress = Animatable(1f)
+
+    val current: ChartView
+        get() = progress.value.let { if (it >= 1f) end else between(start, end, it) }
+
+    suspend fun moveTo(target: ChartView) {
+        val span = (target.toMs - target.fromMs).toDouble()
+        val clockAdvance = abs(target.fromMs - end.fromMs) + abs(target.toMs - end.toMs) < span * 0.02 &&
+            abs(target.low - end.low) + abs(target.high - end.high) < 1
+        start = if (clockAdvance && progress.value >= 1f) target else current
+        end = target
+        if (start == end) {
+            progress.snapTo(1f)
+        } else {
+            progress.snapTo(0f)
+            progress.animateTo(1f, tween(380, easing = Motion.EaseInOut))
+        }
+    }
+}
+
+/** Medidas de la zona de dibujo, en píxeles. */
+private data class Plot(val left: Float, val right: Float, val top: Float, val bottom: Float) {
+    fun x(timeMs: Long, view: ChartView) =
+        left + ((timeMs - view.fromMs).toDouble() / (view.toMs - view.fromMs)).toFloat() * (right - left)
+
+    fun y(mgdl: Double, view: ChartView) =
+        top + (1 - (mgdl - view.low) / (view.high - view.low)).toFloat() * (bottom - top)
+
+    fun time(x: Float, view: ChartView) =
+        view.fromMs + (((x - left) / (right - left)).toDouble() * (view.toMs - view.fromMs)).toLong()
+}
+
+/**
+ * Curva de glucosa. Arrastrar en horizontal o tocar señala una lectura; en vertical, la página se
+ * desplaza. El trazado y el cursor se dibujan en capas aparte: mover el dedo no reconstruye la curva.
+ *
+ * @param readings todo el historial cargado, para que la curva entre por el borde izquierdo
+ * @param visible solo las lecturas del periodo, que son las que se pueden señalar
+ */
+@Composable
+fun GlucoseChart(
+    readings: List<GlucoseReading>,
+    visible: List<GlucoseReading>,
+    view: ChartView,
+    unit: GlucoseUnit,
+    colors: HeroColors,
+    clock: Clock,
+    selected: GlucoseReading?,
+    description: String,
+    selectedDescription: String?,
+    onSelect: (GlucoseReading?) -> Unit,
+    height: Dp,
+    compact: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val density = LocalDensity.current
+    val measurer = rememberTextMeasurer()
+    val haptics = LocalHapticFeedback.current
+    val tween = remember { ViewTween(view) }
+    LaunchedEffect(view) { tween.moveTo(view) }
+
+    // La curva se dibuja una sola vez de izquierda a derecha, al llegar los primeros datos
+    val reveal = remember { Animatable(0f) }
+    val hasData = readings.isNotEmpty()
+    LaunchedEffect(hasData) { if (hasData) reveal.animateTo(1f, tween(900, easing = Motion.EaseInOut)) }
+
+    // Una onda por lectura nueva: dice que sigue llegando sin moverse todo el tiempo
+    val ping = remember { Animatable(1f) }
+    val lastTime = readings.lastOrNull()?.timeMs
+    LaunchedEffect(lastTime) {
+        if (lastTime == null) return@LaunchedEffect
+        ping.snapTo(0f)
+        ping.animateTo(1f, tween(900, delayMillis = if (reveal.value < 1f) 800 else 0, easing = Motion.EaseOut))
+    }
+
+    val axisWidth = remember(measurer, density) { measurer.measure("180", NivelaType.axis).size.width }
+    val plotOf = remember(density, axisWidth, compact) {
+        { size: Size ->
+            with(density) {
+                Plot(
+                    left = axisWidth + 12.dp.toPx(),
+                    right = size.width - (if (compact) 14 else 18).dp.toPx(),
+                    top = 14.dp.toPx() + 20.sp.toPx(),
+                    bottom = size.height - 12.dp.toPx() - 16.sp.toPx(),
+                )
+            }
+        }
+    }
+
+    val currentVisible by rememberUpdatedState(visible)
+    val currentSelected by rememberUpdatedState(selected)
+    val currentOnSelect by rememberUpdatedState(onSelect)
+    fun selectAt(index: Int) {
+        currentVisible.getOrNull(index.coerceIn(0, maxOf(0, currentVisible.lastIndex)))?.let {
+            if (it != currentSelected) currentOnSelect(it)
+        }
+    }
+
+    val index = selected?.let { nearestIndex(visible, it.timeMs) } ?: visible.lastIndex
+    val interactive = if (visible.isEmpty()) Modifier else Modifier
+        .pointerInput(plotOf) {
+            fun select(x: Float) = selectAt(nearestIndex(currentVisible, plotOf(size.toSize()).time(x, tween.current)))
+            awaitEachGesture {
+                val down = awaitFirstDown()
+                val drag = awaitHorizontalTouchSlopOrCancellation(down.id) { change, _ -> change.consume() }
+                if (drag != null) {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    select(drag.position.x)
+                    horizontalDrag(drag.id) {
+                        select(it.position.x)
+                        it.consume()
+                    }
+                } else {
+                    // Sin arrastre: si el dedo se levantó, fue un toque; si no, la página se está desplazando
+                    currentEvent.changes.firstOrNull { it.id == down.id && it.changedToUp() }?.let {
+                        select(it.position.x)
+                        it.consume()
+                    }
+                }
+            }
+        }
+        .onKeyEvent { event ->
+            if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
+            when (event.key) {
+                Key.DirectionLeft -> selectAt(index - 1)
+                Key.DirectionRight -> selectAt(index + 1)
+                Key.MoveHome -> selectAt(0)
+                Key.MoveEnd -> selectAt(visible.lastIndex)
+                Key.Escape -> if (selected == null) return@onKeyEvent false else onSelect(null)
+                else -> return@onKeyEvent false
+            }
+            true
+        }
+        .focusable()
+
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(height)
+            .then(interactive)
+            .semantics {
+                contentDescription = description
+                if (visible.size > 1) {
+                    selectedDescription?.let { stateDescription = it }
+                    progressBarRangeInfo = ProgressBarRangeInfo(index.toFloat(), 0f..visible.lastIndex.toFloat())
+                    setProgress { selectAt(it.roundToInt()); true }
+                }
+            },
+    ) {
+        Spacer(
+            Modifier.fillMaxSize().drawWithCache {
+                val runs = chartRuns(readings, view.toMs - view.fromMs, size.width / density.density)
+                val plot = plotOf(size)
+                drawCurve(runs, plot, tween.current, unit, colors, clock, measurer, compact) { reveal.value }
+            },
+        )
+        Spacer(
+            Modifier.fillMaxSize().drawBehind {
+                val plot = plotOf(size)
+                val now = tween.current
+                readings.lastOrNull()?.takeIf { it.timeMs in now.fromMs..now.toMs }?.let {
+                    val radius = (if (compact) 9 else 12).dp.toPx()
+                    val center = Offset(plot.x(it.timeMs, now), plot.y(it.mgdl, now))
+                    val shown = ((reveal.value - 0.85f) / 0.15f).coerceIn(0f, 1f)
+                    val wave = ping.value
+                    if (wave > 0f && wave < 1f) drawCircle(colors.dot, radius * (1 + 2 * wave), center, 0.6f * (1 - wave))
+                    if (shown > 0f) drawCircle(colors.dot, radius * (0.9f + 0.1f * shown), center, shown)
+                }
+                selected?.takeIf { it.timeMs in now.fromMs..now.toMs }?.let {
+                    drawCursor(it, plot, now, unit, colors, clock, measurer)
+                }
+            },
+        )
+    }
+}
+
+/** Ejes y curva. Los objetos se crean al cambiar los datos, el tamaño o la vista, no en cada cuadro. */
+private fun CacheDrawScope.drawCurve(
+    runs: List<List<GlucoseReading>>,
+    plot: Plot,
+    view: ChartView,
+    unit: GlucoseUnit,
+    colors: HeroColors,
+    clock: Clock,
+    measurer: TextMeasurer,
+    compact: Boolean,
+    reveal: () -> Float,
+): DrawResult {
+    val highY = plot.y(Standard.HIGH, view)
+    val lowY = plot.y(Standard.LOW, view)
+
+    val values = mutableListOf(Standard.LOW, Standard.HIGH)
+    val minGap = 20.sp.toPx() * (view.high - view.low) / (plot.bottom - plot.top)
+    val extra = if (unit == GlucoseUnit.MmolL) doubleArrayOf(54.0, 126.0, 216.0, 252.0, 288.0, 324.0, 360.0)
+    else doubleArrayOf(50.0, 125.0, 220.0, 260.0, 300.0, 350.0, 400.0)
+    for (v in extra) if (v > view.low && v < view.high && values.all { abs(it - v) >= minGap }) values += v
+    val valueLabels = values.map {
+        val limit = it == Standard.LOW || it == Standard.HIGH
+        measurer.measure(formatGlucose(it, unit), NivelaType.axis.copy(fontWeight = if (limit) FontWeight.Bold else FontWeight.Normal))
+    }
+    val slot = measurer.measure(clock.time(view.toMs), NivelaType.axis).size.width + 20.dp.toPx()
+    val times = hourTicks(view.fromMs, view.toMs, minOf(8f, (plot.right - plot.left) / slot))
+    val timeLabels = times.map { measurer.measure(clock.time(it), NivelaType.axis, maxLines = 1) }
+
+    val curve = Path()
+    val above = Path()
+    val below = Path()
+    for (run in runs) {
+        val xs = FloatArray(run.size) { plot.x(run[it].timeMs, view) }
+        val ys = FloatArray(run.size) { plot.y(run[it].mgdl, view) }
+        curve.addSmooth(xs, ys)
+        // Relleno solo donde la curva sale del rango: se ve cuánto y por cuánto tiempo
+        for ((area, edge) in listOf(above to highY, below to lowY)) {
+            area.addSmooth(xs, ys)
+            area.lineTo(xs.last(), edge)
+            area.lineTo(xs.first(), edge)
+            area.close()
+        }
+    }
+
+    // La curva toma el color de la zona por la que pasa, con un solo degradado fijado a la escala
+    val end = plot.bottom + 8.dp.toPx()
+    fun stop(mgdl: Double) = (plot.y(mgdl, view) / end).coerceIn(0f, 1f)
+    val brush = Brush.verticalGradient(
+        stop(Standard.VERY_HIGH) to colors.veryHigh,
+        stop(Standard.HIGH) to colors.high,
+        stop(Standard.HIGH) to colors.line,
+        stop(Standard.LOW) to colors.line,
+        stop(Standard.LOW) to colors.low,
+        startY = 0f,
+        endY = end,
+    )
+    val stroke = Stroke((if (compact) 5 else 7).dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+    val dotted = PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 6.dp.toPx()))
+    val overhang = 4.dp.toPx()
+
+    return onDrawBehind {
+        drawRect(colors.ink, Offset(plot.left, highY), Size(plot.right - plot.left, lowY - highY), 0.07f)
+        values.forEachIndexed { i, v ->
+            val y = plot.y(v, view)
+            val limit = v == Standard.LOW || v == Standard.HIGH
+            drawLine(
+                colors.ink, Offset(plot.left, y), Offset(plot.right, y),
+                strokeWidth = (if (limit) 1.5f else 1f).dp.toPx(), cap = StrokeCap.Round,
+                pathEffect = if (limit) dotted else null, alpha = if (limit) 0.55f else 0.16f,
+            )
+            val label = valueLabels[i]
+            drawText(label, if (limit) colors.ink else colors.soft, Offset(plot.left - 9.dp.toPx() - label.size.width, y - label.size.height / 2f))
+        }
+        times.forEachIndexed { i, t ->
+            val label = timeLabels[i]
+            val x = plot.x(t, view) - label.size.width / 2f
+            if (x >= plot.left - 8.dp.toPx() && x + label.size.width <= size.width) {
+                drawText(label, colors.soft, Offset(x, size.height - label.size.height))
+            }
+        }
+        val shown = plot.left + (plot.right - plot.left + overhang) * reveal()
+        clipRect(plot.left - overhang, 0f, shown, end) {
+            clipRect(bottom = highY.coerceAtLeast(0f)) { drawPath(above, brush, 0.2f) }
+            clipRect(top = lowY) { drawPath(below, brush, 0.2f) }
+            drawPath(curve, brush, style = stroke)
+        }
+    }
+}
+
+private fun Path.addSmooth(xs: FloatArray, ys: FloatArray) {
+    val slopes = monotoneSlopes(xs, ys)
+    moveTo(xs[0], ys[0])
+    if (xs.size == 1) lineTo(xs[0] + 0.01f, ys[0])
+    for (i in 1 until xs.size) {
+        val h = (xs[i] - xs[i - 1]) / 3
+        cubicTo(xs[i - 1] + h, ys[i - 1] + slopes[i - 1] * h, xs[i] - h, ys[i] - slopes[i] * h, xs[i], ys[i])
+    }
+}
+
+private fun DrawScope.drawCursor(
+    reading: GlucoseReading,
+    plot: Plot,
+    view: ChartView,
+    unit: GlucoseUnit,
+    colors: HeroColors,
+    clock: Clock,
+    measurer: TextMeasurer,
+) {
+    val x = plot.x(reading.timeMs, view)
+    val y = plot.y(reading.mgdl, view)
+    val label = measurer.measure("${formatGlucose(reading.mgdl, unit)}  ${clock.time(reading.timeMs)}", NivelaType.axis.copy(fontWeight = FontWeight.Bold))
+    val width = label.size.width + 24.dp.toPx()
+    val height = label.size.height + 10.dp.toPx()
+    val left = (x - width / 2).coerceIn(0f, maxOf(0f, size.width - width))
+    drawLine(colors.ink, Offset(x, height), Offset(x, plot.bottom), 1.5.dp.toPx())
+    drawCircle(colors.background, 12.dp.toPx(), Offset(x, y))
+    drawCircle(colors.ink, 9.dp.toPx(), Offset(x, y))
+    drawRoundRect(colors.ink, Offset(left, 0f), Size(width, height), CornerRadius(height / 2))
+    drawText(label, colors.background, Offset(left + 12.dp.toPx(), 5.dp.toPx()))
+}

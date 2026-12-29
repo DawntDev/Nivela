@@ -793,9 +793,37 @@ if(!isWearable) {
        if(doLog) {Log.i(LOG_ID,"onCreate end");};
     }
 
+/** Extra with which the Nivela dashboard asks for one of the classic screens. */
+static final String NIVELA_SCREEN="nivela.screen";
+
+/** Closed list: any other value just leaves the classic screen in front. */
+private boolean openNivelaScreen(Intent intent) {
+    final String screen=intent.getStringExtra(NIVELA_SCREEN);
+    if(screen==null)
+        return false;
+    intent.removeExtra(NIVELA_SCREEN); // not again when the activity is recreated
+    // On the first start the introduction goes first; curve is null when startup was aborted
+    if((intent.getFlags()&Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY)!=0||curve==null||getlibrary.showintro)
+        return true;
+    curve.post(()-> {
+        if(isFinishing())
+            return;
+        switch(screen) {
+            case "pair": if(BuildConfig.SiBionics==1) PhotoScan.scan(this,REQUEST_BARCODE); break;
+            case "sensors": bluediag.start(this); break;
+            case "settings": tk.glucodata.settings.Settings.set(this); break;
+            case "nightscout": NightPost.config(this,null); break;
+            default: break;
+            }
+        });
+    return true;
+    }
+
 //GestureDetector mGestureDetector;
 void handleIntent(Intent intent) {
     if(intent==null)
+        return;
+    if(!isWearable&&openNivelaScreen(intent))
         return;
     final Bundle extras = intent.getExtras();
     Log.i(LOG_ID,"handleIntent "+intent.toString()+" extras="+extras);
