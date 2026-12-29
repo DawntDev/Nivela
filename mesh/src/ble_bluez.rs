@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 use std::sync::Arc;
+use std::time::Duration;
 
 use chrono::Utc;
 use futures_util::StreamExt;
@@ -8,8 +9,10 @@ use tracing::{debug, info, warn};
 use zbus::fdo::ObjectManagerProxy;
 use zbus::message::Type as MessageType;
 use zbus::zvariant::{OwnedValue, Value};
-use zbus::{Connection, MatchRule, MessageStream, Proxy};
+use zbus::{proxy, Connection, MatchRule, MessageStream, Proxy};
 
+use crate::aidex_passive::AIDEX_MFG_COMPANY_ID;
+use crate::hci_monitor::{self, GlucoseFrame};
 use crate::sensors::BleAdvertisement;
 
 #[derive(Debug, Default, Clone)]
@@ -18,8 +21,25 @@ struct CachedDevice {
     name: String,
     rssi: Option<i32>,
     service_uuids: Vec<String>,
-    manufacturer_data: HashMap<u16, Vec<u8>>,
     connected: bool,
+}
+
+/// Bloques de fabricante que trae este aviso concreto. No se guardan entre avisos: un valor viejo reenviado con la
+/// hora de ahora parecería una lectura nueva.
+fn manufacturer_data(props: &HashMap<String, OwnedValue>) -> HashMap<u16, Vec<u8>> {
+    props
+        .get("ManufacturerData")
+        .and_then(|v| v.try_clone().ok())
+        .and_then(|v| HashMap::<u16, OwnedValue>::try_from(v).ok())
+        .into_iter()
+        .flatten()
+        .filter_map(|(company, val)| Some((company, Vec::<u8>::try_from(val).ok()?)))
+        .collect()
+}
+
+/// `hci1` o `/org/bluez/hci1` → `1`.
+fn adapter_index(adapter_path: &str) -> Option<u16> {
+    adapter_path.rsplit('/').next()?.strip_prefix("hci")?.parse().ok()
 }
 
 impl CachedDevice {
@@ -62,15 +82,8 @@ impl CachedDevice {
                 }
             }
         }
-        if let Some(v) = props.get("ManufacturerData") {
-            if let Ok(raw_map) = v.try_clone().and_then(HashMap::<u16, OwnedValue>::try_from) {
-                for (company_id, val) in raw_map {
-                    if let Ok(bytes) = Vec::<u8>::try_from(val) {
-                        self.manufacturer_data.insert(company_id, bytes);
-                        interesting = true;
-                    }
-                }
-            }
+        if props.contains_key("ManufacturerData") {
+            interesting = true;
         }
         if let Some(v) = props.get("Connected") {
             if let Ok(conn) = v.try_clone().and_then(bool::try_from) {
@@ -80,7 +93,7 @@ impl CachedDevice {
         interesting
     }
 
-    fn to_advertisement(&self, now_ms: i64) -> Option<BleAdvertisement> {
+    fn to_advertisement(&self, now_ms: i64, manufacturer_data: HashMap<u16, Vec<u8>>) -> Option<BleAdvertisement> {
         let rssi = self.rssi?;
         if self.mac.is_empty() {
             return None;
@@ -90,14 +103,14 @@ impl CachedDevice {
             name: self.name.clone(),
             rssi,
             service_uuids: self.service_uuids.clone(),
-            manufacturer_data: self.manufacturer_data.clone(),
+            manufacturer_data,
             connected: self.connected,
             seen_at_ms: now_ms,
         })
     }
 }
 
-/// Pure-Rust passive BLE scanner talking directly to Linux BlueZ over System D-Bus (`org.bluez`).
+/// Pure-Rust BLE advertisement scanner talking directly to Linux BlueZ over System D-Bus (`org.bluez`).
 ///
 /// Guarantees:
 /// - Never calls `Connect()` or `Pair()` — zero GATT contention with active phones or leader nodes.
@@ -119,7 +132,13 @@ pub async fn run_bluez_passive_scanner(
     };
     let dev_prefix = format!("{adapter_path}/dev_");
 
-    let adapter = Proxy::new(&conn, "org.bluez", adapter_path.as_str(), "org.bluez.Adapter1")
+    let adapter = proxy::Builder::<Proxy<'_>>::new(&conn)
+        .destination("org.bluez")
+        .and_then(|b| b.path(adapter_path.as_str()))
+        .and_then(|b| b.interface("org.bluez.Adapter1"))
+        .map_err(|e| format!("invalid BlueZ adapter {adapter_path}: {e}"))?
+        .cache_properties(proxy::CacheProperties::No)
+        .build()
         .await
         .map_err(|e| format!("failed to create BlueZ Adapter1 proxy for {adapter_path}: {e}"))?;
 
@@ -174,7 +193,8 @@ pub async fn run_bluez_passive_scanner(
             {
                 let mut dev = CachedDevice::default();
                 dev.update_from_props(dev_props);
-                if let Some(ad) = dev.to_advertisement(now_ms) {
+                // BlueZ no dice de cuándo es lo que ya tenía guardado, así que su glucosa no se usa
+                if let Some(ad) = dev.to_advertisement(now_ms, HashMap::new()) {
                     let _ = tx.try_send(ad);
                 }
                 map.insert(path_str.to_string(), dev);
@@ -200,11 +220,45 @@ pub async fn run_bluez_passive_scanner(
         .await
         .map_err(|e| format!("failed to subscribe to PropertiesChanged: {e}"))?;
 
+    // 3) Bloques de glucosa leídos directamente del adaptador, porque BlueZ puede perderlos (ver `hci_monitor`)
+    let (frame_tx, mut frame_rx) = mpsc::channel::<GlucoseFrame>(64);
+    match adapter_index(&adapter_path) {
+        Some(index) => match hci_monitor::spawn(index, frame_tx) {
+            Ok(()) => info!("direct BLE listener active for AiDEX X glucose"),
+            Err(e) => info!(error = %e, "no permission for the direct BLE listener; some AiDEX X readings may be missed"),
+        },
+        None => debug!(adapter = %adapter_path, "adapter without hci index; using BlueZ only"),
+    }
+
+    let mut health = tokio::time::interval(Duration::from_secs(60));
+    health.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+    health.reset();
+
     loop {
         tokio::select! {
             _ = shutdown.changed() => {
                 if *shutdown.borrow() {
                     break;
+                }
+            }
+            _ = health.tick() => {
+                // Si Bluetooth se apagó o bluetoothd se reinició, el escaneo se pierde sin avisar
+                match adapter.get_property::<bool>("Discovering").await {
+                    Ok(true) => {}
+                    Ok(false) => return Err("BlueZ stopped scanning".into()),
+                    Err(e) => return Err(format!("BlueZ adapter unavailable: {e}")),
+                }
+            }
+            Some(frame) = frame_rx.recv() => {
+                let path = format!("{dev_prefix}{}", frame.mac.replace(':', "_"));
+                let mut map = cache.lock().await;
+                // El nombre (y con él el serial) solo lo conoce BlueZ
+                if let Some(dev) = map.get_mut(&path) {
+                    dev.rssi = Some(frame.rssi);
+                    let data = HashMap::from([(AIDEX_MFG_COMPANY_ID, frame.payload)]);
+                    if let Some(ad) = dev.to_advertisement(Utc::now().timestamp_millis(), data) {
+                        let _ = tx.try_send(ad);
+                    }
                 }
             }
             Some(sig) = added_stream.next() => {
@@ -223,7 +277,7 @@ pub async fn run_bluez_passive_scanner(
                         let mut map = cache.lock().await;
                         let dev = map.entry(path_str.to_string()).or_default();
                         dev.update_from_props(&owned);
-                        if let Some(ad) = dev.to_advertisement(now_ms) {
+                        if let Some(ad) = dev.to_advertisement(now_ms, manufacturer_data(&owned)) {
                             let _ = tx.try_send(ad);
                         }
                     }
@@ -247,7 +301,7 @@ pub async fn run_bluez_passive_scanner(
                 let mut map = cache.lock().await;
                 let dev = map.entry(path_str).or_default();
                 if dev.update_from_props(&changed) {
-                    if let Some(ad) = dev.to_advertisement(now_ms) {
+                    if let Some(ad) = dev.to_advertisement(now_ms, manufacturer_data(&changed)) {
                         let _ = tx.try_send(ad);
                     }
                 }

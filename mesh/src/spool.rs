@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::fs::{File, OpenOptions};
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
@@ -55,6 +55,8 @@ pub struct EntrySpool {
     max_entries: usize,
     pending: BTreeMap<(String, i64), GlucoseEntry>,
     seen_recent: VecDeque<(String, i64)>,
+    /// Veces que el servidor rechazó cada lectura enviada sola. No se guarda: tras reiniciar se vuelve a intentar.
+    rejections: HashMap<(String, i64), u32>,
 }
 
 impl EntrySpool {
@@ -64,6 +66,7 @@ impl EntrySpool {
             max_entries: max_entries.max(64),
             pending: BTreeMap::new(),
             seen_recent: VecDeque::new(),
+            rejections: HashMap::new(),
         };
         if let Some(ref p) = spool.path.clone() {
             spool.load_from_disk(p);
@@ -167,8 +170,33 @@ impl EntrySpool {
     }
 
     /// Snapshot up to `batch_size` oldest pending entries without removing them yet.
+    /// Las que el servidor ya rechazó van al final, para que nunca frenen a las demás.
     pub fn peek_batch(&self, batch_size: usize) -> Vec<GlucoseEntry> {
-        self.pending.values().take(batch_size.max(1)).cloned().collect()
+        let mut order: Vec<_> = self.pending.iter().collect();
+        order.sort_by_key(|(key, _)| self.rejections.get(*key).copied().unwrap_or(0));
+        order.into_iter().take(batch_size.max(1)).map(|(_, e)| e.clone()).collect()
+    }
+
+    /// Anota que el servidor rechazó esta lectura enviada sola. Devuelve cuántas veces van.
+    pub fn note_rejection(&mut self, entry: &GlucoseEntry) -> u32 {
+        let count = self.rejections.entry(dedup_key(entry)).or_insert(0);
+        *count += 1;
+        *count
+    }
+
+    /// Saca una lectura de la cola y la guarda en `<cola>.rejected.jsonl` para poder revisarla.
+    pub fn set_aside(&mut self, entry: &GlucoseEntry) {
+        self.ack_entries(std::slice::from_ref(entry));
+        let Some(ref path) = self.path else {
+            return;
+        };
+        let written = serde_json::to_string(entry).map_err(std::io::Error::from).and_then(|line| {
+            let mut file = OpenOptions::new().create(true).append(true).open(path.with_extension("rejected.jsonl"))?;
+            writeln!(file, "{line}")
+        });
+        if let Err(e) = written {
+            warn!(error = %e, "could not keep a copy of the rejected reading");
+        }
     }
 
     /// Acknowledge successfully delivered entries, removing them from the spool and remembering their dedup keys.
@@ -179,6 +207,7 @@ impl EntrySpool {
         for entry in delivered {
             let key = dedup_key(entry);
             self.pending.remove(&key);
+            self.rejections.remove(&key);
             if !self.seen_recent.contains(&key) {
                 self.seen_recent.push_back(key);
                 if self.seen_recent.len() > 2048 {
@@ -256,5 +285,22 @@ mod tests {
         }
 
         let _ = std::fs::remove_file(&tmp);
+    }
+
+    #[test]
+    fn rejected_readings_go_last_and_can_be_set_aside() {
+        let tmp = std::env::temp_dir().join(format!("nivela_mesh_rejected_{}.jsonl", std::process::id()));
+        let mut sp = EntrySpool::open(Some(tmp.clone()), 100);
+        let base = 1_798_528_000_000_i64;
+        sp.push_entries((0..3).map(|i| mk("x", base + i * 60_000, 100 + i as i32, None)).collect());
+        let bad = sp.peek_batch(1).remove(0);
+        assert_eq!(sp.note_rejection(&bad), 1);
+        assert_eq!(sp.peek_batch(10).iter().map(|e| e.sgv).collect::<Vec<_>>(), [101, 102, 100]);
+        sp.set_aside(&bad);
+        assert_eq!(sp.len(), 2);
+        let aside = tmp.with_extension("rejected.jsonl");
+        assert!(std::fs::read_to_string(&aside).unwrap().contains("\"sgv\":100"));
+        let _ = std::fs::remove_file(&tmp);
+        let _ = std::fs::remove_file(&aside);
     }
 }
