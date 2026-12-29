@@ -53,7 +53,13 @@ esac
 if [[ -n "$LOCAL_BINARY" ]]; then
   cp "$LOCAL_BINARY" "$BIN_DIR/nivela-mesh"
 else
-  URL="https://github.com/${REPO}/releases/latest/download/${ASSET}"
+  MESH_TAG="$(curl -fsSL -H 'User-Agent: nivela-mesh-installer' "https://api.github.com/repos/${REPO}/releases?per_page=30" 2>/dev/null \
+    | grep -oE '"tag_name":[[:space:]]*"mesh-v[^"]+"' | head -n 1 | sed -E 's/.*"([^"]+)"$/\1/' || true)"
+  if [[ -n "$MESH_TAG" ]]; then
+    URL="https://github.com/${REPO}/releases/download/${MESH_TAG}/${ASSET}"
+  else
+    URL="https://github.com/${REPO}/releases/latest/download/${ASSET}"
+  fi
   echo "Descargando ${URL}..."
   curl -fSL "$URL" -o "$BIN_DIR/nivela-mesh"
 fi
