@@ -178,7 +178,7 @@ async fn handle_overview(
     let since_ms = now_ms - hours * 3600 * 1000;
     let agp_since = now_ms - agp_days * 24 * 3600 * 1000;
 
-    let entries = state.db.get_entries_window(since_ms, 10_000).unwrap_or_default();
+    let entries = state.db.get_entries_window(since_ms, 100_000).unwrap_or_default();
     let agp_entries = state
         .db
         .get_entries_window(agp_since, (agp_days as usize * 2_000).clamp(15_000, 150_000))
