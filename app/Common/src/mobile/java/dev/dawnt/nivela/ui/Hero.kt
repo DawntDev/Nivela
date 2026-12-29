@@ -103,7 +103,9 @@ fun Hero(ui: NivelaUi, state: DashboardState, colors: HeroColors, width: Dp, sho
             Spacer(Modifier.width(8.dp))
             SettingsButton(nav, colors.ink, colors.tint)
         }
-        val periods = @Composable { size: Modifier -> Periods(state.hours, colors, { nav.hours = it }, size) }
+        val periods = @Composable { size: Modifier ->
+            Periods(state.hours, colors, { hours -> nav.hours = hours; actions.update { it.copy(chartHours = hours) } }, size)
+        }
         // Lo que trae el motor cubre un día; para tres hace falta el historial
         val readings = if (state.hours > 24) remember(ui.history, ui.snapshot) { ui.allReadings() } else state.readings
         val forecast = remember(state.readings, state.nowMs, state.hours, ui.settings.forecast) {

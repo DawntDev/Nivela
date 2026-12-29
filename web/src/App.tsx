@@ -31,6 +31,8 @@ import { useReportRoute } from './lib/useReportRoute';
 
 const STORAGE_KEY = 'nivela.config.v1';
 const THEME_KEY = 'nivela.theme';
+const HOURS_KEY = 'nivela.hours';
+const VALID_HOURS = [3, 6, 12, 24, 168] as const;
 const DARK_QUERY = '(prefers-color-scheme: dark)';
 const STALE_MS = 15 * 60_000;
 const EMPTY: FetchResult = { points: [], treatments: [], sensors: [], fetchedAt: 0 };
@@ -41,6 +43,16 @@ function readTheme(): string | null {
   } catch {
     return null;
   }
+}
+
+function readHours(): number {
+  try {
+    const saved = Number(localStorage.getItem(HOURS_KEY));
+    if ((VALID_HOURS as readonly number[]).includes(saved)) return saved;
+  } catch {
+    // Sin almacenamiento: se usa el valor por defecto
+  }
+  return 6;
 }
 
 /** La dirección viene de web/.env al compilar. Sin ella, la web publicada lee del servidor que la sirve. */
@@ -82,7 +94,7 @@ export function App() {
   const [config, setConfig] = useState<ConnectionConfig>(initial.config);
   const [unit, setUnit] = useState<GlucoseUnit>(initial.unit);
   const [dark, setDark] = useState(() => document.documentElement.classList.contains('dark'));
-  const [windowHours, setWindowHours] = useState(6);
+  const [windowHours, setWindowHours] = useState<number>(readHours);
   /** Fin de la vista cuando se mira el pasado; null = sigue al momento actual. */
   const [viewEnd, setViewEnd] = useState<number | null>(null);
   const [data, setData] = useState<FetchResult>(EMPTY);
@@ -144,6 +156,14 @@ export function App() {
     await Promise.race([full, new Promise((r) => setTimeout(r, 1000))]);
     setBedsideOpen(true);
   };
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(HOURS_KEY, String(windowHours));
+    } catch {
+      // Sin almacenamiento
+    }
+  }, [windowHours]);
 
   useEffect(() => {
     if (isFromShareLink()) return; // un enlace ajeno no debe pisar la configuración propia

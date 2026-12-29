@@ -48,6 +48,8 @@ data class Settings(
     val embeddedSecret: String = "",
     /** De dónde son los alimentos (ISO 3166); null para usar el país del teléfono. */
     val foodCountry: String? = null,
+    /** Último rango elegido en la gráfica principal (1, 3, 6, 12, 24 o 72 h). */
+    val chartHours: Int = 6,
 )
 
 /** Único lugar donde viven los ajustes de Nivela. Los lee también el servicio, aunque no haya pantalla. */
@@ -94,6 +96,7 @@ class SettingsStore(context: Context) {
             embeddedServer = prefs.getBoolean("embedded", default.embeddedServer),
             embeddedSecret = prefs.getString("embedded.secret", null) ?: newSecret().also { prefs.edit { putString("embedded.secret", it) } },
             foodCountry = prefs.getString("food.country", null),
+            chartHours = prefs.getInt("chart.hours", default.chartHours).takeIf { it in CHART_HOURS } ?: default.chartHours,
         )
     }
 
@@ -119,6 +122,7 @@ class SettingsStore(context: Context) {
         putBoolean("mirror", s.mirror)
         putBoolean("embedded", s.embeddedServer)
         putString("food.country", s.foodCountry)
+        putInt("chart.hours", s.chartHours)
         if (s.server == null) {
             remove("server.url")
             remove("server.secret")
@@ -136,6 +140,7 @@ class SettingsStore(context: Context) {
 
     private companion object {
         const val ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789"
+        val CHART_HOURS = setOf(1, 3, 6, 12, 24, 72)
     }
 
     private inline fun <reified T : Enum<T>> enum(key: String, default: T): T =

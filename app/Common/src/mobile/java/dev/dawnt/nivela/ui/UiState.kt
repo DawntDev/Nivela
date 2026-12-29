@@ -224,7 +224,7 @@ class Nav(tab: Tab = Tab.Today, hours: Int = 6, bedside: Boolean = false, sheets
 }
 
 @Composable
-fun rememberNav(): Nav = rememberSaveable(saver = Nav.Saver) { Nav() }
+fun rememberNav(initialHours: Int = 6): Nav = rememberSaveable(saver = Nav.Saver) { Nav(hours = initialHours) }
 
 /** La lectura y su periodo, ya calculados para la cabecera y el modo mesita. */
 class DashboardState(
