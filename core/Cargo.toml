@@ -13,11 +13,18 @@ crate-type = ["rlib", "cdylib", "staticlib"]
 name = "uniffi-bindgen"
 path = "src/bin/uniffi_bindgen.rs"
 
+[features]
+default = []
+# Enable C-FFI linkage to Juggluco's white-box Libre 3 authorization C tables
+libre3-whitebox-ffi = []
+
 [dependencies]
 aes = "0.8"
 cfb-mode = "0.8"
 chrono = { version = "0.4", features = ["serde"] }
 md-5 = "0.10"
+p256 = { version = "0.13", features = ["arithmetic"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+sha2 = "0.10"
 uniffi = { version = "0.28", features = ["cli"] }
