@@ -48,7 +48,7 @@ jobs:
             bin: nivela-mesh.exe
             cross_arm64: false
             run_tests: true
-          - os: macos-14
+          - os: macos-latest
             target: aarch64-apple-darwin
             asset: nivela-mesh-macos-arm64
             bin: nivela-mesh
