@@ -3,7 +3,7 @@ set -euo pipefail
 
 # Instalador nativo de Nivela Mesh para macOS como LaunchAgent en segundo plano.
 REPO="${NIVELA_GITHUB_REPO:-DawntDev/Nivela}"
-SERVER="https://nivela.dawnt-lab.dev"
+SERVER="https://nivela.example.com"
 SECRET=""
 NODE_ID="$(scutil --get LocalHostName 2>/dev/null || hostname | tr '[:upper:]' '[:lower:]')"
 NODE_NAME="$(scutil --get ComputerName 2>/dev/null || hostname)"

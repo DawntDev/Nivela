@@ -80,7 +80,7 @@ async fn main() {
 
     let db = Db::open(&db_path).expect("failed to open SQLite WAL database");
     let vapid_private_key = env::var("NIVELA_VAPID_PRIVATE_KEY").ok();
-    let vapid_subject = env_or("NIVELA_VAPID_SUBJECT", "mailto:alerts@nivela.dawnt-lab.dev");
+    let vapid_subject = env_or("NIVELA_VAPID_SUBJECT", "mailto:alerts@nivela.local");
     let push = PushService::init(&db, vapid_private_key.as_deref(), vapid_subject)
         .expect("failed to initialize Web Push VAPID service");
     let (tx, _) = broadcast::channel::<String>(64);

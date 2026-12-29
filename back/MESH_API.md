@@ -23,10 +23,10 @@ Cada nodo reporta periódicamente (cada 10–15 s) su salud y los sensores CGM d
   "version": "0.1.0",
   "sightings": [
     {
-      "sensorId": "x22222PKYVE",
+      "sensorId": "x22000DEMO1",
       "sensorType": "aidex-x",
       "mac": "AA:BB:CC:11:22:33",
-      "name": "AiDEX X-22222PKYVE",
+      "name": "AiDEX X-22000DEMO1",
       "rssi": -58,
       "connected": false
     }
@@ -43,7 +43,7 @@ Respuesta:
   "sightingsUpdated": 1,
   "directives": [
     {
-      "sensorId": "x22222PKYVE",
+      "sensorId": "x22000DEMO1",
       "role": "passive",
       "recommendedNodeId": "rpi-recamara",
       "activeLeaderNodeId": "rpi-recamara",
@@ -74,7 +74,7 @@ La mayoría de los sensores CGM (Libre, Dexcom, AiDEX X, Sibionics, Accu-Chek) s
 
 - `POST /api/nivela/mesh/lease/acquire`
   ```json
-  { "nodeId": "rpi-recamara", "sensorId": "x22222PKYVE", "rssi": -54, "ttlSeconds": 45 }
+  { "nodeId": "rpi-recamara", "sensorId": "x22000DEMO1", "rssi": -54, "ttlSeconds": 45 }
   ```
   Reglas de elección:
   1. Solo nodos con capacidad `gatt` pueden ser líderes GATT.
@@ -83,7 +83,7 @@ La mayoría de los sensores CGM (Libre, Dexcom, AiDEX X, Sibionics, Accu-Chek) s
 
 - `POST /api/nivela/mesh/lease/release`
   ```json
-  { "nodeId": "rpi-recamara", "sensorId": "x22222PKYVE" }
+  { "nodeId": "rpi-recamara", "sensorId": "x22000DEMO1" }
   ```
   Relevo voluntario inmediato (al apagar un nodo o salir de casa).
 
@@ -96,8 +96,8 @@ La mayoría de los sensores CGM (Libre, Dexcom, AiDEX X, Sibionics, Accu-Chek) s
   - `onlineNodes`, `totalNodes`, `activeSensors`
   - `nodes[]`
   - `sensors[]`: por cada sensor detectado, el `recommendedNodeId` (fuente óptima), `selectionReason`, `activeLease` (líder GATT actual + contador de relevos), y `candidates[]` ordenados por `rssiAvg` con etiqueta de calidad (`excellent`, `good`, `fair`, `weak`).
-- `PATCH /api/nivela/mesh/nodes/{node_id}` — renombra el nodo y/o cambia su habitación (`{ "name": "Laptop Oficina", "room": "Oficina" }`) y marca `user_locked = 1` para que futuros heartbeats no sobrescriban el nombre elegido por el usuario (requiere `api-secret` o token de dispositivo).
-- `DELETE /api/nivela/mesh/nodes/{node_id}` — elimina un nodo dado de baja (requiere `api-secret` o token de dispositivo).
+- `PATCH /api/nivela/mesh/nodes/{node_id}` — renombra el nodo y/o cambia su habitación (`{ "name": "Laptop Oficina", "room": "Oficina" }`) y marca `user_locked = 1` para que futuros heartbeats no sobrescriban el nombre elegido por el usuario (requiere `NIVELA_API_SECRET` maestro).
+- `DELETE /api/nivela/mesh/nodes/{node_id}` — elimina un nodo dado de baja (requiere `NIVELA_API_SECRET` maestro).
 
 ---
 
@@ -105,9 +105,9 @@ La mayoría de los sensores CGM (Libre, Dexcom, AiDEX X, Sibionics, Accu-Chek) s
 
 Pensado para emparejar teléfonos Android/iOS y nodos Mesh domésticos con un solo escaneo (sin escribir URLs ni secretos manualmente):
 
-- `POST /api/nivela/devices/pair-code` (requiere `api-secret`) — genera un código de un solo uso (`role`, `room`, `label`, `ttlMinutes`, por defecto `5`) y devuelve `code`, `createdAt`, `expiresAt`, `serverUrl` y `qrUri` (`nivela://pair?server=...&code=...&role=...`).
-- `POST /api/nivela/devices/redeem` (público, protegido por el código de un solo uso) — canjea `{ "code": "...", "label": "SM-S948B", "room": "" }` por un token revocable `deviceToken` (`niv_dev_*`) guardado como hash SHA-256 en SQLite.
-- `GET /api/nivela/devices` (requiere `api-secret` o token de dispositivo) — lista los dispositivos vinculados con su rol, habitación, `createdAt` y `lastSeen`.
-- `DELETE /api/nivela/devices/{device_id}` (requiere `api-secret` o token de dispositivo) — revoca inmediatamente el token del dispositivo.
+- `POST /api/nivela/devices/pair-code` (requiere `NIVELA_API_SECRET` maestro) — genera un código de un solo uso (`role`, `room`, `label`, `ttlMinutes`, por defecto `5`) y devuelve `code`, `createdAt`, `expiresAt`, `serverUrl` y `qrUri` (`nivela://pair?server=...&code=...&role=...`).
+- `POST /api/nivela/devices/redeem` (público, protegido por el código de un solo uso) — canjea `{ "code": "...", "label": "Mi teléfono", "room": "" }` por un token revocable `deviceToken` (`niv_dev_*`) guardado como hash SHA-256 en SQLite.
+- `GET /api/nivela/devices` (requiere `NIVELA_API_SECRET` maestro) — lista los dispositivos vinculados con su rol, habitación, `createdAt` y `lastSeen`.
+- `DELETE /api/nivela/devices/{device_id}` (requiere `NIVELA_API_SECRET` maestro) — revoca inmediatamente el token del dispositivo.
 
-Los tokens `niv_dev_*` se aceptan en los headers `x-device-token`, `api-secret`, `x-api-secret` o `Authorization: Bearer <token>`.
+Los tokens `niv_dev_*` se aceptan en los headers `x-device-token`, `api-secret`, `x-api-secret` o `Authorization: Bearer <token>`. Los tokens `role: "phone"` solo permiten leer y subir lecturas/eventos; los tokens `role: "mesh-node"` permiten además los endpoints de Mesh (`ingest`, `heartbeat`, `lease`).

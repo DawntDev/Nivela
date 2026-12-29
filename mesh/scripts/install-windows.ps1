@@ -3,12 +3,12 @@
   Instala nivela-mesh.exe en Windows como servicio silencioso en segundo plano (sin Docker ni consola).
 
 .EXAMPLE
-  .\install-windows.ps1 -Server "https://nivela.dawnt-lab.dev" -Secret "<API_SECRET>" -Room "Oficina"
+  .\install-windows.ps1 -Server "https://nivela.example.com" -Secret "<API_SECRET>" -Room "Oficina"
   .\install-windows.ps1 -Binary ".\nivela-mesh.exe" -Secret "<API_SECRET>" -Room "Sala"
   .\install-windows.ps1 -Uninstall
 #>
 param(
-  [string]$Server = "https://nivela.dawnt-lab.dev",
+  [string]$Server = "https://nivela.example.com",
   [string]$Secret = "",
   [string]$NodeId = ($env:COMPUTERNAME.ToLower() -replace '[^a-z0-9\-_]', '-'),
   [string]$Name = $env:COMPUTERNAME,

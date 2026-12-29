@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# WAL-safe nightly SQLite backup for Nivela (120 lab)
+# WAL-safe nightly SQLite backup for Nivela
 # Downloads an atomic VACUUM INTO snapshot from nivela-back, verifies the SQLite
 # header, compresses with gzip, and keeps 30 days of backups.
 
 NIVELA_DIR="${NIVELA_DIR:-$HOME/nivela}"
 BACKUP_DIR="${BACKUP_DIR:-$HOME/backups/db/nivela}"
-NIVELA_URL="${NIVELA_URL:-http://192.168.50.120:8088}"
+NIVELA_URL="${NIVELA_URL:-http://127.0.0.1:8088}"
 RETENTION_DAYS="${RETENTION_DAYS:-30}"
 
 if [[ -f "$NIVELA_DIR/.env" ]]; then

@@ -50,7 +50,7 @@ El servidor en Rust (`back/`) implementa **Web Push** completo (RFC 8292 VAPID E
 ```json
 {
   "title": "Glucosa muy baja: 56 mg/dL",
-  "body": "Bajando rápido (-6 mg/dL). Tu límite es 60 mg/dL · x22222PKYVE.",
+  "body": "Bajando rápido (-6 mg/dL). Tu límite es 60 mg/dL · x22000DEMO1.",
   "zone": "very-low",
   "tag": "nivela-glucosa",
   "urgent": true,

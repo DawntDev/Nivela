@@ -47,9 +47,9 @@ private const val NOW = 1_767_024_000_000L
 class PairingTest {
     @Test
     fun `lee el QR que genera la web`() {
-        val expected = PairCode("https://nivela.dawnt-lab.dev", "ES5XPY")
-        assertEquals(expected, parsePairUri("nivela://pair?server=https%3A%2F%2Fnivela.dawnt-lab.dev&code=ES5XPY&role=phone"))
-        assertEquals("url vale como server", expected, parsePairUri(" NIVELA://pair/?code=es5xpy&url=https%3A%2F%2Fnivela.dawnt-lab.dev%2F\n"))
+        val expected = PairCode("https://nivela.example.com", "ES5XPY")
+        assertEquals(expected, parsePairUri("nivela://pair?server=https%3A%2F%2Fnivela.example.com&code=ES5XPY&role=phone"))
+        assertEquals("url vale como server", expected, parsePairUri(" NIVELA://pair/?code=es5xpy&url=https%3A%2F%2Fnivela.example.com%2F\n"))
         assertEquals(PairCode("http://192.168.1.20:8080", "ABC234"), parsePairUri("nivela://pair?server=http%3A%2F%2F192.168.1.20%3A8080&code=ABC234"))
         assertFalse("el código no se imprime", expected.toString().contains("ES5XPY"))
     }
@@ -57,7 +57,7 @@ class PairingTest {
     @Test
     fun `rechaza lo que no es un QR para telefono`() {
         for (bad in listOf(
-            "", "https://nivela.dawnt-lab.dev", "nivela://pair", "nivela://pair?code=ES5XPY", "nivela://pair?server=https%3A%2F%2Fa.com",
+            "", "https://nivela.example.com", "nivela://pair", "nivela://pair?code=ES5XPY", "nivela://pair?server=https%3A%2F%2Fa.com",
             "nivela://pair?server=https%3A%2F%2Fa.com&code=ES5", "nivela://pair?server=ftp%3A%2F%2Fa.com&code=ES5XPY",
             "nivela://pair?server=https%3A%2F%2Fu%3Ap%40a.com&code=ES5XPY", "nivela://pair?server=%ZZ&code=ES5XPY",
             "nivela://pair?server=https%3A%2F%2Fa.com&code=ES5XPY&role=mesh-node", "nivela://other?server=https%3A%2F%2Fa.com&code=ES5XPY",
@@ -111,7 +111,7 @@ class PairingTest {
         }
     }
 
-    private val redeemed = """{"ok":true,"deviceId":"dev_1","deviceToken":"niv_dev_abc","label":"SM-S948B","role":"phone","room":"","createdAt":"2025-12-29T00:00:00Z"}"""
+    private val redeemed = """{"ok":true,"deviceId":"dev_1","deviceToken":"niv_dev_abc","label":"Pixel 9","role":"phone","room":"","createdAt":"2025-12-29T00:00:00Z"}"""
     private val empty = """{"entries":[],"latest":null}"""
 
     @Test
@@ -121,11 +121,11 @@ class PairingTest {
         var url = ""
         val (redeem, check) = answering(200 to redeemed, 200 to empty) {
             url = it
-            result = hub { hub -> hub.pair(PairCode(it, "ES5XPY"), "SM-S948B") { config -> saved = config } }
+            result = hub { hub -> hub.pair(PairCode(it, "ES5XPY"), "Pixel 9") { config -> saved = config } }
         }
         assertEquals("POST /api/nivela/devices/redeem HTTP/1.1", redeem.line)
         val body = JSONObject(redeem.body)
-        assertEquals(listOf("ES5XPY", "SM-S948B", ""), listOf("code", "label", "room").map(body::getString))
+        assertEquals(listOf("ES5XPY", "Pixel 9", ""), listOf("code", "label", "room").map(body::getString))
         assertFalse("todavía no hay clave que mandar", redeem.headers.contains("api-secret"))
         assertTrue(check.line.startsWith("GET /api/nivela/overview?hours=1 "))
         assertTrue(check.headers.contains("api-secret: niv_dev_abc"))

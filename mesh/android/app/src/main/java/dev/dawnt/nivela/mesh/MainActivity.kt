@@ -75,7 +75,7 @@ class MainActivity : Activity() {
         secretInput = addField(root, "API Secret", prefs.apiSecret, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD, gap)
         roomInput = addField(root, "Habitación (ej. Sala, Recámara)", prefs.room, InputType.TYPE_CLASS_TEXT, gap)
         nameInput = addField(root, "Nombre del nodo", prefs.nodeName, InputType.TYPE_CLASS_TEXT, gap)
-        watchInput = addField(root, "Sensores extra a vigilar (opcional, ej. x22222PKYVE)", prefs.watchSensors, InputType.TYPE_CLASS_TEXT, gap)
+        watchInput = addField(root, "Sensores extra a vigilar (opcional, ej. x22000DEMO1)", prefs.watchSensors, InputType.TYPE_CLASS_TEXT, gap)
 
         toggleBtn = Button(this).apply {
             textSize = 16f

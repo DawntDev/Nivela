@@ -18,7 +18,7 @@ services:
       - ENABLE_NIGHTSCOUT_ADAPTER=true
       - ENABLE_JUGGLUCO_COMPAT=true
     ports:
-      - "192.168.50.120:8088:8080"
+      - "8088:8080"
     volumes:
       - ./data:/data
       - ./dist:/app/web:ro

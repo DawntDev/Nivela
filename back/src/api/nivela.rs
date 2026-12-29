@@ -939,7 +939,7 @@ async fn handle_create_pair_code(
                 .get("x-forwarded-host")
                 .or_else(|| headers.get(header::HOST))
                 .and_then(|v| v.to_str().ok())
-                .unwrap_or("nivela.dawnt-lab.dev");
+                .unwrap_or("localhost:8080");
             let proto = headers
                 .get("x-forwarded-proto")
                 .and_then(|v| v.to_str().ok())

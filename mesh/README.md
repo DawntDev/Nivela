@@ -31,10 +31,10 @@ Los binarios y el APK se compilan automáticamente en **GitHub Actions** (`.gith
 ### Linux / Raspberry Pi (`systemd`)
 ```bash
 sudo bash mesh/scripts/install-linux.sh \
-  --server https://nivela.dawnt-lab.dev \
+  --server https://nivela.example.com \
   --secret "<TU_API_SECRET>" \
   --room "Oficina" \
-  --watch-sensor x22222PKYVE
+  --watch-sensor x22000DEMO1
 ```
 *(Si ya tienes un binario compilado localmente, añade `--binary ./nivela-mesh`.)*
 
@@ -42,23 +42,23 @@ sudo bash mesh/scripts/install-linux.sh \
 En PowerShell:
 ```powershell
 .\mesh\scripts\install-windows.ps1 `
-  -Server "https://nivela.dawnt-lab.dev" `
+  -Server "https://nivela.example.com" `
   -Secret "<TU_API_SECRET>" `
   -Room "Oficina" `
-  -WatchSensors "x22222PKYVE"
+  -WatchSensors "x22000DEMO1"
 ```
 
 ### macOS (`LaunchAgent`)
 ```bash
 bash mesh/scripts/install-macos.sh \
-  --server https://nivela.dawnt-lab.dev \
+  --server https://nivela.example.com \
   --secret "<TU_API_SECRET>" \
   --room "Estudio"
 ```
 
 ### Android (teléfonos viejos enchufados por habitación)
 1. Instala `nivela-mesh-android.apk` (desde GitHub Releases o compilando `mesh/android/`).
-2. Abre **Nivela Mesh**, pega tu servidor (`https://nivela.dawnt-lab.dev`), `API Secret` y nombre del cuarto.
+2. Abre **Nivela Mesh**, pega tu servidor (`https://nivela.example.com`), `API Secret` y nombre del cuarto.
 3. Toca **Iniciar servicio Mesh** y otorga permisos de Bluetooth/Notificaciones. Arranca solo tras reiniciar el teléfono.
 
 ### ESP32-C3 / ESP32-S3 (`esp-rs`)
@@ -68,7 +68,7 @@ Consulta [esp32/README.md](esp32/README.md) para nodos dedicados de ~$5 USD por 
 
 ## Modo prueba rápida / diagnóstico (sin instalar servicio)
 ```bash
-nivela-mesh --scan-only --watch-sensor x22222PKYVE
+nivela-mesh --scan-only --watch-sensor x22000DEMO1
 nivela-mesh --scan-only --log-all-ble
 ```
 

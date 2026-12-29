@@ -28,8 +28,8 @@ use crate::spool::EntrySpool;
     about = "Nivela lightweight multi-sensor BLE passive scanner, Wi-Fi/LAN relay, and GATT leader-handoff node"
 )]
 struct Cli {
-    /// Central Nivela backend URL (e.g. https://nivela.dawnt-lab.dev)
-    #[arg(long, env = "NIVELA_SERVER", default_value = "https://nivela.dawnt-lab.dev")]
+    /// Central Nivela backend URL (e.g. https://nivela.example.com)
+    #[arg(long, env = "NIVELA_SERVER", default_value = "http://localhost:8088")]
     server: String,
 
     /// Shared api-secret (plain or SHA-1 hex) for authenticating with nivela-back

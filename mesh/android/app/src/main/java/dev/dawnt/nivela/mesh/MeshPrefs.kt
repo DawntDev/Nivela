@@ -8,7 +8,7 @@ class MeshPrefs(context: Context) {
     private val prefs = context.getSharedPreferences("nivela_mesh_node", Context.MODE_PRIVATE)
 
     var serverUrl: String
-        get() = prefs.getString("server_url", "https://nivela.dawnt-lab.dev") ?: "https://nivela.dawnt-lab.dev"
+        get() = prefs.getString("server_url", "") ?: ""
         set(value) = prefs.edit().putString("server_url", value.trim().trimEnd('/')).apply()
 
     var apiSecret: String
