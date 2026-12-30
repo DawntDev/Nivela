@@ -28,7 +28,7 @@ Nivela/
 
 ### 1. Solo en tu teléfono (sin servidor propio)
 Instala la app Android (`app/`). Empareja tu sensor y úsala de forma local con alarmas (incluso rompiendo modo silencio), historial de 30 días, AGP 24 h, predicción a 30 min, registro de comidas/insulina y base de alimentos con OCR.
-Si quieres ver tu glucosa desde otro dispositivo en la misma red Wi-Fi, activa el **servidor embebido en Rust (`:17580`)** dentro de la pestaña **Hogar**: muestra un QR (`nivela://connect?...`) para otro teléfono Nivela y sirve un visor en vivo en `http://<ip-del-telefono>:17580`.
+Si quieres ver tu glucosa desde otro dispositivo en la misma red Wi-Fi, activa el **servidor embebido en Rust (`:17580`)** dentro de la pestaña **Hogar**: muestra un QR (`nivela://connect?...`) para otro teléfono Nivela y sirve un visor en vivo en `http://<ip-del-telefono>:17580`. También recibe nodos de la **Red Mesh** sin otro servidor: si el teléfono pierde el sensor, **Hoy** y las alarmas usan las lecturas del nodo (hoy, solo AiDEX X / LinX).
 
 ### 2. Con servidor propio (`back/` + `web/` + `mesh/`)
 Ideal para historial ilimitado, acceso desde cualquier navegador/iPhone, enlaces compartibles de solo lectura para familia o médico, alertas Web Push y nodos Mesh por habitación.
