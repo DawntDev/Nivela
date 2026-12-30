@@ -87,6 +87,16 @@ data class NivelaUi(
     }
 }
 
+/**
+ * Si toca enseñar los dos botones de la bienvenida: nada conectado y ninguna lectura. null mientras se leen
+ * los datos. Quien ya usaba Nivela antes de que existiera la bienvenida no la ve.
+ */
+fun NivelaUi.firstTime(): Boolean? = when {
+    snapshot == null -> null
+    snapshot.engineFailed || settings.welcomed || settings.server != null || settings.embeddedServer || sensors.isNotEmpty() || snapshot.readings.isNotEmpty() -> false
+    else -> history?.isEmpty()
+}
+
 /** Lo que la pantalla puede pedir. Lo cumple la actividad; en los tests, un registro. */
 interface NivelaActions {
     val foods: FoodActions

@@ -32,6 +32,7 @@
     <string name="nivela_settings">Ajustes</string>
     <string name="nivela_bedside">Modo mesita</string>
     <string name="nivela_pair">Emparejar sensor</string>
+    <string name="nivela_welcome">¿Cómo quieres empezar?</string>
     <string name="nivela_period">Periodo</string>
     <string name="nivela_hours">%1$d h</string>
     <string name="nivela_chart_a11y">Gráfica de las últimas %1$d horas: mínima %2$s, máxima %3$s, última %4$s %5$s</string>

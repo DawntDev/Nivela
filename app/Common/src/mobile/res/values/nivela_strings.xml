@@ -32,6 +32,7 @@
     <string name="nivela_settings">Settings</string>
     <string name="nivela_bedside">Bedside mode</string>
     <string name="nivela_pair">Pair sensor</string>
+    <string name="nivela_welcome">How do you want to start?</string>
     <string name="nivela_period">Period</string>
     <string name="nivela_hours">%1$d h</string>
     <string name="nivela_chart_a11y">Chart of the last %1$d hours: lowest %2$s, highest %3$s, latest %4$s %5$s</string>
