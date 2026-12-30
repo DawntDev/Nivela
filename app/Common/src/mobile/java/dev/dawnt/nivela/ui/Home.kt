@@ -2,6 +2,14 @@
 package dev.dawnt.nivela.ui
 
 import android.content.Intent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -24,10 +32,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -35,9 +49,11 @@ import dev.dawnt.nivela.alarm.title
 import dev.dawnt.nivela.data.EmbeddedServerController
 import dev.dawnt.nivela.data.EmbeddedServerStatus
 import dev.dawnt.nivela.data.MeshNode
+import dev.dawnt.nivela.data.NodeUpdate
 import dev.dawnt.nivela.data.ServerConfig
 import dev.dawnt.nivela.data.ServerStatus
 import dev.dawnt.nivela.data.Settings
+import dev.dawnt.nivela.data.Signal
 import dev.dawnt.nivela.data.embeddedConnectUri
 import tk.glucodata.NivelaQr
 import tk.glucodata.R
@@ -123,6 +139,115 @@ private fun SourceStatusCard(ui: NivelaUi, state: DashboardState) {
 
 private data class Quad(val title: String, val note: String, val pill: String, val ok: Boolean)
 
+internal enum class MeshLedState { Sending, Online, Warning, Offline }
+
+internal fun meshLedState(node: MeshNode): MeshLedState = when {
+    !node.online -> MeshLedState.Offline
+    node.update == NodeUpdate.Failed || node.ageSeconds > 45 -> MeshLedState.Warning
+    node.leader -> MeshLedState.Sending
+    else -> MeshLedState.Online
+}
+
+@Composable
+internal fun MeshLed(state: MeshLedState, modifier: Modifier = Modifier) {
+    val colors = NivelaTheme.colors
+    val label = stringResource(
+        when (state) {
+            MeshLedState.Sending -> R.string.nivela_node_state_sending
+            MeshLedState.Online -> R.string.nivela_node_state_online
+            MeshLedState.Warning -> R.string.nivela_node_state_warning
+            MeshLedState.Offline -> R.string.nivela_node_state_offline
+        },
+    )
+    val dotColor by animateColorAsState(
+        targetValue = when (state) {
+            MeshLedState.Sending, MeshLedState.Online -> colors.zones.inRange
+            MeshLedState.Warning -> colors.zones.high
+            MeshLedState.Offline -> colors.muted.copy(alpha = 0.45f)
+        },
+        animationSpec = tween(200, easing = Motion.EaseOut),
+        label = "meshLedColor",
+    )
+    val pulse = if (state == MeshLedState.Sending) {
+        rememberInfiniteTransition(label = "meshPulse").animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(1400, easing = Motion.EaseInOut), RepeatMode.Restart),
+            label = "meshPulsePhase",
+        )
+    } else null
+
+    Box(
+        modifier
+            .size(18.dp)
+            .semantics { contentDescription = label }
+            .drawBehind {
+                val r = 5.dp.toPx()
+                val c = center
+                if (pulse != null) {
+                    val p = pulse.value
+                    drawCircle(
+                        color = dotColor.copy(alpha = (1f - p) * 0.55f),
+                        radius = r + (r * 1.15f * p),
+                        center = c,
+                    )
+                }
+                drawCircle(color = dotColor, radius = r, center = c)
+            },
+    )
+}
+
+/** Icono Wi-Fi de 3 arcos que refleja el nivel de señal del nodo. */
+@Composable
+internal fun WifiSignal(signal: Signal, warning: Boolean = false, modifier: Modifier = Modifier) {
+    val colors = NivelaTheme.colors
+    val level = when (signal) {
+        Signal.Excellent -> 3
+        Signal.Good -> 2
+        Signal.Weak -> 1
+        Signal.None -> 0
+    }
+    val activeColor by animateColorAsState(
+        targetValue = if (warning || level == 1) colors.zones.high else colors.zones.inRange,
+        animationSpec = tween(220, easing = Motion.EaseOut),
+        label = "wifiColor",
+    )
+    val offColor = colors.muted
+    val a1 = animateFloatAsState(if (level >= 1) 1f else 0.22f, tween(220, easing = Motion.EaseOut), label = "wifiArc1")
+    val a2 = animateFloatAsState(if (level >= 2) 1f else 0.22f, tween(220, easing = Motion.EaseOut), label = "wifiArc2")
+    val a3 = animateFloatAsState(if (level >= 3) 1f else 0.22f, tween(220, easing = Motion.EaseOut), label = "wifiArc3")
+    val dotAlpha = animateFloatAsState(if (level > 0) 1f else 0.35f, tween(220, easing = Motion.EaseOut), label = "wifiDot")
+
+    Canvas(modifier.size(20.dp)) {
+        val w = size.width
+        val h = size.height
+        val stroke = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
+        val cx = w * 0.5f
+        val cy = h * 0.78f
+
+        fun arc(radius: Float, lit: Boolean, alpha: Float) {
+            drawArc(
+                color = (if (lit) activeColor else offColor).copy(alpha = alpha),
+                startAngle = -135f,
+                sweepAngle = 90f,
+                useCenter = false,
+                topLeft = Offset(cx - radius, cy - radius),
+                size = Size(radius * 2f, radius * 2f),
+                style = stroke,
+            )
+        }
+
+        arc(w * 0.56f, level >= 3, a3.value)
+        arc(w * 0.38f, level >= 2, a2.value)
+        arc(w * 0.20f, level >= 1, a1.value)
+        drawCircle(
+            color = (if (level > 0) activeColor else offColor).copy(alpha = dotAlpha.value),
+            radius = 1.4.dp.toPx(),
+            center = Offset(cx, cy),
+        )
+    }
+}
+
 @Composable
 private fun Nodes(ui: NivelaUi) {
     val colors = NivelaTheme.colors
@@ -139,25 +264,39 @@ private fun Nodes(ui: NivelaUi) {
     RowsCard(
         *nodes.map<MeshNode, @Composable () -> Unit> { node ->
             {
-                Row(Modifier.fillMaxWidth().padding(vertical = 12.dp).semantics(mergeDescendants = true) { }, verticalAlignment = Alignment.CenterVertically) {
-                    Bars(node.signal)
-                    Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(node.name, NivelaType.label, colors.ink, Modifier.weight(1f, fill = false))
-                            if (node.leader) Icon(R.drawable.nivela_ic_star, colors.accent, Modifier.padding(start = 6.dp), 17.dp)
-                        }
-                        val kind = if (node.leader) stringResource(R.string.nivela_node_leader, node.platform) else node.platform
-                        Text(listOfNotNull(kind, node.version?.let { "v$it" }).joinToString(" · "), NivelaType.small, colors.muted)
+                val state = meshLedState(node)
+                Row(
+                    Modifier.fillMaxWidth().padding(vertical = 12.dp).semantics(mergeDescendants = true) { },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    MeshLed(state)
+                    Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                        Text(node.name, NivelaType.label, colors.ink, maxLines = 1)
+                        val detail = listOfNotNull(
+                            node.platform.takeIf { it.isNotBlank() },
+                            node.version?.let { "v$it" },
+                        ).joinToString(" · ")
+                        if (detail.isNotEmpty()) Text(detail, NivelaType.small, colors.muted, maxLines = 1)
                     }
                     Column(horizontalAlignment = Alignment.End) {
-                        val unmeasured = node.online && node.rssi == null
-                        Text(stringResource(if (unmeasured) R.string.nivela_online else node.signal.label), NivelaType.smallStrong, colors.ink)
-                        val note = when {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        ) {
+                            WifiSignal(node.signal, warning = state == MeshLedState.Warning)
+                            val primary = when {
+                                !node.online -> stringResource(R.string.nivela_node_state_offline)
+                                node.rssi != null -> "${node.rssi} dBm"
+                                else -> stringResource(R.string.nivela_online)
+                            }
+                            Text(primary, NivelaType.smallStrong.copy(fontFeatureSettings = "tnum"), colors.ink)
+                        }
+                        val secondary = when {
                             !node.online -> ageText(0, node.ageSeconds * 1000)
-                            node.rssi != null -> "${node.rssi} dBm"
+                            node.rssi != null -> stringResource(node.signal.label)
                             else -> stringResource(R.string.nivela_no_sensor_near)
                         }
-                        Text(note, NivelaType.small, colors.muted)
+                        Text(secondary, NivelaType.small, colors.muted)
                     }
                 }
             }

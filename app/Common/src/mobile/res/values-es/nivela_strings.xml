@@ -161,6 +161,10 @@
     <string name="nivela_nodes_loading">Buscando tus nodos…</string>
     <string name="nivela_nodes_none">Todavía no hay nodos en tu casa.</string>
     <string name="nivela_node_leader">%1$s, conectado al sensor</string>
+    <string name="nivela_node_state_sending">Mandando datos</string>
+    <string name="nivela_node_state_online">Activo</string>
+    <string name="nivela_node_state_warning">Con problema</string>
+    <string name="nivela_node_state_offline">Apagado</string>
     <string name="nivela_no_sensor_near">sin sensor cerca</string>
     <string name="nivela_server">Servidor Nivela</string>
     <string name="nivela_server_note">Tu casa, tus datos.</string>

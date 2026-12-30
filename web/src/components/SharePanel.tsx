@@ -3,8 +3,9 @@ import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNod
 import { formatAge } from '../lib/glucose';
 import {
   createShare,
+  getMeshTopology,
   isPublic,
-  listNodes,
+  leaderIdsFromTopology,
   listSensors,
   listShares,
   revokeShare,
@@ -15,6 +16,7 @@ import {
   type ShareLink,
   type Source,
 } from '../lib/nivela';
+import { MeshLed, MeshWifiSignal, resolveMeshStatus, type MeshLedState } from './MeshStatus';
 import { SecretField } from './SecretField';
 
 const FRESH_MS = 15 * 60_000;
@@ -326,6 +328,7 @@ function LinkRow({ link, url, onRevoke }: { link: ShareLink; url: string; onRevo
 export function DevicesPanel({ source }: { source: Source }) {
   const [sensors, setSensors] = useState<Sensor[] | null>(null);
   const [nodes, setNodes] = useState<MeshNode[]>([]);
+  const [leaderIds, setLeaderIds] = useState<Set<string>>(() => new Set());
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -335,14 +338,26 @@ export function DevicesPanel({ source }: { source: Source }) {
       (e: unknown) => alive && setError(message(e))
     );
     // Los receptores son opcionales: si el servidor no los tiene, no se enseña nada
-    listNodes(source).then(
-      (n) => alive && setNodes(n.sort((a, b) => b.lastSeenMs - a.lastSeenMs)),
+    getMeshTopology(source).then(
+      (topo) => {
+        if (!alive) return;
+        setNodes(topo.nodes);
+        setLeaderIds(leaderIdsFromTopology(topo));
+      },
       () => undefined
     );
     return () => {
       alive = false;
     };
   }, [source]);
+
+  const order: Record<MeshLedState, number> = { sending: 0, online: 1, warning: 2, offline: 3 };
+  const sortedNodes = [...nodes]
+    .map((n) => ({ node: n, status: resolveMeshStatus(n, leaderIds.has(n.nodeId)) }))
+    .sort((a, b) => {
+      if (order[a.status] !== order[b.status]) return order[a.status] - order[b.status];
+      return (b.node.lastRssi ?? -999) - (a.node.lastRssi ?? -999);
+    });
 
   return (
     <Section id="devices-title" title="Sensores y receptores">
@@ -361,21 +376,31 @@ export function DevicesPanel({ source }: { source: Source }) {
             detail={`${s.activeDays < 1 ? 'Menos de 1 día' : `${s.activeDays.toFixed(1)} días`} con ${s.count.toLocaleString('es-MX')} lecturas`}
           />
         ))}
-        {nodes.map((n) => {
-          const ageSec = n.ageSeconds ?? Math.max(0, (Date.now() - n.lastSeenMs) / 1000);
-          const online = n.online ?? ageSec < 120;
-          const sending =
-            online &&
-            ageSec <= 30 &&
-            (Boolean(n.lastSensorId) || (n.entriesRelayed ?? 0) > 0 || (n.sightingsCount ?? 0) > 0);
+        {sortedNodes.map(({ node: n, status }) => {
+          const online = status !== 'offline';
+          const title = n.room || n.name || n.nodeId;
           return (
-            <DeviceRow
+            <li
               key={n.nodeId}
-              name={n.name || n.nodeId}
-              seen={n.lastSeenMs}
-              sending={sending}
-              detail={['Receptor', n.room, n.lastRssi !== undefined && `señal ${n.lastRssi} dBm`].filter(Boolean).join(', ')}
-            />
+              className="flex items-center gap-3 rounded-3xl px-[18px] py-3.5"
+              style={{ backgroundColor: 'var(--canvas)' }}
+            >
+              <MeshLed status={status} />
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+                  <p className="text-[1.0625rem] font-semibold [overflow-wrap:anywhere]">{title}</p>
+                  <MeshWifiSignal online={online} rssi={n.lastRssi} warning={status === 'warning'} />
+                </div>
+                <p className="text-[0.9375rem]">
+                  {online ? `Con señal, ${formatAge(n.lastSeenMs)}` : `Última señal ${formatAge(n.lastSeenMs)}`}
+                </p>
+                <p className="text-[0.9375rem]" style={{ color: 'var(--muted)' }}>
+                  {[n.name && n.name !== title ? n.name : '', n.platform, n.version ? `v${n.version}` : '']
+                    .filter(Boolean)
+                    .join(' · ')}
+                </p>
+              </div>
+            </li>
           );
         })}
       </ul>
@@ -383,13 +408,13 @@ export function DevicesPanel({ source }: { source: Source }) {
   );
 }
 
-function DeviceRow({ name, seen, detail, sending = false }: { name: string; seen: number; detail: string; sending?: boolean }) {
+function DeviceRow({ name, seen, detail }: { name: string; seen: number; detail: string }) {
   const active = Date.now() - seen < FRESH_MS;
   return (
     <li className="flex gap-3 rounded-3xl px-[18px] py-3.5" style={{ backgroundColor: 'var(--canvas)' }}>
       <span
         aria-hidden="true"
-        className={`mt-1.5 h-3 w-3 shrink-0 rounded-full border-2${active && sending ? ' mesh-dot-sending' : ''}`}
+        className="mt-1.5 h-3 w-3 shrink-0 rounded-full border-2"
         style={active ? { backgroundColor: 'var(--in-range)', borderColor: 'var(--in-range)' } : { borderColor: 'var(--muted)' }}
       />
       <div className="min-w-0">

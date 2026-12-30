@@ -161,6 +161,10 @@
     <string name="nivela_nodes_loading">Looking for your nodes…</string>
     <string name="nivela_nodes_none">There are no nodes in your home yet.</string>
     <string name="nivela_node_leader">%1$s, connected to the sensor</string>
+    <string name="nivela_node_state_sending">Sending data</string>
+    <string name="nivela_node_state_online">Active</string>
+    <string name="nivela_node_state_warning">Issue detected</string>
+    <string name="nivela_node_state_offline">Offline</string>
     <string name="nivela_no_sensor_near">no sensor nearby</string>
     <string name="nivela_server">Nivela server</string>
     <string name="nivela_server_note">Your home, your data.</string>

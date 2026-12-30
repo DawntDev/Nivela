@@ -810,15 +810,17 @@ class NivelaScreenTest {
 
     @Test
     fun `cada nodo muestra su version y se puede actualizar`() {
-        val pc = MeshNode("pc", "Oficina", "Linux", true, 3, -58, false, "0.2.1", canUpdate = true)
-        val nodes = listOf(pc, pc.copy(id = "tel", name = "Recámara", platform = "Android", canUpdate = false))
+        val pc = MeshNode("pc", "Oficina", "Linux", true, 3, -58, true, "0.2.1", canUpdate = true)
+        val nodes = listOf(pc, pc.copy(id = "tel", name = "Recámara", platform = "Android", rssi = -74, leader = false, canUpdate = false))
         ui = ui.copy(settings = ui.settings.copy(server = ServerConfig("https://casa.example", "niv_dev_1")), nodes = nodes)
         nav.tab = Tab.Home
         show()
         rule.onNodeWithText("Linux · v0.2.1").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("-58 dBm").assertIsDisplayed()
         shoot("mesh-home-version")
         scrollAndTap(R.string.nivela_mesh_manage)
-        rule.onNodeWithText("Linux · v0.2.1 · -58 dBm").assertExists()
+        rule.onAllNodesWithText("Linux · v0.2.1").onFirst().assertExists()
+        rule.onAllNodesWithText("-58 dBm").onFirst().assertExists()
         shoot("mesh-version")
         // Solo el nodo que sabe actualizarse ofrece el botón
         rule.onAllNodesWithText(text(R.string.nivela_mesh_update)).assertCountEquals(1)

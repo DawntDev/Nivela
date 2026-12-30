@@ -4,7 +4,10 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import {
   createPairCode,
   deleteMeshNode,
-  listNodes,
+  fetchLatestMeshVersion,
+  getMeshTopology,
+  isNewerVersion,
+  leaderIdsFromTopology,
   listPairedDevices,
   requestNodeUpdate,
   revokePairedDevice,
@@ -14,6 +17,7 @@ import {
   type PairedDevice,
   type Source,
 } from '../lib/nivela';
+import { MeshLed, MeshWifiSignal, resolveMeshStatus, type MeshLedState } from './MeshStatus';
 import { SecretField } from './SecretField';
 
 type MeshPlatform = 'windows' | 'linux' | 'macos';
@@ -35,6 +39,12 @@ function meshInstallCommand(platform: MeshPlatform, serverUrl: string, code: str
 
 const canUpdate = (n: MeshNode) => (n.capabilities ?? '').split(',').some((c) => c.trim() === 'update');
 const isUpdating = (n: MeshNode) => n.task?.status === 'pending' || n.task?.status === 'running';
+const needsUpdate = (n: MeshNode, latestVersion: string | null) => {
+  if (!canUpdate(n) || isUpdating(n)) return false;
+  if (n.task?.status === 'done') return false;
+  if (latestVersion && n.version && !isNewerVersion(latestVersion, n.version)) return false;
+  return true;
+};
 
 /** Cómo va la actualización pedida, o vacío si no hay ninguna. */
 function updateText(n: MeshNode, online: boolean): string {
@@ -71,6 +81,8 @@ function formatShortDate(iso?: string): string {
 export function PairDevicePanel({ source, onSecret }: { source: Source; onSecret: (secret: string) => void }) {
   const [devices, setDevices] = useState<PairedDevice[] | null>(null);
   const [meshNodes, setMeshNodes] = useState<MeshNode[]>([]);
+  const [leaderIds, setLeaderIds] = useState<Set<string>>(() => new Set());
+  const [latestMeshVersion, setLatestMeshVersion] = useState<string | null>(null);
   const [locked, setLocked] = useState(false);
   const [secret, setSecret] = useState('');
   const [secretError, setSecretError] = useState('');
@@ -91,9 +103,13 @@ export function PairDevicePanel({ source, onSecret }: { source: Source; onSecret
 
   const loadDevices = useCallback(async () => {
     try {
-      const [list, nodes] = await Promise.all([listPairedDevices(source), listNodes(source).catch(() => [] as MeshNode[])]);
+      const [list, topo] = await Promise.all([
+        listPairedDevices(source),
+        getMeshTopology(source).catch(() => null),
+      ]);
       setDevices(list.filter((d) => d.active));
-      setMeshNodes(nodes);
+      setMeshNodes(topo?.nodes ?? []);
+      setLeaderIds(topo ? leaderIdsFromTopology(topo) : new Set());
       setLocked(false);
       setError('');
     } catch (e) {
@@ -113,10 +129,21 @@ export function PairDevicePanel({ source, onSecret }: { source: Source; onSecret
   // Refresca el estado en vivo de los nodos Mesh mientras esa pestaña está visible
   useEffect(() => {
     if (locked || role !== 'mesh') return;
+    let alive = true;
+    void fetchLatestMeshVersion().then((v) => alive && v && setLatestMeshVersion(v));
     const id = window.setInterval(() => {
-      void listNodes(source).then(setMeshNodes, () => undefined);
+      void getMeshTopology(source).then(
+        (topo) => {
+          setMeshNodes(topo.nodes);
+          setLeaderIds(leaderIdsFromTopology(topo));
+        },
+        () => undefined
+      );
     }, 6000);
-    return () => window.clearInterval(id);
+    return () => {
+      alive = false;
+      window.clearInterval(id);
+    };
   }, [locked, role, source]);
 
   useEffect(() => {
@@ -143,12 +170,13 @@ export function PairDevicePanel({ source, onSecret }: { source: Source; onSecret
     if (!secret.trim()) return setSecretError('Escribe el secreto de tu servidor.');
     try {
       const nextSource = { ...source, apiSecret: secret.trim() };
-      const [list, nodes] = await Promise.all([
+      const [list, topo] = await Promise.all([
         listPairedDevices(nextSource),
-        listNodes(nextSource).catch(() => [] as MeshNode[]),
+        getMeshTopology(nextSource).catch(() => null),
       ]);
       setDevices(list.filter((d) => d.active));
-      setMeshNodes(nodes);
+      setMeshNodes(topo?.nodes ?? []);
+      setLeaderIds(topo ? leaderIdsFromTopology(topo) : new Set());
       setLocked(false);
       onSecret(secret.trim());
     } catch (err) {
@@ -215,7 +243,9 @@ export function PairDevicePanel({ source, onSecret }: { source: Source; onSecret
     key: string;
     title: string;
     detail: string;
-    status: 'sending' | 'online' | 'offline';
+    status: MeshLedState;
+    online: boolean;
+    rssi?: number;
     nodeId?: string;
     deviceId?: string;
     canUpdate?: boolean;
@@ -236,49 +266,54 @@ export function PairDevicePanel({ source, onSecret }: { source: Source; onSecret
           (d.deviceId === n.nodeId || (norm(d.label) !== '' && norm(d.label) === norm(n.name)))
       );
     if (match) matchedDeviceIds.add(match.deviceId);
-    const ageSec = n.ageSeconds ?? Math.max(0, (Date.now() - n.lastSeenMs) / 1000);
-    const online = n.online ?? ageSec < 120;
-    const sending =
-      online &&
-      ageSec <= 30 &&
-      (Boolean(n.lastSensorId) || (n.entriesRelayed ?? 0) > 0 || (n.sightingsCount ?? 0) > 0);
-    const status: 'sending' | 'online' | 'offline' = sending ? 'sending' : online ? 'online' : 'offline';
+    const status = resolveMeshStatus(n, leaderIds.has(n.nodeId));
+    const online = status !== 'offline';
+    const title = n.room || n.name || n.nodeId;
     unifiedMeshes.push({
       key: `node:${n.nodeId}`,
-      title: n.room || n.name || n.nodeId,
+      title,
       detail: [
-        n.name && n.name !== n.room ? n.name : '',
+        n.name && n.name !== title ? n.name : '',
         n.platform,
         n.version ? `v${n.version}` : '',
-        n.lastRssi != null ? `${n.lastRssi}\u00a0dBm` : '',
-        !online ? 'Sin conexión' : '',
+        !online ? 'Apagado' : '',
       ]
         .filter(Boolean)
         .join(' · '),
       status,
+      online,
+      rssi: n.lastRssi,
       nodeId: n.nodeId,
       deviceId: match?.deviceId,
-      canUpdate: online && canUpdate(n) && !isUpdating(n),
+      canUpdate: online && needsUpdate(n, latestMeshVersion),
       updateText: updateText(n, online),
     });
   }
 
   for (const d of meshDevices) {
     if (matchedDeviceIds.has(d.deviceId)) continue;
+    const title = d.room || d.label || 'Nodo Mesh';
     unifiedMeshes.push({
       key: `dev:${d.deviceId}`,
-      title: d.room || d.label || 'Nodo Mesh',
+      title,
       detail: [
-        d.label && d.label !== d.room ? d.label : '',
-        'Sin conexión',
+        d.label && d.label !== title ? d.label : '',
+        'Apagado',
         `Último uso: ${formatShortDate(d.lastUsedAt ?? d.createdAt)}`,
       ]
         .filter(Boolean)
         .join(' · '),
       status: 'offline',
+      online: false,
       deviceId: d.deviceId,
     });
   }
+
+  const order: Record<MeshLedState, number> = { sending: 0, online: 1, warning: 2, offline: 3 };
+  unifiedMeshes.sort((a, b) => {
+    if (order[a.status] !== order[b.status]) return order[a.status] - order[b.status];
+    return (b.rssi ?? -999) - (a.rssi ?? -999);
+  });
 
   const meshCount = unifiedMeshes.length;
 
@@ -542,61 +577,49 @@ export function PairDevicePanel({ source, onSecret }: { source: Source; onSecret
               ) : (
                 unifiedMeshes.length > 0 && (
                   <ul className="mt-3 space-y-2.5">
-                    {unifiedMeshes.map((m) => {
-                      const statusLabel =
-                        m.status === 'sending' ? 'Mandando datos' : m.status === 'online' ? 'Operativa' : 'Sin conexión';
-                      return (
-                        <li
-                          key={m.key}
-                          className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2 rounded-3xl px-[18px] py-3"
-                          style={{ backgroundColor: 'var(--canvas)' }}
-                        >
-                          <div className="flex min-w-[9rem] flex-1 items-center gap-3">
-                            <span
-                              role="img"
-                              aria-label={statusLabel}
-                              title={statusLabel}
-                              className={`mesh-dot ${
-                                m.status === 'sending'
-                                  ? 'mesh-dot-sending'
-                                  : m.status === 'online'
-                                    ? 'mesh-dot-online'
-                                    : 'mesh-dot-offline'
-                              }`}
-                            />
-                            <div className="min-w-0">
+                    {unifiedMeshes.map((m) => (
+                      <li
+                        key={m.key}
+                        className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2 rounded-3xl px-[18px] py-3"
+                        style={{ backgroundColor: 'var(--canvas)' }}
+                      >
+                        <div className="flex min-w-[11rem] flex-1 items-center gap-3">
+                          <MeshLed status={m.status} />
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
                               <p className="truncate text-[1rem] font-semibold">{m.title}</p>
-                              <p className="text-[0.875rem]" style={{ color: 'var(--muted)' }}>
-                                {m.detail}
-                              </p>
-                              <p role="status" className="text-[0.875rem] font-semibold empty:hidden">
-                                {m.updateText}
-                              </p>
+                              <MeshWifiSignal online={m.online} rssi={m.rssi} warning={m.status === 'warning'} />
                             </div>
+                            <p className="text-[0.875rem]" style={{ color: 'var(--muted)' }}>
+                              {m.detail}
+                            </p>
+                            <p role="status" className="text-[0.875rem] font-semibold empty:hidden">
+                              {m.updateText}
+                            </p>
                           </div>
-                          {m.canUpdate && m.nodeId && (
-                            <button
-                              type="button"
-                              className="btn-quiet !min-h-9 !px-3 flex items-center gap-1.5 text-sm"
-                              aria-label={`Actualizar ${m.title}`}
-                              onClick={() => void updateNode(m.nodeId!)}
-                            >
-                              <RefreshCw aria-hidden="true" className="h-4 w-4" />
-                              Actualizar
-                            </button>
-                          )}
+                        </div>
+                        {m.canUpdate && m.nodeId && (
                           <button
                             type="button"
                             className="btn-quiet !min-h-9 !px-3 flex items-center gap-1.5 text-sm"
-                            aria-label={`Quitar ${m.title}`}
-                            onClick={() => void removeUnifiedMesh(m)}
+                            aria-label={`Actualizar ${m.title}`}
+                            onClick={() => void updateNode(m.nodeId!)}
                           >
-                            <Trash2 aria-hidden="true" className="h-4 w-4" />
-                            Quitar
+                            <RefreshCw aria-hidden="true" className="h-4 w-4" />
+                            Actualizar
                           </button>
-                        </li>
-                      );
-                    })}
+                        )}
+                        <button
+                          type="button"
+                          className="btn-quiet !min-h-9 !px-3 flex items-center gap-1.5 text-sm"
+                          aria-label={`Quitar ${m.title}`}
+                          onClick={() => void removeUnifiedMesh(m)}
+                        >
+                          <Trash2 aria-hidden="true" className="h-4 w-4" />
+                          Quitar
+                        </button>
+                      </li>
+                    ))}
                   </ul>
                 )
               )}

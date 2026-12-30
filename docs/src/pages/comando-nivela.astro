@@ -2,15 +2,16 @@
 import DocsLayout from '../layouts/DocsLayout.astro';
 import CodeBlock from '../components/CodeBlock.astro';
 import Note from '../components/Note.astro';
+import { VERSIONS } from '../data/versions';
 
 const headings = [
   { id: 'resumen', label: 'Todos los comandos' },
   { id: 'status', label: 'nivela status' },
   { id: 'log', label: 'nivela log' },
+  { id: 'capture', label: 'nivela capture' },
   { id: 'servicio', label: 'start, stop y restart' },
   { id: 'update', label: 'nivela update' },
   { id: 'deactivate', label: 'nivela deactivate' },
-  { id: 'diagnostico', label: 'Probar el Bluetooth' },
 ];
 ---
 
@@ -26,17 +27,23 @@ const headings = [
     <table>
       <thead><tr><th>Comando</th><th>Qué hace</th></tr></thead>
       <tbody>
-        <tr><td><code>nivela status</code></td><td>Dice si el nodo funciona y cuándo llegó por última vez al servidor.</td></tr>
+        <tr><td><code>nivela status</code></td><td>Dice si el nodo funciona, su tráfico de red y cuándo llegó por última vez al servidor.</td></tr>
         <tr><td><code>nivela log</code></td><td>Muestra los mensajes del nodo.</td></tr>
+        <tr><td><code>nivela capture</code></td><td>Escucha y muestra anuncios BLE en vivo para diagnosticar sensores (alias: <code>diag</code>).</td></tr>
         <tr><td><code>nivela start</code></td><td>Lo enciende.</td></tr>
         <tr><td><code>nivela stop</code></td><td>Lo apaga.</td></tr>
         <tr><td><code>nivela restart</code></td><td>Lo apaga y lo vuelve a encender.</td></tr>
-        <tr><td><code>nivela update</code></td><td>Instala la última versión.</td></tr>
-        <tr><td><code>nivela deactivate</code></td><td>Lo quita del equipo.</td></tr>
+        <tr><td><code>nivela update</code></td><td>Instala la última versión comprobando su SHA-256.</td></tr>
+        <tr><td><code>nivela deactivate</code></td><td>Lo detiene y quita su configuración e inicio automático.</td></tr>
+        <tr><td><code>nivela --version</code></td><td>Muestra la versión instalada.</td></tr>
       </tbody>
     </table>
   </div>
-  <p>En Linux, algunos te pedirán la contraseña de administrador.</p>
+  <p>
+    En <strong>Linux</strong>, los comandos que leen la configuración o controlan el servicio (<code>status</code>,
+    <code>start</code>, <code>stop</code>, <code>restart</code>, <code>update</code> y <code>deactivate</code>) necesitan
+    <code>sudo</code> delante, por ejemplo <code>sudo nivela status</code>. En Windows y macOS corren con tu usuario normal.
+  </p>
 
   <h2 id="status">nivela status</h2>
   <CodeBlock
@@ -45,9 +52,11 @@ const headings = [
     code="nivela status"
     parts={[
       ['● En línea', 'Funciona y llegó al servidor hace menos de 90 segundos.'],
-      ['▲ Último pulso…', 'Hace rato que no llega. Suele ser la red o que el equipo estuvo suspendido.'],
-      ['▲ Corriendo · esperando…', 'Recién instalado. Espera un minuto y repite.'],
+      ['▲ Llegó al servidor… (proceso local detenido)', 'Reportó hace poco, pero el servicio ya no está corriendo.'],
+      ['▲ Sin pulso reciente · último…', 'Hace más de 90 segundos que no llega. Suele ser la red o que el equipo estuvo suspendido.'],
+      ['▲ Corriendo · esperando el primer pulso…', 'Recién instalado. Espera un minuto y repite.'],
       ['✗ Sin conexión con el servidor', 'No pudo preguntarle al servidor. Revisa la dirección y que esté encendido.'],
+      ['✗ Detenido · nunca ha reportado…', 'El nodo está apagado y aún no se ha conectado al servidor.'],
     ]}
   />
   <p>La señal del sensor se mide en dBm: cuanto más cerca de cero, mejor. De −60 en adelante es excelente; por debajo de −75, débil.</p>
@@ -63,13 +72,30 @@ const headings = [
     ]}
   />
 
+  <h2 id="capture">nivela capture</h2>
+  <p>
+    Sirve para comprobar si el equipo oye tu sensor por Bluetooth y diagnosticar paquetes (hex y comprobación CRC) sin enviar
+    nada al servidor. Funciona en Windows, Linux y macOS.
+  </p>
+  <CodeBlock
+    where="El nodo"
+    label="Capturar anuncios BLE en vivo"
+    code="nivela capture"
+    parts={[
+      ['-s 180', 'Segundos máximos de escucha (por defecto 180). Sal antes con <code>Ctrl + C</code>.'],
+      ['-m 4', 'Se detiene al capturar ese número de paquetes únicos de 20 bytes (por defecto 4).'],
+      ['-a', 'Muestra todos los sensores CGM detectados, no solo los anuncios de AiDEX X / LinX.'],
+    ]}
+    expectNote="Si necesitas ver absolutamente todos los aparatos Bluetooth cercanos (para confirmar que el adaptador funciona), ejecuta <code>nivela-mesh --scan-only --log-all-ble</code>."
+  />
+
   <h2 id="servicio">start, stop y restart</h2>
   <CodeBlock
     where="El nodo"
     label="Reiniciar el nodo"
     code="nivela restart"
-    expect="✓ Nivela Mesh reiniciado."
-    expectNote="Es lo primero que conviene probar si el nodo dejó de aparecer en la web."
+    expect="Nivela Mesh reiniciado."
+    expectNote="En Linux: <code>sudo nivela restart</code>. Es lo primero que conviene probar si el nodo dejó de aparecer en la web."
   />
 
   <h2 id="update">nivela update</h2>
@@ -77,8 +103,9 @@ const headings = [
     where="El nodo"
     label="Actualizar"
     code="nivela update"
-    expect="✓ Actualizado correctamente"
-    expectNote="No pide otro código: conserva la clave, el nombre y la habitación."
+    parts={[['--force', 'Añádelo si quieres reinstalar aunque ya estés en la última versión.']]}
+    expect={`Actualizado correctamente a ${VERSIONS.meshTag}.`}
+    expectNote="En Linux: <code>sudo nivela update</code>. No pide otro código: conserva la clave, el nombre y la habitación."
   />
   <Note title="¿«command not found»?">
     <p>
@@ -92,19 +119,7 @@ const headings = [
     where="El nodo"
     label="Quitar el nodo"
     code="nivela deactivate"
-    parts={[['deactivate', 'Detiene el nodo y borra el programa, su configuración y este comando.']]}
-    expectNote="Para anular también su clave, revócalo en la web o en la app."
-  />
-
-  <h2 id="diagnostico">Probar el Bluetooth</h2>
-  <p>Si el nodo funciona pero no ve tu sensor, pídele que muestre lo que oye. No envía nada al servidor.</p>
-  <CodeBlock
-    where="El nodo"
-    label="Buscar sensores en Linux o macOS"
-    code="nivela-mesh --scan-only"
-    parts={[
-      ['--scan-only', 'Escucha y muestra los sensores que reconoce. Sal con <code>Ctrl + C</code>.'],
-      ['--log-all-ble', 'Añádelo para ver todos los aparatos Bluetooth. Si no sale ninguno, el problema es el Bluetooth del equipo.'],
-    ]}
+    parts={[['deactivate', 'Detiene el nodo y borra su configuración, inicio automático y este comando (en Linux y macOS también borra el binario).']]}
+    expectNote="En Linux: <code>sudo nivela deactivate</code>. En Windows el ejecutable no puede borrarse mientras corre: al terminar te indica la carpeta que puedes borrar. Para anular también su clave, revócalo en la web o en la app."
   />
 </DocsLayout>

@@ -70,7 +70,7 @@ const buildCore = `docker build --progress=plain ./core
   <h2 id="migracion">Estado real de la migración (transparencia)</h2>
   <ul>
     <li><strong>Producto usable diario (~90–95 %):</strong> Web, Backend, Mesh, servidor embebido y toda la UI de Android son 100 % Nivela.</li>
-    <li><strong>Corte final de código heredado en <code>app/</code> (Fase 4.5, ~35–40 % restante):</strong> todo el motor BLE/NFC en vivo y el almacenamiento binario C++ de Juggluco quedaron aislados detrás de un único puente de 184 líneas (<code>NivelaBridge.kt</code>). La siguiente fase conecta los drivers ya portados en <code>core/src/drivers/</code> a un motor BLE/GATT nativo en Kotlin (empezando con AiDEX X) y SQLite local para poder retirar el código legado sin arriesgar lecturas.</li>
+    <li><strong>Corte final de código heredado en <code>app/</code> (Fase 4.5, ~35–40 % restante):</strong> todo el motor BLE/NFC en vivo y el almacenamiento binario C++ de Juggluco quedaron aislados detrás de un único puente (<code>NivelaBridge.kt</code>). La siguiente fase conecta los drivers ya portados en <code>core/src/drivers/</code> a un motor BLE/GATT nativo en Kotlin (empezando con AiDEX X) y SQLite local para poder retirar el código legado sin arriesgar lecturas.</li>
   </ul>
 
   <h2 id="ios">Plan para la app nativa de iOS (Fase 5)</h2>

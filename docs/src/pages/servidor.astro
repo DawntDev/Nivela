@@ -33,8 +33,6 @@ cd Nivela && \\
 (umask 077; set -C; echo "NIVELA_API_SECRET=$(openssl rand -hex 32)" > .env) && \\
 pnpm --dir web install && \\
 pnpm --dir web build && \\
-mkdir -p dist && \\
-cp -r web/dist/. dist/ && \\
 docker compose up -d --build`;
 
 const powershell = `$b = New-Object byte[] 32
@@ -45,9 +43,7 @@ const writeEnv = `(umask 077; set -C; echo "NIVELA_API_SECRET=PEGA_AQUI_TU_SECRE
 const oneStep = `(umask 077; set -C; echo "NIVELA_API_SECRET=$(openssl rand -hex 32)" > .env)`;
 
 const buildWeb = `pnpm --dir web install
-pnpm --dir web build
-mkdir -p dist
-cp -r web/dist/. dist/`;
+pnpm --dir web build`;
 ---
 
 <DocsLayout
@@ -83,15 +79,15 @@ cp -r web/dist/. dist/`;
   </Note>
 
   <h2 id="directa">Instalación directa</h2>
-  <p>Descarga Nivela, crea tu secreto, compila la web y arranca el servidor. Pégalo completo en la terminal; si un paso falla, se detiene ahí:</p>
+  <p>En Linux y macOS puedes descargar Nivela, crear tu secreto, compilar la web y arrancar el servidor de una vez. Si un paso falla, se detiene ahí:</p>
   <CodeBlock
-    where="El servidor"
+    where="El servidor (Linux / macOS)"
     label="Instalar todo"
     code={direct}
     expect="Container nivela  Started"
     expectNote="Abre <code>http://IP-DEL-SERVIDOR:8088</code>. Tu secreto está en <code>.env</code>: míralo con <code>cat .env</code>, guárdalo en tu gestor de contraseñas y sigue en <a href='#desbloquear'>Desbloquea la web</a>."
   />
-  <p>¿Prefieres saber qué hace cada comando? Son los pasos 1 a 5, explicados uno por uno.</p>
+  <p>¿Prefieres ir paso a paso o ajustar tu zona horaria y privacidad desde el principio? Sigue los pasos 1 a 5.</p>
 
   <h2 id="descargar">1. Descarga Nivela</h2>
   <CodeBlock
@@ -170,6 +166,11 @@ cp -r web/dist/. dist/`;
     code={oneStep}
     expectNote="Nada. Para copiar el secreto a tu gestor de contraseñas, míralo con <code>cat .env</code>."
   />
+  <p>
+    También puedes empezar copiando la plantilla con <code>cp .env.example .env</code> y editarla con <code>nano .env</code>
+    para poner tu secreto, tu zona horaria (<code>NIVELA_TZ_OFFSET_HOURS</code>), el puerto o <code>NIVELA_PUBLIC_READ=false</code>.
+    Todas las opciones están en <a href="/configuracion">Configuración</a>.
+  </p>
   <Note kind="warn" title="No dejes el secreto vacío">
     <p>
       Con <code>NIVELA_API_SECRET</code> vacío, cualquiera que llegue a tu servidor es administrador. Tampoco lo subas a
@@ -184,12 +185,10 @@ cp -r web/dist/. dist/`;
     code={buildWeb}
     parts={[
       ['pnpm --dir web install', 'Descarga lo que necesita la web, solo dentro de la carpeta <code>web</code>.'],
-      ['pnpm --dir web build', 'La compila en <code>web/dist</code>.'],
-      ['mkdir -p dist', 'Crea la carpeta que leerá el servidor, si no existe.'],
-      ['cp -r web/dist/. dist/', 'Copia dentro la web ya compilada.'],
+      ['pnpm --dir web build', 'La compila en <code>web/dist</code>, que es la carpeta que lee el servidor.'],
     ]}
     expect="✓ built in 1.22s"
-    expectNote="Y un <code>dist/index.html</code>. No hace falta crear <code>web/.env</code>: la web usa la misma dirección desde la que se abre."
+    expectNote="Debe quedar <code>web/dist/index.html</code>. No hace falta crear <code>web/.env</code>: la web usa la misma dirección desde la que se abre."
   />
 
   <h2 id="arrancar">4. Arranca el servidor</h2>
@@ -208,11 +207,11 @@ cp -r web/dist/. dist/`;
       ['image, container_name', 'Los nombres de la imagen y del contenedor. Con <code>nivela</code> lo verás en <code>docker ps</code>.'],
       ['restart: unless-stopped', 'Vuelve a arrancar si falla o si reinicias el equipo, salvo que lo hayas apagado tú.'],
       ['network_mode: bridge', 'Usa la red normal de Docker. Solo se entra por el puerto de abajo.'],
-      ['env_file: .env', 'Lee tu secreto del paso 2. Si falta el archivo, no arranca.'],
-      ['environment', 'El resto de los ajustes. <code>NIVELA_TZ_OFFSET_HOURS=-6</code> es la hora de Ciudad de México: si vives en otra zona, <a href="/configuracion#cambiar">cámbiala</a>.'],
-      ['ports: "8088:8080"', 'El primer número es el puerto de tu equipo; el segundo, el del contenedor. Si el 8088 está ocupado, cambia solo el primero.'],
+      ['env_file: .env', 'Lee tu secreto y cualquier ajuste que pongas en <code>.env</code> (zona horaria, privacidad, adaptadores). Si falta el archivo, no arranca.'],
+      ['environment', 'Solo rutas internas del contenedor. No necesitas tocarlas.'],
+      ['ports: "${NIVELA_PORT:-8088}:8080"', 'Expone el servidor en el puerto 8088 de tu equipo. Si está ocupado, pon <code>NIVELA_PORT=8089</code> en <code>.env</code>.'],
       ['./data:/data', 'Tu historial queda en la carpeta <code>data</code> de tu equipo. Sobrevive aunque borres el contenedor.'],
-      ['./dist:/app/web:ro', 'La web que compilaste en el paso 3. <code>ro</code>: el contenedor puede leerla, no cambiarla.'],
+      ['./web/dist:/app/web:ro', 'La web que compilaste en el paso 3. <code>ro</code>: el contenedor puede leerla, no cambiarla.'],
     ]}
   />
 
@@ -240,7 +239,7 @@ cp -r web/dist/. dist/`;
         <tr><td><code>docker compose logs -f</code></td><td>Muestra sus mensajes en vivo. Sal con <code>Ctrl + C</code>; el servidor sigue encendido.</td></tr>
         <tr><td><code>docker compose stop</code></td><td>Lo apaga.</td></tr>
         <tr><td><code>docker compose start</code></td><td>Lo enciende otra vez.</td></tr>
-        <tr><td><code>docker compose up -d</code></td><td>Aplica los cambios de <code>.env</code> o del archivo de Compose.</td></tr>
+        <tr><td><code>docker compose up -d</code></td><td>Aplica los cambios que hagas en <code>.env</code>.</td></tr>
         <tr><td><code>docker compose down</code></td><td>Quita el contenedor. Tu historial sigue en <code>data/</code>.</td></tr>
       </tbody>
     </table>
@@ -312,7 +311,7 @@ cp -r web/dist/. dist/`;
         </tr>
         <tr>
           <th>Teléfono</th>
-          <td>Ver el historial, subir lecturas y anotar comidas, insulina y ejercicio.</td>
+          <td>Ver el historial, subir lecturas y anotar o borrar comidas, insulina y ejercicio.</td>
           <td>Invitar a otros, crear enlaces o tocar los nodos.</td>
         </tr>
         <tr>
@@ -322,7 +321,7 @@ cp -r web/dist/. dist/`;
         </tr>
         <tr>
           <th>Enlace compartido</th>
-          <td>Ver la glucosa, hasta que caduque o lo revoques.</td>
+          <td>Solo ver la glucosa, hasta que caduque o lo revoques. Ideal para familia o médico.</td>
           <td>Cambiar cualquier cosa.</td>
         </tr>
       </tbody>

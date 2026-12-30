@@ -5,9 +5,14 @@ set -euo pipefail
 # Downloads an atomic VACUUM INTO snapshot from nivela-back, verifies the SQLite
 # header, compresses with gzip, and keeps 30 days of backups.
 
-NIVELA_DIR="${NIVELA_DIR:-$HOME/nivela}"
+if [[ -z "${NIVELA_DIR:-}" ]]; then
+  if [[ -d "$HOME/Nivela" || ! -d "$HOME/nivela" ]]; then
+    NIVELA_DIR="$HOME/Nivela"
+  else
+    NIVELA_DIR="$HOME/nivela"
+  fi
+fi
 BACKUP_DIR="${BACKUP_DIR:-$HOME/backups/db/nivela}"
-NIVELA_URL="${NIVELA_URL:-http://127.0.0.1:8088}"
 RETENTION_DAYS="${RETENTION_DAYS:-30}"
 
 if [[ -f "$NIVELA_DIR/.env" ]]; then
@@ -16,6 +21,8 @@ if [[ -f "$NIVELA_DIR/.env" ]]; then
   source "$NIVELA_DIR/.env"
   set +a
 fi
+
+NIVELA_URL="${NIVELA_URL:-http://127.0.0.1:${NIVELA_PORT:-8088}}"
 
 if [[ -z "${NIVELA_API_SECRET:-}" ]]; then
   echo "[$(date -Is)] ERROR: NIVELA_API_SECRET is not set" >&2

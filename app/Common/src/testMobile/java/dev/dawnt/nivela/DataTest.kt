@@ -18,6 +18,7 @@ import dev.dawnt.nivela.data.SensorReadings
 import dev.dawnt.nivela.data.ServerConfig
 import dev.dawnt.nivela.data.ServerException
 import dev.dawnt.nivela.data.ServerProblem
+import dev.dawnt.nivela.data.isNewerVersion
 import dev.dawnt.nivela.data.Settings
 import dev.dawnt.nivela.data.SettingsStore
 import dev.dawnt.nivela.data.ThemeChoice
@@ -233,16 +234,20 @@ class DataTest {
     fun `lee los nodos con el lider y los apagados al final`() {
         val nodes = parseTopology(
             """{"nodes":[{"nodeId":"d","name":"cocina","online":false,"ageSeconds":720,"platform":"esp32"},
+            {"nodeId":"b","name":"laptop","room":"Oficina","platform":"windows-x86_64","online":true,"ageSeconds":4,"lastRssi":-70},
             {"nodeId":"a","name":"pi","room":"Recámara","platform":"linux-rpi","online":true,"ageSeconds":3,"lastRssi":-54,
             "version":"0.2.1","capabilities":"passive,update","task":{"id":"t","type":"update","status":"done","detail":"up_to_date"}}],
-            "sensors":[{"activeLease":{"leaderNodeId":"a"}},{"activeLease":null}]}""",
+            "sensors":[{"activeLease":null,"recommendedNodeId":"a"}]}""",
         )
-        assertEquals(listOf("Recámara", "cocina"), nodes.map { it.name })
-        assertEquals(listOf(true, false), nodes.map { it.leader })
-        assertEquals("Raspberry Pi", nodes[0].platform)
-        assertEquals(listOf("0.2.1", null), nodes.map { it.version })
-        assertEquals(listOf(true, false), nodes.map { it.canUpdate })
-        assertEquals(listOf(NodeUpdate.UpToDate, null), nodes.map { it.update })
+        assertEquals(listOf("Recámara", "Oficina", "cocina"), nodes.map { it.name })
+        assertEquals(listOf(true, false, false), nodes.map { it.leader })
+        assertEquals(listOf("Raspberry Pi", "Windows", "ESP32"), nodes.map { it.platform })
+        assertEquals(listOf("0.2.1", null, null), nodes.map { it.version })
+        assertEquals(listOf(true, false, false), nodes.map { it.canUpdate })
+        assertEquals(listOf(NodeUpdate.UpToDate, null, null), nodes.map { it.update })
+        assertTrue(isNewerVersion("0.2.2", "0.2.1"))
+        assertFalse(isNewerVersion("0.2.2", "0.2.2"))
+        assertFalse(isNewerVersion("0.2.1", "0.2.2"))
     }
 
     /** Un servidor de verdad, de una sola respuesta. Devuelve la petición que recibió. */

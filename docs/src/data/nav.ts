@@ -90,7 +90,7 @@ export const NAV_ITEMS: NavItem[] = [
     href: '/configuracion',
     summary: 'Todas las variables del servidor, sus valores por defecto y dónde se cambian.',
     group: 'Tu servidor',
-    keywords: 'variables entorno env NIVELA_API_SECRET NIVELA_PUBLIC_READ zona horaria puerto cambiar secreto vapid'.split(' '),
+    keywords: 'variables entorno env NIVELA_API_SECRET NIVELA_PORT NIVELA_PUBLIC_READ zona horaria puerto cambiar secreto vapid'.split(' '),
   },
   {
     title: 'Seguridad y HTTPS',
@@ -118,7 +118,7 @@ export const NAV_ITEMS: NavItem[] = [
     href: '/comando-nivela',
     summary: 'Ver el estado de un nodo, sus registros, actualizarlo o quitarlo.',
     group: 'Red Mesh',
-    keywords: 'cli terminal status log restart update deactivate desinstalar nodo scan-only'.split(' '),
+    keywords: 'cli terminal status log capture diag bluetooth restart update deactivate desinstalar nodo scan-only'.split(' '),
   },
   {
     title: 'Solución de problemas',

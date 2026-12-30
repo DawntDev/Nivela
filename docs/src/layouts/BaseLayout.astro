@@ -124,48 +124,118 @@ const path = Astro.url.pathname.replace(/\/+$/, '') || '/';
             id="mobile-menu-btn"
             type="button"
             aria-label="Abrir menú"
+            aria-controls="mobile-menu"
             aria-expanded="false"
-            class="flex h-10 w-10 items-center justify-center rounded-full border menu-if-no-sidebar"
+            class="menu-trigger flex h-10 w-10 items-center justify-center rounded-full border menu-if-no-sidebar"
             style="background-color: var(--surface); border-color: var(--border); color: var(--ink);"
           >
-            <svg class="h-5 w-5" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
-              <path d="M224,128a8,8,0,0,1-8,8H40a8,8,0,0,1,0-16H216A8,8,0,0,1,224,128ZM40,72H216a8,8,0,0,0,0-16H40a8,8,0,0,0,0,16ZM216,184H40a8,8,0,0,0,0,16H216a8,8,0,0,0,0-16Z" />
-            </svg>
+            <span class="menu-bars" aria-hidden="true">
+              <span></span>
+              <span></span>
+              <span></span>
+            </span>
           </button>
         </div>
       </div>
     </header>
 
     <div
+      id="mobile-menu-backdrop"
+      class="nav-drawer-backdrop menu-if-no-sidebar"
+      data-open="false"
+      aria-hidden="true"
+    ></div>
+
+    <aside
       id="mobile-menu"
-      class="mobile-menu hidden border-b px-4 py-5 menu-if-no-sidebar"
-      style="background-color: var(--surface); border-color: var(--border);"
+      class="nav-drawer menu-if-no-sidebar"
+      data-open="false"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Navegación de documentación"
+      inert
     >
-      <nav aria-label="Todas las páginas" class="flex flex-col gap-5">
+      <div class="nav-drawer-head">
+        <a href="/" class="flex items-center gap-2 rounded-full py-1 pr-2">
+          <svg
+            viewBox="0 0 256 256"
+            class="h-6 w-6 overflow-visible text-[var(--accent)]"
+            aria-hidden="true"
+          >
+            <path
+              d="M47 57 L47 199"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="46"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+            <path
+              d="M47 129 C47 82 70 57 101 57 C134 57 153 82 155 124 C157 168 171 199 209 199"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="46"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+          <span class="font-display text-lg font-bold tracking-tight">Documentación</span>
+        </a>
+        <button
+          id="mobile-menu-close"
+          type="button"
+          aria-label="Cerrar menú"
+          class="drawer-close flex h-9 w-9 items-center justify-center rounded-full border"
+          style="background-color: var(--surface-subtle); border-color: transparent; color: var(--ink);"
+        >
+          <svg class="h-4 w-4" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
+            <path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z" />
+          </svg>
+        </button>
+      </div>
+
+      <nav aria-label="Todas las páginas" class="nav-drawer-body">
         {
           NAV_GROUPS.map((group) => (
-            <div>
-              <p class="mb-2 text-xs font-bold uppercase tracking-[0.14em]" style="color: var(--muted);">{group}</p>
-              <div class="flex flex-wrap gap-2">
+            <section class="drawer-group">
+              <p class="drawer-group-title">{group}</p>
+              <ul class="flex flex-col gap-0.5">
                 {NAV_ITEMS.filter((item) => item.group === group).map((item) => (
-                  <a
-                    href={item.href}
-                    data-nav-link={item.href}
-                    aria-current={path === item.href ? 'page' : undefined}
-                    class="mobile-nav-pill rounded-full px-4 py-2.5 text-sm font-semibold"
-                  >
-                    {item.title}
-                  </a>
+                  <li>
+                    <a
+                      href={item.href}
+                      data-nav-link={item.href}
+                      aria-current={path === item.href ? 'page' : undefined}
+                      class="drawer-link"
+                    >
+                      <span>{item.title}</span>
+                      <svg class="drawer-link-arrow" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
+                        <path d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z" />
+                      </svg>
+                    </a>
+                  </li>
                 ))}
-              </div>
-            </div>
+              </ul>
+            </section>
           ))
         }
-        <p class="tnum text-sm" style="color: var(--muted);">
+      </nav>
+
+      <div class="nav-drawer-foot">
+        <p class="tnum text-xs font-medium" style="color: var(--muted);">
           App {VERSIONS.app} · Mesh {VERSIONS.mesh} · Servidor {VERSIONS.server}
         </p>
-      </nav>
-    </div>
+        <a
+          href="https://github.com/DawntDev/Nivela"
+          target="_blank"
+          rel="noreferrer"
+          class="text-xs font-semibold hover:underline"
+          style="color: var(--accent);"
+        >
+          GitHub ↗
+        </a>
+      </div>
+    </aside>
 
     <div id="page" data-layout={layout}>
       <slot />
@@ -510,6 +580,27 @@ const path = Astro.url.pathname.replace(/\/+$/, '') || '/';
     </script>
 
     <script is:inline>
+      function setDrawerOpen(open, returnFocus) {
+        const menu = document.getElementById('mobile-menu');
+        const backdrop = document.getElementById('mobile-menu-backdrop');
+        const menuBtn = document.getElementById('mobile-menu-btn');
+        if (!menu || !backdrop || !menuBtn) return;
+        const val = open ? 'true' : 'false';
+        menu.dataset.open = val;
+        backdrop.dataset.open = val;
+        backdrop.setAttribute('aria-hidden', open ? 'false' : 'true');
+        menuBtn.setAttribute('aria-expanded', val);
+        menuBtn.setAttribute('aria-label', open ? 'Cerrar menú' : 'Abrir menú');
+        menu.inert = !open;
+        document.documentElement.classList.toggle('drawer-open', open);
+        if (open) {
+          const closeBtn = document.getElementById('mobile-menu-close');
+          requestAnimationFrame(() => closeBtn?.focus({ preventScroll: true }));
+        } else if (returnFocus) {
+          menuBtn.focus({ preventScroll: true });
+        }
+      }
+
       function syncActiveNav() {
         const clean = window.location.pathname.replace(/\/+$/, '') || '/';
         document.querySelectorAll('[data-nav-link]').forEach((el) => {
@@ -520,12 +611,7 @@ const path = Astro.url.pathname.replace(/\/+$/, '') || '/';
             el.removeAttribute('aria-current');
           }
         });
-        const menu = document.getElementById('mobile-menu');
-        const menuBtn = document.getElementById('mobile-menu-btn');
-        if (menu && !menu.classList.contains('hidden')) {
-          menu.classList.add('hidden');
-          menuBtn?.setAttribute('aria-expanded', 'false');
-        }
+        setDrawerOpen(false, false);
       }
 
       function initChrome() {
@@ -551,12 +637,21 @@ const path = Astro.url.pathname.replace(/\/+$/, '') || '/';
         }
 
         const menuBtn = document.getElementById('mobile-menu-btn');
+        const closeBtn = document.getElementById('mobile-menu-close');
+        const backdrop = document.getElementById('mobile-menu-backdrop');
         const menu = document.getElementById('mobile-menu');
         if (menuBtn && menu && !menuBtn.dataset.bound) {
           menuBtn.dataset.bound = '1';
           menuBtn.addEventListener('click', () => {
-            const closed = menu.classList.toggle('hidden');
-            menuBtn.setAttribute('aria-expanded', String(!closed));
+            const isOpen = menu.dataset.open === 'true';
+            setDrawerOpen(!isOpen, isOpen);
+          });
+          closeBtn?.addEventListener('click', () => setDrawerOpen(false, true));
+          backdrop?.addEventListener('click', () => setDrawerOpen(false, true));
+          document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && menu.dataset.open === 'true') {
+              setDrawerOpen(false, true);
+            }
           });
         }
       }

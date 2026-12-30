@@ -59,7 +59,7 @@ docker compose logs --tail 50`}
     <table>
       <thead><tr><th>Lo que ves</th><th>Qué hacer</th></tr></thead>
       <tbody>
-        <tr><th>port is already allocated</th><td>Otro programa usa el puerto 8088. Cambia el primer número de <code>8088:8080</code> en <code>docker-compose.yml</code>.</td></tr>
+        <tr><th>port is already allocated</th><td>Otro programa usa el puerto 8088. Pon <code>NIVELA_PORT=8089</code> en <code>.env</code> y ejecuta <code>docker compose up -d</code>.</td></tr>
         <tr><th>env file … not found</th><td>Falta el archivo <code>.env</code>. <a href="/servidor#secreto">Créalo</a> en la carpeta <code>Nivela</code>.</td></tr>
         <tr><th>no configuration file provided</th><td>No estás en la carpeta correcta. Entra con <code>cd ~/Nivela</code>.</td></tr>
         <tr><th>permission denied … docker.sock</th><td>Tu usuario no puede usar Docker. Pon <code>sudo</code> delante del comando.</td></tr>
@@ -73,7 +73,7 @@ docker compose logs --tail 50`}
     <table>
       <thead><tr><th>Lo que ves</th><th>Qué hacer</th></tr></thead>
       <tbody>
-        <tr><th>Página en blanco o «404»</th><td>Falta la web compilada. Repite <a href="/servidor#web">el paso 3</a> y comprueba que existe <code>dist/index.html</code>.</td></tr>
+        <tr><th>Página en blanco o «404»</th><td>Falta la web compilada. Repite <a href="/servidor#web">el paso 3</a> y comprueba que existe <code>web/dist/index.html</code>.</td></tr>
         <tr><th>«Datos de demostración»</th><td>Estás viendo una web sin servidor. Ábrela en la dirección de tu servidor, puerto 8088.</td></tr>
         <tr><th>Rechaza tu secreto</th><td>Copia solo lo que va después del <code>=</code>, sin espacios. Si cambiaste <code>.env</code>, ejecuta <code>docker compose up -d</code>.</td></tr>
         <tr><th>Carga, pero sin lecturas</th><td>Ningún teléfono está subiendo datos. En la app, la pestaña <strong>Hogar</strong> debe decir «Tu sensor →» y la dirección de tu servidor.</td></tr>
@@ -107,11 +107,11 @@ docker compose logs --tail 50`}
 
   <h2 id="nodos">Un nodo no aparece</h2>
   <ol>
-    <li>En ese equipo, ejecuta <code>nivela status</code>. <a href="/comando-nivela#status">Qué significa cada mensaje</a>.</li>
+    <li>En ese equipo, ejecuta <code>nivela status</code> (en Linux: <code>sudo nivela status</code>). <a href="/comando-nivela#status">Qué significa cada mensaje</a>.</li>
     <li>Si tu teléfono es el servidor, abre Nivela y mira <strong>Hogar</strong>. Si dice «Pausado», no estás en una de tus <a href="/mesh#wifi-seguras">redes seguras</a>.</li>
-    <li>Prueba con <code>nivela restart</code> y espera un minuto.</li>
+    <li>Prueba con <code>nivela restart</code> (en Linux: <code>sudo nivela restart</code>) y espera un minuto.</li>
     <li>Si dice que no hay conexión, abre desde ese equipo la dirección de tu servidor.</li>
-    <li>Si aparece en línea pero no ve el sensor, <a href="/comando-nivela#diagnostico">prueba su Bluetooth</a>.</li>
+    <li>Si aparece en línea pero no ve el sensor, <a href="/comando-nivela#capture">captura lo que oye por Bluetooth</a> (en un Android viejo, toca <strong>Ver captura BLE (diagnóstico)</strong>).</li>
   </ol>
 
   <h2 id="reportar">Reportar un problema</h2>
