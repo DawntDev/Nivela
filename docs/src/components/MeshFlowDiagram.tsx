@@ -1,157 +1,218 @@
-import { Broadcast } from '@phosphor-icons/react/dist/csr/Broadcast';
-import { Cpu } from '@phosphor-icons/react/dist/csr/Cpu';
-import { DesktopTower } from '@phosphor-icons/react/dist/csr/DesktopTower';
-import { DeviceMobile } from '@phosphor-icons/react/dist/csr/DeviceMobile';
-import { Laptop } from '@phosphor-icons/react/dist/csr/Laptop';
-import { motion, useReducedMotion } from 'motion/react';
 import { useState } from 'react';
 
-const ROOMS = [
+type LedStatus = 'sending' | 'online' | 'warning' | 'offline';
+
+interface DemoNode {
+  room: string;
+  device: string;
+  platform: string;
+  version: string;
+  rssi: number | null;
+  status: LedStatus;
+  note?: string;
+}
+
+interface Scenario {
+  id: string;
+  label: string;
+  reason: string;
+  nodes: DemoNode[];
+}
+
+const SCENARIOS: Scenario[] = [
   {
     id: 'oficina',
-    label: 'Estás en la Oficina',
-    leader: 'Laptop Oficina',
+    label: 'Oficina',
+    reason: 'Oficina oye el sensor con −52 dBm (3 arcos): su LED verde pulsa mientras manda. Los demás quedan en verde sólido.',
     nodes: [
-      { name: 'Laptop Oficina', platform: 'Linux / Windows', rssi: -52, leader: true, icon: Laptop },
-      { name: 'Raspberry Pi Recámara', platform: 'Linux de 64 bits', rssi: -79, leader: false, icon: Cpu },
-      { name: 'Android Sala', platform: 'Android viejo', rssi: -84, leader: false, icon: DeviceMobile },
+      { room: 'Oficina', device: 'Laptop Oficina', platform: 'windows-winrt', version: 'v0.2.2', rssi: -52, status: 'sending' },
+      { room: 'Recámara', device: 'Raspberry Pi', platform: 'linux-aarch64', version: 'v0.2.2', rssi: -71, status: 'online' },
+      { room: 'Sala', device: 'Android Sala', platform: 'android', version: 'v0.2.2', rssi: -83, status: 'online' },
     ],
-    reason: 'La laptop oye el sensor con −52 dBm, mucho mejor que las demás. Es la elegida.',
   },
   {
     id: 'recamara',
-    label: 'Caminas a la Recámara',
-    leader: 'Raspberry Pi Recámara',
+    label: 'Recámara',
+    reason: 'Caminas a la Recámara: ahora la Raspberry Pi lo oye más de 8 dB mejor (−49 dBm) y toma el relevo.',
     nodes: [
-      { name: 'Laptop Oficina', platform: 'Linux / Windows', rssi: -81, leader: false, icon: Laptop },
-      { name: 'Raspberry Pi Recámara', platform: 'Linux de 64 bits', rssi: -49, leader: true, icon: Cpu },
-      { name: 'Android Sala', platform: 'Android viejo', rssi: -74, leader: false, icon: DeviceMobile },
+      { room: 'Recámara', device: 'Raspberry Pi', platform: 'linux-aarch64', version: 'v0.2.2', rssi: -49, status: 'sending' },
+      { room: 'Sala', device: 'Android Sala', platform: 'android', version: 'v0.2.2', rssi: -72, status: 'online' },
+      { room: 'Oficina', device: 'Laptop Oficina', platform: 'windows-winrt', version: 'v0.2.2', rssi: -82, status: 'online' },
     ],
-    reason: 'La Raspberry Pi ya lo oye más de 8 dB mejor y pasaron 45 segundos: toma el relevo.',
   },
   {
     id: 'sala',
-    label: 'Bajas a la Sala',
-    leader: 'Android Sala',
+    label: 'Sala',
+    reason: 'Bajas a la Sala: el Android antiguo pasa a mandar (−54 dBm) y sus 3 arcos de Wi-Fi se encienden.',
     nodes: [
-      { name: 'Laptop Oficina', platform: 'Linux / Windows', rssi: -88, leader: false, icon: Laptop },
-      { name: 'Raspberry Pi Recámara', platform: 'Linux de 64 bits', rssi: -76, leader: false, icon: Cpu },
-      { name: 'Android Sala', platform: 'Android viejo', rssi: -54, leader: true, icon: DeviceMobile },
+      { room: 'Sala', device: 'Android Sala', platform: 'android', version: 'v0.2.2', rssi: -54, status: 'sending' },
+      { room: 'Recámara', device: 'Raspberry Pi', platform: 'linux-aarch64', version: 'v0.2.2', rssi: -74, status: 'online' },
+      { room: 'Oficina', device: 'Laptop Oficina', platform: 'windows-winrt', version: 'v0.2.2', rssi: -86, status: 'online' },
     ],
-    reason: 'Ahora lo oye mejor el Android de la sala. Los otros dos siguen escuchando, por si te mueves.',
   },
-] as const;
+  {
+    id: 'estados',
+    label: 'Problema / apagado',
+    reason: 'Si un nodo falla al actualizar o se atrasa su pulso, su LED pasa a amarillo; si se apaga, queda gris y otro sigue mandando.',
+    nodes: [
+      { room: 'Oficina', device: 'Laptop Oficina', platform: 'windows-winrt', version: 'v0.2.2', rssi: -56, status: 'sending' },
+      { room: 'Recámara', device: 'Raspberry Pi', platform: 'linux-aarch64', version: 'v0.2.1', rssi: -79, status: 'warning', note: 'Sin pulso reciente' },
+      { room: 'Sala', device: 'Android Sala', platform: 'android', version: 'v0.2.2', rssi: null, status: 'offline', note: 'Apagado' },
+    ],
+  },
+];
 
-export function MeshFlowDiagram() {
-  const [roomIdx, setRoomIdx] = useState(0);
-  const reduce = useReducedMotion();
-  const room = ROOMS[roomIdx];
+const STATUS_LABEL: Record<LedStatus, string> = {
+  sending: 'Mandando datos',
+  online: 'Activo',
+  warning: 'Con problema',
+  offline: 'Apagado',
+};
+
+function signalLevel(status: LedStatus, rssi: number | null): 0 | 1 | 2 | 3 {
+  if (status === 'offline' || rssi == null) return 0;
+  if (rssi >= -60) return 3;
+  if (rssi >= -75) return 2;
+  return 1;
+}
+
+function WifiSignal({ status, rssi }: { status: LedStatus; rssi: number | null }) {
+  const level = signalLevel(status, rssi);
+  const activeColor = status === 'warning' || level === 1 ? 'var(--high)' : 'var(--in-range)';
+  const offColor = 'var(--muted)';
+  const arcStyle = (min: 1 | 2 | 3) => ({
+    stroke: level >= min ? activeColor : offColor,
+    opacity: level >= min ? 1 : 0.22,
+    transition: 'opacity 240ms var(--ease-out), stroke 240ms ease',
+  });
 
   return (
-    <div className="panel my-6 p-5 sm:p-7">
+    <span className="inline-flex items-center gap-1.5 tnum">
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+        className="h-4 w-4 shrink-0"
+      >
+        <path d="M2.5 9.5a13.4 13.4 0 0 1 19 0" style={arcStyle(3)} />
+        <path d="M5.5 12.5a9.2 9.2 0 0 1 13 0" style={arcStyle(2)} />
+        <path d="M8.5 15.5a5 5 0 0 1 7 0" style={arcStyle(1)} />
+        <circle
+          cx="12"
+          cy="19"
+          r="1.35"
+          stroke="none"
+          style={{
+            fill: level > 0 ? activeColor : offColor,
+            opacity: level > 0 ? 1 : 0.35,
+            transition: 'opacity 240ms var(--ease-out), fill 240ms ease',
+          }}
+        />
+      </svg>
+      <span className="text-xs font-semibold" style={{ color: level > 0 ? 'var(--ink)' : 'var(--muted)' }}>
+        {rssi != null ? `${rssi}\u00a0dBm` : 'Sin señal'}
+      </span>
+    </span>
+  );
+}
+
+export function MeshFlowDiagram() {
+  const [idx, setIdx] = useState(0);
+  const scenario = SCENARIOS[idx];
+
+  return (
+    <div className="panel my-6 p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="font-display text-xl font-bold" style={{ margin: 0 }}>
             Prueba el relevo
           </h3>
-          <p className="mt-1 text-sm" style={{ color: 'var(--muted)', margin: '0.25rem 0 0' }}>
-            Elige dónde estás y mira qué nodo toma el turno.
+          <p className="mt-1 text-sm" style={{ color: 'var(--muted)', margin: '0.2rem 0 0' }}>
+            Cambia de habitación para ver cómo cambian el LED y la señal Wi-Fi en la web y la app.
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2">
-          {ROOMS.map((r, i) => (
+        <div className="flex flex-wrap gap-1.5">
+          {SCENARIOS.map((s, i) => (
             <button
-              key={r.id}
+              key={s.id}
               type="button"
-              onClick={() => setRoomIdx(i)}
-              className="rounded-full px-3.5 py-2 text-xs font-bold transition-colors"
+              onClick={() => setIdx(i)}
+              className="rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors"
               style={{
-                backgroundColor: roomIdx === i ? 'var(--accent)' : 'var(--surface-subtle)',
-                color: roomIdx === i ? 'var(--on-accent)' : 'var(--ink)',
+                backgroundColor: idx === i ? 'var(--accent)' : 'var(--surface-subtle)',
+                color: idx === i ? 'var(--on-accent)' : 'var(--ink)',
               }}
             >
-              {r.label}
+              {s.label}
             </button>
           ))}
         </div>
       </div>
 
-      <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
-        {room.nodes.map((node) => {
-          const Icon = node.icon;
-          const pct = Math.min(100, Math.max(15, (100 + node.rssi) * 1.8));
-          return (
-            <motion.div
-              key={node.name}
-              layout={!reduce}
-              className="rounded-2xl border p-4 transition-colors"
-              style={{
-                backgroundColor: node.leader ? 'var(--accent-soft)' : 'var(--canvas)',
-                borderColor: node.leader ? 'var(--accent)' : 'var(--border)',
-              }}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5">
+      <div className="mt-5">
+        <ul className="flex flex-col gap-2.5 !list-none !p-0 !m-0 [&>li]:!mt-0">
+          {scenario.nodes.map((node) => {
+            const detail = [node.device, node.platform, node.version, node.note].filter(Boolean).join(' · ');
+            return (
+              <li
+                key={node.room}
+                className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 rounded-3xl px-[18px] py-3"
+                style={{ backgroundColor: 'var(--canvas)' }}
+              >
+                <div className="flex min-w-[12rem] flex-1 items-center gap-3.5">
                   <span
-                    className="flex h-9 w-9 items-center justify-center rounded-xl"
-                    style={{
-                      backgroundColor: node.leader ? 'var(--accent)' : 'var(--surface-subtle)',
-                      color: node.leader ? 'var(--on-accent)' : 'var(--ink)',
-                    }}
-                  >
-                    <Icon size={20} weight="bold" />
-                  </span>
-                  <div>
-                    <div className="font-display text-sm font-bold">{node.name}</div>
-                    <div className="text-xs" style={{ color: 'var(--muted)' }}>
-                      {node.platform}
-                    </div>
+                    role="img"
+                    aria-label={STATUS_LABEL[node.status]}
+                    title={STATUS_LABEL[node.status]}
+                    className={`mesh-dot mesh-dot-${node.status}`}
+                  />
+                  <div className="min-w-0">
+                    <p className="truncate text-[0.98rem] font-semibold leading-snug" style={{ margin: 0, color: 'var(--ink)' }}>
+                      {node.room}
+                    </p>
+                    <p className="truncate text-xs sm:text-[0.84rem]" style={{ margin: 0, color: 'var(--muted)' }}>
+                      {detail}
+                    </p>
                   </div>
                 </div>
-                <span
-                  className="rounded-full px-2.5 py-0.5 text-[11px] font-bold"
-                  style={{
-                    backgroundColor: node.leader ? 'var(--in-range)' : 'var(--surface-subtle)',
-                    color: node.leader ? 'var(--surface)' : 'var(--muted)',
-                  }}
-                >
-                  {node.leader ? 'Líder' : 'Pasivo'}
-                </span>
-              </div>
 
-              <div className="mt-4">
-                <div className="flex justify-between text-xs font-semibold">
-                  <span style={{ color: 'var(--muted)' }}>Señal</span>
-                  <span className="tnum">{node.rssi} dBm</span>
+                <div className="flex items-center gap-3">
+                  <WifiSignal status={node.status} rssi={node.rssi} />
                 </div>
-                <div className="mt-1.5 h-2 overflow-hidden rounded-full" style={{ backgroundColor: 'var(--surface-subtle)' }}>
-                  <motion.div
-                    initial={false}
-                    animate={{ width: `${pct}%` }}
-                    transition={{ duration: 0.4, ease: [0.23, 1, 0.32, 1] }}
-                    className="h-full rounded-full"
-                    style={{ backgroundColor: node.leader ? 'var(--in-range)' : 'var(--muted)' }}
-                  />
-                </div>
-              </div>
-            </motion.div>
-          );
-        })}
+              </li>
+            );
+          })}
+        </ul>
       </div>
 
+      <p className="mt-4 text-sm font-medium" style={{ margin: '1rem 0 0', color: 'var(--ink)' }}>
+        {scenario.reason}
+      </p>
+
       <div
-        className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm"
-        style={{ backgroundColor: 'var(--surface-subtle)' }}
+        className="mt-3.5 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-2xl px-4 py-2.5 text-xs font-semibold"
+        style={{ backgroundColor: 'var(--surface-subtle)', color: 'var(--muted)' }}
       >
-        <div className="flex items-center gap-2 font-semibold">
-          <Broadcast size={18} weight="bold" style={{ color: 'var(--accent)' }} />
-          <span>{room.reason}</span>
-        </div>
-        <div className="flex items-center gap-1.5 text-xs font-bold" style={{ color: 'var(--muted)' }}>
-          <DesktopTower size={16} weight="bold" />
-          <span>Si dos nodos envían la misma lectura, se guarda una sola vez</span>
-        </div>
+        <span className="inline-flex items-center gap-2">
+          <span className="mesh-dot mesh-dot-sending" aria-hidden="true" />
+          <span style={{ color: 'var(--ink)' }}>Mandando</span>
+        </span>
+        <span className="inline-flex items-center gap-2">
+          <span className="mesh-dot mesh-dot-online" aria-hidden="true" />
+          <span style={{ color: 'var(--ink)' }}>Activo</span>
+        </span>
+        <span className="inline-flex items-center gap-2">
+          <span className="mesh-dot mesh-dot-warning" aria-hidden="true" />
+          <span style={{ color: 'var(--ink)' }}>Problema</span>
+        </span>
+        <span className="inline-flex items-center gap-2">
+          <span className="mesh-dot mesh-dot-offline" aria-hidden="true" />
+          <span style={{ color: 'var(--ink)' }}>Apagado</span>
+        </span>
       </div>
     </div>
   );

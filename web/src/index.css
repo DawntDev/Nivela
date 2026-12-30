@@ -482,6 +482,7 @@ button:enabled:active {
   height: 0.625rem;
   border-radius: 999px;
   flex-shrink: 0;
+  transition: background-color 200ms ease, opacity 200ms ease;
 }
 .mesh-dot-online {
   background-color: var(--in-range);
@@ -490,8 +491,12 @@ button:enabled:active {
   background-color: var(--in-range);
   animation: mesh-pulse 1.4s var(--ease-in-out) infinite;
 }
+.mesh-dot-warning {
+  background-color: var(--high);
+}
 .mesh-dot-offline {
-  border: 2px solid var(--muted);
+  background-color: var(--muted);
+  opacity: 0.45;
 }
 /* Suaviza el salto entre lecturas; tan corto que el cursor no se siente atrasado */
 .glide {

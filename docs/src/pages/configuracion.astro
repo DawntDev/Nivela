@@ -1,7 +1,6 @@
 ---
 import DocsLayout from '../layouts/DocsLayout.astro';
 import CodeBlock from '../components/CodeBlock.astro';
-import Note from '../components/Note.astro';
 
 const headings = [
   { id: 'cambiar', label: 'Cómo cambiar un valor' },
@@ -12,11 +11,10 @@ const headings = [
   { id: 'cambiar-secreto', label: 'Cambiar el secreto' },
 ];
 
-const override = `services:
-  nivela:
-    environment:
-      - NIVELA_PUBLIC_READ=false
-      - NIVELA_TZ_OFFSET_HOURS=-5`;
+const envExample = `NIVELA_API_SECRET=tu_secreto_de_64_caracteres
+NIVELA_PUBLIC_READ=false
+NIVELA_TZ_OFFSET_HOURS=-5
+NIVELA_PORT=8088`;
 ---
 
 <DocsLayout
@@ -28,31 +26,31 @@ const override = `services:
 >
   <h2 id="cambiar">Cómo cambiar un valor</h2>
   <p>
-    El secreto va en <code>.env</code>. Lo demás va en un archivo tuyo, <code>docker-compose.override.yml</code>, junto a
-    <code>docker-compose.yml</code>. Docker une los dos, y al actualizar Nivela no pierdes tus cambios.
+    Todo se configura en un solo archivo: <code>.env</code>, en la carpeta <code>Nivela</code>. No hace falta tocar
+    <code>docker-compose.yml</code> ni crear archivos extra, así que al actualizar Nivela nunca pierdes tus cambios.
+  </p>
+  <p>
+    El repositorio incluye <code>.env.example</code> con todas las opciones comentadas. Abre tu <code>.env</code> con
+    <code>nano .env</code> y añade o cambia las líneas que necesites:
   </p>
   <CodeBlock
     where="El servidor"
-    label="docker-compose.override.yml"
-    code={override}
+    label=".env"
+    code={envExample}
     parts={[
+      ['NIVELA_API_SECRET=…', 'Tu clave de administrador.'],
       ['NIVELA_PUBLIC_READ=false', 'Pide clave o enlace para ver la web.'],
       ['NIVELA_TZ_OFFSET_HOURS=-5', 'Tu diferencia con la hora UTC. Ciudad de México es <code>-6</code>; Bogotá y Lima, <code>-5</code>.'],
+      ['NIVELA_PORT=8088', 'El puerto donde escucha en tu equipo. Cámbialo si el 8088 está ocupado.'],
     ]}
   />
   <CodeBlock
     where="El servidor"
     label="Aplicar los cambios"
     code="docker compose up -d"
-    parts={[['up -d', 'Vuelve a crear el contenedor con los valores nuevos. Tus datos no se tocan. <code>docker compose restart</code> no sirve: conserva los valores viejos.']]}
+    parts={[['up -d', 'Vuelve a crear el contenedor con los valores nuevos de <code>.env</code>. Tus datos no se tocan. <code>docker compose restart</code> no sirve: conserva los valores viejos.']]}
     expect="Container nivela  Started"
   />
-  <Note kind="warn" title="No pongas estos valores en .env">
-    <p>
-      <code>NIVELA_PUBLIC_READ</code> y <code>NIVELA_TZ_OFFSET_HOURS</code> ya están escritos en
-      <code>docker-compose.yml</code>, y eso manda sobre <code>.env</code>. Si los pones ahí, no cambia nada.
-    </p>
-  </Note>
 
   <h2 id="principales">Los que quizá cambies</h2>
   <div class="table-wrap">
@@ -60,6 +58,7 @@ const override = `services:
       <thead><tr><th>Variable</th><th>Si no la cambias</th><th>Para qué sirve</th></tr></thead>
       <tbody>
         <tr><td><code>NIVELA_API_SECRET</code></td><td>Vacío: todos son administradores</td><td>Tu clave de administrador. <a href="/servidor#secreto">Cómo generarla</a>.</td></tr>
+        <tr><td><code>NIVELA_PORT</code></td><td><code>8088</code></td><td>Puerto en tu equipo para abrir la web y la API.</td></tr>
         <tr><td><code>NIVELA_PUBLIC_READ</code></td><td><code>true</code></td><td>Con <code>true</code>, cualquiera que llegue a la dirección ve tu glucosa. Con <code>false</code>, hace falta una clave o un enlace.</td></tr>
         <tr><td><code>NIVELA_TZ_OFFSET_HOURS</code></td><td><code>-6</code></td><td>Agrupa las horas del patrón diario y de los reportes según tu zona.</td></tr>
         <tr><td><code>NIVELA_LOW_LIMIT</code></td><td><code>70</code></td><td>Límite bajo, en mg/dL, para el tiempo en rango.</td></tr>
@@ -81,16 +80,16 @@ const override = `services:
 
   <h2 id="internas">Rutas y puerto</h2>
   <p>
-    Estos valores son del interior del contenedor. Para usar otro puerto, cambia el primer número de
-    <code>8088:8080</code> en <code>docker-compose.yml</code>.
+    Estos valores son del interior del contenedor y normalmente no se tocan. Para cambiar el puerto en tu equipo, usa
+    <code>NIVELA_PORT</code> en <code>.env</code>.
   </p>
   <div class="table-wrap">
     <table>
       <thead><tr><th>Variable</th><th>En Docker</th><th>Para qué sirve</th></tr></thead>
       <tbody>
-        <tr><td><code>NIVELA_ADDR</code></td><td><code>0.0.0.0:8080</code></td><td>Dirección y puerto donde escucha.</td></tr>
+        <tr><td><code>NIVELA_ADDR</code></td><td><code>0.0.0.0:8080</code></td><td>Dirección y puerto donde escucha dentro del contenedor.</td></tr>
         <tr><td><code>NIVELA_DB_PATH</code></td><td><code>/data/nivela.db</code></td><td>Tu historial. En tu equipo está en <code>data/nivela.db</code>.</td></tr>
-        <tr><td><code>NIVELA_WEB_DIST</code></td><td><code>/app/web</code></td><td>La web compilada. En tu equipo es <code>dist/</code>.</td></tr>
+        <tr><td><code>NIVELA_WEB_DIST</code></td><td><code>/app/web</code></td><td>La web compilada. En tu equipo es <code>web/dist/</code>.</td></tr>
       </tbody>
     </table>
   </div>

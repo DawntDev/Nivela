@@ -7,6 +7,8 @@ web/.vite/
 # Local env & data
 .env
 .env.local
+/data/
+/dist/
 back/data/
 
 # Android / Gradle

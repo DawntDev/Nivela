@@ -44,11 +44,10 @@ Ideal para historial ilimitado, acceso desde cualquier navegador/iPhone, enlaces
 
 2. **Levanta el backend (`back/`) con Docker Compose:**
    ```bash
-   # Crea un archivo .env en la raíz con NIVELA_API_SECRET=<tu-secreto-largo>
-   cp -r web/dist ./dist
+   cp .env.example .env   # define NIVELA_API_SECRET=<tu-secreto-largo> (y tu zona horaria o puerto si hace falta)
    docker compose up -d --build
    ```
-   El servicio escucha en `:8088` (configurable en [docker-compose.yml](docker-compose.yml)) y sirve tanto la API como `web/dist` sin necesidad de nginx. Colócalo detrás de tu reverse proxy HTTPS preferido (Traefik, Caddy, Nginx, Cloudflare Tunnel o Tailscale).
+   El servicio escucha en `:8088` (configurable con `NIVELA_PORT` en `.env`) y sirve tanto la API como `web/dist` sin necesidad de nginx. Colócalo detrás de tu reverse proxy HTTPS preferido (Traefik, Caddy, Nginx, Cloudflare Tunnel o Tailscale).
 
 3. **Vincula tu teléfono por QR:**
    Abre la web → **Configuración** → desbloquea con tu `NIVELA_API_SECRET` → genera un QR de un solo uso y escanéalo desde **Hogar** en la app Android. Cada teléfono recibe un token propio revocable que puede leer y subir lecturas/eventos. Si marcas **Permisos de administrador** al generar el QR (`role: phone-admin`), también puede invitar dispositivos y administrar nodos Mesh sin escribir el secreto.

@@ -198,14 +198,98 @@ export interface MeshTask {
   status: 'pending' | 'running' | 'done' | 'failed';
   detail?: string;
 }
+export interface MeshSensorTopology {
+  sensorId: string;
+  sensorType?: string;
+  recommendedNodeId?: string;
+  recommendedNodeName?: string;
+  recommendedRssi?: number;
+  selectionReason?: string;
+  activeLease?: {
+    sensorId: string;
+    leaderNodeId: string;
+    leaderName?: string;
+    rssi?: number;
+  } | null;
+}
+export interface MeshTopology {
+  serverTime: number;
+  onlineNodes: number;
+  totalNodes: number;
+  activeSensors: number;
+  nodes: MeshNode[];
+  sensors: MeshSensorTopology[];
+}
 export const listSensors = (src: Source) => request<Sensor[]>(src, 'GET', 'sensors?days=30');
 export const listNodes = (src: Source) => request<MeshNode[]>(src, 'GET', 'mesh/nodes');
+export const getMeshTopology = async (src: Source): Promise<MeshTopology> => {
+  try {
+    return await request<MeshTopology>(src, 'GET', 'mesh/topology');
+  } catch {
+    const nodes = await listNodes(src);
+    return {
+      serverTime: Date.now(),
+      onlineNodes: nodes.filter((n) => n.online).length,
+      totalNodes: nodes.length,
+      activeSensors: 0,
+      nodes,
+      sensors: [],
+    };
+  }
+};
+export const leaderIdsFromTopology = (topo: MeshTopology): Set<string> => {
+  const ids = new Set<string>();
+  for (const s of topo.sensors ?? []) {
+    const leaderId = s.activeLease?.leaderNodeId || s.recommendedNodeId;
+    if (leaderId) ids.add(leaderId);
+  }
+  return ids;
+};
 export const renameMeshNode = (src: Source, nodeId: string, body: { name?: string; room?: string }) =>
   request<MeshNode>(src, 'PATCH', `mesh/nodes/${encodeURIComponent(nodeId)}`, body);
 export const requestNodeUpdate = (src: Source, nodeId: string) =>
   request<MeshNode>(src, 'POST', `mesh/nodes/${encodeURIComponent(nodeId)}/tasks`, { type: 'update' });
 export const deleteMeshNode = (src: Source, nodeId: string) =>
   request(src, 'DELETE', `mesh/nodes/${encodeURIComponent(nodeId)}`);
+
+const MESH_RELEASES_URL = 'https://api.github.com/repos/DawntDev/Nivela/releases?per_page=15';
+let cachedLatestMesh: { version: string | null; at: number } | null = null;
+
+/** Compara versiones numéricas tipo `0.2.2` vs `0.2.1`. Devuelve true si `candidate` es mayor. */
+export function isNewerVersion(candidate: string, current: string): boolean {
+  const parse = (v: string) =>
+    v
+      .replace(/^mesh-v|^v/i, '')
+      .split('.')
+      .map((p) => Number.parseInt(p, 10) || 0);
+  const a = parse(candidate);
+  const b = parse(current);
+  const len = Math.max(a.length, b.length, 3);
+  for (let i = 0; i < len; i++) {
+    const diff = (a[i] ?? 0) - (b[i] ?? 0);
+    if (diff !== 0) return diff > 0;
+  }
+  return false;
+}
+
+/** Consulta la última versión publicada de la Mesh en GitHub Releases (caché de 10 min). */
+export async function fetchLatestMeshVersion(): Promise<string | null> {
+  const now = Date.now();
+  if (cachedLatestMesh && now - cachedLatestMesh.at < 10 * 60_000) {
+    return cachedLatestMesh.version;
+  }
+  try {
+    const res = await fetch(MESH_RELEASES_URL, { headers: { Accept: 'application/vnd.github+json' } });
+    if (!res.ok) return cachedLatestMesh?.version ?? null;
+    const list = (await res.json()) as Array<{ tag_name?: string; draft?: boolean; prerelease?: boolean }>;
+    const match = list.find((r) => !r.draft && !r.prerelease && r.tag_name?.startsWith('mesh-v'));
+    const version = match?.tag_name ? match.tag_name.replace(/^mesh-v/, '') : null;
+    cachedLatestMesh = { version, at: now };
+    return version;
+  } catch {
+    return cachedLatestMesh?.version ?? null;
+  }
+}
 
 const toPoint = (e: ApiEntry): GlucosePoint => ({
   id: e._id,

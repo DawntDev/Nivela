@@ -4,11 +4,12 @@ import CodeBlock from '../components/CodeBlock.astro';
 import OsCodeBlock from '../components/OsCodeBlock.astro';
 import Note from '../components/Note.astro';
 import { MeshFlowDiagram } from '../components/MeshFlowDiagram';
-import { meshFile } from '../data/versions';
+import { VERSIONS, meshFile } from '../data/versions';
 
 const headings = [
   { id: 'directa', label: 'Instalación directa' },
-  { id: 'que-es', label: 'Para qué sirve' },
+  { id: 'que-es', label: 'Cómo funciona una Red Mesh' },
+  { id: 'sensores-mesh', label: 'Qué sensores funcionan en la Mesh' },
   { id: 'telefono', label: 'Con tu teléfono como servidor' },
   { id: 'relevo', label: 'Cómo se reparten los nodos' },
   { id: 'codigo', label: '1. Genera un código' },
@@ -29,7 +30,8 @@ const macos = `curl -fsSL ${raw}/install-macos.sh | bash -s -- \\
 const windows = `Invoke-WebRequest -Uri "${raw}/install-windows.ps1" -OutFile "$env:TEMP\\install-windows.ps1"
 powershell -ExecutionPolicy Bypass -File "$env:TEMP\\install-windows.ps1" \`
   -Server "https://nivela.example.com" \`
-  -Code "ABC123"`;
+  -Code "ABC123"
+$env:Path = [Environment]::GetEnvironmentVariable("Path","User") + ";" + [Environment]::GetEnvironmentVariable("Path","Machine")`;
 const server: [string, string] = ['--server', 'La dirección de tu servidor. Si aún no tienes HTTPS, escribe <code>http://</code>, la IP y <code>:8088</code>. Si el servidor es tu teléfono, el puerto es <code>:17580</code>.'];
 const code: [string, string] = ['--code', 'El código de 6 caracteres que generaste. Sirve una vez.'];
 ---
@@ -58,22 +60,70 @@ const code: [string, string] = ['--code', 'El código de 6 caracteres que genera
     }}
   />
   <p>
-    Al terminar, escribe <code>nivela status</code>: te dice si ya está en línea. Más abajo está
-    <a href="#instalar">explicado cada comando</a> y cómo usar <a href="#android">un Android viejo</a>.
+    Al terminar, escribe <code>nivela status</code> (en Linux: <code>sudo nivela status</code>): te dice si ya está en
+    línea. Más abajo está <a href="#instalar">explicado cada comando</a> y cómo usar <a href="#android">un Android viejo</a>.
   </p>
 
-  <h2 id="que-es">Para qué sirve</h2>
+  <h2 id="que-es">Cómo funciona una Red Mesh</h2>
   <p>
-    El Bluetooth de un sensor alcanza unos metros. Si dejas el teléfono cargando en otro cuarto, puede perderlo. Un nodo es
-    un equipo que escucha en ese cuarto y manda a tu servidor qué sensor oye y con cuánta señal.
+    El Bluetooth de un sensor alcanza solo unos metros y se debilita al atravesar paredes. Si dejas el teléfono cargando
+    en otro cuarto, puedes quedarte sin lecturas. Una <strong>Red Mesh</strong> reparte varios equipos pequeños por tu casa
+    (una PC, una Raspberry Pi o un Android viejo) actuando como «oídos» en cada habitación.
   </p>
+  <ol>
+    <li>
+      <strong>Escucha pasiva:</strong> cada nodo escucha los anuncios Bluetooth del entorno sin abrir una conexión contra el
+      sensor, así que <strong>no interfiere ni le roba la conexión a tu teléfono</strong>.
+    </li>
+    <li>
+      <strong>Envío al coordinador:</strong> cada pocos segundos, cada nodo reporta por Wi-Fi a tu servidor (o a tu
+      <a href="#telefono">teléfono como servidor</a>) qué sensor oye, con cuánta señal (RSSI) y, cuando el sensor la publica
+      en su anuncio, la lectura de glucosa.
+    </li>
+    <li>
+      <strong>Elección del mejor nodo y deduplicación:</strong> el servidor compara la señal de todos los nodos para elegir
+      cuál oye mejor el sensor (su LED verde pulsa en la app y la web). Si dos nodos escuchan la misma lectura, se guarda una
+      sola vez.
+    </li>
+  </ol>
+
+  <h2 id="sensores-mesh">Qué sensores funcionan en la Mesh</h2>
+  <Note kind="warn" title="Solo los sensores que publican su dato en el anuncio BLE dan glucosa hoy">
+    <p>
+      Para que un nodo lea tu glucosa sin conectarse al sensor, el sensor tiene que emitir el dato dentro de su anuncio
+      Bluetooth público. Hoy eso solo ocurre con <strong>AiDEX X / LinX</strong>; con los demás, la Mesh detecta presencia,
+      habitación y fuerza de señal (RSSI), mientras tu teléfono sigue haciendo la lectura.
+    </p>
+  </Note>
   <ul>
-    <li>Con <strong>AiDEX X</strong>, el nodo también puede leer la glucosa de lo que el sensor anuncia, sin conectarse a él.</li>
-    <li>Con los demás sensores, informa de la presencia y la señal. La lectura la sigue haciendo tu teléfono.</li>
+    <li>
+      <strong>Leyendo glucosa hoy (sin conectarse al sensor):</strong> <strong>1 familia</strong> —
+      <strong>AiDEX X / LinX</strong> (publican la glucosa en el anuncio BLE <code>0x0059</code> sin abrir conexión GATT).
+    </li>
+    <li>
+      <strong>Detectando presencia, señal (RSSI) y habitación en la Mesh:</strong> <strong>12 familias</strong> (además de
+      sensores CGM genéricos con servicio <code>0x181F</code> y cualquier serial añadido con <code>--watch-sensor</code>):
+    </li>
   </ul>
+  <ol>
+    <li>AiDEX X / LinX</li>
+    <li>FreeStyle Libre 2 / 2+</li>
+    <li>FreeStyle Libre 3 / 3+</li>
+    <li>Dexcom (G7 / ONE+)</li>
+    <li>Accu-Chek SmartGuide</li>
+    <li>CareSens Air</li>
+    <li>Sibionics (GS1 / GS2 / GS3)</li>
+    <li>iCan (Sinocare)</li>
+    <li>Anytime / Yuwell</li>
+    <li>Medtrum</li>
+    <li>Ottai / SyAi</li>
+    <li>Glutec MQ</li>
+  </ol>
   <p>
-    Escuchar no interfiere con el teléfono. Los nodos necesitan un servidor: puede ser <a href="/servidor">un equipo
-    tuyo</a> o <a href="#telefono">tu propio teléfono Android</a>.
+    <strong>¿Por qué los otros 11 todavía no dan glucosa por la Mesh?</strong> Porque esos sensores no emiten la glucosa en
+    el anuncio público: requieren abrir una conexión <strong>GATT cifrada</strong>. Sus drivers de protocolo ya están portados
+    en <code>core/</code> y el sistema de relevo exclusivo entre nodos (para que solo uno se conecte a la vez) ya existe, pero
+    falta conectar el cliente GATT real (pendiente en la Fase 4.5).
   </p>
 
   <h2 id="telefono">Con tu teléfono como servidor</h2>
@@ -175,7 +225,7 @@ const code: [string, string] = ['--code', 'El código de 6 caracteres que genera
         ['-Server', server[1]],
         ['-Code', code[1]],
       ],
-      expectNote: 'El nodo queda en segundo plano, sin ventana, y arranca al iniciar sesión. Abre otra ventana de PowerShell para usar el comando <code>nivela</code>.',
+      expectNote: 'El nodo queda en segundo plano como tarea programada, sin ventana, y arranca al iniciar sesión. La última línea recarga el <code>PATH</code> para poder usar <code>nivela</code> al instante.',
     }}
   />
 
@@ -192,21 +242,31 @@ const code: [string, string] = ['--code', 'El código de 6 caracteres que genera
     </li>
     <li>Toca <strong>Iniciar servicio Mesh</strong> y acepta los permisos de Bluetooth y notificaciones.</li>
   </ol>
-  <p>Déjalo enchufado y en el mismo Wi-Fi. Sigue escuchando con la pantalla apagada y arranca solo si se reinicia.</p>
+  <p>
+    Déjalo enchufado y en el mismo Wi-Fi. Sigue escuchando con la pantalla apagada y arranca solo si se reinicia. Si
+    necesitas comprobar qué paquetes Bluetooth recibe, usa el botón <strong>Ver captura BLE (diagnóstico)</strong> en la
+    pantalla principal.
+  </p>
 
   <h2 id="comprobar">3. Comprueba que funciona</h2>
   <CodeBlock
     where="El nodo"
     label="Ver el estado"
     code="nivela status"
-    expect={`● En línea · llegó al servidor hace 5 s
+    expect={`  nivela mesh status (v${VERSIONS.mesh})
+  ────────────────────────────────────────────
+  ● En línea · llegó al servidor hace 5 s
 
-Últ. pulso  2026-12-29 18:20:41 (hace 5 s)
-Sensor      x22000DEMO1 · -58 dBm · excelente
-Nodo        PC Oficina (pc-oficina)
-Habitación  Oficina
-Servicio    ✓ Corriendo (systemd)`}
-    expectNote="El nodo también aparece en la web y en la pestaña <strong>Hogar</strong> de la app. Todo lo demás está en <a href='/comando-nivela'>Comando nivela</a>."
+  Nodo        PC Oficina (pc-oficina)
+  Habitación  Oficina
+  Servidor    https://nivela.example.com
+  Proceso     ✓ Corriendo (PID 4120)
+  Red         ↑ 42 B/s  ↓ 18 B/s (media del último minuto)
+  Últ. pulso  2026-12-29 18:20:41 (hace 5 s)
+  Versión     ${VERSIONS.mesh}
+  Sensor      x22000DEMO1 · -58 dBm (excelente)
+  Lecturas    14 enviadas`}
+    expectNote="En Linux, ejecuta <code>sudo nivela status</code>. El nodo también aparece en la web y en la pestaña <strong>Hogar</strong> de la app. Todo lo demás está en <a href='/comando-nivela'>Comando nivela</a>."
   />
 
   <h2 id="opciones">Opciones del instalador</h2>
@@ -215,13 +275,15 @@ Servicio    ✓ Corriendo (systemd)`}
     <table>
       <thead><tr><th>Linux y macOS</th><th>Windows</th><th>Para qué sirve</th></tr></thead>
       <tbody>
+        <tr><td><code>--token</code></td><td><code>-Token</code></td><td>Reinstala con una clave <code>niv_dev_…</code> que ya tienes, sin pedir otro código.</td></tr>
         <tr><td><code>--name</code></td><td><code>-Name</code></td><td>Otro nombre para el nodo.</td></tr>
         <tr><td><code>--room</code></td><td><code>-Room</code></td><td>Otra habitación.</td></tr>
         <tr><td><code>--node-id</code></td><td><code>-NodeId</code></td><td>Identificador interno. Normalmente es el nombre del equipo.</td></tr>
         <tr><td><code>--watch-sensor</code></td><td><code>-WatchSensors</code></td><td>Número de serie de un sensor que el nodo no reconoce solo.</td></tr>
-        <tr><td><code>--relay-addr</code></td><td><code>-RelayAddr</code></td><td>Recibe datos de otros nodos de tu red, por ejemplo <code>0.0.0.0:17585</code>.</td></tr>
-        <tr><td><code>--relay-key</code></td><td><code>-RelayKey</code></td><td>La clave para esos datos. Si no la pones, el instalador crea una y la muestra.</td></tr>
+        <tr><td><code>--relay-addr</code> <em>(solo Linux)</em></td><td><code>-RelayAddr</code></td><td>Recibe datos de otros nodos de tu red, por ejemplo <code>0.0.0.0:17585</code>.</td></tr>
+        <tr><td><code>--relay-key</code> <em>(solo Linux)</em></td><td><code>-RelayKey</code></td><td>La clave para esos datos. Si no la pones, el instalador crea una y la muestra.</td></tr>
         <tr><td><code>--binary</code></td><td><code>-Binary</code></td><td>Usa un programa que ya descargaste, en vez de bajarlo.</td></tr>
+        <tr><td><code>--update</code></td><td><code>-Update</code></td><td>Actualiza un nodo ya instalado conservando su configuración.</td></tr>
         <tr><td><code>--uninstall</code></td><td><code>-Uninstall</code></td><td>Quita el nodo por completo.</td></tr>
       </tbody>
     </table>

@@ -9,6 +9,7 @@ import dev.dawnt.nivela.domain.EventKind
 import dev.dawnt.nivela.domain.GlucoseReading
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runInterruptible
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -526,8 +527,9 @@ private fun parseEvent(json: JSONObject): DiaryEvent? {
 
 internal fun parseTopology(body: String): List<MeshNode> {
     val json = JSONObject(body)
-    val leaders = json.optJSONArray("sensors").objects().mapNotNull {
-        if (it.isNull("activeLease")) null else it.getJSONObject("activeLease").text("leaderNodeId")
+    val leaders = json.optJSONArray("sensors").objects().mapNotNull { sensor ->
+        val leaseLeader = if (sensor.isNull("activeLease")) null else sensor.getJSONObject("activeLease").text("leaderNodeId")
+        leaseLeader ?: sensor.text("recommendedNodeId")
     }.toSet()
     return json.getJSONArray("nodes").objects().map {
         val id = it.getString("nodeId")
@@ -544,7 +546,12 @@ internal fun parseTopology(body: String): List<MeshNode> {
             canUpdate = it.optString("capabilities").split(',').any { cap -> cap.trim() == "update" },
             update = it.optJSONObject("task")?.let(::nodeUpdate),
         )
-    }.sortedWith(compareByDescending<MeshNode> { it.online }.thenByDescending { it.rssi ?: Int.MIN_VALUE }.thenBy { it.name })
+    }.sortedWith(
+        compareByDescending<MeshNode> { it.online }
+            .thenByDescending { it.leader }
+            .thenByDescending { it.rssi ?: Int.MIN_VALUE }
+            .thenBy { it.name },
+    )
 }
 
 private fun nodeUpdate(task: JSONObject): NodeUpdate? = when (task.optString("status")) {
@@ -560,6 +567,61 @@ private fun platformName(platform: String?): String? = when {
     platform.contains("esp32", true) -> "ESP32"
     platform.contains("rpi", true) || platform.contains("raspberry", true) -> "Raspberry Pi"
     platform.contains("android", true) -> "Android"
+    platform.contains("win", true) -> "Windows"
+    platform.contains("mac", true) || platform.contains("darwin", true) -> "macOS"
     platform.contains("linux", true) -> "Linux"
     else -> platform
+}
+
+/** Compara versiones numéricas tipo `0.2.2` vs `0.2.1`. Devuelve true si [candidate] es más reciente que [current]. */
+internal fun isNewerVersion(candidate: String, current: String): Boolean {
+    fun parts(v: String) = v.removePrefix("mesh-v").removePrefix("v").split('.').map { it.toIntOrNull() ?: 0 }
+    val a = parts(candidate)
+    val b = parts(current)
+    val len = maxOf(a.size, b.size, 3)
+    for (i in 0 until len) {
+        val diff = a.getOrElse(i) { 0 } - b.getOrElse(i) { 0 }
+        if (diff != 0) return diff > 0
+    }
+    return false
+}
+
+private object LatestMeshReleaseCache {
+    @Volatile var version: String? = null
+    @Volatile var fetchedAtMs: Long = 0L
+}
+
+/** Consulta la última versión publicada de la Mesh en GitHub Releases (caché en memoria de 10 min). */
+suspend fun fetchLatestMeshVersion(): String? = withContext(Dispatchers.IO) {
+    val now = System.currentTimeMillis()
+    if (LatestMeshReleaseCache.version != null && now - LatestMeshReleaseCache.fetchedAtMs < 10 * 60_000L) {
+        return@withContext LatestMeshReleaseCache.version
+    }
+    runCatching {
+        val conn = (URL("https://api.github.com/repos/DawntDev/Nivela/releases?per_page=15").openConnection() as HttpURLConnection).apply {
+            connectTimeout = 4_000
+            readTimeout = 4_000
+            setRequestProperty("Accept", "application/vnd.github+json")
+            setRequestProperty("User-Agent", "nivela-android")
+        }
+        try {
+            if (conn.responseCode !in 200..299) return@runCatching LatestMeshReleaseCache.version
+            val body = conn.inputStream.bufferedReader().use { it.readText() }
+            val arr = JSONArray(body)
+            for (i in 0 until arr.length()) {
+                val obj = arr.optJSONObject(i) ?: continue
+                if (obj.optBoolean("draft") || obj.optBoolean("prerelease")) continue
+                val tag = obj.optString("tag_name", "")
+                if (tag.startsWith("mesh-v")) {
+                    val v = tag.removePrefix("mesh-v")
+                    LatestMeshReleaseCache.version = v
+                    LatestMeshReleaseCache.fetchedAtMs = now
+                    return@runCatching v
+                }
+            }
+            LatestMeshReleaseCache.version
+        } finally {
+            conn.disconnect()
+        }
+    }.getOrNull() ?: LatestMeshReleaseCache.version
 }

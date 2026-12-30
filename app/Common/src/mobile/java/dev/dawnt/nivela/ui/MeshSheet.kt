@@ -54,6 +54,8 @@ import dev.dawnt.nivela.data.NodeUpdate
 import dev.dawnt.nivela.data.PairedDevice
 import dev.dawnt.nivela.data.ServerException
 import dev.dawnt.nivela.data.ServerProblem
+import dev.dawnt.nivela.data.fetchLatestMeshVersion
+import dev.dawnt.nivela.data.isNewerVersion
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import tk.glucodata.NivelaQr
@@ -132,8 +134,13 @@ fun MeshSheet(ui: NivelaUi, nav: Nav, actions: NivelaActions) {
 
     // La lista se relee cada pocos segundos; hasta entonces, el nodo recién tocado ya se muestra actualizándose
     var asked by remember { mutableStateOf<Map<String, MeshNode>>(emptyMap()) }
+    var latestMeshVersion by remember { mutableStateOf<String?>(null) }
 
     val copiedToast = stringResource(R.string.nivela_mesh_copied)
+
+    LaunchedEffect(Unit) {
+        latestMeshVersion = fetchLatestMeshVersion()
+    }
 
     LaunchedEffect(server, running, attempt) {
         actions.listMeshDevices().onSuccess { list ->
@@ -271,19 +278,34 @@ fun MeshSheet(ui: NivelaUi, nav: Nav, actions: NivelaActions) {
             RowsCard(
                 *activeNodes.map<MeshNode, @Composable () -> Unit> { node ->
                     {
+                        val state = meshLedState(node)
+                        val update = if (asked[node.id] == node) NodeUpdate.Running else node.update
                         Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f).padding(end = 10.dp)) {
-                                Text(node.name, NivelaType.label, colors.ink)
+                            MeshLed(state)
+                            Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                                    itemVerticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(node.name, NivelaType.label, colors.ink)
+                                    WifiSignal(node.signal, warning = state == MeshLedState.Warning)
+                                    if (node.online && node.rssi != null) {
+                                        Text("${node.rssi} dBm", NivelaType.small.copy(fontFeatureSettings = "tnum"), colors.muted)
+                                    }
+                                }
                                 Text(
-                                    listOfNotNull(node.platform.takeIf { it.isNotBlank() }, node.version?.let { "v$it" }, node.rssi?.let { "$it dBm" }).joinToString(" · "),
+                                    listOfNotNull(node.platform.takeIf { it.isNotBlank() }, node.version?.let { "v$it" }).joinToString(" · "),
                                     NivelaType.small,
                                     colors.muted,
                                 )
-                                val update = if (asked[node.id] == node) NodeUpdate.Running else node.update
                                 updateText(update, node)?.let {
                                     Text(it, NivelaType.smallStrong, colors.ink, Modifier.padding(top = 2.dp).semantics { liveRegion = LiveRegionMode.Polite })
                                 }
-                                if (node.canUpdate && node.online && update != NodeUpdate.Waiting && update != NodeUpdate.Running) {
+                                val alreadyLatest = update == NodeUpdate.UpToDate ||
+                                    update == NodeUpdate.Done ||
+                                    (latestMeshVersion != null && node.version != null && !isNewerVersion(latestMeshVersion!!, node.version))
+                                if (node.canUpdate && node.online && !alreadyLatest && update != NodeUpdate.Waiting && update != NodeUpdate.Running) {
                                     SmallButton(stringResource(R.string.nivela_mesh_update), modifier = Modifier.padding(top = 8.dp), onClick = {
                                         scope.launch {
                                             when (val problem = actions.updateMeshNode(node.id)) {
