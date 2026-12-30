@@ -4,6 +4,7 @@ package dev.dawnt.nivela
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import dev.dawnt.nivela.alarm.AlarmState
 import dev.dawnt.nivela.data.Problem
 import dev.dawnt.nivela.data.SystemHealth
 import dev.dawnt.nivela.data.lanAddress
@@ -64,12 +65,20 @@ class NivelaViewModel(app: Application) : AndroidViewModel(app) {
         NivelaUi(snapshot, settings, history, events, engine.sensors, alarmRinging = engine.ringing)
     }
 
+    private val withAlarm = combine(base, graph.alarms.state, graph.foods.library) { ui, alarmState, foods ->
+        ui.copy(
+            alarmRinging = ui.alarmRinging || alarmState is AlarmState.Ringing,
+            alarmState = alarmState,
+            foods = foods,
+        )
+    }
+
     private val allNodes = combine(graph.hub.nodes, graph.embeddedNodes, graph.settings.settings) { remote, local, s ->
         if (s.server != null) remote else local
     }
 
     val ui: StateFlow<NivelaUi> = combine(
-        base.combine(graph.foods.library) { ui, foods -> ui.copy(foods = foods) },
+        withAlarm,
         problems,
         combine(graph.hub.serverStatus, allNodes, graph.connectionLog, ::Triple),
         graph.embeddedServer.status,

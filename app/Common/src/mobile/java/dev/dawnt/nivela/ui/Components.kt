@@ -137,7 +137,7 @@ fun Count(mgdl: Double, unit: GlucoseUnit, style: TextStyle, color: Color, modif
     val final = formatGlucose(mgdl, unit)
     // Al terminar se escribe la lectura exacta, no su paso por Float
     val text = if (shown.value == mgdl.toFloat()) final else formatGlucose(shown.value.toDouble(), unit)
-    Box(modifier.clearAndSetSemantics { }) {
+    Box(modifier.clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
         Text(if (text.length > final.length) text else final, style, Color.Transparent, maxLines = 1)
         Text(text, style, color, maxLines = 1)
     }

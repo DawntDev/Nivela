@@ -40,6 +40,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -57,8 +58,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.dawnt.nivela.alarm.AlarmState
 import dev.dawnt.nivela.alarm.title
 import dev.dawnt.nivela.data.Settings
+import kotlinx.coroutines.delay
 import tk.glucodata.R
 
 private val Tab.label: Int
@@ -81,10 +84,37 @@ private val Tab.icon: Int
 @Composable
 fun NivelaScreen(ui: NivelaUi, nowMs: Long, dark: Boolean, actions: NivelaActions, nav: Nav = rememberNav(ui.settings.chartHours)) {
     val state = remember(ui.snapshot, nowMs, nav.hours, ui.settings.range) { dashboardState(ui.snapshot, nowMs, nav.hours, ui.settings.range) }
+    val ringingKind = (ui.alarmState as? AlarmState.Ringing)?.alarm?.kind
+    // Toda alarma (real, prueba o motor clásico) lleva automáticamente al modo mesita
+    LaunchedEffect(ui.alarmRinging, ringingKind) {
+        if (ui.alarmRinging || ui.alarmState is AlarmState.Ringing) {
+            nav.bedside = true
+        }
+    }
+    // Tras silenciar una alarma real en modo mesita, la confirmación se retira sola para volver al reloj tranquilo
+    LaunchedEffect(ui.alarmState) {
+        val silenced = ui.alarmState as? AlarmState.Silenced
+        if (silenced != null && !silenced.alarm.test) {
+            delay(18_000)
+            actions.dismissAlarm()
+        }
+    }
     NivelaTheme(dark) {
-        Crossfade(nav.bedside, animationSpec = tween(250), label = "bedside") { night ->
-            if (night) Bedside(state, ui.alarmRinging, actions::stopAlarm, { nav.bedside = false })
-            else Shell(ui, state, nav, actions)
+        Crossfade(nav.bedside, animationSpec = tween(320), label = "bedside") { night ->
+            if (night) Bedside(
+                state = state,
+                ringing = ui.alarmRinging,
+                onStop = actions::stopAlarm,
+                onExit = {
+                    actions.dismissAlarm()
+                    nav.bedside = false
+                },
+                alarmState = ui.alarmState,
+                onSilencedAction = {
+                    actions.dismissAlarm()
+                    nav.bedside = false
+                },
+            ) else Shell(ui, state, nav, actions)
         }
     }
 }

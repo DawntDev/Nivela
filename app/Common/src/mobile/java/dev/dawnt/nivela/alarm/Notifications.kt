@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dev.dawnt.nivela.alarm
 
+import android.app.KeyguardManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -282,10 +283,17 @@ class DeviceAlarmOutput(
         // La voz repite la lectura más nueva, no la que había al empezar a sonar
         player.start(settings.tone, alarm.kind, settings.vibrateFirst, if (settings.speak) ({ context.spokenAlarm(current ?: alarm) }) else null)
         notifications.showAlarm(alarm)
-        // Con el teléfono bloqueado la abre la notificación. Con la pantalla encendida solo saldría un aviso
-        // pequeño, así que se abre desde aquí cuando Android lo permite
+        // Si la app ya está visible y desbloqueada, cambia suave al modo mesita sin abrir otra actividad.
+        // Si está en segundo plano y desbloqueada, abre Nivela directo en modo mesita.
+        // Con el teléfono bloqueado, la notificación de pantalla completa abre NivelaAlarmActivity (que usa el mismo modo mesita).
+        val locked = context.getSystemService<KeyguardManager>()?.isKeyguardLocked == true
         val muted = !NotificationManagerCompat.from(context).areNotificationsEnabled()
-        if (visible() || ((settings.openAppOnAlarm || muted) && canOpenOverApps(context))) {
+        if (visible() && !locked) {
+            return
+        }
+        if (!locked && (settings.openAppOnAlarm || muted) && canOpenOverApps(context)) {
+            runCatching { context.startActivity(NivelaDashboardActivity.bedside(context)) }
+        } else if (visible() || ((settings.openAppOnAlarm || muted) && canOpenOverApps(context))) {
             runCatching { context.startActivity(Notifications.alarmScreen(context)) }
         }
     }
