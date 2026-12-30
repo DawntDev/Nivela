@@ -10,14 +10,15 @@
 //! keeping the native mobile `.so` / `.a` binary tiny and rock-solid.
 
 use std::collections::BTreeMap;
-use std::fs::File;
+use std::fs::{File, OpenOptions};
 use std::io::{BufRead, BufReader, Read, Write};
-use std::net::{SocketAddr, TcpListener, TcpStream};
+use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpListener, TcpStream};
+use std::ops::Range;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 use std::thread::{self, JoinHandle};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -25,7 +26,7 @@ use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
 use crate::model::{
-    compute_agp_24h, compute_clinical_stats, mgdl_to_mmol, GlucoseReading,
+    compute_agp_24h, compute_clinical_stats, direction_from_rate, mgdl_to_mmol, GlucoseReading,
 };
 
 const MAX_READINGS: usize = 25_000;
@@ -34,7 +35,29 @@ const SAME_READING_MS: i64 = 30_000;
 const NODE_ONLINE_MS: i64 = 90_000;
 const SIGHTING_FRESH_MS: i64 = 120_000;
 const DEFAULT_LEASE_TTL_MS: i64 = 45_000;
+/// Lecturas de nodos que se guardan. Es lo más que deja pedir `hours`.
+const KEEP_READINGS_MS: i64 = 14 * 86_400_000;
+/// Adelanto que se perdona al reloj de un nodo. Más allá, la lectura taparía a las de verdad.
+const CLOCK_SLACK_MS: i64 = 2 * 60_000;
+/// Cada cuánto se guarda lo que cambia con cada pulso (última vez visto, contadores).
+const SAVE_EVERY_MS: i64 = 10 * 60_000;
+const MAX_BODY_BYTES: usize = 2 * 1024 * 1024;
+const MAX_HEAD_BYTES: u64 = 16 * 1024;
+const MAX_CLIENTS: usize = 24;
+/// Tiempo total para recibir una petición: un equipo colgado no puede ocupar su hilo para siempre.
+const REQUEST_TIME: Duration = Duration::from_secs(15);
 const CODE_ALPHABET: &[u8] = b"ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+/// Si una petición falla a medias, las demás siguen: los datos que protege cada candado siempre están completos.
+trait Guard<T> {
+    fn guard(&self) -> MutexGuard<'_, T>;
+}
+
+impl<T> Guard<T> for Mutex<T> {
+    fn guard(&self) -> MutexGuard<'_, T> {
+        self.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
 
 /// Live status of the embedded Rust HTTP server.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
@@ -213,6 +236,7 @@ struct PersistedMeshState {
 
 struct MeshState {
     state_path: Option<PathBuf>,
+    saved_at_ms: i64,
     devices: Vec<StoredDevice>,
     pair_codes: Vec<PairCodeEntry>,
     nodes: BTreeMap<String, MeshNodeRecord>,
@@ -224,6 +248,7 @@ impl MeshState {
     fn new() -> Self {
         Self {
             state_path: None,
+            saved_at_ms: 0,
             devices: Vec::new(),
             pair_codes: Vec::new(),
             nodes: BTreeMap::new(),
@@ -244,10 +269,25 @@ impl MeshState {
                 .into_iter()
                 .map(|n| (n.node_id.clone(), n))
                 .collect();
+        } else {
+            // Se aparta en vez de pisarlo: ahí están los nodos vinculados
+            let _ = std::fs::rename(&path, path.with_extension("corrupt"));
         }
     }
 
-    fn save_to_disk(&self) {
+    /// Guarda tras un pulso solo si cambió algo que importe al reiniciar. Hay uno cada pocos segundos por nodo.
+    fn save_after_beat(&mut self, node_id: &str, before: Option<&MeshNodeRecord>, now_ms: i64) {
+        let lasting = |n: &MeshNodeRecord| {
+            (n.name.clone(), n.room.clone(), n.platform.clone(), n.capabilities.clone(), n.version.clone(), n.task.clone())
+        };
+        let changed = self.nodes.get(node_id).map(lasting) != before.map(lasting);
+        if changed || now_ms - self.saved_at_ms >= SAVE_EVERY_MS {
+            self.save_to_disk();
+        }
+    }
+
+    fn save_to_disk(&mut self) {
+        self.saved_at_ms = Utc::now().timestamp_millis();
         let Some(ref path) = self.state_path else {
             return;
         };
@@ -267,8 +307,55 @@ impl MeshState {
     }
 }
 
+/// Lecturas de los nodos en disco, una por línea. Las del teléfono no hacen falta: las guarda su propio motor.
+struct ReadingLog {
+    path: PathBuf,
+    lines: usize,
+}
+
+impl ReadingLog {
+    fn open(path: PathBuf, now_ms: i64) -> (Self, Vec<GlucoseReading>) {
+        let mut log = Self { path, lines: 0 };
+        let mut kept = Vec::new();
+        if let Ok(file) = File::open(&log.path) {
+            for line in BufReader::new(file).lines().map_while(Result::ok) {
+                log.lines += 1;
+                // Una línea a medias, por un apagón, solo se pierde a sí misma
+                kept.extend(serde_json::from_str::<GlucoseReading>(&line).ok().filter(|r| is_plausible(r, now_ms)));
+            }
+        }
+        if kept.len() != log.lines {
+            log.rewrite(&kept);
+        }
+        (log, kept)
+    }
+
+    fn append(&mut self, readings: &[GlucoseReading]) -> std::io::Result<()> {
+        let mut text = String::new();
+        for r in readings {
+            text.push_str(&serde_json::to_string(r)?);
+            text.push('\n');
+        }
+        let mut file = OpenOptions::new().create(true).append(true).open(&self.path)?;
+        file.write_all(text.as_bytes())?;
+        file.sync_data()?;
+        self.lines += readings.len();
+        Ok(())
+    }
+
+    fn rewrite(&mut self, readings: &[GlucoseReading]) {
+        let text: String = readings.iter().filter_map(|r| serde_json::to_string(r).ok()).map(|l| l + "\n").collect();
+        let tmp = self.path.with_extension("tmp");
+        if std::fs::write(&tmp, text).and_then(|_| std::fs::rename(&tmp, &self.path)).is_ok() {
+            self.lines = readings.len();
+        }
+    }
+}
+
 struct SharedServerData {
     readings: Mutex<Vec<GlucoseReading>>,
+    /// Se toma siempre después de `readings`.
+    reading_log: Mutex<Option<ReadingLog>>,
     api_secret: Mutex<String>,
     low_limit: Mutex<i32>,
     high_limit: Mutex<i32>,
@@ -281,6 +368,7 @@ impl SharedServerData {
     fn new() -> Self {
         Self {
             readings: Mutex::new(Vec::new()),
+            reading_log: Mutex::new(None),
             api_secret: Mutex::new(String::new()),
             low_limit: Mutex::new(70),
             high_limit: Mutex::new(180),
@@ -293,8 +381,7 @@ impl SharedServerData {
 
 struct ServerHandle {
     stop_flag: Arc<AtomicBool>,
-    bind_addr: String,
-    port: u16,
+    addr: SocketAddr,
     thread: Option<JoinHandle<()>>,
 }
 
@@ -317,13 +404,26 @@ fn global_server() -> &'static GlobalServer {
 /// Call before `embedded_server_start` so paired Mesh node tokens survive restarts and Wi-Fi toggles.
 #[uniffi::export]
 pub fn embedded_server_set_state_path(path: String) {
-    let trimmed = path.trim();
-    let mut mesh = global_server().data.mesh.lock().unwrap();
-    if trimmed.is_empty() {
-        mesh.state_path = None;
-    } else {
-        mesh.load_from_disk(PathBuf::from(trimmed));
+    set_state_path_inner(&global_server().data, path.trim());
+}
+
+fn set_state_path_inner(data: &SharedServerData, path: &str) {
+    if path.is_empty() {
+        data.mesh.guard().state_path = None;
+        *data.reading_log.guard() = None;
+        return;
     }
+    let path = PathBuf::from(path);
+    if let Some(parent) = path.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    data.mesh.guard().load_from_disk(path.clone());
+    let mut store = data.readings.guard();
+    let (log, kept) = ReadingLog::open(path.with_extension("readings.jsonl"), Utc::now().timestamp_millis());
+    for r in kept {
+        upsert_reading(&mut store, r);
+    }
+    *data.reading_log.guard() = Some(log);
 }
 
 /// Start the embedded Rust HTTP server (e.g. `bind_addr = "0.0.0.0:17580"` or `"127.0.0.1:0"`).
@@ -338,10 +438,10 @@ pub fn embedded_server_start(
     let gs = global_server();
     embedded_server_stop();
 
-    *gs.data.api_secret.lock().unwrap() = api_secret.trim().to_string();
-    *gs.data.low_limit.lock().unwrap() = if low_limit > 0 { low_limit } else { 70 };
-    *gs.data.high_limit.lock().unwrap() = if high_limit > low_limit { high_limit } else { 180 };
-    *gs.data.tz_offset_secs.lock().unwrap() = tz_offset_secs;
+    *gs.data.api_secret.guard() = api_secret.trim().to_string();
+    *gs.data.low_limit.guard() = if low_limit > 0 { low_limit } else { 70 };
+    *gs.data.high_limit.guard() = if high_limit > low_limit { high_limit } else { 180 };
+    *gs.data.tz_offset_secs.guard() = tz_offset_secs;
 
     let addr_to_bind = if bind_addr.trim().is_empty() {
         "0.0.0.0:17580".to_string()
@@ -353,19 +453,17 @@ pub fn embedded_server_start(
         Ok(l) => l,
         Err(e) => {
             let msg = format!("failed to bind {addr_to_bind}: {e}");
-            *gs.last_error.lock().unwrap() = Some(msg);
+            *gs.last_error.guard() = Some(msg);
             return embedded_server_status();
         }
     };
     let local_addr: SocketAddr = match listener.local_addr() {
         Ok(a) => a,
         Err(e) => {
-            *gs.last_error.lock().unwrap() = Some(format!("local_addr error: {e}"));
+            *gs.last_error.guard() = Some(format!("local_addr error: {e}"));
             return embedded_server_status();
         }
     };
-    let _ = listener.set_nonblocking(true);
-
     let stop_flag = Arc::new(AtomicBool::new(false));
     let stop_clone = stop_flag.clone();
     let data_clone = gs.data.clone();
@@ -378,16 +476,15 @@ pub fn embedded_server_start(
 
     match join {
         Ok(th) => {
-            *gs.last_error.lock().unwrap() = None;
-            *gs.handle.lock().unwrap() = Some(ServerHandle {
+            *gs.last_error.guard() = None;
+            *gs.handle.guard() = Some(ServerHandle {
                 stop_flag,
-                bind_addr: local_addr.to_string(),
-                port: local_addr.port(),
+                addr: local_addr,
                 thread: Some(th),
             });
         }
         Err(e) => {
-            *gs.last_error.lock().unwrap() = Some(format!("thread spawn failed: {e}"));
+            *gs.last_error.guard() = Some(format!("thread spawn failed: {e}"));
         }
     }
 
@@ -398,12 +495,16 @@ pub fn embedded_server_start(
 #[uniffi::export]
 pub fn embedded_server_stop() -> EmbeddedServerStatus {
     let gs = global_server();
-    let taken = gs.handle.lock().unwrap().take();
+    let taken = gs.handle.guard().take();
     if let Some(mut h) = taken {
         h.stop_flag.store(true, Ordering::SeqCst);
-        if let Some(th) = h.thread.take() {
+        // El hilo duerme esperando una conexión: se le abre una para que vea que debe parar
+        let ip = if h.addr.ip().is_unspecified() { IpAddr::V4(Ipv4Addr::LOCALHOST) } else { h.addr.ip() };
+        let woken = (0..5).any(|_| TcpStream::connect_timeout(&SocketAddr::new(ip, h.addr.port()), Duration::from_secs(1)).is_ok());
+        if let Some(th) = h.thread.take().filter(|t| woken || t.is_finished()) {
             let _ = th.join();
         }
+        gs.data.mesh.guard().save_to_disk();
     }
     embedded_server_status()
 }
@@ -412,14 +513,14 @@ pub fn embedded_server_stop() -> EmbeddedServerStatus {
 #[uniffi::export]
 pub fn embedded_server_status() -> EmbeddedServerStatus {
     let gs = global_server();
-    let guard = gs.handle.lock().unwrap();
+    let guard = gs.handle.guard();
     let (running, bind_addr, port) = match guard.as_ref() {
-        Some(h) => (true, h.bind_addr.clone(), h.port),
-        None => (false, String::new(), 0),
+        Some(h) if h.thread.as_ref().is_some_and(|t| !t.is_finished()) => (true, h.addr.to_string(), h.addr.port()),
+        _ => (false, String::new(), 0),
     };
-    let stored = gs.data.readings.lock().unwrap().len() as u32;
+    let stored = gs.data.readings.guard().len() as u32;
     let served = gs.data.requests_served.load(Ordering::Relaxed);
-    let last_error = gs.last_error.lock().unwrap().clone();
+    let last_error = gs.last_error.guard().clone();
 
     EmbeddedServerStatus {
         running,
@@ -442,85 +543,203 @@ fn is_from_mesh(r: &GlucoseReading) -> bool {
     !matches!(r.node_id.as_str(), "phone" | "direct" | "")
 }
 
-fn upsert_readings_inner(data: &SharedServerData, incoming: Vec<GlucoseReading>) -> u32 {
-    let mut store = data.readings.lock().unwrap();
-    for r in incoming {
-        if !(18..=800).contains(&r.sgv_mgdl) {
-            continue;
-        }
-        // Misma medición que otra guardada. El teléfono manda sobre la mesh (su valor está calibrado) y entre
-        // nodos se queda la primera, con el nodo y el RSSI de mejor señal. Igual que `back/src/db.rs`.
-        let is_same = |x: &GlucoseReading| {
-            x.sensor_id == r.sensor_id && (x.timestamp_ms - r.timestamp_ms).abs() < SAME_READING_MS
+/// El id con que se guardan las lecturas de un nodo. Un equipo que se llame `phone` no puede pasar por el teléfono.
+fn reading_node_id(node_id: &str) -> String {
+    match node_id {
+        "phone" | "direct" => format!("mesh-{node_id}"),
+        _ => node_id.to_string(),
+    }
+}
+
+fn is_plausible(r: &GlucoseReading, now_ms: i64) -> bool {
+    (18..=800).contains(&r.sgv_mgdl) && (now_ms - KEEP_READINGS_MS..=now_ms + CLOCK_SLACK_MS).contains(&r.timestamp_ms)
+}
+
+/// Posiciones de las lecturas a menos de [`SAME_READING_MS`]. `store` está siempre ordenado por hora.
+fn around(store: &[GlucoseReading], ts: i64) -> Range<usize> {
+    store.partition_point(|x| x.timestamp_ms <= ts - SAME_READING_MS)..store.partition_point(|x| x.timestamp_ms < ts + SAME_READING_MS)
+}
+
+fn insert_in_order(store: &mut Vec<GlucoseReading>, r: GlucoseReading) {
+    let at = store.partition_point(|x| x.timestamp_ms <= r.timestamp_ms);
+    store.insert(at, r);
+}
+
+/// Completa la flecha y el cambio que el nodo no sabe, con la lectura de unos 5 minutos antes. Igual que `back/src/db.rs`.
+fn fill_trend(store: &[GlucoseReading], r: &mut GlucoseReading) {
+    let unknown = r.direction.is_empty() || r.direction == "NONE";
+    if !unknown && r.delta_mgdl != 0.0 {
+        return;
+    }
+    let minutes = |x: &GlucoseReading| (r.timestamp_ms - x.timestamp_ms) as f64 / 60_000.0;
+    let end = store.partition_point(|x| x.timestamp_ms <= r.timestamp_ms - 3 * 60_000);
+    let before = store[..end]
+        .iter()
+        .rev()
+        .take_while(|x| minutes(x) <= 15.0)
+        .filter(|x| x.sensor_id == r.sensor_id)
+        .min_by(|a, b| (minutes(a) - 5.0).abs().total_cmp(&(minutes(b) - 5.0).abs()));
+    let Some(before) = before else {
+        return;
+    };
+    let delta = f64::from(r.sgv_mgdl - before.sgv_mgdl);
+    let elapsed = minutes(before);
+    if unknown {
+        r.direction = direction_from_rate(delta / elapsed);
+    }
+    if r.delta_mgdl == 0.0 {
+        r.delta_mgdl = delta;
+    }
+}
+
+/// Guarda una lectura sin duplicarla. El teléfono manda sobre la mesh (su valor está calibrado) y entre nodos se
+/// queda la primera, con el nodo y el RSSI de mejor señal. Igual que `back/src/db.rs`.
+fn upsert_reading(store: &mut Vec<GlucoseReading>, mut r: GlucoseReading) {
+    let near = around(store, r.timestamp_ms);
+    if is_from_mesh(&r) {
+        let Some(kept) = store[near].iter_mut().find(|x| x.sensor_id == r.sensor_id) else {
+            fill_trend(store, &mut r);
+            return insert_in_order(store, r);
         };
-        if is_from_mesh(&r) {
-            let mut same = store.iter_mut().filter(|x| is_same(x)).peekable();
-            if same.peek().is_some() {
-                if let Some(kept) = same.next().filter(|k| is_from_mesh(k)) {
-                    if r.rssi.is_some_and(|new| kept.rssi.is_none_or(|old| new > old)) {
-                        kept.rssi = r.rssi;
-                        kept.node_id = r.node_id;
-                    }
-                }
-                continue;
-            }
-        } else {
-            store.retain(|x| !(is_from_mesh(x) && is_same(x)));
-            let nearest = store
-                .iter()
-                .enumerate()
-                .filter(|(_, x)| is_same(x))
-                .min_by_key(|(_, x)| (x.timestamp_ms - r.timestamp_ms).abs())
-                .map(|(i, _)| i);
-            if let Some(pos) = nearest {
-                store[pos] = r;
-                continue;
-            }
+        if is_from_mesh(kept) && r.rssi.is_some_and(|new| kept.rssi.is_none_or(|old| new > old)) {
+            kept.rssi = r.rssi;
+            kept.node_id = r.node_id;
         }
-        store.push(r);
+        return;
     }
-    store.sort_by_key(|r| r.timestamp_ms);
-    if store.len() > MAX_READINGS {
-        let drop_n = store.len() - MAX_READINGS;
-        store.drain(0..drop_n);
+    for i in near.rev() {
+        if store[i].sensor_id == r.sensor_id && is_from_mesh(&store[i]) {
+            store.remove(i);
+        }
     }
+    let nearest = around(store, r.timestamp_ms)
+        .filter(|&i| store[i].sensor_id == r.sensor_id)
+        .min_by_key(|&i| (store[i].timestamp_ms - r.timestamp_ms).abs());
+    match nearest {
+        Some(i) if store[i].timestamp_ms == r.timestamp_ms => store[i] = r,
+        Some(i) => {
+            store.remove(i);
+            insert_in_order(store, r);
+        }
+        None => insert_in_order(store, r),
+    }
+}
+
+fn upsert_readings_inner(data: &SharedServerData, incoming: Vec<GlucoseReading>) -> u32 {
+    let mut store = data.readings.guard();
+    for r in incoming {
+        if (18..=800).contains(&r.sgv_mgdl) {
+            upsert_reading(&mut store, r);
+        }
+    }
+    trim(&mut store);
     store.len() as u32
+}
+
+fn trim(store: &mut Vec<GlucoseReading>) {
+    if store.len() > MAX_READINGS {
+        let extra = store.len() - MAX_READINGS;
+        store.drain(..extra);
+    }
+}
+
+/// Guarda lo que trae un nodo. Primero en disco: al recibir la respuesta, el nodo lo borra de su cola.
+fn store_mesh_readings(data: &SharedServerData, incoming: Vec<GlucoseReading>) -> std::io::Result<()> {
+    let mut store = data.readings.guard();
+    let mut log = data.reading_log.guard();
+    if let Some(log) = log.as_mut() {
+        let new: Vec<_> = incoming
+            .iter()
+            .filter(|r| !store[around(&store, r.timestamp_ms)].iter().any(|x| x.sensor_id == r.sensor_id))
+            .cloned()
+            .collect();
+        if !new.is_empty() {
+            log.append(&new)?;
+        }
+    }
+    for r in incoming {
+        upsert_reading(&mut store, r);
+    }
+    trim(&mut store);
+    if let Some(log) = log.as_mut().filter(|l| l.lines > 2 * MAX_READINGS) {
+        let from = Utc::now().timestamp_millis() - KEEP_READINGS_MS;
+        let kept: Vec<_> = store.iter().filter(|r| is_from_mesh(r) && r.timestamp_ms >= from).cloned().collect();
+        log.rewrite(&kept);
+    }
+    Ok(())
 }
 
 /// Clear all readings stored in the embedded server buffer.
 #[uniffi::export]
 pub fn embedded_server_clear_readings() {
-    global_server().data.readings.lock().unwrap().clear();
+    let data = &global_server().data;
+    let mut store = data.readings.guard();
+    store.clear();
+    if let Some(log) = data.reading_log.guard().as_mut() {
+        log.rewrite(&[]);
+    }
+}
+
+/// Un cliente en curso; al soltarse deja su sitio libre, también si su hilo falla.
+struct ClientSlot(Arc<AtomicUsize>);
+
+impl Drop for ClientSlot {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::SeqCst);
+    }
 }
 
 fn serve_loop(listener: TcpListener, stop: Arc<AtomicBool>, data: Arc<SharedServerData>) {
-    while !stop.load(Ordering::Relaxed) {
-        match listener.accept() {
-            Ok((stream, _peer)) => {
-                let d = data.clone();
-                let _ = stream.set_nonblocking(false);
-                let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
-                let _ = stream.set_write_timeout(Some(Duration::from_secs(5)));
-                handle_connection(stream, &d);
-            }
-            Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
-                thread::sleep(Duration::from_millis(35));
-            }
-            Err(_) => {
-                thread::sleep(Duration::from_millis(100));
-            }
+    let clients = Arc::new(AtomicUsize::new(0));
+    // Espera dormido, sin gastar batería, hasta que alguien se conecta
+    for stream in listener.incoming() {
+        if stop.load(Ordering::SeqCst) {
+            break;
         }
+        let Ok(stream) = stream else {
+            thread::sleep(Duration::from_millis(100));
+            continue;
+        };
+        clients.fetch_add(1, Ordering::SeqCst);
+        let slot = ClientSlot(clients.clone());
+        if clients.load(Ordering::SeqCst) > MAX_CLIENTS {
+            continue;
+        }
+        let data = data.clone();
+        let _ = thread::Builder::new().name("nivela-embedded-client".into()).spawn(move || {
+            let _slot = slot;
+            handle_connection(stream, &data);
+        });
+    }
+}
+
+/// Lee de la conexión sin pasar de una hora límite, aunque los datos lleguen gota a gota.
+struct TimedStream<'a> {
+    stream: &'a TcpStream,
+    until: Instant,
+}
+
+impl Read for TimedStream<'_> {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        let left = self.until.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            return Err(std::io::ErrorKind::TimedOut.into());
+        }
+        self.stream.set_read_timeout(Some(left.min(Duration::from_secs(5))))?;
+        self.stream.read(buf)
     }
 }
 
 fn handle_connection(mut stream: TcpStream, data: &SharedServerData) {
-    let mut reader = BufReader::new(match stream.try_clone() {
-        Ok(s) => s,
-        Err(_) => return,
-    });
+    let _ = stream.set_write_timeout(Some(Duration::from_secs(5)));
+    let Ok(incoming) = stream.try_clone() else {
+        return;
+    };
+    let mut reader = BufReader::new(TimedStream { stream: &incoming, until: Instant::now() + REQUEST_TIME });
+    let mut head = reader.by_ref().take(MAX_HEAD_BYTES);
 
     let mut request_line = String::new();
-    if reader.read_line(&mut request_line).unwrap_or(0) == 0 {
+    if head.read_line(&mut request_line).unwrap_or(0) == 0 {
         return;
     }
     let parts: Vec<&str> = request_line.split_whitespace().collect();
@@ -538,8 +757,11 @@ fn handle_connection(mut stream: TcpStream, data: &SharedServerData) {
     let mut content_len: usize = 0;
     loop {
         let mut line = String::new();
-        if reader.read_line(&mut line).unwrap_or(0) == 0 {
-            break;
+        if head.read_line(&mut line).unwrap_or(0) == 0 {
+            // Se cortó o no cabe: nunca se atiende una petición a medias
+            let (status, error) = if head.limit() == 0 { (431, "headers too large") } else { (400, "incomplete request") };
+            write_response(&mut stream, status, "application/json", &json!({ "error": error }).to_string());
+            return;
         }
         let trimmed = line.trim();
         if trimmed.is_empty() {
@@ -557,13 +779,17 @@ fn handle_connection(mut stream: TcpStream, data: &SharedServerData) {
             } else if key == "host" {
                 host_hdr = val.to_string();
             } else if key == "content-length" {
-                content_len = val.parse::<usize>().unwrap_or(0).min(2 * 1024 * 1024);
+                content_len = val.parse::<usize>().unwrap_or(0);
             }
         }
     }
 
-    let mut req_body = vec![0u8; content_len];
-    if content_len > 0 && reader.read_exact(&mut req_body).is_err() {
+    if content_len > MAX_BODY_BYTES {
+        write_response(&mut stream, 413, "application/json", r#"{"error":"body too large"}"#);
+        return;
+    }
+    let mut req_body = Vec::new();
+    if reader.take(content_len as u64).read_to_end(&mut req_body).is_err() || req_body.len() < content_len {
         write_response(&mut stream, 400, "application/json", r#"{"error":"incomplete body"}"#);
         return;
     }
@@ -587,7 +813,7 @@ fn handle_connection(mut stream: TcpStream, data: &SharedServerData) {
 
     match (method, path) {
         ("GET" | "HEAD", "/health") => {
-            let count = data.readings.lock().unwrap().len();
+            let count = data.readings.guard().len();
             let body = json!({
                 "ok": true,
                 "service": "nivela-embedded",
@@ -599,7 +825,7 @@ fn handle_connection(mut stream: TcpStream, data: &SharedServerData) {
             write_response(&mut stream, 200, "application/json; charset=utf-8", &body);
         }
         ("GET" | "HEAD", "/") => {
-            let needs_key = !data.api_secret.lock().unwrap().is_empty();
+            let needs_key = !data.api_secret.guard().is_empty();
             let html = render_dashboard_html(needs_key);
             write_response(&mut stream, 200, "text/html; charset=utf-8", &html);
         }
@@ -622,8 +848,7 @@ fn handle_connection(mut stream: TcpStream, data: &SharedServerData) {
             }
             let list: Vec<Value> = data
                 .mesh
-                .lock()
-                .unwrap()
+                .guard()
                 .devices
                 .iter()
                 .map(device_to_json)
@@ -637,7 +862,7 @@ fn handle_connection(mut stream: TcpStream, data: &SharedServerData) {
                 return;
             }
             let dev_id = percent_decode(p.trim_start_matches("/api/nivela/devices/"));
-            let mut mesh = data.mesh.lock().unwrap();
+            let mut mesh = data.mesh.guard();
             let mut revoked = false;
             for d in &mut mesh.devices {
                 if d.device_id == dev_id && d.active {
@@ -726,7 +951,7 @@ fn handle_connection(mut stream: TcpStream, data: &SharedServerData) {
                 return;
             }
             let node_id = percent_decode(p.trim_start_matches("/api/nivela/mesh/nodes/"));
-            let mut mesh = data.mesh.lock().unwrap();
+            let mut mesh = data.mesh.guard();
             let removed = mesh.nodes.remove(&node_id).is_some();
             mesh.sightings.retain(|(nid, _), _| nid != &node_id);
             mesh.leases.retain(|_, l| l.leader_node_id != node_id);
@@ -745,7 +970,7 @@ fn handle_connection(mut stream: TcpStream, data: &SharedServerData) {
                 return;
             }
             let now_ms = Utc::now().timestamp_millis();
-            let mesh = data.mesh.lock().unwrap();
+            let mesh = data.mesh.guard();
             let list: Vec<Value> = mesh.nodes.values().map(|n| node_to_json(n, now_ms)).collect();
             let body = serde_json::to_string(&list).unwrap_or_else(|_| "[]".into());
             write_response(&mut stream, 200, "application/json; charset=utf-8", &body);
@@ -756,7 +981,7 @@ fn handle_connection(mut stream: TcpStream, data: &SharedServerData) {
                 return;
             }
             let now_ms = Utc::now().timestamp_millis();
-            let mesh = data.mesh.lock().unwrap();
+            let mesh = data.mesh.guard();
             let topo = build_topology_json(&mesh, now_ms);
             write_response(&mut stream, 200, "application/json; charset=utf-8", &topo.to_string());
         }
@@ -772,11 +997,11 @@ fn handle_connection(mut stream: TcpStream, data: &SharedServerData) {
             let now_ms = Utc::now().timestamp_millis();
             let since_ms = now_ms - hours * 3_600_000;
             let agp_since = now_ms - 7 * 86_400_000;
-            let low = *data.low_limit.lock().unwrap();
-            let high = *data.high_limit.lock().unwrap();
-            let tz = *data.tz_offset_secs.lock().unwrap();
+            let low = *data.low_limit.guard();
+            let high = *data.high_limit.guard();
+            let tz = *data.tz_offset_secs.guard();
 
-            let all = data.readings.lock().unwrap().clone();
+            let all = data.readings.guard().clone();
             let entries: Vec<GlucoseReading> = all
                 .iter()
                 .filter(|r| r.timestamp_ms >= since_ms)
@@ -797,8 +1022,7 @@ fn handle_connection(mut stream: TcpStream, data: &SharedServerData) {
             let agp = compute_agp_24h(agp_entries, tz);
             let mesh_nodes: Vec<Value> = data
                 .mesh
-                .lock()
-                .unwrap()
+                .guard()
                 .nodes
                 .values()
                 .map(|n| node_to_json(n, now_ms))
@@ -849,8 +1073,7 @@ fn handle_connection(mut stream: TcpStream, data: &SharedServerData) {
             let since_ms = now_ms - hours * 3_600_000;
             let entries: Vec<_> = data
                 .readings
-                .lock()
-                .unwrap()
+                .guard()
                 .iter()
                 .filter(|r| r.timestamp_ms >= since_ms)
                 .map(reading_to_api_json)
@@ -869,7 +1092,7 @@ fn handle_connection(mut stream: TcpStream, data: &SharedServerData) {
                 write_response(&mut stream, 401, "application/json", r#"{"error":"unauthorized"}"#);
                 return;
             }
-            let all = data.readings.lock().unwrap().clone();
+            let all = data.readings.guard().clone();
             let mut csv = String::from("timestamp_ms,date_iso,sgv_mgdl,sgv_mmol,delta_mgdl,direction,sensor_id,sensor_type\n");
             for r in &all {
                 let iso = DateTime::from_timestamp_millis(r.timestamp_ms)
@@ -898,7 +1121,7 @@ fn handle_connection(mut stream: TcpStream, data: &SharedServerData) {
                 .and_then(|s| s.parse::<usize>().ok())
                 .unwrap_or(288)
                 .clamp(1, 5000);
-            let all = data.readings.lock().unwrap();
+            let all = data.readings.guard();
             let items: Vec<_> = all
                 .iter()
                 .rev()
@@ -931,7 +1154,7 @@ fn handle_connection(mut stream: TcpStream, data: &SharedServerData) {
 }
 
 fn check_admin_secret(data: &SharedServerData, candidate: &str) -> bool {
-    let expected = data.api_secret.lock().unwrap().clone();
+    let expected = data.api_secret.guard().clone();
     if expected.is_empty() {
         return true;
     }
@@ -967,7 +1190,7 @@ fn validate_device_token(data: &SharedServerData, candidate: &str) -> Option<Sto
         return None;
     }
     let hash = sha256_hex(candidate.as_bytes());
-    let mut mesh = data.mesh.lock().unwrap();
+    let mut mesh = data.mesh.guard();
     let now_iso = Utc::now().to_rfc3339();
     for dev in &mut mesh.devices {
         if dev.active && dev.token_hash == hash {
@@ -1021,7 +1244,7 @@ fn handle_create_pair_code(stream: &mut TcpStream, data: &SharedServerData, body
         .unwrap_or_default();
 
     {
-        let mut mesh = data.mesh.lock().unwrap();
+        let mut mesh = data.mesh.guard();
         mesh.pair_codes.retain(|c| !c.used && c.expires_at_ms > now_ms);
         mesh.pair_codes.push(PairCodeEntry {
             code: code.clone(),
@@ -1064,7 +1287,7 @@ fn handle_redeem_pair_code(stream: &mut TcpStream, data: &SharedServerData, body
     let override_room = req.get("room").and_then(|v| v.as_str()).map(|s| s.trim()).filter(|s| !s.is_empty());
     let now_ms = Utc::now().timestamp_millis();
 
-    let mut mesh = data.mesh.lock().unwrap();
+    let mut mesh = data.mesh.guard();
     let Some(entry) = mesh
         .pair_codes
         .iter_mut()
@@ -1145,7 +1368,8 @@ fn handle_mesh_heartbeat(stream: &mut TcpStream, data: &SharedServerData, dev: &
         req_room.to_string()
     };
 
-    let mut mesh = data.mesh.lock().unwrap();
+    let mut mesh = data.mesh.guard();
+    let before = mesh.nodes.get(&node_id).cloned();
     let (sightings_updated, top_sensor, top_rssi) =
         apply_sightings(&mut mesh, &node_id, req.get("sightings"), now_ms);
     upsert_node_record(
@@ -1172,7 +1396,7 @@ fn handle_mesh_heartbeat(stream: &mut TcpStream, data: &SharedServerData, dev: &
             tasks.push(json!({"id": task.id, "type": task.kind}));
         }
     }
-    mesh.save_to_disk();
+    mesh.save_after_beat(&node_id, before.as_ref(), now_ms);
 
     let resp = json!({
         "ok": true,
@@ -1216,13 +1440,14 @@ fn handle_mesh_ingest(stream: &mut TcpStream, data: &SharedServerData, dev: &Sto
         req_room.to_string()
     };
 
+    let sender = reading_node_id(&node_id);
     let incoming: Vec<GlucoseReading> = req
         .get("entries")
         .and_then(|v| v.as_array())
         .map(|arr| {
             arr.iter()
                 .filter_map(|e| {
-                    let sgv = e.get("sgv").and_then(|v| v.as_i64())? as i32;
+                    let sgv = e.get("sgv").and_then(|v| v.as_i64()).and_then(|v| i32::try_from(v).ok())?;
                     let date = e.get("date").and_then(|v| v.as_i64()).unwrap_or(now_ms);
                     let sensor_id = e
                         .get("sensorId")
@@ -1237,7 +1462,7 @@ fn handle_mesh_ingest(stream: &mut TcpStream, data: &SharedServerData, dev: &Sto
                     let direction = e
                         .get("direction")
                         .and_then(|v| v.as_str())
-                        .unwrap_or("Flat")
+                        .unwrap_or("NONE")
                         .to_string();
                     let delta = e.get("delta").and_then(|v| v.as_f64()).unwrap_or(0.0);
                     let rssi = e.get("rssi").and_then(|v| v.as_i64()).map(|v| v as i32);
@@ -1249,20 +1474,24 @@ fn handle_mesh_ingest(stream: &mut TcpStream, data: &SharedServerData, dev: &Sto
                         delta_mgdl: delta,
                         sensor_id,
                         sensor_type,
-                        node_id: node_id.clone(),
+                        node_id: sender.clone(),
                         rssi,
                     })
                 })
+                .filter(|r| is_plausible(r, now_ms))
                 .collect()
         })
         .unwrap_or_default();
 
     let stored = incoming.len();
-    if !incoming.is_empty() {
-        upsert_readings_inner(data, incoming);
+    if store_mesh_readings(data, incoming).is_err() {
+        // El nodo las conserva y las vuelve a mandar
+        write_response(stream, 503, "application/json", r#"{"error":"could not save readings"}"#);
+        return;
     }
 
-    let mut mesh = data.mesh.lock().unwrap();
+    let mut mesh = data.mesh.guard();
+    let before = mesh.nodes.get(&node_id).cloned();
     let (sightings_updated, top_sensor, top_rssi) =
         apply_sightings(&mut mesh, &node_id, req.get("sightings"), now_ms);
     let fallback_sensor = req.get("sensorId").and_then(|v| v.as_str()).filter(|s| !s.is_empty());
@@ -1284,7 +1513,7 @@ fn handle_mesh_ingest(stream: &mut TcpStream, data: &SharedServerData, dev: &Sto
     );
     let node_gatt = capabilities.split(',').any(|c| c.trim().eq_ignore_ascii_case("gatt"));
     let directives = directives_for_node(&mesh, &node_id, node_gatt, now_ms);
-    mesh.save_to_disk();
+    mesh.save_after_beat(&node_id, before.as_ref(), now_ms);
 
     let resp = json!({
         "ok": true,
@@ -1316,7 +1545,7 @@ fn handle_mesh_lease_acquire(stream: &mut TcpStream, data: &SharedServerData, bo
         .unwrap_or(DEFAULT_LEASE_TTL_MS);
     let now_ms = Utc::now().timestamp_millis();
 
-    let mut mesh = data.mesh.lock().unwrap();
+    let mut mesh = data.mesh.guard();
     let req_name = req
         .get("name")
         .and_then(|v| v.as_str())
@@ -1381,7 +1610,7 @@ fn handle_mesh_lease_release(stream: &mut TcpStream, data: &SharedServerData, bo
     };
     let node_id = req.get("nodeId").and_then(|v| v.as_str()).unwrap_or("").trim();
     let sensor_id = req.get("sensorId").and_then(|v| v.as_str()).unwrap_or("").trim();
-    let mut mesh = data.mesh.lock().unwrap();
+    let mut mesh = data.mesh.guard();
     let released = match mesh.leases.get(sensor_id) {
         Some(cur) if cur.leader_node_id == node_id => {
             mesh.leases.remove(sensor_id);
@@ -1399,7 +1628,7 @@ fn handle_rename_mesh_node(stream: &mut TcpStream, data: &SharedServerData, node
         return;
     };
     let now_ms = Utc::now().timestamp_millis();
-    let mut mesh = data.mesh.lock().unwrap();
+    let mut mesh = data.mesh.guard();
     let Some(node) = mesh.nodes.get_mut(node_id) else {
         write_response(stream, 404, "application/json", r#"{"error":"not found"}"#);
         return;
@@ -1426,7 +1655,7 @@ fn handle_create_node_task(stream: &mut TcpStream, data: &SharedServerData, node
         return;
     }
     let now_ms = Utc::now().timestamp_millis();
-    let mut mesh = data.mesh.lock().unwrap();
+    let mut mesh = data.mesh.guard();
     let Some(node) = mesh.nodes.get_mut(node_id) else {
         write_response(stream, 404, "application/json", r#"{"error":"node not found"}"#);
         return;
@@ -1923,6 +2152,9 @@ fn write_response(stream: &mut TcpStream, status: u16, content_type: &str, body:
         404 => "Not Found",
         405 => "Method Not Allowed",
         409 => "Conflict",
+        413 => "Content Too Large",
+        431 => "Request Header Fields Too Large",
+        503 => "Service Unavailable",
         _ => "OK",
     };
     let resp = format!(
@@ -2174,5 +2406,201 @@ mod tests {
         upsert_readings_inner(&data, vec![r("b", t + 20_000, 130, Some(-50)), r("b", t + 60_000, 131, Some(-50))]);
         let store = data.readings.lock().unwrap();
         assert_eq!(store.iter().map(|x| x.sgv_mgdl).collect::<Vec<_>>(), [100, 131]);
+    }
+
+    /// Un servidor propio para cada prueba: el de verdad es único en el proceso.
+    fn serve(data: &Arc<SharedServerData>) -> u16 {
+        *data.api_secret.guard() = "clave".into();
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let shared = data.clone();
+        thread::spawn(move || serve_loop(listener, Arc::new(AtomicBool::new(false)), shared));
+        port
+    }
+
+    fn pair_node(port: u16) -> String {
+        let (_, raw) = http_req(port, "POST", "/api/nivela/devices/pair-code", Some("clave"), Some(r#"{"role":"mesh-node"}"#));
+        let code = serde_json::from_str::<Value>(&raw).unwrap()["code"].clone();
+        let (_, raw) = http_req(port, "POST", "/api/nivela/devices/redeem", None, Some(&json!({ "code": code }).to_string()));
+        serde_json::from_str::<Value>(&raw).unwrap()["deviceToken"].as_str().unwrap().to_string()
+    }
+
+    fn ingest(port: u16, token: &str, node: &str, entries: Value) -> u16 {
+        let body = json!({ "nodeId": node, "entries": entries }).to_string();
+        http_req(port, "POST", "/api/nivela/mesh/ingest", Some(token), Some(&body)).0
+    }
+
+    fn latest(port: u16) -> Value {
+        let (_, raw) = http_req(port, "GET", "/api/nivela/overview?hours=6", Some("clave"), None);
+        serde_json::from_str::<Value>(&raw).unwrap()["latest"].clone()
+    }
+
+    fn temp_state(name: &str) -> String {
+        let dir = std::env::temp_dir().join(format!("nivela_{name}_{}", random_hex(6)));
+        dir.join("mesh.json").to_string_lossy().to_string()
+    }
+
+    #[test]
+    fn node_readings_survive_a_restart() {
+        let path = temp_state("restart");
+        let now = Utc::now().timestamp_millis();
+        let data = Arc::new(SharedServerData::new());
+        set_state_path_inner(&data, &path);
+        let port = serve(&data);
+        let token = pair_node(port);
+        assert_eq!(ingest(port, &token, "pi", json!([{"sgv": 61, "date": now - 60_000, "sensorId": "x1"}])), 200);
+        // Repetirla no la escribe dos veces
+        assert_eq!(ingest(port, &token, "pi", json!([{"sgv": 61, "date": now - 60_000, "sensorId": "x1"}])), 200);
+
+        // Android cerró Nivela: el nodo ya la borró de su cola
+        let after = Arc::new(SharedServerData::new());
+        set_state_path_inner(&after, &path);
+        assert_eq!(latest(serve(&after))["sgv"], 61);
+        assert_eq!(after.reading_log.guard().as_ref().unwrap().lines, 1);
+    }
+
+    #[test]
+    fn a_node_keeps_its_readings_if_they_cannot_be_saved() {
+        let data = Arc::new(SharedServerData::new());
+        let port = serve(&data);
+        let token = pair_node(port);
+        *data.reading_log.guard() = Some(ReadingLog { path: "/no/existe/x.jsonl".into(), lines: 0 });
+        let now = Utc::now().timestamp_millis();
+        assert_eq!(ingest(port, &token, "pi", json!([{"sgv": 61, "date": now, "sensorId": "x1"}])), 503);
+        assert!(data.readings.guard().is_empty());
+    }
+
+    #[test]
+    fn a_wrong_clock_never_hides_real_readings() {
+        let data = Arc::new(SharedServerData::new());
+        let port = serve(&data);
+        let token = pair_node(port);
+        let now = Utc::now().timestamp_millis();
+        let odd = json!([
+            {"sgv": 100, "date": now + 3_600_000, "sensorId": "x1"},
+            {"sgv": 101, "date": i64::MAX, "sensorId": "x1"},
+            {"sgv": 102, "date": i64::MIN, "sensorId": "x1"},
+            {"sgv": 4_294_967_396_i64, "date": now, "sensorId": "x1"},
+            {"sgv": 62, "date": now - 60_000, "sensorId": "x1"}
+        ]);
+        assert_eq!(ingest(port, &token, "pi", odd), 200);
+        assert_eq!(latest(port)["sgv"], 62);
+        assert_eq!(data.readings.guard().len(), 1);
+    }
+
+    #[test]
+    fn a_node_called_phone_does_not_replace_the_phone() {
+        let data = Arc::new(SharedServerData::new());
+        let port = serve(&data);
+        let token = pair_node(port);
+        let now = Utc::now().timestamp_millis();
+        let mine = GlucoseReading {
+            id: "a".into(), sgv_mgdl: 100, timestamp_ms: now, direction: "Flat".into(), delta_mgdl: 0.0,
+            sensor_id: "x1".into(), sensor_type: "cgm".into(), node_id: "phone".into(), rssi: None,
+        };
+        upsert_readings_inner(&data, vec![mine]);
+        assert_eq!(ingest(port, &token, "phone", json!([{"sgv": 140, "date": now, "sensorId": "x1"}])), 200);
+        assert_eq!(latest(port)["sgv"], 100);
+        assert_eq!(ingest(port, &token, "phone", json!([{"sgv": 141, "date": now + 60_000, "sensorId": "x1"}])), 200);
+        assert_eq!(latest(port)["nodeId"], "mesh-phone");
+    }
+
+    #[test]
+    fn a_node_that_sends_no_trend_gets_the_real_one() {
+        let data = Arc::new(SharedServerData::new());
+        let port = serve(&data);
+        let token = pair_node(port);
+        let at = |min: i64, sgv: i32| json!({"sgv": sgv, "date": Utc::now().timestamp_millis() - min * 60_000, "sensorId": "x1"});
+        assert_eq!(ingest(port, &token, "pi", json!([at(6, 100), at(1, 85)])), 200);
+        let last = latest(port);
+        assert_eq!((last["delta"].as_f64(), last["direction"].as_str()), (Some(-15.0), Some("DoubleDown")));
+        assert_eq!(data.readings.guard()[0].direction, "NONE");
+    }
+
+    #[test]
+    fn a_stuck_client_does_not_block_the_others() {
+        let port = serve(&Arc::new(SharedServerData::new()));
+        let mut stuck = TcpStream::connect(("127.0.0.1", port)).unwrap();
+        stuck.write_all(b"GET /health HTTP/1.1\r\nHost: x").unwrap();
+        let start = Instant::now();
+        assert_eq!(http_req(port, "GET", "/health", None, None).0, 200);
+        assert!(start.elapsed() < Duration::from_secs(2), "{:?}", start.elapsed());
+    }
+
+    #[test]
+    fn oversized_requests_are_refused() {
+        let port = serve(&Arc::new(SharedServerData::new()));
+        let answer = |request: String| {
+            let mut s = TcpStream::connect(("127.0.0.1", port)).unwrap();
+            s.write_all(request.as_bytes()).unwrap();
+            let mut out = String::new();
+            let _ = s.read_to_string(&mut out);
+            out
+        };
+        assert!(answer("POST / HTTP/1.1\r\nContent-Length: 9999999999\r\n\r\n".into()).starts_with("HTTP/1.1 413"));
+        // El límite cuadra justo con lo enviado, para que cerrar la conexión no descarte la respuesta
+        let start = "GET / HTTP/1.1\r\nX: ";
+        assert!(answer(format!("{start}{}", "a".repeat(MAX_HEAD_BYTES as usize - start.len()))).starts_with("HTTP/1.1 431"));
+    }
+
+    #[test]
+    fn a_failure_in_one_request_leaves_the_server_working() {
+        let data = Arc::new(SharedServerData::new());
+        let port = serve(&data);
+        let broken = data.clone();
+        let _ = thread::spawn(move || {
+            let _held = (broken.readings.lock(), broken.mesh.lock());
+            panic!("fallo a propósito");
+        })
+        .join();
+        assert_eq!(http_req(port, "GET", "/api/nivela/overview", Some("clave"), None).0, 200);
+    }
+
+    #[test]
+    fn heartbeats_do_not_write_to_disk_every_time() {
+        let path = temp_state("beats");
+        let data = Arc::new(SharedServerData::new());
+        set_state_path_inner(&data, &path);
+        let port = serve(&data);
+        let token = pair_node(port);
+        let beat = |version: &str| {
+            let body = json!({ "nodeId": "pi", "version": version }).to_string();
+            assert_eq!(http_req(port, "POST", "/api/nivela/mesh/heartbeat", Some(&token), Some(&body)).0, 200);
+        };
+        beat("0.2.1");
+        std::fs::remove_file(&path).unwrap();
+        beat("0.2.1");
+        assert!(!std::path::Path::new(&path).exists());
+        beat("0.2.2");
+        assert!(std::path::Path::new(&path).exists());
+    }
+
+    #[test]
+    fn a_damaged_state_file_is_kept_aside() {
+        let path = temp_state("damaged");
+        std::fs::create_dir_all(std::path::Path::new(&path).parent().unwrap()).unwrap();
+        std::fs::write(&path, "{\"devices\": [").unwrap();
+        set_state_path_inner(&SharedServerData::new(), &path);
+        assert!(std::path::Path::new(&path).with_extension("corrupt").exists());
+    }
+
+    #[test]
+    fn publishing_a_full_day_again_is_fast() {
+        let data = SharedServerData::new();
+        let day = |shift: i64| -> Vec<GlucoseReading> {
+            (0..1_500)
+                .map(|i| GlucoseReading {
+                    id: format!("{i}"), sgv_mgdl: 110, timestamp_ms: 1_800_000_000_000 + shift + i * 60_000, direction: "Flat".into(),
+                    delta_mgdl: 0.0, sensor_id: "x1".into(), sensor_type: "cgm".into(), node_id: "phone".into(), rssi: None,
+                })
+                .collect()
+        };
+        for d in 0..14 {
+            upsert_readings_inner(&data, day(d * 90_000_000));
+        }
+        let start = Instant::now();
+        assert_eq!(upsert_readings_inner(&data, day(13 * 90_000_000)), 21_000);
+        println!("día repetido: {:?}", start.elapsed());
+        assert!(data.readings.guard().windows(2).all(|w| w[0].timestamp_ms <= w[1].timestamp_ms));
     }
 }
