@@ -98,8 +98,9 @@ class NivelaDashboardActivity : ComponentActivity(), NivelaActions {
     private val health by lazy { SystemHealth(this) }
     override val foods: FoodActions by lazy { StoreFoodActions(graph.foods) }
 
-    /** Cuántas veces pidió una alarma ir a la curva. */
+    /** Cuántas veces pidió una alarma ir a la curva o al modo mesita. */
     private var live by mutableIntStateOf(0)
+    private var openBedside by mutableIntStateOf(0)
     private var asking: Problem? = null
     private val ask = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { answers ->
         val problem = asking
@@ -123,7 +124,10 @@ class NivelaDashboardActivity : ComponentActivity(), NivelaActions {
     }
 
     private fun goLive(intent: Intent) {
-        if (intent.action == LIVE) live++
+        when (intent.action) {
+            LIVE -> live++
+            BEDSIDE -> openBedside++
+        }
     }
 
     override fun onStart() {
@@ -159,16 +163,27 @@ class NivelaDashboardActivity : ComponentActivity(), NivelaActions {
             ThemeChoice.Electric -> false
             ThemeChoice.Midnight -> true
         }
-        var splashDone by rememberSaveable { mutableStateOf(live > 0) }
+        var splashDone by rememberSaveable { mutableStateOf(live > 0 || openBedside > 0) }
         val colors = colorsFor(dark)
         val hero = remember(ui.snapshot, now, dark, ui.settings.range) { colors.hero(dashboardState(ui.snapshot, now, 6, ui.settings.range).hero) }
         val top = if (!splashDone) (if (dark) androidx.compose.ui.graphics.Color(0xFF0A1238) else androidx.compose.ui.graphics.Color(0xFF1F3BFF)) else if (nav.tab == Tab.Today) hero.background else colors.canvas
         SystemBars(lightTop = splashDone && nav.sheet == null && top.luminance() > 0.4f, dark = dark, bedside = nav.bedside)
-        BackHandler(nav.bedside) { nav.bedside = false }
+        BackHandler(nav.bedside) {
+            if (!ui.alarmRinging) {
+                graph.alarms.dismissed()
+                nav.bedside = false
+            }
+        }
         LaunchedEffect(live) {
             if (live > 0) {
                 splashDone = true
                 nav.live()
+            }
+        }
+        LaunchedEffect(openBedside) {
+            if (openBedside > 0) {
+                splashDone = true
+                nav.bedside = true
             }
         }
         LaunchedEffect(ui.sensors.isEmpty()) { model.refreshProblems() }
@@ -229,6 +244,8 @@ class NivelaDashboardActivity : ComponentActivity(), NivelaActions {
         NivelaBridge.stopAlarm()
         graph.alarms.silence()
     }
+
+    override fun dismissAlarm() = graph.alarms.dismissed()
 
     override fun fix(problem: Problem) {
         val wanted = when (problem) {
@@ -334,9 +351,13 @@ class NivelaDashboardActivity : ComponentActivity(), NivelaActions {
 
     companion object {
         private const val LIVE = "dev.dawnt.nivela.LIVE"
+        private const val BEDSIDE = "dev.dawnt.nivela.BEDSIDE"
 
         /** Abre Nivela en la curva, sin hojas ni modo mesita por medio. */
         fun live(context: Context): Intent = Intent(context, NivelaDashboardActivity::class.java).setAction(LIVE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+        /** Abre Nivela directo en el modo mesita (usado por todas las alarmas). */
+        fun bedside(context: Context): Intent = Intent(context, NivelaDashboardActivity::class.java).setAction(BEDSIDE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 }
 

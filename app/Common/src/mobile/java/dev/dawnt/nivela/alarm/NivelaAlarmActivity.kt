@@ -16,22 +16,29 @@ import androidx.annotation.RequiresApi
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.core.content.getSystemService
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import dev.dawnt.nivela.Nivela
 import dev.dawnt.nivela.NivelaDashboardActivity
 import dev.dawnt.nivela.ui.AlarmScreen
 import dev.dawnt.nivela.ui.NivelaTheme
+import dev.dawnt.nivela.ui.dashboardState
 import kotlinx.coroutines.delay
 import tk.glucodata.NivelaBridge
 
 /**
- * La alarma a pantalla completa, también sobre la pantalla bloqueada. Al silenciarla abre la curva; si el teléfono
- * está bloqueado pide antes desbloquearlo. Se cierra sola cuando deja de hacer falta.
+ * La alarma sobre la pantalla bloqueada, usando exactamente el mismo Modo mesita ([dev.dawnt.nivela.ui.Bedside]).
+ * Si el teléfono ya está desbloqueado, pasa directo a la pestaña de modo mesita en [NivelaDashboardActivity].
  */
 class NivelaAlarmActivity : ComponentActivity() {
-    private val engine by lazy { Nivela.of(this).alarms }
+    private val graph by lazy { Nivela.of(this) }
+    private val engine by lazy { graph.alarms }
 
     /** Android está pidiendo el PIN o la huella para pasar a Nivela. */
     private var unlocking by mutableStateOf(false)
@@ -49,6 +56,20 @@ class NivelaAlarmActivity : ComponentActivity() {
         enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
         setContent {
             val state by engine.state.collectAsStateWithLifecycle()
+            val snapshot by graph.hub.snapshots.collectAsStateWithLifecycle()
+            val settings by graph.settings.settings.collectAsStateWithLifecycle()
+            val owner = LocalLifecycleOwner.current
+            val now by produceState(System.currentTimeMillis(), owner, snapshot) {
+                owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                    while (true) {
+                        value = System.currentTimeMillis()
+                        delay(15_000)
+                    }
+                }
+            }
+            val dashboard = remember(snapshot, now, settings.range) {
+                snapshot?.let { dashboardState(it, now, settings.chartHours, settings.range) }
+            }
             LaunchedEffect(state, unlocking) {
                 when (state) {
                     AlarmState.Quiet -> finish()
@@ -62,7 +83,15 @@ class NivelaAlarmActivity : ComponentActivity() {
             }
             // Mientras suena, el gesto de volver no hace nada: solo se silencia a propósito
             BackHandler { if (state !is AlarmState.Ringing) close() }
-            NivelaTheme(dark = true) { AlarmScreen(state, ::silence) { openNivela -> if (openNivela) openNivela() else close() } }
+            NivelaTheme(dark = true) {
+                AlarmScreen(
+                    state = state,
+                    onSilence = ::silence,
+                    onDone = { openNivela -> if (openNivela) openNivela() else close() },
+                    dashboard = dashboard,
+                    nowMs = now,
+                )
+            }
         }
         if (savedInstanceState == null) receive(intent)
     }
@@ -72,11 +101,16 @@ class NivelaAlarmActivity : ComponentActivity() {
         receive(intent)
     }
 
-    private fun receive(intent: Intent) = when {
-        // Se tocó la notificación justo cuando la alarma se resolvió sola: lo que interesa es la curva
-        engine.state.value == AlarmState.Quiet -> openNivela()
-        intent.action == SILENCE -> silence()
-        else -> Unit
+    private fun receive(intent: Intent) {
+        val locked = getSystemService<KeyguardManager>()?.isKeyguardLocked == true
+        when {
+            // Se tocó la notificación justo cuando la alarma se resolvió sola: vamos al modo mesita en la app
+            engine.state.value == AlarmState.Quiet -> openNivela()
+            intent.action == SILENCE -> silence()
+            // Si el teléfono ya está desbloqueado, pasamos directo al modo mesita real de la app
+            !locked -> enterNivela(dismiss = false)
+            else -> Unit
+        }
     }
 
     private fun silence() {
@@ -90,12 +124,12 @@ class NivelaAlarmActivity : ComponentActivity() {
 
     private fun openNivela() {
         when {
-            getSystemService<KeyguardManager>()?.isKeyguardLocked != true -> enterNivela()
+            getSystemService<KeyguardManager>()?.isKeyguardLocked != true -> enterNivela(dismiss = false)
             Build.VERSION.SDK_INT >= 26 -> unlock()
             else -> {
                 @Suppress("DEPRECATION")
                 window.addFlags(WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD)
-                enterNivela()
+                enterNivela(dismiss = false)
             }
         }
     }
@@ -105,15 +139,16 @@ class NivelaAlarmActivity : ComponentActivity() {
     private fun unlock() {
         unlocking = true
         getSystemService<KeyguardManager>()?.requestDismissKeyguard(this, object : KeyguardManager.KeyguardDismissCallback() {
-            override fun onDismissSucceeded() = enterNivela()
+            override fun onDismissSucceeded() = enterNivela(dismiss = false)
             override fun onDismissCancelled() { unlocking = false }
             override fun onDismissError() { unlocking = false }
         })
     }
 
-    private fun enterNivela() {
-        startActivity(NivelaDashboardActivity.live(this))
-        close()
+    private fun enterNivela(dismiss: Boolean = true) {
+        startActivity(NivelaDashboardActivity.bedside(this))
+        if (dismiss) engine.dismissed()
+        finish()
     }
 
     private fun close() {
@@ -123,11 +158,12 @@ class NivelaAlarmActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
-        if (!isChangingConfigurations) engine.dismissed()
+        // No borramos Silenced al cederle el paso a NivelaDashboardActivity en modo mesita
+        if (!isChangingConfigurations && !isFinishing) engine.dismissed()
     }
 
     companion object {
-        /** Silenciar y pasar a la curva, desde el botón de la notificación. */
+        /** Silenciar y pasar al modo mesita, desde el botón de la notificación. */
         const val SILENCE = "dev.dawnt.nivela.SILENCE_AND_OPEN"
     }
 }

@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import dev.dawnt.nivela.alarm.AlarmState
 import dev.dawnt.nivela.data.EmbeddedServerStatus
 import dev.dawnt.nivela.data.FoodLibrary
 import dev.dawnt.nivela.data.GlucoseSnapshot
@@ -74,6 +75,7 @@ data class NivelaUi(
     val lanAddress: String? = null,
     val wifi: WifiState = WifiState(),
     val alarmRinging: Boolean = false,
+    val alarmState: AlarmState = AlarmState.Quiet,
     val foods: FoodLibrary = FoodLibrary(),
 ) {
     /** El último mes y lo que haya llegado después de leerlas. */
@@ -94,6 +96,7 @@ interface NivelaActions {
     fun preview(tone: Tone)
     fun testAlarm()
     fun stopAlarm()
+    fun dismissAlarm() = Unit
     fun fix(problem: Problem)
     fun addEvent(kind: EventKind, amount: Double?, name: String?): String
     fun removeEvent(id: String)

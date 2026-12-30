@@ -159,7 +159,14 @@ class NivelaScreenTest {
         override fun setRange(range: TargetRange) = update { it.copy(range = range) }
         override fun preview(tone: Tone) = Unit
         override fun testAlarm() { tests++ }
-        override fun stopAlarm() { ui = ui.copy(alarmRinging = false) }
+        override fun stopAlarm() {
+            val ringing = (ui.alarmState as? AlarmState.Ringing)?.alarm
+            ui = ui.copy(
+                alarmRinging = false,
+                alarmState = if (ringing != null) AlarmState.Silenced(ringing, NOW + 15 * MIN) else AlarmState.Quiet,
+            )
+        }
+        override fun dismissAlarm() { ui = ui.copy(alarmState = AlarmState.Quiet) }
         override fun fix(problem: Problem) { fixed += problem }
         override fun addEvent(kind: EventKind, amount: Double?, name: String?): String {
             ui = ui.copy(events = ui.events + DiaryEvent("nuevo", NOW - MIN, kind, amount, name))
@@ -912,6 +919,23 @@ class NivelaScreenTest {
         rule.onNodeWithText(text(R.string.nivela_silenced)).assertIsDisplayed()
         tap(R.string.nivela_open_nivela)
         assertEquals(AlarmState.Quiet, state)
+    }
+
+    @Test
+    fun `una alarma lleva automaticamente al modo mesita y confirma al silenciarla`() {
+        show()
+        assertEquals(false, nav.bedside)
+        val alarm = Alarm(AlarmKind.High, 265.0, NOW, 12.0, Trend.DoubleUp, GlucoseUnit.MgDl)
+        ui = ui.copy(alarmRinging = true, alarmState = AlarmState.Ringing(alarm))
+        settle()
+        assertEquals(true, nav.bedside)
+        rule.onNodeWithText(text(R.string.nivela_alarm_high_title)).assertIsDisplayed()
+        tap(R.string.nivela_silence)
+        rule.onNodeWithText(text(R.string.nivela_silenced)).assertIsDisplayed()
+        assertEquals(true, nav.bedside)
+        tap(R.string.nivela_exit)
+        assertEquals(false, nav.bedside)
+        assertEquals(AlarmState.Quiet, ui.alarmState)
     }
 }
 
