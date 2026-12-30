@@ -1,8 +1,12 @@
+import { withBase } from '../lib/base';
+
+export const NAV_GROUPS = ['Primeros pasos', 'Usar Nivela', 'Tu servidor', 'Red Mesh', 'Ayuda', 'Referencia'] as const;
+
 export interface NavItem {
   title: string;
   href: string;
   summary: string;
-  group: 'Inicio' | 'Guías' | 'Sistema';
+  group: (typeof NAV_GROUPS)[number];
   keywords: string[];
 }
 
@@ -15,13 +19,17 @@ export interface WalkthroughChapter {
 export interface WalkthroughVideo {
   id: string;
   badge: string;
+  /** Nombre corto para su pestaña. */
+  tab: string;
   title: string;
   summary: string;
-  duration: string;
+  /** Segundos. */
+  duration: number;
   webm: string;
   mp4: string;
   poster: string;
-  aspect: 'wide' | 'stage';
+  /** 'phone' es vertical, 'wide' es apaisado. */
+  aspect: 'wide' | 'phone';
   relatedHref: string;
   relatedLabel: string;
   chapters: WalkthroughChapter[];
@@ -29,160 +37,254 @@ export interface WalkthroughVideo {
 
 export const NAV_ITEMS: NavItem[] = [
   {
-    title: 'Recorridos en video',
-    href: '/recorridos',
-    summary: 'Videos paso a paso para emparejar sensores, activar el servidor embebido, vincular por QR y usar la web.',
-    group: 'Inicio',
-    keywords: ['video', 'tutorial', 'guiado', 'onboarding', 'qr', 'demo'],
+    title: 'Empezar',
+    href: '/empezar',
+    summary: 'Elige cómo usar Nivela: solo con el teléfono, con el teléfono como servidor y Red Mesh, o con un servidor propio.',
+    group: 'Primeros pasos',
+    keywords: 'inicio bienvenida fuente de verdad instalar primera vez modos'.split(' '),
   },
   {
-    title: 'Empezar en 5 minutos',
-    href: '/empezar',
-    summary: 'Elige tu fuente de verdad: solo teléfono, servidor embebido en Wi-Fi o servidor propio con Docker.',
-    group: 'Inicio',
-    keywords: ['inicio', 'fuente de verdad', 'instalar', 'primera vez', 'modos'],
+    title: 'Descargas y versiones',
+    href: '/descargas',
+    summary: 'Versión actual de la app, la Mesh y el servidor, y de dónde bajar cada cosa.',
+    group: 'Primeros pasos',
+    keywords: 'descargar version release apk binario instalar exe sha256 comprobar'.split(' '),
+  },
+  {
+    title: 'Recorridos en video',
+    href: '/recorridos',
+    summary: 'Videos cortos grabados en la app y en la web.',
+    group: 'Primeros pasos',
+    keywords: 'video tutorial guiado onboarding qr demo'.split(' '),
   },
   {
     title: 'App Android',
     href: '/app',
-    summary: 'Pestañas Hoy, Historial, Sensor y Hogar; predicción a 30 min, alarmas DND, alimentos con OCR y widgets.',
-    group: 'Guías',
-    keywords: ['android', 'alarmas', 'dnd', 'ocr', 'alimentos', 'widgets', 'embebido', '17580'],
+    summary: 'Las cuatro pestañas, la predicción, las alarmas, los alimentos y los widgets.',
+    group: 'Usar Nivela',
+    keywords: 'android alarmas mesita noche luna dnd ocr alimentos widgets embebido 17580 calibrar'.split(' '),
   },
   {
     title: 'Sensores compatibles',
     href: '/sensores',
-    summary: 'Catálogo interactivo de las 13 familias CGM (AiDEX X, Libre 2/3, Dexcom, Sibionics, Accu-Chek y más).',
-    group: 'Guías',
-    keywords: ['sensor', 'aidex', 'libre', 'dexcom', 'sibionics', 'accu-chek', 'caresens', 'bluetooth', 'nfc'],
+    summary: 'Qué sensores funcionan y cómo se empareja cada uno.',
+    group: 'Usar Nivela',
+    keywords: 'sensor aidex libre dexcom sibionics accu-chek caresens bluetooth nfc'.split(' '),
   },
   {
-    title: 'Visor Web (PWA)',
+    title: 'Visor web',
     href: '/web',
-    summary: 'Curva en tiempo real por SSE, predicción punteada, medición de tramos, AGP 24 h, PDF y modo mesita.',
-    group: 'Guías',
-    keywords: ['web', 'pwa', 'iphone', 'grafica', 'prediccion', 'agp', 'reporte', 'pdf', 'mesita', 'push'],
+    summary: 'La curva en vivo desde el navegador, reportes, enlaces compartidos y avisos.',
+    group: 'Usar Nivela',
+    keywords: 'web pwa iphone grafica prediccion agp reporte pdf mesita push'.split(' '),
   },
   {
-    title: 'Servidor propio (Backend)',
+    title: 'Instalar el servidor',
     href: '/servidor',
-    summary: 'Despliegue con Docker Compose, 3 niveles de permisos, vinculación por QR, enlaces y respaldos SQLite WAL.',
-    group: 'Sistema',
-    keywords: ['docker', 'backend', 'rust', 'sqlite', 'permisos', 'admin', 'qr', 'backup', 'env', 'https'],
+    summary: 'Paso a paso con Docker: generar el secreto, arrancar y vincular el teléfono.',
+    group: 'Tu servidor',
+    keywords: 'docker compose backend rust sqlite permisos admin qr env secreto secret api key openssl clave token instalar'.split(' '),
   },
   {
-    title: 'Red Mesh doméstica',
+    title: 'Configuración',
+    href: '/configuracion',
+    summary: 'Todas las variables del servidor, sus valores por defecto y dónde se cambian.',
+    group: 'Tu servidor',
+    keywords: 'variables entorno env NIVELA_API_SECRET NIVELA_PUBLIC_READ zona horaria puerto cambiar secreto vapid'.split(' '),
+  },
+  {
+    title: 'Seguridad y HTTPS',
+    href: '/seguridad',
+    summary: 'Proteger tus datos, poner HTTPS y qué hacer si pierdes un teléfono o el secreto.',
+    group: 'Tu servidor',
+    keywords: 'https caddy traefik tailscale cloudflare tunnel proxy secreto perdido revocar token publico internet'.split(' '),
+  },
+  {
+    title: 'Actualizar y respaldar',
+    href: '/actualizar',
+    summary: 'Pasar a una versión nueva, hacer copias y restaurarlas.',
+    group: 'Tu servidor',
+    keywords: 'actualizar update backup respaldo restaurar cron git pull desinstalar mover'.split(' '),
+  },
+  {
+    title: 'Red Mesh',
     href: '/mesh',
-    summary: 'Nodos BLE pasivos sin Docker para Linux/Pi, Windows, macOS, Android y ESP32 con leader handoff.',
-    group: 'Sistema',
-    keywords: ['mesh', 'bluetooth', 'raspberry', 'windows', 'macos', 'esp32', 'rssi', 'handoff', 'lease'],
+    summary: 'Instalar nodos en Linux, Raspberry Pi, Windows, macOS o un Android viejo.',
+    group: 'Red Mesh',
+    keywords: 'mesh bluetooth raspberry windows macos intel android wifi segura redes telefono esp32 rssi nodo codigo instalar'.split(' '),
   },
   {
-    title: 'Arquitectura y Roadmap',
-    href: '/arquitectura',
-    summary: 'Cómo encajan app/, core/ (Rust UniFFI), back/, web/ y mesh/, migración Fase 4.5, iOS y compatibilidad.',
-    group: 'Sistema',
-    keywords: ['arquitectura', 'rust', 'uniffi', 'ios', 'swift', 'migracion', 'nightscout', 'juggluco'],
+    title: 'Comando nivela',
+    href: '/comando-nivela',
+    summary: 'Ver el estado de un nodo, sus registros, actualizarlo o quitarlo.',
+    group: 'Red Mesh',
+    keywords: 'cli terminal status log restart update deactivate desinstalar nodo scan-only'.split(' '),
   },
-];
+  {
+    title: 'Solución de problemas',
+    href: '/problemas',
+    summary: 'Qué revisar cuando no llegan lecturas, no carga la web o un nodo no aparece.',
+    group: 'Ayuda',
+    keywords: 'error falla no funciona 401 sin datos qr caducado puerto ocupado bluetooth ayuda'.split(' '),
+  },
+  {
+    title: 'Preguntas frecuentes',
+    href: '/preguntas',
+    summary: 'Internet, iPhone, privacidad, varias personas y otras dudas comunes.',
+    group: 'Ayuda',
+    keywords: 'faq dudas iphone internet privacidad costo mmol nightscout'.split(' '),
+  },
+  {
+    title: 'API',
+    href: '/api',
+    summary: 'Las rutas del servidor, cómo autenticarse y ejemplos con curl.',
+    group: 'Referencia',
+    keywords: 'api curl endpoint rest sse stream entries overview nightscout juggluco token integrar'.split(' '),
+  },
+  {
+    title: 'Arquitectura',
+    href: '/arquitectura',
+    summary: 'Las piezas de Nivela, qué hace cada una y qué falta.',
+    group: 'Referencia',
+    keywords: 'arquitectura rust uniffi ios swift migracion roadmap compilar core'.split(' '),
+  },
+].map((item) => ({ ...item, href: withBase(item.href) }));
 
 export const WALKTHROUGHS: WalkthroughVideo[] = [
   {
     id: 'app-sensor-onboarding',
-    badge: 'Recorrido 01 · App Android',
-    title: 'Emparejar tu primer sensor desde cero',
-    summary: 'De abrir Nivela por primera vez a ver tu glucosa en vivo con predicción a 30 min y rango guardado.',
-    duration: '0:11',
+    badge: 'App Android',
+    tab: 'Emparejar sensor',
+    title: 'Emparejar tu sensor',
+    summary: 'Desde que abres Nivela hasta que ves tu primera lectura.',
+    duration: 28.3,
     webm: '/videos/app-sensor-onboarding.webm',
     mp4: '/videos/app-sensor-onboarding.mp4',
-    poster: '/videos/app-sensor-onboarding-poster.png',
-    aspect: 'stage',
+    poster: '/videos/app-sensor-onboarding-poster.jpg',
+    aspect: 'phone',
     relatedHref: '/sensores',
-    relatedLabel: 'Ver los 13 sensores compatibles',
+    relatedLabel: 'Ver sensores compatibles',
     chapters: [
-      { time: 0, label: 'Bienvenida sensor-primero', detail: 'Toca «Emparejar sensor» sin tener que configurar servidores antes.' },
-      { time: 2.3, label: 'Búsqueda Bluetooth automática', detail: 'Detecta AiDEX X / LinX al instante y ofrece NFC o QR para Libre, Dexcom y Sibionics.' },
-      { time: 5.5, label: 'Curva en vivo + predicción', detail: 'Ves tu lectura actual, la línea punteada a 30 min y tu último rango queda guardado.' },
+      { time: 0, label: 'Toca «Emparejar sensor»', detail: 'Sale al abrir la app por primera vez. Después está en Hoy.' },
+      { time: 2.7, label: 'Nivela busca por Bluetooth', detail: 'Ten el teléfono cerca del sensor. AiDEX X y LinX aparecen solos; los demás se añaden con NFC o con el código de la caja.' },
+      { time: 6.9, label: 'Conecta tu sensor', detail: 'La lectura llega en unos segundos. Si el sensor es nuevo, espera a que termine de calentarse.' },
+      { time: 14.5, label: 'Mira tu glucosa', detail: 'Desliza el dedo por la curva para ver cada lectura y cambia las horas que se muestran.' },
+      { time: 21.5, label: 'Revisa cuánto le queda', detail: 'En la pestaña Sensor están los días que le quedan y la señal.' },
+    ],
+  },
+  {
+    id: 'app-mesita-alarmas',
+    badge: 'App Android',
+    tab: 'Mesita y alarmas',
+    title: 'Modo mesita y alarmas',
+    summary: 'La pantalla para la noche, y cómo se ve una alarma cuando suena.',
+    duration: 29.8,
+    webm: '/videos/app-mesita-alarmas.webm',
+    mp4: '/videos/app-mesita-alarmas.mp4',
+    poster: '/videos/app-mesita-alarmas-poster.jpg',
+    aspect: 'phone',
+    relatedHref: '/app#mesita',
+    relatedLabel: 'Leer la guía',
+    chapters: [
+      { time: 0, label: 'Toca la luna', detail: 'Está arriba, en Hoy. Verás tu glucosa y la hora en grande, y la pantalla no se apaga.' },
+      { time: 6.1, label: 'Sal cuando quieras', detail: 'El botón está arriba a la derecha.' },
+      { time: 7.9, label: 'Revisa tus alarmas', detail: 'Cada una se enciende por separado, y puedes elegir el tono.' },
+      { time: 16.0, label: 'Prueba una alarma', detail: 'Toca «Probar alarma ahora». Sale en el modo mesita, igual que una real.' },
+      { time: 23.1, label: 'Silénciala', detail: 'Con el botón grande. En una alarma real, te dice a qué hora volverá a sonar.' },
+    ],
+  },
+  {
+    id: 'app-comidas',
+    badge: 'App Android',
+    tab: 'Comidas',
+    title: 'Anotar una comida',
+    summary: 'Busca el alimento y Nivela calcula los carbohidratos.',
+    duration: 17.5,
+    webm: '/videos/app-comidas.webm',
+    mp4: '/videos/app-comidas.mp4',
+    poster: '/videos/app-comidas-poster.jpg',
+    aspect: 'phone',
+    relatedHref: '/app#alimentos',
+    relatedLabel: 'Leer la guía',
+    chapters: [
+      { time: 0, label: 'Toca el botón +', detail: 'Está en Hoy. Desde ahí también anotas insulina y ejercicio.' },
+      { time: 3.4, label: 'Busca lo que comiste', detail: 'Escribe el nombre. También puedes escanear el código de barras.' },
+      { time: 8.3, label: 'Elige cuánto', detail: 'Cambia las porciones y mira cuántos carbohidratos son.' },
+      { time: 12.2, label: 'Regístralo', detail: 'Queda marcado en tu curva. Si te equivocas, toca «Deshacer».' },
     ],
   },
   {
     id: 'app-servidor-embebido',
-    badge: 'Recorrido 02 · Sin servidor propio',
-    title: 'Activar el servidor embebido (:17580)',
-    summary: 'Convierte tu teléfono en un servidor Rust en tu Wi-Fi con QR de conexión y visor web integrado.',
-    duration: '0:08',
+    badge: 'App Android',
+    tab: 'Compartir en Wi-Fi',
+    title: 'Compartir en tu Wi-Fi',
+    summary: 'Usa el teléfono como servidor para ver tu glucosa en otros equipos de tu casa y conectar nodos Mesh.',
+    duration: 15.9,
     webm: '/videos/app-servidor-embebido.webm',
     mp4: '/videos/app-servidor-embebido.mp4',
-    poster: '/videos/app-servidor-embebido-poster.png',
-    aspect: 'stage',
-    relatedHref: '/empezar',
-    relatedLabel: 'Comparar modos de conexión',
+    poster: '/videos/app-servidor-embebido-poster.jpg',
+    aspect: 'phone',
+    relatedHref: '/empezar#modo-embebido',
+    relatedLabel: 'Leer la guía',
     chapters: [
-      { time: 0, label: 'Fuente de verdad en Hogar', detail: 'La tarjeta superior confirma que hoy todo vive «Solo en este teléfono».' },
-      { time: 2.4, label: 'Encender servidor local', detail: 'Al activarlo, la opción de servidor externo se desactiva con aviso claro y aparece tu QR.' },
-      { time: 5.4, label: 'Abrir en navegador o segundo teléfono', detail: 'Escanea nivela://connect o entra a http://<ip>:17580 desde cualquier navegador en tu Wi-Fi.' },
+      { time: 0, label: 'Abre Hogar', detail: 'Arriba dice de dónde vienen tus lecturas. Ahora, «Solo en este teléfono».' },
+      { time: 4.2, label: 'Enciende el servidor', detail: 'Se enciende con un toque. Mientras esté activo no puedes conectar otro servidor.' },
+      { time: 7.4, label: 'Usa el QR o la dirección', detail: 'Escanea el QR desde otro teléfono con Nivela, o abre la dirección en un navegador y escribe la clave.' },
+      { time: 12.2, label: 'Comprueba que está activo', detail: 'La tarjeta de arriba cambia a «Este teléfono es tu servidor».' },
     ],
   },
   {
     id: 'app-vincular-homelab',
-    badge: 'Recorrido 03 · Con servidor propio',
-    title: 'Vincular tu teléfono con código QR',
-    summary: 'Conecta la app Android a tu backend Nivela en un paso, sin escribir URLs ni secretos largos.',
-    duration: '0:08',
+    badge: 'App y servidor',
+    tab: 'Vincular servidor',
+    title: 'Vincular tu teléfono con tu servidor',
+    summary: 'Con el código de 6 caracteres que genera la web. Es la forma que funciona también sin HTTPS.',
+    duration: 17.8,
     webm: '/videos/app-vincular-homelab.webm',
     mp4: '/videos/app-vincular-homelab.mp4',
-    poster: '/videos/app-vincular-homelab-poster.png',
-    aspect: 'stage',
-    relatedHref: '/servidor',
-    relatedLabel: 'Guía del servidor propio',
+    poster: '/videos/app-vincular-homelab-poster.jpg',
+    aspect: 'phone',
+    relatedHref: '/servidor#vincular',
+    relatedLabel: 'Leer la guía',
     chapters: [
-      { time: 0, label: 'Crear QR en Nivela Web', detail: 'El admin genera un código de un solo uso (caduca en 5 min) desde Configuración.' },
-      { time: 2.4, label: 'Escanear y canjear token', detail: 'La app recibe un token revocable con rol phone (lee y sube datos, sin permisos de admin).' },
-      { time: 4.9, label: 'Estado conectado limpio', detail: 'Muestra «Tu sensor → tu servidor» y apaga automáticamente el servidor embebido.' },
+      { time: 0, label: 'Abre Hogar', detail: 'Es la última pestaña de la app.' },
+      { time: 3.6, label: 'Toca «Vincular con QR»', detail: 'Si tu servidor tiene HTTPS, toca «Escanear QR» y ya está. Si no, sigue con el código.' },
+      { time: 6.2, label: 'Escribe el código y la dirección', detail: 'El código sale en la web, en Configuración → Conectar teléfono o nodo. La dirección lleva http:// y :8088.' },
+      { time: 11.4, label: 'Vincula', detail: 'El teléfono recibe su propia clave y empieza a subir tus lecturas.' },
     ],
   },
   {
     id: 'web-dashboard-recorrido',
-    badge: 'Recorrido 04 · Web PWA real',
-    title: 'Recorrido completo del visor Web',
-    summary: 'Grabado en vivo sobre Nivela Web (Modo Demo): splash animado, rangos, scrubbing, AGP 24 h y modo mesita.',
-    duration: '0:17',
+    badge: 'Web',
+    tab: 'Visor web',
+    title: 'Recorrer el visor web',
+    summary: 'La gráfica, el resumen, tu patrón de 24 horas y el modo mesita.',
+    duration: 25.7,
     webm: '/videos/web-dashboard-recorrido.webm',
     mp4: '/videos/web-dashboard-recorrido.mp4',
     poster: '/videos/web-dashboard-recorrido-poster.png',
     aspect: 'wide',
     relatedHref: '/web',
-    relatedLabel: 'Explorar funciones de la Web',
+    relatedLabel: 'Leer la guía',
     chapters: [
-      { time: 0, label: 'Splash animado + gráfica', detail: 'Trazo de la «n» Pico, curva con predicción a 30 min y onda en el punto vivo.' },
-      { time: 3.0, label: 'Rangos y scrubbing', detail: 'Cambia entre 3 h, 6 h y 12 h y desliza el cursor sobre cualquier lectura.' },
-      { time: 9.0, label: 'Resumen TIR y patrón AGP 24 h', detail: 'Métricas clínicas (promedio, GMI, variabilidad) y tu patrón de 7 días hora por hora.' },
-      { time: 13.8, label: 'Tema Medianoche y Modo Mesita', detail: 'Transición suave a modo oscuro y vista nocturna gigante con pantalla activa.' },
+      { time: 0, label: 'Abre la web', detail: 'La cifra actual, la tendencia y la curva de las últimas horas.' },
+      { time: 4, label: 'Cambia las horas', detail: 'De 3 horas a 7 días. La web recuerda lo que elegiste.' },
+      { time: 10.5, label: 'Recorre la curva', detail: 'Pasa el cursor o el dedo para ver cada lectura.' },
+      { time: 14, label: 'Mira tu resumen', detail: 'Tiempo en rango, promedio, tu patrón de 24 horas y tus eventos.' },
+      { time: 20.5, label: 'Tema oscuro y modo mesita', detail: 'Una pantalla sencilla para dejarla encendida en la noche.' },
     ],
   },
-  {
-    id: 'app-alarmas-alimentos',
-    badge: 'Recorrido 05 · Uso diario',
-    title: 'Alarmas que rompen silencio y OCR de alimentos',
-    summary: 'Configura alertas críticas sobre No Molestar y actualiza tablas nutrimentales con revisión visual.',
-    duration: '0:09',
-    webm: '/videos/app-alarmas-alimentos.webm',
-    mp4: '/videos/app-alarmas-alimentos.mp4',
-    poster: '/videos/app-alarmas-alimentos-poster.png',
-    aspect: 'stage',
-    relatedHref: '/app',
-    relatedLabel: 'Ver guía completa de la App',
-    chapters: [
-      { time: 0, label: 'Alarmas críticas y DND', detail: 'Activa alerta urgente, baja en camino a 30 min y abrir la app al sonar.' },
-      { time: 3.5, label: 'Catálogo por país + cámara', detail: 'Busca alimentos offline o toma foto a la etiqueta nutrimental.' },
-      { time: 6.0, label: 'Diff visual antes de guardar', detail: 'Compara los valores anteriores contra los leídos por OCR y elige cuáles aplicar.' },
-    ],
-  },
-];
+].map((v) => ({
+  ...v,
+  webm: withBase(v.webm),
+  mp4: withBase(v.mp4),
+  poster: withBase(v.poster),
+  relatedHref: withBase(v.relatedHref),
+}));
 
 export function getPrevNext(currentPath: string) {
   const clean = currentPath.replace(/\/+$/, '') || '/';
-  const idx = NAV_ITEMS.findIndex((item) => item.href === clean);
+  const idx = NAV_ITEMS.findIndex((item) => (item.href.replace(/\/+$/, '') || '/') === clean);
   if (idx < 0) return { prev: null, next: null };
   return {
     prev: idx > 0 ? NAV_ITEMS[idx - 1] : null,

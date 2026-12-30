@@ -1,0 +1,120 @@
+---
+import DocsLayout from '../layouts/DocsLayout.astro';
+import CodeBlock from '../components/CodeBlock.astro';
+import Note from '../components/Note.astro';
+
+const headings = [
+  { id: 'cambiar', label: 'Cómo cambiar un valor' },
+  { id: 'principales', label: 'Los que quizá cambies' },
+  { id: 'avisos', label: 'Avisos en el navegador' },
+  { id: 'internas', label: 'Rutas y puerto' },
+  { id: 'compatibilidad', label: 'Nightscout y Juggluco' },
+  { id: 'cambiar-secreto', label: 'Cambiar el secreto' },
+];
+
+const override = `services:
+  nivela:
+    environment:
+      - NIVELA_PUBLIC_READ=false
+      - NIVELA_TZ_OFFSET_HOURS=-5`;
+---
+
+<DocsLayout
+  title="Configuración"
+  eyebrow="Tu servidor"
+  product="server"
+  description="Todas las variables del servidor, lo que valen si no tocas nada y dónde se cambian."
+  headings={headings}
+>
+  <h2 id="cambiar">Cómo cambiar un valor</h2>
+  <p>
+    El secreto va en <code>.env</code>. Lo demás va en un archivo tuyo, <code>docker-compose.override.yml</code>, junto a
+    <code>docker-compose.yml</code>. Docker une los dos, y al actualizar Nivela no pierdes tus cambios.
+  </p>
+  <CodeBlock
+    where="El servidor"
+    label="docker-compose.override.yml"
+    code={override}
+    parts={[
+      ['NIVELA_PUBLIC_READ=false', 'Pide clave o enlace para ver la web.'],
+      ['NIVELA_TZ_OFFSET_HOURS=-5', 'Tu diferencia con la hora UTC. Ciudad de México es <code>-6</code>; Bogotá y Lima, <code>-5</code>.'],
+    ]}
+  />
+  <CodeBlock
+    where="El servidor"
+    label="Aplicar los cambios"
+    code="docker compose up -d"
+    parts={[['up -d', 'Vuelve a crear el contenedor con los valores nuevos. Tus datos no se tocan. <code>docker compose restart</code> no sirve: conserva los valores viejos.']]}
+    expect="Container nivela  Started"
+  />
+  <Note kind="warn" title="No pongas estos valores en .env">
+    <p>
+      <code>NIVELA_PUBLIC_READ</code> y <code>NIVELA_TZ_OFFSET_HOURS</code> ya están escritos en
+      <code>docker-compose.yml</code>, y eso manda sobre <code>.env</code>. Si los pones ahí, no cambia nada.
+    </p>
+  </Note>
+
+  <h2 id="principales">Los que quizá cambies</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Variable</th><th>Si no la cambias</th><th>Para qué sirve</th></tr></thead>
+      <tbody>
+        <tr><td><code>NIVELA_API_SECRET</code></td><td>Vacío: todos son administradores</td><td>Tu clave de administrador. <a href="/servidor#secreto">Cómo generarla</a>.</td></tr>
+        <tr><td><code>NIVELA_PUBLIC_READ</code></td><td><code>true</code></td><td>Con <code>true</code>, cualquiera que llegue a la dirección ve tu glucosa. Con <code>false</code>, hace falta una clave o un enlace.</td></tr>
+        <tr><td><code>NIVELA_TZ_OFFSET_HOURS</code></td><td><code>-6</code></td><td>Agrupa las horas del patrón diario y de los reportes según tu zona.</td></tr>
+        <tr><td><code>NIVELA_LOW_LIMIT</code></td><td><code>70</code></td><td>Límite bajo, en mg/dL, para el tiempo en rango.</td></tr>
+        <tr><td><code>NIVELA_HIGH_LIMIT</code></td><td><code>180</code></td><td>Límite alto, en mg/dL, para el tiempo en rango.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="avisos">Avisos en el navegador</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Variable</th><th>Si no la cambias</th><th>Para qué sirve</th></tr></thead>
+      <tbody>
+        <tr><td><code>NIVELA_VAPID_SUBJECT</code></td><td><code>mailto:alerts@nivela.local</code></td><td>Contacto que ven los servicios de avisos de Google, Apple y Mozilla. Pon tu correo si los avisos no llegan.</td></tr>
+        <tr><td><code>NIVELA_VAPID_PRIVATE_KEY</code></td><td>Se genera sola</td><td>Firma los avisos. Déjala así: si cambia, hay que volver a activarlos en cada navegador.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="internas">Rutas y puerto</h2>
+  <p>
+    Estos valores son del interior del contenedor. Para usar otro puerto, cambia el primer número de
+    <code>8088:8080</code> en <code>docker-compose.yml</code>.
+  </p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Variable</th><th>En Docker</th><th>Para qué sirve</th></tr></thead>
+      <tbody>
+        <tr><td><code>NIVELA_ADDR</code></td><td><code>0.0.0.0:8080</code></td><td>Dirección y puerto donde escucha.</td></tr>
+        <tr><td><code>NIVELA_DB_PATH</code></td><td><code>/data/nivela.db</code></td><td>Tu historial. En tu equipo está en <code>data/nivela.db</code>.</td></tr>
+        <tr><td><code>NIVELA_WEB_DIST</code></td><td><code>/app/web</code></td><td>La web compilada. En tu equipo es <code>dist/</code>.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="compatibilidad">Nightscout y Juggluco</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Variable</th><th>Si no la cambias</th><th>Para qué sirve</th></tr></thead>
+      <tbody>
+        <tr><td><code>ENABLE_NIGHTSCOUT_ADAPTER</code></td><td><code>true</code></td><td>Permite que apps hechas para Nightscout lean y suban datos.</td></tr>
+        <tr><td><code>ENABLE_JUGGLUCO_COMPAT</code></td><td><code>true</code></td><td>Acepta las rutas de Juggluco.</td></tr>
+        <tr><td><code>JUGGLUCO_URL</code></td><td>Vacío: apagado</td><td>Dirección de un Juggluco del que copiar lecturas cada cierto tiempo.</td></tr>
+        <tr><td><code>JUGGLUCO_SECRET</code></td><td>Vacío</td><td>La clave de ese Juggluco.</td></tr>
+        <tr><td><code>JUGGLUCO_POLL_SECONDS</code></td><td><code>30</code></td><td>Cada cuántos segundos se consulta. El mínimo es 15.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="cambiar-secreto">Cambiar el secreto</h2>
+  <ol>
+    <li>Genera uno nuevo con <code>openssl rand -hex 32</code>.</li>
+    <li>Abre el archivo con <code>nano .env</code>, cambia el valor y guarda.</li>
+    <li>Aplica el cambio con <code>docker compose up -d</code>.</li>
+    <li>En la web, pulsa <strong>Olvidar clave</strong> y desbloquea con el nuevo.</li>
+  </ol>
+  <p>Los teléfonos, nodos y enlaces siguen funcionando: cada uno tiene su propia clave.</p>
+</DocsLayout>

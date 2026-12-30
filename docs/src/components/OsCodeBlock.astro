@@ -1,0 +1,135 @@
+---
+/**
+ * Bloque de comando unificado con barra superior de sistemas operativos (Linux · macOS · Windows)
+ * y animación de reescritura de terminal al cambiar entre ellos.
+ */
+export type OsKey = 'linux' | 'macos' | 'windows';
+
+export interface OsVariant {
+  code: string;
+  /** Etiqueta accesible para el lector de pantalla y el botón Copiar. */
+  label?: string;
+  /** Nota breve específica del sistema (ej. abrir PowerShell). */
+  intro?: string;
+  /** Explicación parte por parte del comando. */
+  parts?: [string, string][];
+  /** Salida esperada. */
+  expect?: string;
+  /** Nota sobre la salida esperada. */
+  expectNote?: string;
+}
+
+interface Props {
+  /** Dónde se ejecuta: «Tu PC», «El nodo»… */
+  where?: string;
+  /** Título corto opcional junto a la insignia de ubicación. */
+  title?: string;
+  linux: OsVariant;
+  macos: OsVariant;
+  windows: OsVariant;
+  defaultOs?: OsKey;
+}
+
+const { where, title, linux, macos, windows, defaultOs = 'linux' } = Astro.props;
+
+const tabs: { key: OsKey; name: string; data: OsVariant }[] = [
+  { key: 'linux', name: 'Linux', data: linux },
+  { key: 'macos', name: 'macOS', data: macos },
+  { key: 'windows', name: 'Windows', data: windows },
+];
+
+const initial = tabs.find((t) => t.key === defaultOs) ?? tabs[0];
+---
+
+<figure class="code-block os-code-block" data-os-block data-os={initial.key} data-active-code={initial.data.code}>
+  <figcaption class="code-head os-code-head">
+    <div class="os-head-left">
+      {where && <span class="code-where">{where}</span>}
+      {title && <span class="os-head-title">{title}</span>}
+      <div class="os-tabs" role="tablist" aria-label={title ? `Sistema operativo para ${title}` : 'Sistema operativo'}>
+        <span class="os-tabs-pill" aria-hidden="true"></span>
+        {
+          tabs.map((tab) => (
+            <button
+              type="button"
+              role="tab"
+              class="os-tab"
+              data-os-tab={tab.key}
+              data-os-code={tab.data.code}
+              data-os-label={tab.data.label ?? `${title ?? 'Comando'} (${tab.name})`}
+              aria-selected={tab.key === initial.key ? 'true' : 'false'}
+              tabindex={tab.key === initial.key ? 0 : -1}
+            >
+              {tab.key === 'linux' && (
+                <svg class="os-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="4 17 10 11 4 5" />
+                  <line x1="12" y1="19" x2="20" y2="19" />
+                </svg>
+              )}
+              {tab.key === 'macos' && (
+                <svg class="os-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M18 3a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3H6a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3h12a3 3 0 0 0 3-3 3 3 0 0 0-3-3z" />
+                </svg>
+              )}
+              {tab.key === 'windows' && (
+                <svg class="os-tab-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M3 5.5 10.8 4.4v7.1H3V5.5zm0 13 7.8 1.1v-7.1H3v6zm8.8 1.2L21 21v-8.5h-9.2v7.2zm0-15.4v7.2H21V3l-9.2 1.3z" />
+                </svg>
+              )}
+              <span>{tab.name}</span>
+            </button>
+          ))
+        }
+      </div>
+    </div>
+    <span class="flex shrink-0 items-center gap-2">
+      <span role="status" data-copy-status class="text-xs"></span>
+      <button type="button" data-copy-code class="code-copy">
+        Copiar<span class="sr-only" data-copy-label> el comando: {initial.data.label ?? title ?? 'Terminal'}</span>
+      </button>
+    </span>
+  </figcaption>
+
+  {
+    tabs.map((tab) =>
+      tab.data.intro ? (
+        <div class="os-intro" data-os-intro={tab.key} hidden={tab.key !== initial.key}>
+          <p set:html={tab.data.intro} />
+        </div>
+      ) : null
+    )
+  }
+
+  <pre tabindex="0" role="region" aria-label={initial.data.label ?? title ?? 'Comando'} data-os-pre><code data-os-code-el>{initial.data.code}</code></pre>
+
+  {
+    tabs.map((tab) => {
+      const hasMeta = Boolean(tab.data.parts?.length || tab.data.expect || tab.data.expectNote);
+      return hasMeta ? (
+        <div class="os-meta" data-os-meta={tab.key} hidden={tab.key !== initial.key}>
+          {tab.data.parts && (
+            <dl class="code-parts">
+              {tab.data.parts.map(([part, meaning]) => (
+                <div>
+                  <dt>
+                    <code>{part}</code>
+                  </dt>
+                  <dd set:html={meaning} />
+                </div>
+              ))}
+            </dl>
+          )}
+          {(tab.data.expect || tab.data.expectNote) && (
+            <div class="code-expect">
+              <p class="code-expect-title">Deberías ver</p>
+              {tab.data.expect && (
+                <pre tabindex="0" role="region" aria-label="Resultado esperado"><samp>{tab.data.expect}</samp></pre>
+              )}
+              {tab.data.expectNote && <p class="code-expect-note" set:html={tab.data.expectNote} />}
+            </div>
+          )}
+        </div>
+      ) : null;
+    })
+  }
+</figure>

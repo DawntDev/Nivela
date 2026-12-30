@@ -9,9 +9,13 @@ import type { WalkthroughVideo } from '../data/nav';
 interface Props {
   video: WalkthroughVideo;
   compact?: boolean;
+  /** El video ya está dentro de su guía: no hace falta el enlace a ella. */
+  inGuide?: boolean;
 }
 
-export function VideoWalkthrough({ video, compact = false }: Props) {
+const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
+
+export function VideoWalkthrough({ video, compact = false, inGuide = false }: Props) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [playing, setPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -89,7 +93,9 @@ export function VideoWalkthrough({ video, compact = false }: Props) {
     el.requestFullscreen?.().catch(() => undefined);
   };
 
-  const progressPct = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
+  const phone = video.aspect === 'phone';
+  const total = duration || video.duration;
+  const progressPct = Math.min(100, (currentTime / total) * 100);
 
   return (
     <motion.section
@@ -116,14 +122,17 @@ export function VideoWalkthrough({ video, compact = false }: Props) {
               {video.summary}
             </p>
           </div>
-          <a href={video.relatedHref} className="btn-quiet text-sm">
-            {video.relatedLabel} →
-          </a>
+          {!inGuide && (
+            <a href={video.relatedHref} className="btn-quiet text-sm">
+              {video.relatedLabel} →
+            </a>
+          )}
         </div>
 
-        {/* Video player */}
+        <div className={phone ? 'grid items-start gap-5 md:grid-cols-[minmax(0,300px)_minmax(0,1fr)]' : ''}>
+        {/* Reproductor */}
         <div
-          className="overflow-hidden rounded-2xl border"
+          className={`overflow-hidden rounded-2xl border ${phone ? 'mx-auto w-full max-w-[300px]' : ''}`}
           style={{ backgroundColor: '#070c24', borderColor: 'var(--border)' }}
         >
           <div className="group relative">
@@ -133,12 +142,12 @@ export function VideoWalkthrough({ video, compact = false }: Props) {
               playsInline
               muted
               loop
-              preload="auto"
+              preload="none"
               onClick={togglePlay}
               onError={() => setLoadError(true)}
               onCanPlay={() => setLoadError(false)}
               className="block w-full cursor-pointer"
-              style={{ aspectRatio: '16 / 10', objectFit: 'cover' }}
+              style={{ aspectRatio: phone ? '9 / 20' : '16 / 10', objectFit: 'cover' }}
             >
               <source src={video.webm} type="video/webm" />
               <source src={video.mp4} type="video/mp4" />
@@ -187,7 +196,7 @@ export function VideoWalkthrough({ video, compact = false }: Props) {
             <button
               type="button"
               onClick={replay}
-              aria-label="Reiniciar recorrido"
+              aria-label="Volver a empezar"
               className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 hover:bg-white/20"
             >
               <ArrowCounterClockwise size={15} weight="bold" />
@@ -200,7 +209,7 @@ export function VideoWalkthrough({ video, compact = false }: Props) {
               />
             </div>
 
-            <span className="tnum text-[#a9b9e6]">{video.duration}</span>
+            <span className="tnum text-[#a9b9e6]">{clock(playing || currentTime > 0 ? currentTime : total)}</span>
 
             <button
               type="button"
@@ -214,7 +223,7 @@ export function VideoWalkthrough({ video, compact = false }: Props) {
         </div>
 
         {/* Capítulos sincronizados */}
-        <div className="mt-4 grid grid-cols-1 gap-2.5 md:grid-cols-3">
+        <div className={`grid grid-cols-1 gap-2.5 ${phone ? '' : 'mt-4 sm:grid-cols-2'}`}>
           {video.chapters.map((chapter, idx) => {
             const isCurrent = idx === activeChapter;
             return (
@@ -239,18 +248,19 @@ export function VideoWalkthrough({ video, compact = false }: Props) {
                     {idx + 1}
                   </span>
                   <span className="tnum text-xs font-semibold" style={{ color: 'var(--muted)' }}>
-                    0:{String(Math.floor(chapter.time)).padStart(2, '0')}
+                    {clock(chapter.time)}
                   </span>
                 </div>
                 <span className="font-display mt-1 text-base font-bold" style={{ color: 'var(--ink)' }}>
                   {chapter.label}
                 </span>
-                <span className="text-xs leading-relaxed" style={{ color: 'var(--muted)' }}>
+                <span className="text-sm leading-relaxed" style={{ color: 'var(--muted)' }}>
                   {chapter.detail}
                 </span>
               </button>
             );
           })}
+        </div>
         </div>
       </div>
     </motion.section>

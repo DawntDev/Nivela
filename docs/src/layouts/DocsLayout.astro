@@ -1,6 +1,7 @@
 ---
 import BaseLayout from './BaseLayout.astro';
-import { NAV_ITEMS, getPrevNext } from '../data/nav';
+import { NAV_GROUPS, NAV_ITEMS, getPrevNext } from '../data/nav';
+import { VERSIONS } from '../data/versions';
 
 interface TocHeading {
   id: string;
@@ -12,41 +13,40 @@ interface Props {
   description: string;
   eyebrow?: string;
   headings?: TocHeading[];
+  /** Pieza a la que se refiere la página: enseña su versión junto al título. */
+  product?: 'app' | 'mesh' | 'server';
 }
 
-const { title, description, eyebrow, headings = [] } = Astro.props;
+const { title, description, eyebrow, headings = [], product } = Astro.props;
 const currentPath = Astro.url.pathname.replace(/\/+$/, '') || '/';
-const groups = ['Inicio', 'Guías', 'Sistema'] as const;
 const { prev, next } = getPrevNext(currentPath);
+const productName = { app: 'App', mesh: 'Mesh', server: 'Servidor' };
 ---
 
-<BaseLayout title={title} description={description}>
+<BaseLayout title={title} description={description} layout="docs">
   <div class="mx-auto grid max-w-[1400px] grid-cols-1 gap-8 px-4 pt-8 sm:px-6 lg:grid-cols-[250px_minmax(0,1fr)] lg:px-8 xl:grid-cols-[250px_minmax(0,1fr)_220px]">
-    <!-- Sidebar izquierdo persistente (no se recarga al cambiar de página) -->
-    <aside transition:persist="docs-sidebar" class="hidden lg:block">
-      <nav aria-label="Secciones de documentación" class="sticky top-24 flex flex-col gap-6">
+    <!-- No se toca al navegar: ver el script de BaseLayout -->
+    <aside class="hidden lg:block">
+      <nav aria-label="Secciones de documentación" class="side-nav sticky top-[68px] flex flex-col gap-6 overflow-y-auto pb-8 pt-7">
         {
-          groups.map((group) => (
+          NAV_GROUPS.map((group) => (
             <div>
               <p class="mb-2 px-3 text-xs font-bold uppercase tracking-[0.14em]" style="color: var(--muted);">
                 {group}
               </p>
-              <ul class="flex flex-col gap-1">
-                {NAV_ITEMS.filter((item) => item.group === group).map((item) => {
-                  const active = currentPath === item.href;
-                  return (
-                    <li>
-                      <a
-                        href={item.href}
-                        data-nav-link={item.href}
-                        aria-current={active ? 'page' : undefined}
-                        class="side-link block rounded-2xl px-3.5 py-2.5 text-[0.9375rem] font-semibold transition-colors"
-                      >
-                        {item.title}
-                      </a>
-                    </li>
-                  );
-                })}
+              <ul class="flex flex-col gap-0.5">
+                {NAV_ITEMS.filter((item) => item.group === group).map((item) => (
+                  <li>
+                    <a
+                      href={item.href}
+                      data-nav-link={item.href}
+                      aria-current={currentPath === item.href ? 'page' : undefined}
+                      class="side-link block rounded-2xl px-3.5 py-2 text-[0.9375rem] font-semibold transition-colors"
+                    >
+                      {item.title}
+                    </a>
+                  </li>
+                ))}
               </ul>
             </div>
           ))
@@ -54,21 +54,46 @@ const { prev, next } = getPrevNext(currentPath);
       </nav>
     </aside>
 
-    <!-- Contenido principal -->
-    <main transition:name="page-main" class="min-w-0">
+    <main data-swap="main" class="min-w-0">
       <header class="mb-8 border-b pb-7" style="border-color: var(--border);">
-        {
-          eyebrow && (
-            <p class="mb-2 text-xs font-bold uppercase tracking-[0.16em]" style="color: var(--accent);">
-              {eyebrow}
-            </p>
-          )
-        }
+        <div class="mb-2 flex flex-wrap items-center gap-x-3 gap-y-2">
+          {
+            eyebrow && (
+              <p class="text-xs font-bold uppercase tracking-[0.16em]" style="color: var(--accent);">
+                {eyebrow}
+              </p>
+            )
+          }
+          {
+            product && (
+              <a href="/descargas" class="version-tag tnum">
+                {productName[product]} {VERSIONS[product]}
+              </a>
+            )
+          }
+        </div>
         <h1 class="font-display text-3xl font-bold tracking-tight sm:text-5xl">{title}</h1>
         <p class="mt-3 max-w-[65ch] text-lg leading-relaxed" style="color: var(--muted);">
           {description}
         </p>
       </header>
+
+      {
+        headings.length > 0 && (
+          <details class="toc-inline panel mb-8 xl:hidden">
+            <summary class="cursor-pointer px-5 py-3.5 text-sm font-semibold">En esta página</summary>
+            <ul class="flex flex-col gap-1 px-5 pb-4 text-sm">
+              {headings.map((h) => (
+                <li>
+                  <a href={`#${h.id}`} class="block py-1.5 font-medium" style="color: var(--muted);">
+                    {h.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )
+      }
 
       <article class="doc-prose">
         <slot />
@@ -102,24 +127,23 @@ const { prev, next } = getPrevNext(currentPath);
       )}
     </main>
 
-    <!-- TOC derecho -->
-    {headings.length > 0 && (
-      <aside class="hidden xl:block">
-        <div class="sticky top-24">
+    <aside data-swap="toc" class="hidden xl:block">
+      {headings.length > 0 && (
+        <nav aria-label="En esta página" class="toc sticky top-24">
           <p class="mb-3 text-xs font-bold uppercase tracking-[0.14em]" style="color: var(--muted);">
             En esta página
           </p>
-          <ul class="flex flex-col gap-2 border-l pl-3.5 text-sm" style="border-color: var(--border);">
+          <ul class="flex flex-col gap-1 border-l text-sm" style="border-color: var(--border);">
             {headings.map((h) => (
               <li>
-                <a href={`#${h.id}`} class="block py-0.5 font-medium transition-colors hover:text-[var(--accent)]" style="color: var(--muted);">
+                <a href={`#${h.id}`} class="toc-link block py-1 pl-3.5 font-medium transition-colors">
                   {h.label}
                 </a>
               </li>
             ))}
           </ul>
-        </div>
-      </aside>
-    )}
+        </nav>
+      )}
+    </aside>
   </div>
 </BaseLayout>

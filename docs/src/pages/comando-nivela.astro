@@ -1,0 +1,110 @@
+---
+import DocsLayout from '../layouts/DocsLayout.astro';
+import CodeBlock from '../components/CodeBlock.astro';
+import Note from '../components/Note.astro';
+
+const headings = [
+  { id: 'resumen', label: 'Todos los comandos' },
+  { id: 'status', label: 'nivela status' },
+  { id: 'log', label: 'nivela log' },
+  { id: 'servicio', label: 'start, stop y restart' },
+  { id: 'update', label: 'nivela update' },
+  { id: 'deactivate', label: 'nivela deactivate' },
+  { id: 'diagnostico', label: 'Probar el Bluetooth' },
+];
+---
+
+<DocsLayout
+  title="Comando nivela"
+  eyebrow="Red Mesh"
+  product="mesh"
+  description="Se instala con cada nodo de Linux, Windows y macOS. Se usa desde la terminal de ese equipo."
+  headings={headings}
+>
+  <h2 id="resumen">Todos los comandos</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Comando</th><th>Qué hace</th></tr></thead>
+      <tbody>
+        <tr><td><code>nivela status</code></td><td>Dice si el nodo funciona y cuándo llegó por última vez al servidor.</td></tr>
+        <tr><td><code>nivela log</code></td><td>Muestra los mensajes del nodo.</td></tr>
+        <tr><td><code>nivela start</code></td><td>Lo enciende.</td></tr>
+        <tr><td><code>nivela stop</code></td><td>Lo apaga.</td></tr>
+        <tr><td><code>nivela restart</code></td><td>Lo apaga y lo vuelve a encender.</td></tr>
+        <tr><td><code>nivela update</code></td><td>Instala la última versión.</td></tr>
+        <tr><td><code>nivela deactivate</code></td><td>Lo quita del equipo.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>En Linux, algunos te pedirán la contraseña de administrador.</p>
+
+  <h2 id="status">nivela status</h2>
+  <CodeBlock
+    where="El nodo"
+    label="Ver el estado"
+    code="nivela status"
+    parts={[
+      ['● En línea', 'Funciona y llegó al servidor hace menos de 90 segundos.'],
+      ['▲ Último pulso…', 'Hace rato que no llega. Suele ser la red o que el equipo estuvo suspendido.'],
+      ['▲ Corriendo · esperando…', 'Recién instalado. Espera un minuto y repite.'],
+      ['✗ Sin conexión con el servidor', 'No pudo preguntarle al servidor. Revisa la dirección y que esté encendido.'],
+    ]}
+  />
+  <p>La señal del sensor se mide en dBm: cuanto más cerca de cero, mejor. De −60 en adelante es excelente; por debajo de −75, débil.</p>
+
+  <h2 id="log">nivela log</h2>
+  <CodeBlock
+    where="El nodo"
+    label="Ver los mensajes en vivo"
+    code="nivela log -f"
+    parts={[
+      ['-f', 'Sigue mostrando los nuevos. Sal con <code>Ctrl + C</code>.'],
+      ['-n 50', 'En lugar de <code>-f</code>, muestra solo los últimos 50.'],
+    ]}
+  />
+
+  <h2 id="servicio">start, stop y restart</h2>
+  <CodeBlock
+    where="El nodo"
+    label="Reiniciar el nodo"
+    code="nivela restart"
+    expect="✓ Nivela Mesh reiniciado."
+    expectNote="Es lo primero que conviene probar si el nodo dejó de aparecer en la web."
+  />
+
+  <h2 id="update">nivela update</h2>
+  <CodeBlock
+    where="El nodo"
+    label="Actualizar"
+    code="nivela update"
+    expect="✓ Actualizado correctamente"
+    expectNote="No pide otro código: conserva la clave, el nombre y la habitación."
+  />
+  <Note title="¿«command not found»?">
+    <p>
+      La Mesh 0.1.0 no traía este comando. Genera un código nuevo y <a href="/mesh#instalar">vuelve a instalar</a> el nodo. En
+      Windows, prueba antes a abrir otra ventana de PowerShell.
+    </p>
+  </Note>
+
+  <h2 id="deactivate">nivela deactivate</h2>
+  <CodeBlock
+    where="El nodo"
+    label="Quitar el nodo"
+    code="nivela deactivate"
+    parts={[['deactivate', 'Detiene el nodo y borra el programa, su configuración y este comando.']]}
+    expectNote="Para anular también su clave, revócalo en la web o en la app."
+  />
+
+  <h2 id="diagnostico">Probar el Bluetooth</h2>
+  <p>Si el nodo funciona pero no ve tu sensor, pídele que muestre lo que oye. No envía nada al servidor.</p>
+  <CodeBlock
+    where="El nodo"
+    label="Buscar sensores en Linux o macOS"
+    code="nivela-mesh --scan-only"
+    parts={[
+      ['--scan-only', 'Escucha y muestra los sensores que reconoce. Sal con <code>Ctrl + C</code>.'],
+      ['--log-all-ble', 'Añádelo para ver todos los aparatos Bluetooth. Si no sale ninguno, el problema es el Bluetooth del equipo.'],
+    ]}
+  />
+</DocsLayout>

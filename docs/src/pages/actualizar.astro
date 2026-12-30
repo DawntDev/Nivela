@@ -1,0 +1,148 @@
+---
+import DocsLayout from '../layouts/DocsLayout.astro';
+import CodeBlock from '../components/CodeBlock.astro';
+import Note from '../components/Note.astro';
+
+const headings = [
+  { id: 'app', label: 'Actualizar la app' },
+  { id: 'servidor', label: 'Actualizar el servidor' },
+  { id: 'mesh', label: 'Actualizar un nodo' },
+  { id: 'respaldar', label: 'Hacer una copia' },
+  { id: 'automatico', label: 'Copia diaria automática' },
+  { id: 'restaurar', label: 'Restaurar una copia' },
+  { id: 'desinstalar', label: 'Quitar el servidor' },
+];
+
+const update = `cd ~/Nivela
+git pull
+pnpm --dir web install
+pnpm --dir web build
+cp -r web/dist/. dist/
+docker compose up -d --build`;
+
+const cron = `0 4 * * * NIVELA_DIR="$HOME/Nivela" bash "$HOME/Nivela/back/scripts/backup.sh" >> "$HOME/nivela-backup.log" 2>&1`;
+
+const restore = `cd ~/Nivela
+docker compose stop
+sudo cp -a data data-anterior
+gunzip -c ~/backups/db/nivela/nivela-2026-12-29.db.gz > /tmp/nivela.db
+sudo rm -f data/nivela.db-wal data/nivela.db-shm
+sudo cp /tmp/nivela.db data/nivela.db
+docker compose start`;
+---
+
+<DocsLayout
+  title="Actualizar y respaldar"
+  eyebrow="Tu servidor"
+  description="Cómo pasar a una versión nueva sin perder nada, y cómo guardar y recuperar tu historial."
+  headings={headings}
+>
+  <h2 id="app">Actualizar la app</h2>
+  <p>
+    Instala el APK nuevo encima del que tienes. No desinstales la app: perderías las lecturas y los ajustes guardados en el
+    teléfono. Al terminar, ábrela una vez y comprueba que llegan lecturas.
+  </p>
+
+  <h2 id="servidor">Actualizar el servidor</h2>
+  <p>Haz primero <a href="#respaldar">una copia</a>. Luego:</p>
+  <CodeBlock
+    where="El servidor"
+    label="Pasar a la última versión"
+    code={update}
+    parts={[
+      ['cd ~/Nivela', 'Entra en la carpeta donde lo descargaste. Cámbiala si está en otro sitio.'],
+      ['git pull', 'Trae los cambios. Tu <code>.env</code>, tu <code>docker-compose.override.yml</code> y tus datos no se tocan.'],
+      ['pnpm … build y cp', 'Compilan la web nueva y la ponen en su sitio.'],
+      ['docker compose up -d --build', 'Reconstruye el servidor y lo cambia por el nuevo. Se corta solo unos segundos.'],
+    ]}
+    expectNote="Comprueba la versión con <code>curl http://localhost:8088/health</code>."
+  />
+  <Note>
+    <p>
+      Si <code>git pull</code> se queja de cambios en <code>docker-compose.yml</code>, pásalos a
+      <a href="/configuracion#cambiar">docker-compose.override.yml</a> y ejecuta
+      <code>git checkout docker-compose.yml</code>.
+    </p>
+  </Note>
+
+  <h2 id="mesh">Actualizar un nodo</h2>
+  <CodeBlock
+    where="El nodo"
+    label="Descargar la última versión de la Mesh"
+    code="nivela update"
+    expect="✓ Actualizado correctamente"
+    expectNote="Conserva su clave, su nombre y su habitación."
+  />
+  <p>
+    También puedes hacerlo a distancia con el botón <strong>Actualizar</strong> de cada nodo, en la app o en la web. Sale en
+    Windows, Linux y macOS desde la 0.2.1; para llegar a ella, usa el comando una vez.
+  </p>
+  <p>
+    En un Android viejo, instala el <a href="/descargas#mesh">APK nuevo</a> encima. Si no te deja, desinstala el anterior y
+    vincula el nodo otra vez.
+  </p>
+
+  <h2 id="respaldar">Hacer una copia</h2>
+  <p>
+    No copies <code>data/nivela.db</code> a mano con el servidor encendido: la copia puede salir incompleta. Usa este
+    script, que no interrumpe nada:
+  </p>
+  <CodeBlock
+    where="El servidor"
+    label="Copia ahora mismo"
+    code={`NIVELA_DIR="$HOME/Nivela" bash ~/Nivela/back/scripts/backup.sh`}
+    parts={[
+      ['NIVELA_DIR', 'La carpeta de Nivela. De ahí lee el secreto, en <code>.env</code>.'],
+      ['backup.sh', 'Pide una copia al servidor, revisa que esté bien y la comprime.'],
+    ]}
+    expect="[2026-12-29T04:00:01-06:00] OK: /home/tu-usuario/backups/db/nivela/nivela-2026-12-29.db.gz"
+    expectNote="Guarda una por día y borra las de más de 30 días."
+  />
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Puedes cambiar</th><th>Normalmente</th><th>Para qué</th></tr></thead>
+      <tbody>
+        <tr><td><code>BACKUP_DIR</code></td><td><code>~/backups/db/nivela</code></td><td>Dónde se guardan.</td></tr>
+        <tr><td><code>RETENTION_DAYS</code></td><td><code>30</code></td><td>Cuántos días se conservan.</td></tr>
+        <tr><td><code>NIVELA_URL</code></td><td><code>http://127.0.0.1:8088</code></td><td>Dirección del servidor, si usas otro puerto.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="automatico">Copia diaria automática</h2>
+  <p>Abre tus tareas programadas con <code>crontab -e</code> y añade esta línea al final:</p>
+  <CodeBlock
+    where="El servidor"
+    label="crontab"
+    code={cron}
+    parts={[
+      ['0 4 * * *', 'Todos los días a las 4:00.'],
+      ['>> … 2>&1', 'Apunta el resultado en <code>nivela-backup.log</code>, para revisar si algo falló.'],
+    ]}
+  />
+  <p>De vez en cuando, lleva una copia a otro equipo. Si se daña el disco, las que están en él se pierden también.</p>
+
+  <h2 id="restaurar">Restaurar una copia</h2>
+  <p>Cambia la fecha por la de tu copia:</p>
+  <CodeBlock
+    where="El servidor"
+    label="Volver a una copia anterior"
+    code={restore}
+    parts={[
+      ['docker compose stop', 'Apaga el servidor para que nadie escriba mientras tanto.'],
+      ['cp -a data data-anterior', 'Guarda lo que hay ahora, por si te arrepientes.'],
+      ['gunzip -c', 'Descomprime la copia sin borrarla.'],
+      ['rm … -wal … -shm', 'Quita los archivos temporales de la base anterior: mezclarlos la dañaría.'],
+      ['cp … data/nivela.db', 'Pone la copia en su sitio. Lleva <code>sudo</code> porque la carpeta es de Docker.'],
+    ]}
+    expectNote="Abre la web y comprueba que está tu historial. Después puedes borrar <code>data-anterior</code> y <code>/tmp/nivela.db</code>."
+  />
+
+  <h2 id="desinstalar">Quitar el servidor</h2>
+  <CodeBlock
+    where="El servidor"
+    label="Detener y quitar el contenedor"
+    code="docker compose down"
+    expectNote="Tu historial sigue en <code>data/</code>. Bórrala solo si ya no lo quieres o tienes una copia."
+  />
+</DocsLayout>

@@ -5,18 +5,20 @@ import { WALKTHROUGHS } from '../data/nav';
 
 const headings = [
   { id: 'pestanas', label: 'Las 4 pestañas principales' },
-  { id: 'prediccion', label: 'Predicción a 30 min y rangos' },
-  { id: 'alarmas', label: 'Alarmas que rompen silencio' },
-  { id: 'alimentos', label: 'Base de alimentos y OCR con diff' },
-  { id: 'embebido', label: 'Servidor embebido (:17580)' },
-  { id: 'widgets', label: 'Widgets y modo mesita' },
+  { id: 'prediccion', label: 'Predicción a 30 minutos' },
+  { id: 'alarmas', label: 'Alarmas' },
+  { id: 'mesita', label: 'Modo mesita' },
+  { id: 'alimentos', label: 'Alimentos' },
+  { id: 'embebido', label: 'El teléfono como servidor' },
+  { id: 'widgets', label: 'Widgets' },
 ];
 ---
 
 <DocsLayout
   title="App Android"
-  eyebrow="Guía de usuario"
-  description="Todo lo que ofrece la app nativa en Jetpack Compose (com.dawnt.nivela): gráficas con predicción, historial clínico de 30 días, alarmas críticas, alimentos por país y servidor embebido."
+  eyebrow="Usar Nivela"
+  product="app"
+  description="Qué hay en cada pestaña y cómo aprovechar las alarmas, los alimentos y los widgets."
   headings={headings}
 >
   <h2 id="pestanas">Las 4 pestañas principales</h2>
@@ -24,85 +26,115 @@ const headings = [
     <div class="panel p-5">
       <h3 style="margin-top: 0;">Hoy</h3>
       <p class="text-sm" style="margin-bottom: 0;">
-        Lectura gigante, flecha animada con resorte, indicador en vivo, gráfica interactiva con predicción a 30 min,
-        insulina/carbohidratos activos (IOB/COB), franjas del día y últimas lecturas.
+        Tu glucosa, hacia dónde va y la curva de las últimas horas. También la insulina y los carbohidratos que siguen
+        activos, y las últimas lecturas.
       </p>
     </div>
     <div class="panel p-5">
       <h3 style="margin-top: 0;">Historial</h3>
       <p class="text-sm" style="margin-bottom: 0;">
-        Hasta 30 días de datos con selector multi-día, perfil ambulatorio <strong>AGP de 24 h</strong> interactivo,
-        Mediana/SD/IQR, tiempo real por zona y exportación directa en <strong>PDF, CSV o texto</strong>.
+        Hasta 30 días. Puedes ver un día o varios juntos, tu patrón de 24 horas y el tiempo en rango, y exportarlo en
+        <strong>PDF, CSV o texto</strong>.
       </p>
     </div>
     <div class="panel p-5">
       <h3 style="margin-top: 0;">Sensor</h3>
       <p class="text-sm" style="margin-bottom: 0;">
-        Estado del sensor activo, barra de vida útil restante, intensidad de señal Bluetooth (RSSI), registro de
-        conexión y acceso rápido para emparejar o cambiar de sensor.
+        Cuántos días le quedan, qué tan buena es la señal y cuándo llegó la última lectura. Desde aquí se calibra y se
+        agrega otro sensor.
       </p>
     </div>
     <div class="panel p-5">
       <h3 style="margin-top: 0;">Hogar</h3>
       <p class="text-sm" style="margin-bottom: 0;">
-        Tarjeta de <strong>fuente de verdad</strong>, conexión por QR al servidor propio, servidor embebido Rust
-        (<code>:17580</code>) con QR propio y estado de nodos Mesh en casa.
+        De dónde vienen tus lecturas y con quién se comparten: tu servidor, este teléfono como servidor y los nodos de la
+        Red Mesh.
       </p>
     </div>
   </div>
 
-  <h2 id="prediccion">Predicción a 30 min y rango guardado</h2>
+  <h2 id="prediccion">Predicción a 30 minutos</h2>
   <p>
-    En ventanas de <strong>1 h, 3 h, 6 h y 12 h</strong>, Nivela proyecta tu tendencia amortiguada hacia los próximos
-    30 minutos con una curva punteada que hereda el color de la zona y una banda de incertidumbre. La proyección usa
-    solo lecturas ya recibidas (no asume comida ni insulina) y se oculta si pasan más de 10 minutos sin señal.
+    La línea punteada muestra dónde estaría tu glucosa en 30 minutos si sigue como va; la banda es el margen de error.
+    Aparece al ver 1, 3, 6 o 12 horas. No tiene en cuenta lo que comes ni la insulina que te pones, y se oculta tras 10
+    minutos sin lecturas.
   </p>
   <p>
-    El último rango de tiempo que elijas (<code>1 h</code>, <code>3 h</code>, <code>6 h</code>, <code>12 h</code>,
-    <code>24 h</code> o <code>3 d</code>) se guarda automáticamente en el teléfono y se restaura al reabrir la app.
+    La app recuerda las horas que elegiste ver, desde 1 hora hasta 3 días.
   </p>
 
-  <h2 id="alarmas">Alarmas que rompen silencio</h2>
+  <h2 id="alarmas">Alarmas</h2>
   <ul>
-    <li><strong>Baja urgente y baja/alta normal:</strong> puedes activar que ignoren el modo silencio y <strong>No Molestar (DND)</strong>.</li>
-    <li><strong>Baja en camino (predictiva):</strong> avisa antes de llegar a hipoglucemia si tu tendencia cruza tu límite en menos de 30 minutos.</li>
-    <li><strong>Cambio rápido, pérdida de señal y fin de sensor:</strong> alertas dedicadas para no enterarte tarde.</li>
-    <li><strong>Abrir la app al sonar:</strong> al dispararse una alarma, Nivela abre la pantalla principal automáticamente (y sobre otras apps si otorgas el permiso) con botones grandes de silenciar o posponer.</li>
-    <li><strong>Vibrar primero y voz en alto (TTS):</strong> opcionales para despertarte progresivamente o escuchar tu cifra sin mirar la pantalla.</li>
+    <li><strong>Urgente, baja y alta:</strong> con tus propios límites. Suenan aunque el teléfono esté en silencio o en No molestar, si das los permisos.</li>
+    <li><strong>Baja en camino:</strong> avisa antes de llegar, si tu tendencia te lleva por debajo de tu límite en media hora.</li>
+    <li><strong>Cambio rápido, sin datos y fin del sensor:</strong> «Sin datos» suena tras 15 minutos sin lecturas. El fin del sensor avisa 24 y 6 horas antes.</li>
+    <li><strong>Abrir la app al sonar:</strong> la alarma se pone delante de cualquier app, con botones grandes para silenciarla. Android pedirá permitir «Mostrar sobre otras apps».</li>
+    <li><strong>Vibrar primero y leer en voz alta:</strong> 15 segundos de vibración antes del sonido, y tu glucosa dicha en voz alta.</li>
   </ul>
 
-  <h2 id="alimentos">Base de alimentos por país y OCR con diff</h2>
-  <p>
-    Al registrar una comida puedes buscar en el catálogo offline descargable por país (11 países desde Open Food Facts
-    + alimentos regionales base), escanear el <strong>código de barras</strong> o tomar una foto de la
-    <strong>tabla nutrimental</strong> con reconocimiento local sin subir fotos a internet.
-  </p>
-  <p>
-    Cuando actualizas un alimento existente con una nueva foto, Nivela muestra una <strong>vista diff con casillas</strong>
-    para que compares valor por valor y decidas exactamente qué nutrientes actualizar.
-  </p>
+  <p>Prueba tus alarmas de vez en cuando con <strong>Ajustes → Alarmas → Probar alarma ahora</strong>. ¿No sonó? <a href="/problemas#alarmas">Qué revisar</a>.</p>
 
-  <VideoWalkthrough client:visible video={WALKTHROUGHS[4]} compact />
-
-  <h2 id="embebido">Servidor embebido en Rust (:17580)</h2>
+  <h2 id="mesita">Modo mesita</h2>
   <p>
-    Integrado dentro de la app a través de <code>nivela-core</code> (Rust puro, sin dependencias externas). Al activarlo
-    en <strong>Hogar</strong>:
+    Es la pantalla para la noche: tu glucosa y la hora en grande, sobre un fondo casi negro. Se abre con el botón de la
+    <strong>luna</strong>, arriba en <strong>Hoy</strong>.
   </p>
   <ul>
-    <li>Genera una clave de 12 caracteres y un QR <code>nivela://connect?...</code> para vincular otros dispositivos Nivela en tu red Wi-Fi.</li>
-    <li>Sirve un visor web en vivo en <code>http://&lt;ip-del-telefono&gt;:17580</code> que pide la clave una sola vez.</li>
-    <li>También coordina nodos Mesh: genera sus códigos con la clave del propio teléfono, sin escribir nada.</li>
-    <li>Con <strong>redes Wi-Fi seguras</strong> guardadas, se apaga solo al salir de ellas. Al volver, abre Nivela para encenderlo.</li>
-    <li>Desactiva «Conectar a un servidor» con un aviso claro mientras esté encendido, para evitar conflictos de fuente de verdad.</li>
+    <li><strong>La pantalla no se apaga</strong> mientras esté abierto. Deja el teléfono cargando.</li>
+    <li><strong>Funciona de pie o acostado.</strong> La lectura se mueve unos píxeles con los minutos, para no marcar la pantalla.</li>
+    <li><strong>Para cerrarlo</strong>, toca <strong>Salir</strong> arriba a la derecha.</li>
   </ul>
 
-  <VideoWalkthrough client:visible video={WALKTHROUGHS[1]} compact />
-
-  <h2 id="widgets">Widgets y modo mesita</h2>
+  <h3 id="mesita-alarmas">Las alarmas salen ahí</h3>
   <p>
-    Nivela incluye dos widgets de pantalla de inicio (<strong>2×1 compacto</strong> y <strong>4×2 con mini-curva</strong>)
-    y un <strong>Modo mesita</strong> nocturno con fondo casi negro, tipografía gigante y pantalla activa mientras cargas
-    el teléfono junto a la cama.
+    Cuando suena una alarma, Nivela abre el modo mesita aunque no lo estuvieras usando, y también con el teléfono
+    bloqueado. El color dice qué pasa antes de leer la cifra:
   </p>
+  <ul class="mood-list">
+    <li><span style="background-color: #1a3fa8"></span><strong>Azul fuerte:</strong> urgente, glucosa muy baja.</li>
+    <li><span style="background-color: #1b5fb4"></span><strong>Azul claro:</strong> baja, bajando rápido o baja en camino.</li>
+    <li><span style="background-color: #b83a1b"></span><strong>Rojo:</strong> alta o subiendo rápido.</li>
+    <li><span style="background-color: #3f4770"></span><strong>Gris:</strong> no llegan lecturas.</li>
+  </ul>
+  <p>
+    Toca <strong>Silenciar</strong>, el botón grande de abajo. La pantalla te dice a qué hora volverá a sonar si nada
+    cambia.
+  </p>
+  <p>
+    En la <a href="/web#mesita">web</a> también hay modo mesita.
+  </p>
+
+  <VideoWalkthrough client:visible video={WALKTHROUGHS.find((v) => v.id === 'app-mesita-alarmas')!} compact inGuide />
+
+  <h2 id="alimentos">Alimentos</h2>
+  <p>
+    Al anotar una comida puedes buscarla en el catálogo de tu país, que se descarga para usarlo sin conexión, escanear su
+    <strong>código de barras</strong> o tomar una foto de su <strong>tabla nutrimental</strong>. La foto se lee en el
+    teléfono y se borra.
+  </p>
+  <p>
+    Si vuelves a fotografiar un alimento que ya tenías, Nivela compara los valores anteriores con los nuevos y tú eliges
+    cuáles cambiar.
+  </p>
+
+  <VideoWalkthrough client:visible video={WALKTHROUGHS.find((v) => v.id === 'app-comidas')!} compact inGuide />
+
+  <h2 id="embebido">El teléfono como servidor</h2>
+  <p>
+    Sirve para ver tu glucosa en otros equipos de tu casa y para usar la <a href="/mesh#telefono">Red Mesh</a>, sin montar
+    nada más. Al encender <strong>Servidor en este
+    teléfono</strong>, en <strong>Hogar</strong>:
+  </p>
+  <ul>
+    <li>Aparecen una clave y un QR para vincular otros teléfonos con Nivela.</li>
+    <li>Puedes abrir la dirección que muestra, como <code>http://192.168.1.34:17580</code>, desde cualquier navegador de tu red. Pide la clave una vez.</li>
+    <li>Recibe las lecturas de tus nodos. Si este teléfono pierde el sensor, <strong>Hoy</strong> y las alarmas usan las del nodo.</li>
+    <li>Con <a href="/mesh#wifi-seguras">redes Wi-Fi seguras</a> guardadas, se apaga solo al salir de ellas. Al volver, abre Nivela para encenderlo.</li>
+    <li>Desactiva «Conectar a un servidor» con un aviso claro mientras esté encendido, porque solo se puede usar uno a la vez.</li>
+  </ul>
+
+  <VideoWalkthrough client:visible video={WALKTHROUGHS.find((v) => v.id === 'app-servidor-embebido')!} compact />
+
+  <h2 id="widgets">Widgets</h2>
+  <p>Hay dos para la pantalla de inicio: uno de <strong>2×1</strong> con la cifra y otro de <strong>4×2</strong> con la curva.</p>
 </DocsLayout>

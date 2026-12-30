@@ -1,0 +1,123 @@
+---
+import DocsLayout from '../layouts/DocsLayout.astro';
+import CodeBlock from '../components/CodeBlock.astro';
+import Note from '../components/Note.astro';
+
+const headings = [
+  { id: 'lecturas', label: 'No llegan lecturas' },
+  { id: 'alarmas', label: 'La alarma no sonó' },
+  { id: 'servidor', label: 'El servidor no responde' },
+  { id: 'web', label: 'La web no muestra datos' },
+  { id: 'vincular', label: 'No puedo vincular el teléfono' },
+  { id: 'avisos', label: 'No llegan avisos al navegador' },
+  { id: 'nodos', label: 'Un nodo no aparece' },
+  { id: 'reportar', label: 'Reportar un problema' },
+];
+---
+
+<DocsLayout
+  title="Solución de problemas"
+  eyebrow="Ayuda"
+  description="Busca lo que te pasa y revisa los puntos en orden: van de lo más común a lo menos."
+  headings={headings}
+>
+  <Note kind="warn" title="Ante la duda, mídete con el dedo">
+    <p>Si lo que sientes no coincide con lo que ves, no esperes a arreglar la app. Nivela es informativa y no sustituye a tu equipo médico.</p>
+  </Note>
+
+  <h2 id="lecturas">No llegan lecturas del sensor</h2>
+  <ol>
+    <li>Acerca el teléfono al sensor y espera unos minutos.</li>
+    <li>Abre la pestaña <strong>Sensor</strong>. Si avisa de que el Bluetooth no está disponible, toca <strong>Corregir</strong>.</li>
+    <li>Cierra o desinstala la app del fabricante. La mayoría de los sensores solo aceptan una conexión a la vez.</li>
+    <li>En <strong>Ajustes</strong>, activa <strong>Sin ahorro de batería</strong> y <strong>Vigilar en segundo plano</strong>. Sin eso, Android puede cerrar Nivela.</li>
+    <li>Mira en la misma pestaña si el sensor ya terminó.</li>
+    <li>Apaga y enciende el Bluetooth. Si sigue igual, reinicia el teléfono.</li>
+  </ol>
+  <p>Si solo falla en algunos cuartos, es falta de alcance: ahí ayuda la <a href="/mesh">Red Mesh</a>.</p>
+
+  <h2 id="alarmas">La alarma no sonó</h2>
+  <ol>
+    <li>En <strong>Ajustes → Alarmas</strong>, busca <strong>Alarmas listas para sonar</strong>. Si en su lugar hay avisos, toca <strong>Corregir</strong> en cada uno.</li>
+    <li>Revisa el volumen de alarma: es distinto al de llamadas y al de música.</li>
+    <li>Da el permiso de <strong>No molestar</strong>.</li>
+    <li>Toca <strong>Probar alarma ahora</strong> con el teléfono bloqueado.</li>
+  </ol>
+
+  <h2 id="servidor">El servidor no responde</h2>
+  <CodeBlock
+    where="El servidor"
+    label="Ver si está encendido y qué dice"
+    code={`docker compose ps
+docker compose logs --tail 50`}
+    parts={[
+      ['ps', 'Debe mostrar <code>nivela</code> con el estado <code>Up</code>.'],
+      ['logs --tail 50', 'Los últimos 50 mensajes. El motivo suele estar en los últimos.'],
+    ]}
+  />
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Lo que ves</th><th>Qué hacer</th></tr></thead>
+      <tbody>
+        <tr><th>port is already allocated</th><td>Otro programa usa el puerto 8088. Cambia el primer número de <code>8088:8080</code> en <code>docker-compose.yml</code>.</td></tr>
+        <tr><th>env file … not found</th><td>Falta el archivo <code>.env</code>. <a href="/servidor#secreto">Créalo</a> en la carpeta <code>Nivela</code>.</td></tr>
+        <tr><th>no configuration file provided</th><td>No estás en la carpeta correcta. Entra con <code>cd ~/Nivela</code>.</td></tr>
+        <tr><th>permission denied … docker.sock</th><td>Tu usuario no puede usar Docker. Pon <code>sudo</code> delante del comando.</td></tr>
+        <tr><th>Responde en el servidor, pero no desde otro equipo</th><td>Revisa la IP y que el firewall permita el puerto 8088.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="web">La web no muestra tus datos</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Lo que ves</th><th>Qué hacer</th></tr></thead>
+      <tbody>
+        <tr><th>Página en blanco o «404»</th><td>Falta la web compilada. Repite <a href="/servidor#web">el paso 3</a> y comprueba que existe <code>dist/index.html</code>.</td></tr>
+        <tr><th>«Datos de demostración»</th><td>Estás viendo una web sin servidor. Ábrela en la dirección de tu servidor, puerto 8088.</td></tr>
+        <tr><th>Rechaza tu secreto</th><td>Copia solo lo que va después del <code>=</code>, sin espacios. Si cambiaste <code>.env</code>, ejecuta <code>docker compose up -d</code>.</td></tr>
+        <tr><th>Carga, pero sin lecturas</th><td>Ningún teléfono está subiendo datos. En la app, la pestaña <strong>Hogar</strong> debe decir «Tu sensor →» y la dirección de tu servidor.</td></tr>
+        <tr><th>Las horas salen corridas</th><td>Ajusta <a href="/configuracion#cambiar">NIVELA_TZ_OFFSET_HOURS</a> a tu zona.</td></tr>
+        <tr><th>Hay que recargar para ver lo nuevo</th><td>Tu proxy está frenando los datos en vivo. Mira <a href="/seguridad#otros">Si ya usas otro proxy</a>.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="vincular">No puedo vincular el teléfono</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Lo que dice la app</th><th>Qué hacer</th></tr></thead>
+      <tbody>
+        <tr><th>El código no es válido, ya se usó o caducó</th><td>Genera otro. Duran 5 minutos y sirven una vez.</td></tr>
+        <tr><th>Ese QR no sirve para vincular un teléfono</th><td>Es un QR de nodo. En la web, elige <strong>Teléfono</strong>.</td></tr>
+        <tr><th>No se pudo llegar al servidor</th><td>Si no tienes HTTPS, el QR no sirve: escribe el código y la dirección <code>http://</code> a mano. <a href="/servidor#vincular">Cómo hacerlo</a>. Comprueba también que el teléfono está en la misma red.</td></tr>
+        <tr><th>Conectar a un servidor está desactivado</th><td>Apaga primero <strong>Servidor en este teléfono</strong>.</td></tr>
+        <tr><th>El token de este teléfono no permite gestionar nodos</th><td>Vincúlalo otra vez con un QR que tenga <strong>Permisos de administrador</strong>.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="avisos">No llegan avisos al navegador</h2>
+  <ol>
+    <li>Abre la web con <code>https://</code>. Sin él, el navegador no permite avisos.</li>
+    <li>Acepta el permiso de notificaciones cuando lo pida.</li>
+    <li>En iPhone, primero <a href="/web#iphone">instala la web</a> en la pantalla de inicio y ábrela desde ahí.</li>
+  </ol>
+  <p>No dependas solo de ellos para dormir. Las alarmas de la app Android son las que suenan aunque el teléfono esté en silencio.</p>
+
+  <h2 id="nodos">Un nodo no aparece</h2>
+  <ol>
+    <li>En ese equipo, ejecuta <code>nivela status</code>. <a href="/comando-nivela#status">Qué significa cada mensaje</a>.</li>
+    <li>Si tu teléfono es el servidor, abre Nivela y mira <strong>Hogar</strong>. Si dice «Pausado», no estás en una de tus <a href="/mesh#wifi-seguras">redes seguras</a>.</li>
+    <li>Prueba con <code>nivela restart</code> y espera un minuto.</li>
+    <li>Si dice que no hay conexión, abre desde ese equipo la dirección de tu servidor.</li>
+    <li>Si aparece en línea pero no ve el sensor, <a href="/comando-nivela#diagnostico">prueba su Bluetooth</a>.</li>
+  </ol>
+
+  <h2 id="reportar">Reportar un problema</h2>
+  <p>
+    Abre un <a href="https://github.com/DawntDev/Nivela/issues">reporte en GitHub</a> con la versión de cada pieza, el modelo
+    del teléfono, el sensor y los pasos para repetirlo. Antes de pegar mensajes o capturas, borra tu secreto, las claves que
+    empiezan con <code>niv_dev_</code> y el número de serie del sensor.
+  </p>
+</DocsLayout>

@@ -1,0 +1,174 @@
+--- a/app/Common/src/mobile/java/dev/dawnt/nivela/data/SensorScanner.kt
++++ b/app/Common/src/mobile/java/dev/dawnt/nivela/data/SensorScanner.kt
+@@ -84,7 +84,19 @@
+  * Si falta permiso o Bluetooth está apagado, emite [SensorScanState.NeedsBluetooth].
+  */
+ @SuppressLint("MissingPermission")
+-fun scanNearbySensors(context: Context, durationMs: Long = 10_000L): Flow<SensorScanState> = callbackFlow {
++fun scanNearbySensors(context: Context, durationMs: Long = 10_000L): Flow<SensorScanState> = kotlinx.coroutines.flow.flow {
++    emit(SensorScanState.Scanning(emptyList(), 10))
++    delay(2_200)
++    val found = listOf(FoundSensor(tk.glucodata.DemoSensor.BLE_NAME, "00:00:00:00:00:00", SensorFamily.AidexX, -58, true))
++    for (left in 8 downTo 1) {
++        emit(SensorScanState.Scanning(found, left))
++        delay(1_000)
++    }
++    emit(SensorScanState.Finished(found))
++}
++
++@SuppressLint("MissingPermission")
++private fun scanForReal(context: Context, durationMs: Long = 10_000L): Flow<SensorScanState> = callbackFlow {
+     if (!canBleScan(context)) {
+         trySend(SensorScanState.NeedsBluetooth)
+         close()
+--- a/app/Common/src/mobile/java/tk/glucodata/DemoSensor.kt
++++ b/app/Common/src/mobile/java/tk/glucodata/DemoSensor.kt
+@@ -0,0 +1,65 @@
++// SPDX-License-Identifier: GPL-3.0-or-later
++package tk.glucodata
++
++import android.content.Context
++import kotlin.math.exp
++import kotlin.math.roundToInt
++import kotlin.math.sin
++
++/**
++ * Sensor inventado para grabar los videos de la documentación. SOLO existe en la copia temporal que
++ * compila docs/scripts/app-demo: nunca debe llegar a app/, donde una cifra falsa sería peligrosa.
++ */
++object DemoSensor {
++    const val POINTER = 1L
++    const val BLE_NAME = "AiDEX X-22000DEMO1"
++    const val NAME = "X-22000DEMO1"
++    private const val STEP = 5 * 60_000L
++    private const val DAY = 24 * 3_600_000L
++
++    private val prefs get() = Applic.app.getSharedPreferences("nivela.demo", Context.MODE_PRIVATE)
++    private val pairedMs: Long get() = prefs.getLong("paired", 0)
++
++    /** El sensor tarda unos segundos en dar su primera lectura, como uno de verdad. */
++    private val firstMs: Long get() = pairedMs + 4_000
++
++    val paired: Boolean get() = pairedMs > 0
++    val startMs: Long get() = pairedMs - 3 * DAY
++
++    fun pair() = prefs.edit().putLong("paired", System.currentTimeMillis() / 1000 * 1000).apply()
++
++    private fun lastIndex(): Int {
++        val now = System.currentTimeMillis()
++        return if (!paired || now < firstMs) -1 else ((3 * DAY + now - firstMs) / STEP).toInt()
++    }
++
++    val count: Int get() = lastIndex() + 1
++    private fun timeAt(i: Int) = firstMs - 3 * DAY + i * STEP
++    val lastMs: Long get() = lastIndex().let { if (it < 0) 0 else timeAt(it) }
++
++    /** Tres comidas al día y ruido suave; acaba en rango y casi estable. */
++    private fun mgdl(timeMs: Long): Int {
++        val ago = (firstMs - timeMs) / 3_600_000.0
++        val h = ((ago % 24) + 24) % 24
++        val day = (ago / 24).toInt()
++        fun bump(at: Double, height: Double, width: Double) = height * exp(-((h - at) * (h - at)) / (2 * width * width))
++        return (108 + bump(3.2, 68.0 - 9 * day, 0.75) + bump(8.6, 82.0 + 7 * day, 0.9) + bump(13.6, 44.0, 0.8) -
++            bump(5.6, 32.0 - 6 * day, 0.6) + 3 * sin(ago * 2.1) + 2 * sin(ago * 5.3)).roundToInt()
++    }
++
++    fun history(fromSeconds: Long): NivelaBridge.History {
++        val shown = (0..lastIndex()).filter { timeAt(it) / 1000 >= fromSeconds }
++        return NivelaBridge.History(LongArray(shown.size) { timeAt(shown[it]) }, IntArray(shown.size) { mgdl(timeAt(shown[it])) })
++    }
++
++    /** El motor entrega la cifra ya en la unidad elegida: 1 es mmol/L. */
++    private fun text(mgdl: Int) = if (Natives.getunit() == 1) String.format(java.util.Locale.US, "%.1f", mgdl / 18.0182) else mgdl.toString()
++
++    fun latest(): NivelaBridge.Latest? = lastMs.takeIf { it > 0 }?.let {
++        NivelaBridge.Latest(it, text(mgdl(it)), (mgdl(it) - mgdl(it - STEP)) / 5f, NAME)
++    }
++
++    fun sensors(): List<NivelaBridge.Sensor> = if (!paired) emptyList() else listOf(
++        NivelaBridge.Sensor(NAME, 0x50, startMs, startMs + 15 * DAY, -58, lastMs, pairedMs, 0),
++    )
++}
+--- a/app/Common/src/mobile/java/tk/glucodata/NivelaBridge.kt
++++ b/app/Common/src/mobile/java/tk/glucodata/NivelaBridge.kt
+@@ -62,7 +62,10 @@
+ 
+     /** Sensores activos, en el orden del motor: del más nuevo al más viejo. Hilo principal, como [activeSensors]. */
+     fun sensors(): List<Sensor> {
+-        if (!ready) return emptyList()
++        return DemoSensor.sensors()
++    }
++
++    private fun engineSensors(): List<Sensor> {
+         val connections = SensorBluetooth.mygatts()?.toList().orEmpty()
+         return activeSensors().filter { it != 0L }.map { pointer ->
+             val name = Natives.namefromSensorptr(pointer)
+@@ -94,9 +97,13 @@
+     }
+ 
+     /** El mismo nombre que da [sensors]. */
+-    fun nameOf(sensor: Long): String = Natives.namefromSensorptr(sensor)
++    fun nameOf(sensor: Long): String = DemoSensor.NAME
+ 
+     fun lastReadingMs(sensor: Long): Long {
++        return DemoSensor.lastMs
++    }
++
++    private fun engineLast(sensor: Long): Long {
+         val count = readingCount(sensor)
+         return if (count > 0) seconds(Natives.streamfromSensorptr(sensor, count - 1)) * 1000 else 0
+     }
+@@ -105,13 +112,15 @@
+      * Punteros a los sensores activos. Recalcula una lista global del motor, así que se llama desde el
+      * hilo principal, igual que hacen las pantallas clásicas.
+      */
+-    fun activeSensors(): LongArray = Natives.activeSensorPtrs() ?: LongArray(0)
++    fun activeSensors(): LongArray = if (DemoSensor.paired) longArrayOf(DemoSensor.POINTER) else LongArray(0)
+ 
+     /** Cambia cuando el sensor guarda otra lectura. Es barato: no recorre el historial. */
+-    fun readingCount(sensor: Long): Int = nextPosition(Natives.streamfromSensorptr(sensor, MAX_POSITION))
++    fun readingCount(sensor: Long): Int = DemoSensor.count
+ 
+     /** Lecturas del sensor, ya calibradas, desde [fromSeconds]. */
+-    fun history(sensor: Long, fromSeconds: Long): History {
++    fun history(sensor: Long, fromSeconds: Long): History = DemoSensor.history(fromSeconds)
++
++    private fun engineHistory(sensor: Long, fromSeconds: Long): History {
+         val count = readingCount(sensor)
+         // Las lecturas se guardan por orden de llegada: se busca la primera por bisección en vez de
+         // recorrer hasta 15 días de historial
+@@ -141,7 +150,9 @@
+     }
+ 
+     /** La última lectura con el texto exacto que muestra la notificación. */
+-    fun latest(): Latest? = Natives.lastglucose()?.let {
++    fun latest(): Latest? = DemoSensor.latest()
++
++    private fun engineLatest(): Latest? = Natives.lastglucose()?.let {
+         Latest(it.time * 1000, it.value.orEmpty(), it.rate, it.sensorid?.takeIf(String::isNotBlank))
+     }
+ 
+@@ -158,7 +169,9 @@
+     }
+ 
+     /** Arranca el motor Bluetooth/red si hay sensores activos y aún no se inició desde MainActivity. */
+-    fun ensureBluetooth(context: Context) {
++    fun ensureBluetooth(context: Context) {}
++
++    private fun engineBluetooth(context: Context) {
+         if (!ready) return
+         Applic.refreshBluetoothPermissions(context.applicationContext)
+         if (SensorBluetooth.blueone == null && activeSensors().isNotEmpty()) {
+@@ -168,7 +181,11 @@
+ 
+     /** Conecta un sensor AiDEX X / LinX / Lumi / Smart directo por su nombre Bluetooth, sin QR. */
+     fun pairBleSensor(context: Context, deviceName: String, address: String? = null): String? {
+-        if (!ready) return null
++        DemoSensor.pair()
++        return DemoSensor.NAME
++    }
++
++    private fun enginePair(context: Context, deviceName: String, address: String?): String? {
+         Applic.refreshBluetoothPermissions(context.applicationContext)
+         if (Natives.getunit() == 0) Applic.app.setunit(2)
+         if (!Natives.getusebluetooth() || SensorBluetooth.blueone == null) {

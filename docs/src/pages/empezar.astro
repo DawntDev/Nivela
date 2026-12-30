@@ -1,102 +1,90 @@
 ---
 import DocsLayout from '../layouts/DocsLayout.astro';
+import Note from '../components/Note.astro';
 import { VideoWalkthrough } from '../components/VideoWalkthrough';
 import { WALKTHROUGHS } from '../data/nav';
 
+const video = (id: string) => WALKTHROUGHS.find((v) => v.id === id)!;
 const headings = [
-  { id: 'fuente-de-verdad', label: '¿Cuál es tu fuente de verdad?' },
+  { id: 'elegir', label: 'Elige cómo usarla' },
   { id: 'modo-solo', label: '1. Solo en tu teléfono' },
-  { id: 'modo-embebido', label: '2. Teléfono como servidor Wi-Fi' },
+  { id: 'alarmas', label: 'Deja listas las alarmas' },
+  { id: 'modo-embebido', label: '2. Tu teléfono como servidor' },
   { id: 'modo-servidor', label: '3. Con servidor propio' },
-  { id: 'video-inicio', label: 'Video: primeros pasos' },
 ];
 ---
 
 <DocsLayout
-  title="Empezar en 5 minutos"
-  eyebrow="Guía de inicio"
-  description="Entiende en un minuto cómo organiza Nivela tus datos y elige el modo que mejor se adapta a tu día a día."
+  title="Empezar"
+  eyebrow="Primeros pasos"
+  description="Para empezar solo necesitas un teléfono Android y un sensor. Lo demás lo añades después, si te hace falta."
   headings={headings}
 >
-  <h2 id="fuente-de-verdad">¿Cuál es tu fuente de verdad?</h2>
-  <p>
-    En Nivela siempre sabes dónde viven tus lecturas. La pestaña <strong>Hogar</strong> de la app Android muestra una
-    tarjeta fija arriba del todo con tu estado actual, y desactiva automáticamente las opciones que entrarían en
-    conflicto explicándote por qué.
-  </p>
-
-  <div class="my-6 grid grid-cols-1 gap-4 md:grid-cols-3">
-    <div class="panel p-5">
-      <p class="text-xs font-bold uppercase tracking-[0.12em]" style="color: var(--accent); margin: 0;">Modo 1</p>
-      <h3 style="margin-top: 0.4rem;">Solo en este teléfono</h3>
-      <p class="text-sm" style="margin-bottom: 0;">
-        Tu sensor habla directo con tu teléfono. Cero servidores, cero internet necesario. Ideal para empezar hoy mismo.
-      </p>
-    </div>
-
-    <div class="panel p-5">
-      <p class="text-xs font-bold uppercase tracking-[0.12em]" style="color: var(--accent); margin: 0;">Modo 2</p>
-      <h3 style="margin-top: 0.4rem;">Este teléfono es tu servidor</h3>
-      <p class="text-sm" style="margin-bottom: 0;">
-        Activas el servidor Rust embebido (<code>:17580</code>) y compartes tu glucosa dentro de tu Wi-Fi mediante QR o
-        navegador.
-      </p>
-    </div>
-
-    <div class="panel p-5">
-      <p class="text-xs font-bold uppercase tracking-[0.12em]" style="color: var(--in-range); margin: 0;">Modo 3</p>
-      <h3 style="margin-top: 0.4rem;">Tu sensor → tu servidor</h3>
-      <p class="text-sm" style="margin-bottom: 0;">
-        Tu teléfono sube las lecturas a tu backend propio (Docker). Obtienes Web PWA, enlaces para familia/médico, Web
-        Push y red Mesh.
-      </p>
-    </div>
+  <h2 id="elegir">Elige cómo usarla</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th></th><th>Solo el teléfono</th><th>Tu teléfono como servidor</th><th>Servidor propio</th></tr></thead>
+      <tbody>
+        <tr><th>Necesitas</th><td>Un Android y tu sensor</td><td>Lo mismo, y tu Wi-Fi</td><td>Además, un equipo siempre encendido</td></tr>
+        <tr><th>Ves tu glucosa en</th><td>Ese teléfono</td><td>Otros equipos de tu casa</td><td>Cualquier navegador, también fuera</td></tr>
+        <tr><th>Historial</th><td>30 días</td><td>30 días</td><td>Todo</td></tr>
+        <tr><th>Enlaces y avisos web</th><td>No</td><td>No</td><td>Sí</td></tr>
+        <tr><th>Red Mesh</th><td>Sí, al encender <strong>Servidor en este teléfono</strong></td><td>Sí</td><td>Sí</td></tr>
+      </tbody>
+    </table>
   </div>
+  <p>La pestaña <strong>Hogar</strong> de la app dice siempre cuál estás usando. Puedes cambiar cuando quieras.</p>
 
   <h2 id="modo-solo">1. Solo en tu teléfono</h2>
   <ol>
-    <li>Instala la app Android de Nivela (<code>com.dawnt.nivela</code>).</li>
-    <li>En la bienvenida, toca <strong>Emparejar sensor</strong> (es el botón principal; no necesitas ningún servidor).</li>
+    <li>Instala la app. En <a href="/descargas#app">Descargas</a> está la versión actual.</li>
     <li>
-      Nivela busca sensores Bluetooth compatibles automáticamente (como <strong>AiDEX X / LinX</strong>) y ofrece NFC
-      o escaneo de código para FreeStyle Libre, Dexcom y Sibionics.
+      Ábrela. La primera vez te pregunta cómo quieres empezar: toca <strong>Emparejar sensor</strong> y acepta los permisos
+      de Bluetooth. Si el sensor lo lee otro teléfono y ya tienes servidor, toca <strong>Conectar mi servidor</strong>.
     </li>
-    <li>Ajusta tus alarmas en <strong>Ajustes → Alarmas</strong> y otorga el permiso de No Molestar si quieres alertas críticas nocturnas.</li>
+    <li>Si tu sensor es <strong>AiDEX X</strong> o LinX, aparecerá en la lista: toca <strong>Conectar</strong>.</li>
+    <li>Si es de otra marca, toca <strong>¿No aparece tu sensor?</strong> y elígela. Te dirá si se acerca el teléfono (NFC) o se escanea el código de la caja.</li>
+    <li>Espera la primera lectura. Un sensor recién puesto necesita su tiempo de calentamiento, que depende de la marca.</li>
+  </ol>
+  <Note>
+    <p>Antes de emparejar, cierra la app del fabricante: la mayoría de los sensores solo aceptan una conexión. <a href="/sensores">Ver sensores compatibles</a>.</p>
+  </Note>
+  <VideoWalkthrough client:visible video={video('app-sensor-onboarding')} compact />
+
+  <h2 id="alarmas">Deja listas las alarmas</h2>
+  <ol>
+    <li>Abre <strong>Ajustes → Alarmas</strong> y pon tus límites.</li>
+    <li>Toca <strong>Corregir</strong> en cada permiso que falte. Con ellos, la alarma suena aunque el teléfono esté en silencio.</li>
+    <li>Activa <strong>Sin ahorro de batería</strong> para que Android no cierre Nivela.</li>
+    <li>Toca <strong>Probar alarma ahora</strong> y comprueba que la oyes.</li>
   </ol>
 
-  <h2 id="modo-embebido">2. Compartir en casa sin servidor propio</h2>
+  <h2 id="modo-embebido">2. Tu teléfono como servidor</h2>
   <p>
-    Si quieres ver tu glucosa desde una laptop, tablet u otro teléfono en la misma red Wi-Fi sin montar Docker ni un
-    servidor dedicado:
+    Con el mismo teléfono puedes ver tu glucosa en otros equipos de tu casa y usar la <a href="/mesh#telefono">Red
+    Mesh</a>. No necesitas Docker ni otro servidor.
   </p>
   <ol>
-    <li>Abre la pestaña <strong>Hogar</strong> en la app Android.</li>
-    <li>Enciende <strong>Servidor en este teléfono</strong>.</li>
-    <li>
-      Aparecerá un código QR (<code>nivela://connect?...</code>), la dirección local
-      <code>http://&lt;ip-del-telefono&gt;:17580</code> y una clave de acceso única.
-    </li>
-    <li>
-      Escanea ese QR desde otro teléfono Nivela o abre la dirección en cualquier navegador de tu Wi-Fi para ver el
-      panel en vivo.
-    </li>
+    <li>En la app, abre <strong>Hogar</strong> y enciende <strong>Servidor en este teléfono</strong>.</li>
+    <li>Aparecen un QR, una dirección como <code>http://192.168.1.34:17580</code> y una clave.</li>
+    <li>En otro teléfono con Nivela, escanea el QR. En una computadora, abre la dirección y escribe la clave.</li>
   </ol>
-
-  <h2 id="modo-servidor">3. Conectar a tu servidor propio</h2>
   <p>
-    Cuando despliegas <code>back/</code> con Docker Compose (ver <a href="/servidor" class="font-semibold underline">Guía del servidor</a>),
-    vinculas tu teléfono en un solo paso:
+    Solo funciona dentro de tu red y mientras ese teléfono esté encendido y en casa. Agrega tu Wi-Fi a las
+    <a href="/mesh#wifi-seguras">redes seguras</a> para que se apague al salir.
   </p>
-  <ol>
-    <li>Abre tu página de Nivela Web → <strong>Configuración</strong> → desbloquea una vez con tu <code>NIVELA_API_SECRET</code>.</li>
-    <li>Pulsa <strong>Generar QR</strong> (caduca en 5 minutos y sirve una sola vez).</li>
-    <li>En tu teléfono Android ve a <strong>Hogar → Conectar a un servidor → Vincular con QR</strong> y escanéalo.</li>
-    <li>
-      Nivela apaga automáticamente el servidor embebido del teléfono (ya no hace falta) y te muestra
-      <strong>Tu sensor → nivela.example.com</strong>.
-    </li>
-  </ol>
+  <p>
+    <strong>Para agregar nodos</strong>, toca <strong>Agregar / gestionar nodos Mesh</strong> en <strong>Hogar</strong>. Si tu
+    teléfono pierde un <strong>AiDEX X</strong>, <strong>Hoy</strong> y las alarmas siguen con lo que lee el nodo.
+    <a href="/mesh#telefono">Ver los pasos</a>.
+  </p>
+  <VideoWalkthrough client:visible video={video('app-servidor-embebido')} compact inGuide />
 
-  <h2 id="video-inicio">Video: primeros pasos en la app</h2>
-  <VideoWalkthrough client:visible video={WALKTHROUGHS[0]} compact />
+  <h2 id="modo-servidor">3. Con servidor propio</h2>
+  <ol>
+    <li><a href="/servidor">Instala el servidor</a> con Docker. La guía incluye cómo generar tu secreto.</li>
+    <li><a href="/servidor#vincular">Vincula tu teléfono</a>: el sensor lo sigue leyendo él, y sube las lecturas.</li>
+    <li>Si quieres entrar desde fuera de casa, <a href="/seguridad">ponle HTTPS</a>.</li>
+  </ol>
+  <p>Al vincularlo, <strong>Servidor en este teléfono</strong> se apaga solo, porque ya no hace falta.</p>
 </DocsLayout>
