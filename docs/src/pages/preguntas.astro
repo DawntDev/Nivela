@@ -1,0 +1,58 @@
+---
+import DocsLayout from '../layouts/DocsLayout.astro';
+
+const groups = [
+  {
+    id: 'generales',
+    label: 'Generales',
+    items: [
+      ['¿Necesito un servidor?', 'No. La app funciona sola en tu teléfono, con alarmas e historial. El mismo teléfono puede <a href="/app#embebido">hacer de servidor</a> en tu Wi-Fi, también para la Red Mesh. Un servidor propio sirve para verla fuera de casa, guardar todo tu historial y recibir avisos en el navegador. <a href="/empezar">Compara las opciones</a>.'],
+      ['¿Puedo usar la Red Mesh sin un servidor propio?', 'Sí. Enciende <strong>Servidor en este teléfono</strong> y agrega ahí los nodos. <a href="/mesh#telefono">Ver los pasos</a>.'],
+      ['¿Necesito internet?', 'No para leer el sensor ni para las alarmas. Sí para buscar alimentos en línea, y para ver tu servidor desde fuera de casa.'],
+      ['¿Cuánto cuesta?', 'Nada. Nivela es software libre con licencia GPLv3.'],
+      ['¿Sirve para decidir mi dosis de insulina?', 'No. Es informativa y no sustituye a tu equipo médico ni a una medición con el dedo.'],
+      ['¿Qué tiene que ver con Juggluco?', 'La app se basa en <a href="https://github.com/j-kaltes/Juggluco">Juggluco</a>, que es quien habla con los sensores. Nivela añade su propia interfaz, el servidor, la web y la Red Mesh.'],
+    ],
+  },
+  {
+    id: 'telefonos',
+    label: 'Teléfonos y sensores',
+    items: [
+      ['¿Hay app para iPhone?', 'Todavía no. Puedes <a href="/web#iphone">instalar la web</a> en tu iPhone para ver la glucosa y recibir avisos, con un servidor propio y un Android que lea el sensor.'],
+      ['¿Funciona con mi sensor?', 'Mira <a href="/sensores">la lista</a>. Separa los que se conectan hoy de los que están en preparación.'],
+      ['¿Puedo usar a la vez la app del fabricante?', 'Normalmente no: la mayoría de los sensores aceptan una sola conexión.'],
+      ['¿Puedo tener dos sensores puestos?', 'Sí, por ejemplo al cambiar de uno a otro. En la pestaña <strong>Sensor</strong> eliges cuál da la cifra con <strong>Usar este</strong>.'],
+      ['¿Puedo usar mmol/L?', 'Sí, en <strong>Ajustes → Unidades y rango</strong>.'],
+    ],
+  },
+  {
+    id: 'datos',
+    label: 'Tus datos',
+    items: [
+      ['¿Dónde se guardan?', 'En tu teléfono y, si lo usas, en tu servidor. Nivela no tiene una nube propia.'],
+      ['¿Cómo los comparto con mi médico?', 'Desde la app, en <strong>Historial</strong>, exporta un PDF o un CSV. Desde la web, crea un enlace de solo lectura que caduque.'],
+      ['¿Puede mi familia ver mi glucosa?', 'Sí. Vincula su teléfono, o mándales un enlace compartido desde la web.'],
+      ['¿Sirve un servidor para varias personas con diabetes?', 'No por ahora. Cada servidor guarda el historial de una persona. Para dos, usa dos instalaciones separadas.'],
+      ['¿Funciona con apps de Nightscout?', 'Sí. El servidor acepta sus rutas más usadas. <a href="/api#nightscout">Ver cuáles</a>.'],
+      ['¿Qué pasa si se apaga el servidor?', 'El teléfono sigue leyendo el sensor y las alarmas siguen sonando. Cuando el servidor vuelve, el teléfono sube lo pendiente de las últimas 24 horas.'],
+    ],
+  },
+];
+const headings = groups.map(({ id, label }) => ({ id, label }));
+---
+
+<DocsLayout title="Preguntas frecuentes" eyebrow="Ayuda" description="Respuestas cortas a lo que más se pregunta." headings={headings}>
+  {
+    groups.map((group) => (
+      <>
+        <h2 id={group.id}>{group.label}</h2>
+        {group.items.map(([question, answer]) => (
+          <details class="faq">
+            <summary>{question}</summary>
+            <p set:html={answer} />
+          </details>
+        ))}
+      </>
+    ))
+  }
+</DocsLayout>

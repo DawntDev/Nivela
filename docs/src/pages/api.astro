@@ -1,0 +1,189 @@
+---
+import DocsLayout from '../layouts/DocsLayout.astro';
+import CodeBlock from '../components/CodeBlock.astro';
+import Note from '../components/Note.astro';
+
+const headings = [
+  { id: 'autenticacion', label: 'Autenticación' },
+  { id: 'token', label: 'Conseguir una clave' },
+  { id: 'subir', label: 'Subir una lectura' },
+  { id: 'leer', label: 'Leer datos' },
+  { id: 'vivo', label: 'Recibir en vivo' },
+  { id: 'enlaces', label: 'Crear un enlace' },
+  { id: 'rutas', label: 'Todas las rutas' },
+  { id: 'nightscout', label: 'Rutas de Nightscout' },
+];
+
+const pair = `curl -X POST "$NIVELA/api/nivela/devices/pair-code" \\
+  -H "api-secret: $NIVELA_API_SECRET" \\
+  -H "Content-Type: application/json" \\
+  -d '{"role":"phone","label":"Mi script"}'`;
+const redeem = `curl -X POST "$NIVELA/api/nivela/devices/redeem" \\
+  -H "Content-Type: application/json" \\
+  -d '{"code":"ABC123"}'`;
+const push = `curl -X POST "$NIVELA/api/nivela/entries" \\
+  -H "Authorization: Bearer $TOKEN" \\
+  -H "Content-Type: application/json" \\
+  -d '{"sgv":112,"date":1798582297000,"sensorId":"PRUEBA-1"}'`;
+const read = `curl -H "Authorization: Bearer $TOKEN" \\
+  "$NIVELA/api/nivela/entries?hours=24"`;
+const share = `curl -X POST "$NIVELA/api/nivela/shares" \\
+  -H "api-secret: $NIVELA_API_SECRET" \\
+  -H "Content-Type: application/json" \\
+  -d '{"label":"Consulta","expireHours":24}'`;
+
+const routes = [
+  ['Lecturas', [
+    ['GET', '/health', 'Si el servidor funciona, y su versión.', 'Nadie'],
+    ['POST', '/api/nivela/entries', 'Subir una lectura o una lista.', 'Teléfono'],
+    ['GET', '/api/nivela/entries', 'Lecturas. Acepta <code>hours</code>, <code>days</code>, <code>from</code> y <code>to</code>.', 'Lectura'],
+    ['GET', '/api/nivela/overview', 'Última lectura, historial, estadísticas y nodos en una respuesta.', 'Lectura'],
+    ['GET', '/api/nivela/stream', 'Avisos en vivo.', 'Lectura'],
+    ['GET', '/api/nivela/sensors', 'Sensores activos.', 'Lectura'],
+    ['GET', '/api/nivela/report', 'Datos del reporte.', 'Lectura'],
+    ['GET', '/api/nivela/export.csv · .json', 'Descargar el historial.', 'Lectura'],
+  ]],
+  ['Diario', [
+    ['GET · POST', '/api/nivela/treatments', 'Ver o anotar comidas, insulina, ejercicio y notas.', 'Lectura · Teléfono'],
+    ['DELETE', '/api/nivela/treatments/{id}', 'Borrar una anotación.', 'Teléfono'],
+  ]],
+  ['Accesos', [
+    ['POST', '/api/nivela/devices/pair-code', 'Crear un código de un solo uso.', 'Administrador'],
+    ['POST', '/api/nivela/devices/redeem', 'Cambiar el código por una clave.', 'Quien tenga el código'],
+    ['GET', '/api/nivela/devices', 'Ver los equipos vinculados.', 'Administrador'],
+    ['DELETE', '/api/nivela/devices/{id}', 'Revocar uno.', 'Administrador'],
+    ['GET · POST', '/api/nivela/shares', 'Ver o crear enlaces.', 'Administrador'],
+    ['DELETE', '/api/nivela/shares/{token}', 'Revocar un enlace.', 'Administrador'],
+    ['GET', '/api/nivela/admin/backup', 'Descargar una copia de la base.', 'Administrador'],
+  ]],
+  ['Red Mesh', [
+    ['GET', '/api/nivela/mesh/nodes · topology', 'Nodos, señal y quién oye mejor cada sensor.', 'Lectura'],
+    ['PATCH · DELETE', '/api/nivela/mesh/nodes/{id}', 'Renombrar o quitar un nodo.', 'Administrador'],
+    ['POST', '/api/nivela/mesh/heartbeat · ingest', 'Lo que envía cada nodo.', 'Nodo Mesh'],
+    ['POST', '/api/nivela/mesh/lease/acquire · release', 'Turno para conectarse a un sensor.', 'Nodo Mesh'],
+  ]],
+] as [string, string[][]][];
+const blob = 'https://github.com/DawntDev/Nivela/blob/master/back';
+---
+
+<DocsLayout
+  title="API"
+  eyebrow="Referencia"
+  product="server"
+  description="Para conectar tus propios scripts, pantallas o automatizaciones con tu servidor. Todo es HTTP y JSON."
+  headings={headings}
+>
+  <p>En los ejemplos, <code>$NIVELA</code> es la dirección de tu servidor. Defínela una vez en tu terminal:</p>
+  <CodeBlock where="Tu PC" label="Preparar la terminal" code={`NIVELA="https://nivela.example.com"`} />
+
+  <h2 id="autenticacion">Autenticación</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Acceso</th><th>Cómo se envía</th></tr></thead>
+      <tbody>
+        <tr><th>Administrador</th><td>Cabecera <code>api-secret</code> con el secreto del servidor, o la clave de un teléfono administrador.</td></tr>
+        <tr><th>Teléfono o script</th><td>Cabecera <code>Authorization: Bearer niv_dev_…</code></td></tr>
+        <tr><th>Enlace compartido</th><td>Al final de la dirección: <code>?token=…</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>
+    Con <code>NIVELA_PUBLIC_READ=true</code>, leer no pide clave. Si falta el permiso, la respuesta es <code>401</code>.
+  </p>
+
+  <h2 id="token">Conseguir una clave</h2>
+  <p>No pongas el secreto en un script. Crea una clave propia, que puedas revocar:</p>
+  <CodeBlock
+    where="Tu PC"
+    label="1. Pedir un código"
+    code={pair}
+    parts={[
+      ['role', '<code>phone</code> lee y sube datos. <code>phone-admin</code> también administra.'],
+      ['label', 'El nombre con el que aparecerá en la web.'],
+    ]}
+    expect={`{"code":"ABC123","expiresAt":"…","role":"phone",…}`}
+  />
+  <CodeBlock
+    where="Tu PC"
+    label="2. Cambiarlo por la clave"
+    code={redeem}
+    expect={`{"deviceId":"dev_…","deviceToken":"niv_dev_…","ok":true,…}`}
+    expectNote="Guarda <code>deviceToken</code>: solo se muestra esta vez. En los ejemplos siguientes es <code>$TOKEN</code>."
+  />
+
+  <h2 id="subir">Subir una lectura</h2>
+  <CodeBlock
+    where="Tu PC"
+    label="POST /api/nivela/entries"
+    code={push}
+    parts={[
+      ['sgv', 'Glucosa en mg/dL. Es lo único obligatorio.'],
+      ['date', 'Hora en milisegundos desde 1970. En Linux: <code>date +%s000</code>.'],
+      ['sensorId', 'Identifica al sensor. Dos lecturas del mismo sensor en los mismos 15 segundos cuentan como una.'],
+    ]}
+    expect={`{"ok":true,"received":1,"stored":1}`}
+    expectNote="Para enviar varias, manda una lista: <code>[{…}, {…}]</code>."
+  />
+  <Note kind="warn" title="Se mezcla con tu historial">
+    <p>Las lecturas de prueba quedan guardadas y pueden disparar avisos. Prueba en un servidor aparte.</p>
+  </Note>
+
+  <h2 id="leer">Leer datos</h2>
+  <CodeBlock
+    where="Tu PC"
+    label="GET /api/nivela/entries"
+    code={read}
+    expect={`{"count":1,"entries":[{"sgv":112,"date":1798582297000,"direction":"Flat",…}],…}`}
+  />
+
+  <h2 id="vivo">Recibir en vivo</h2>
+  <CodeBlock
+    where="Tu PC"
+    label="GET /api/nivela/stream"
+    code={`curl -N -H "Authorization: Bearer $TOKEN" "$NIVELA/api/nivela/stream"`}
+    parts={[['-N', 'Muestra cada aviso en cuanto llega, sin esperar a que se junten.']]}
+    expectNote="La conexión queda abierta, con el formato <a href='https://developer.mozilla.org/docs/Web/API/Server-sent_events'>Server-Sent Events</a>. Al recibir un aviso, vuelve a pedir <code>overview</code>."
+  />
+
+  <h2 id="enlaces">Crear un enlace</h2>
+  <CodeBlock
+    where="Tu PC"
+    label="POST /api/nivela/shares"
+    code={share}
+    parts={[['expireHours', 'Horas hasta que caduca. Si no lo pones, dura hasta que lo revoques.']]}
+  />
+
+  <h2 id="rutas">Todas las rutas</h2>
+  {
+    routes.map(([name, rows]) => (
+      <>
+        <h3>{name}</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Método</th><th>Ruta</th><th>Qué hace</th><th>Quién puede</th></tr></thead>
+            <tbody>
+              {rows.map(([method, route, what, who]) => (
+                <tr><td><strong>{method}</strong></td><td><code>{route}</code></td><td set:html={what} /><td>{who}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </>
+    ))
+  }
+  <p>
+    El detalle de cada mensaje está en <a href={`${blob}/README.md`}>back/README.md</a>,
+    <a href={`${blob}/MESH_API.md`}>MESH_API.md</a> y <a href={`${blob}/PUSH_API.md`}>PUSH_API.md</a>.
+  </p>
+
+  <h2 id="nightscout">Rutas de Nightscout</h2>
+  <p>
+    Para apps que ya funcionan con Nightscout. Usa como dirección la de tu servidor, y como clave una <code>niv_dev_…</code> o
+    el secreto.
+  </p>
+  <ul>
+    <li><code>GET</code> y <code>POST</code> en <code>/api/v1/entries</code> y <code>/api/v1/treatments</code></li>
+    <li><code>GET</code> en <code>/sgv.json</code> y <code>/api/v1/status.json</code></li>
+  </ul>
+  <p>No es un Nightscout completo: sus informes y complementos no están. Se apaga con <code>ENABLE_NIGHTSCOUT_ADAPTER=false</code>.</p>
+</DocsLayout>

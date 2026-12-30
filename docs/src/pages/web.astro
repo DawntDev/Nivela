@@ -4,58 +4,70 @@ import { VideoWalkthrough } from '../components/VideoWalkthrough';
 import { WALKTHROUGHS } from '../data/nav';
 
 const headings = [
-  { id: 'recorrido', label: 'Recorrido en video (Web real)' },
+  { id: 'recorrido', label: 'Recorrido en video' },
   { id: 'grafica', label: 'Gráfica, predicción y medición de tramos' },
-  { id: 'reportes', label: 'Patrón AGP 24 h y reportes PDF' },
-  { id: 'enlaces', label: 'Enlaces compartibles y Web Push' },
-  { id: 'iphone', label: 'Instalar como PWA en iPhone y escritorio' },
+  { id: 'mesita', label: 'Modo mesita' },
+  { id: 'reportes', label: 'Patrón de 24 horas y reportes' },
+  { id: 'enlaces', label: 'Enlaces y avisos' },
+  { id: 'iphone', label: 'Instalar en iPhone' },
 ];
 ---
 
 <DocsLayout
-  title="Visor Web (PWA)"
-  eyebrow="Navegador · iPhone · PC"
-  description="Dashboard reactivo con identidad Pico que se actualiza en tiempo real por SSE, funciona como app instalable en iPhone y permite compartir vistas de solo lectura."
+  title="Visor web"
+  eyebrow="Usar Nivela"
+  description="Tu glucosa en vivo desde cualquier navegador. Necesita un servidor propio, y se puede instalar como app en iPhone y computadora."
   headings={headings}
 >
-  <h2 id="recorrido">Recorrido en video (Web real en Modo Demo)</h2>
+  <h2 id="recorrido">Recorrido en video</h2>
   <p>
-    Este video fue grabado directamente sobre la aplicación <code>web/</code> en Modo Demo para que veas las
-    transiciones, la línea de predicción, el scrubbing y el modo mesita tal como funcionan en producción.
+    Grabado en la web con datos inventados.
   </p>
 
-  <VideoWalkthrough client:visible video={WALKTHROUGHS[3]} compact />
+  <VideoWalkthrough client:visible video={WALKTHROUGHS.find((v) => v.id === 'web-dashboard-recorrido')!} compact inGuide />
 
   <h2 id="grafica">Gráfica, predicción y medición de tramos</h2>
   <ul>
-    <li><strong>Tiempo real sin recargar:</strong> usa Server-Sent Events (<code>/api/nivela/stream</code>) y emite una onda suave en el punto vivo cada vez que llega una lectura nueva.</li>
-    <li><strong>Predicción a 30 min:</strong> en ventanas de <code>3 h</code>, <code>6 h</code> y <code>12 h</code>, traza la misma curva punteada y banda de margen que la app Android.</li>
-    <li><strong>Rango guardado:</strong> tu última elección (<code>3 h</code>, <code>6 h</code>, <code>12 h</code>, <code>24 h</code> o <code>7 d</code>) se guarda en <code>localStorage</code>.</li>
+    <li><strong>Tiempo real sin recargar:</strong> cada lectura aparece en cuanto llega.</li>
+    <li><strong>Predicción a 30 min:</strong> la misma línea punteada que en la app, al ver 3, 6 o 12 horas.</li>
+    <li><strong>Rango guardado:</strong> el navegador recuerda las horas que elegiste, de 3 horas a 7 días.</li>
     <li><strong>Medir un tramo:</strong> arrastra horizontalmente sobre la gráfica (o pulsa <code>Enter</code> con teclado) para ver el cambio exacto, promedio y tiempo en rango entre dos horas.</li>
     <li><strong>Efecto de comidas e insulina:</strong> toca cualquier icono al pie de la gráfica para resaltar las 3 horas posteriores y ver el pico o mínimo alcanzado.</li>
   </ul>
 
-  <h2 id="reportes">Patrón AGP 24 h y reportes clínicos</h2>
+  <h2 id="mesita">Modo mesita</h2>
   <p>
-    El bloque inferior agrupa tus últimos 7 días hora por hora (mediana, 50 % central y 80 % de tus lecturas). Desde
-    <strong>Ver reporte de 7, 14 o 30 días</strong> puedes imprimir un reporte clínico limpio en PDF o descargar tus
+    El botón <strong>Modo mesita</strong> llena la pantalla con tu glucosa y la hora. Sirve para dejar una tableta o una
+    computadora junto a la cama.
+  </p>
+  <ul>
+    <li>Si suena un aviso, sale ahí con dos botones: <strong>Detener</strong> y <strong>Posponer 30 min</strong>.</li>
+    <li>Solo suena si activaste los avisos con la campana. Si están apagados, la misma pantalla te lo dice.</li>
+    <li>También te avisa si el navegador no puede mantener la pantalla encendida.</li>
+  </ul>
+  <p>Para dormir, usa mejor las <a href="/app#mesita-alarmas">alarmas de la app Android</a>: suenan aunque el teléfono esté en silencio.</p>
+
+  <h2 id="reportes">Patrón de 24 horas y reportes</h2>
+  <p>
+    Más abajo, tus últimos 7 días se juntan hora por hora, para ver a qué horas sueles subir o bajar. Desde
+    <strong>Ver reporte de 7, 14 o 30 días</strong> puedes guardar un reporte en PDF o descargar tus
     datos en <strong>CSV</strong> y <strong>JSON</strong>.
   </p>
 
-  <h2 id="enlaces">Enlaces compartibles y alertas Web Push</h2>
+  <h2 id="enlaces">Enlaces y avisos</h2>
   <p>
-    Desde <strong>Configuración</strong> (desbloqueando una vez con tu <code>NIVELA_API_SECRET</code>) puedes:
+    Desde <strong>Configuración</strong>, después de <a href="/servidor#desbloquear">desbloquear</a> el navegador con tu secreto, puedes:
   </p>
   <ul>
     <li>Crear enlaces de <strong>solo lectura</strong> con caducidad opcional (por ejemplo 24 h para una consulta médica) y revocarlos en un clic.</li>
-    <li>Generar códigos <strong>QR de un solo uso</strong> para vincular teléfonos Android o nodos Mesh.</li>
-    <li>Activar <strong>alertas Web Push</strong> en segundo plano (VAPID + RFC 8291) incluso con la pestaña cerrada en navegadores compatibles.</li>
+    <li>Generar códigos para vincular teléfonos y nodos.</li>
+    <li>Recibir <strong>avisos</strong> de glucosa muy baja o muy alta, incluso con la pestaña cerrada. Requiere <a href="/seguridad">HTTPS</a>. Se activan con la campana.</li>
   </ul>
 
-  <h2 id="iphone">Instalar en iPhone como app (PWA)</h2>
+  <h2 id="iphone">Instalar en iPhone</h2>
   <ol>
     <li>Abre tu dirección HTTPS de Nivela Web en <strong>Safari</strong>.</li>
     <li>Toca el botón <strong>Compartir</strong> y elige <strong>Añadir a pantalla de inicio</strong>.</li>
-    <li>Ábrela desde tu pantalla de inicio: obtienes pantalla completa, tema claro/oscuro sincronizado, modo mesita y alertas Web Push (iOS 16.4+).</li>
+    <li>Ábrela desde tu pantalla de inicio: ocupa toda la pantalla y puede recibir avisos, con iOS 16.4 o más nuevo.</li>
   </ol>
 </DocsLayout>

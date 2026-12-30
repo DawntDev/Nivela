@@ -3,38 +3,36 @@ import DocsLayout from '../layouts/DocsLayout.astro';
 import { SensorExplorer } from '../components/SensorExplorer';
 
 const headings = [
-  { id: 'como-emparejar', label: 'Cómo funciona el emparejado' },
-  { id: 'catalogo', label: 'Catálogo de 13 familias CGM' },
+  { id: 'como-emparejar', label: 'Cómo se empareja' },
+  { id: 'catalogo', label: 'Lista de sensores' },
   { id: 'consejos', label: 'Consejos para no perder señal' },
 ];
 ---
 
 <DocsLayout
   title="Sensores compatibles"
-  eyebrow="Multi-sensor"
-  description="Nivela conserva toda la compatibilidad del motor base y porta 13 familias de protocolos CGM a Rust (nivela-core)."
+  eyebrow="Usar Nivela"
+  description="Qué sensores se conectan hoy, cuáles están en preparación y cómo se empareja cada uno."
   headings={headings}
 >
-  <h2 id="como-emparejar">Cómo funciona el emparejado</h2>
+  <h2 id="como-emparejar">Cómo se empareja</h2>
   <p>
-    Cuando tocas <strong>Emparejar sensor</strong> en Nivela, la app inicia una búsqueda Bluetooth automática para los
-    sensores que anuncian su nombre (como AiDEX X / LinX). Si tu sensor requiere <strong>NFC</strong> (FreeStyle Libre)
-    o <strong>QR / código</strong> (Dexcom, Sibionics, Accu-Chek), te muestra justo debajo el método específico para
-    conectarlo en un toque.
+    Toca <strong>Emparejar sensor</strong>. AiDEX X y LinX aparecen solos por Bluetooth. FreeStyle Libre se empareja
+    acercando el teléfono al sensor (<strong>NFC</strong>). Los demás, escaneando el <strong>código</strong> de la caja.
   </p>
 
-  <h2 id="catalogo">Catálogo de 13 familias CGM</h2>
+  <h2 id="catalogo">Lista de sensores</h2>
   <p>
-    Filtra por método de conexión o escribe el nombre de tu sensor para ver cómo se empareja y dónde vive su driver en
-    <code>core/</code>.
+    Los marcados <strong>En preparación</strong> todavía no funcionan: Nivela los reconoce, pero no puede conectarse a ellos.
+    No compres uno pensando en usarlo con Nivela.
   </p>
 
   <SensorExplorer client:load />
 
   <h2 id="consejos">Consejos para no perder señal</h2>
   <ul>
-    <li><strong>Batería sin restricciones:</strong> en Android, pon Nivela en «Sin restricciones» de batería para que el sistema no duerma el servicio Bluetooth.</li>
-    <li><strong>Una sola app por sensor GATT:</strong> la mayoría de los CGM solo aceptan una conexión Bluetooth activa a la vez; desinstala o desconecta la app oficial del fabricante antes de emparejar con Nivela.</li>
+    <li><strong>Batería sin restricciones:</strong> activa <strong>Ajustes → Sin ahorro de batería</strong> para que Android no cierre Nivela.</li>
+    <li><strong>Una sola app por sensor:</strong> la mayoría solo acepta una conexión a la vez. Cierra o desinstala la app del fabricante antes de emparejar.</li>
     <li><strong>Zonas muertas en casa:</strong> si dejas el teléfono lejos al moverte por tu casa, añade nodos pasivos con la <a href="/mesh" class="font-semibold underline">Red Mesh doméstica</a>.</li>
   </ul>
 </DocsLayout>

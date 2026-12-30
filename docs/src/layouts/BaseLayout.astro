@@ -2,26 +2,23 @@
 import { ClientRouter } from 'astro:transitions';
 import '../styles/global.css';
 import { SearchModal } from '../components/SearchModal';
+import { NAV_GROUPS, NAV_ITEMS } from '../data/nav';
+import { VERSIONS } from '../data/versions';
 
 interface Props {
   title: string;
   description?: string;
+  /** Con el mismo tipo de página solo se cambia el contenido; el menú lateral se queda. */
+  layout?: 'home' | 'docs';
 }
 
 const {
   title,
-  description = 'Documentación oficial y recorridos interactivos de Nivela: app Android, visor web PWA, servidor Rust y red Mesh multi-sensor.',
+  description = 'Documentación de Nivela: la app Android, el visor web, tu propio servidor y la Red Mesh.',
+  layout = 'home',
 } = Astro.props;
 
 const path = Astro.url.pathname.replace(/\/+$/, '') || '/';
-const topLinks = [
-  { label: 'Recorridos', href: '/recorridos' },
-  { label: 'Empezar', href: '/empezar' },
-  { label: 'App', href: '/app' },
-  { label: 'Sensores', href: '/sensores' },
-  { label: 'Servidor', href: '/servidor' },
-  { label: 'Mesh', href: '/mesh' },
-];
 ---
 
 <!doctype html>
@@ -55,12 +52,12 @@ const topLinks = [
   </head>
   <body>
     <header
-      transition:persist="site-header"
-      class="sticky top-0 z-40 h-[68px] border-b backdrop-blur-md"
+      class="site-header sticky top-0 z-40 h-[68px] border-b backdrop-blur-md"
       style="background-color: color-mix(in srgb, var(--canvas) 84%, transparent); border-color: var(--border);"
     >
       <div class="mx-auto flex h-full max-w-[1400px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        <a href="/" class="group flex items-center gap-2.5 rounded-full py-1 pr-2">
+        <div class="flex items-center gap-2.5">
+        <a href="/" class="group flex items-center gap-2.5 rounded-full py-1 pr-1">
           <svg
             id="brand-mark"
             viewBox="0 0 256 256"
@@ -89,31 +86,11 @@ const topLinks = [
             />
           </svg>
           <span class="font-display text-xl font-bold tracking-tight">nivela</span>
-          <span
-            class="hidden rounded-full px-2.5 py-0.5 text-xs font-semibold sm:inline-block"
-            style="background-color: var(--surface-subtle); color: var(--muted);"
-          >
-            Docs
-          </span>
         </a>
-
-        <nav aria-label="Navegación principal" class="hidden items-center gap-1 lg:flex">
-          {
-            topLinks.map((link) => {
-              const active = path === link.href;
-              return (
-                <a
-                  href={link.href}
-                  data-nav-link={link.href}
-                  aria-current={active ? 'page' : undefined}
-                  class="nav-pill rounded-full px-3.5 py-2 text-[0.9375rem] font-semibold whitespace-nowrap transition-colors"
-                >
-                  {link.label}
-                </a>
-              );
-            })
-          }
-        </nav>
+        <a href="/descargas" class="version-tag header-version tnum" title="Descargas y versiones">
+          App {VERSIONS.app}<span aria-hidden="true">·</span>Mesh {VERSIONS.mesh}
+        </a>
+        </div>
 
         <div class="flex items-center gap-2">
           <SearchModal client:load />
@@ -148,7 +125,7 @@ const topLinks = [
             type="button"
             aria-label="Abrir menú"
             aria-expanded="false"
-            class="flex h-10 w-10 items-center justify-center rounded-full border lg:hidden"
+            class="flex h-10 w-10 items-center justify-center rounded-full border menu-if-no-sidebar"
             style="background-color: var(--surface); border-color: var(--border); color: var(--ink);"
           >
             <svg class="h-5 w-5" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
@@ -161,46 +138,40 @@ const topLinks = [
 
     <div
       id="mobile-menu"
-      transition:persist="mobile-menu"
-      class="hidden border-b px-4 py-4 lg:hidden"
+      class="mobile-menu hidden border-b px-4 py-5 menu-if-no-sidebar"
       style="background-color: var(--surface); border-color: var(--border);"
     >
-      <nav class="flex flex-wrap gap-2">
+      <nav aria-label="Todas las páginas" class="flex flex-col gap-5">
         {
-          topLinks.map((link) => {
-            const active = path === link.href;
-            return (
-              <a
-                href={link.href}
-                data-nav-link={link.href}
-                aria-current={active ? 'page' : undefined}
-                class="mobile-nav-pill rounded-full px-4 py-2 text-sm font-semibold"
-              >
-                {link.label}
-              </a>
-            );
-          })
+          NAV_GROUPS.map((group) => (
+            <div>
+              <p class="mb-2 text-xs font-bold uppercase tracking-[0.14em]" style="color: var(--muted);">{group}</p>
+              <div class="flex flex-wrap gap-2">
+                {NAV_ITEMS.filter((item) => item.group === group).map((item) => (
+                  <a
+                    href={item.href}
+                    data-nav-link={item.href}
+                    aria-current={path === item.href ? 'page' : undefined}
+                    class="mobile-nav-pill rounded-full px-4 py-2.5 text-sm font-semibold"
+                  >
+                    {item.title}
+                  </a>
+                ))}
+              </div>
+            </div>
+          ))
         }
-        <a
-          href="/web"
-          data-nav-link="/web"
-          class="mobile-nav-pill rounded-full px-4 py-2 text-sm font-semibold"
-        >
-          Web PWA
-        </a>
-        <a
-          href="/arquitectura"
-          data-nav-link="/arquitectura"
-          class="mobile-nav-pill rounded-full px-4 py-2 text-sm font-semibold"
-        >
-          Arquitectura
-        </a>
+        <p class="tnum text-sm" style="color: var(--muted);">
+          App {VERSIONS.app} · Mesh {VERSIONS.mesh} · Servidor {VERSIONS.server}
+        </p>
       </nav>
     </div>
 
-    <slot />
+    <div id="page" data-layout={layout}>
+      <slot />
+    </div>
 
-    <footer transition:persist="site-footer" class="mt-20 border-t" style="border-color: var(--border);">
+    <footer class="mt-20 border-t" style="border-color: var(--border);">
       <div class="mx-auto flex max-w-[1400px] flex-col gap-6 px-4 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
         <div>
           <p class="font-display text-lg font-bold">Nivela</p>
@@ -208,11 +179,14 @@ const topLinks = [
             Código abierto bajo licencia GPLv3, basado en Juggluco. Es una herramienta informativa y no sustituye el
             consejo de tu equipo médico.
           </p>
+          <p class="tnum mt-2 text-sm" style="color: var(--muted);">
+            App {VERSIONS.app} · Mesh {VERSIONS.mesh} · Servidor {VERSIONS.server}
+          </p>
         </div>
         <div class="flex flex-wrap gap-4 text-sm font-semibold">
-          <a href="/recorridos" class="hover:underline">Recorridos</a>
           <a href="/empezar" class="hover:underline">Empezar</a>
-          <a href="/sensores" class="hover:underline">Sensores</a>
+          <a href="/descargas" class="hover:underline">Descargas</a>
+          <a href="/problemas" class="hover:underline">Problemas</a>
           <a href="/arquitectura" class="hover:underline">Arquitectura</a>
           <a href="https://github.com/DawntDev/Nivela" target="_blank" rel="noreferrer" class="hover:underline">
             GitHub
@@ -221,11 +195,326 @@ const topLinks = [
       </div>
     </footer>
 
+    <script>
+      import { swapFunctions, type TransitionBeforeSwapEvent } from 'astro:transitions/client';
+
+      // Astro cambia el <body> entero en cada navegación: aunque la cabecera se «conserve», se saca del
+      // documento y se vuelve a meter, y eso repite sus animaciones. Aquí solo se cambia lo que es distinto.
+      function swapPage(next: Document) {
+        const page = document.getElementById('page')!;
+        const nextPage = next.getElementById('page');
+        if (!nextPage) return swapFunctions.swapBodyElement(next.body, document.body);
+        const same = page.dataset.layout === 'docs' && nextPage.dataset.layout === 'docs';
+        if (!same) return page.replaceWith(nextPage);
+        for (const part of page.querySelectorAll<HTMLElement>('[data-swap]')) {
+          const fresh = nextPage.querySelector(`[data-swap="${part.dataset.swap}"]`);
+          if (fresh) part.replaceWith(fresh);
+        }
+      }
+
+      document.addEventListener('astro:before-swap', (event) => {
+        const { newDocument } = event as TransitionBeforeSwapEvent;
+        (event as TransitionBeforeSwapEvent).swap = () => {
+          swapFunctions.deselectScripts(newDocument);
+          swapFunctions.swapRootAttributes(newDocument);
+          swapFunctions.swapHeadElements(newDocument);
+          swapPage(newDocument);
+        };
+      });
+    </script>
+
+    <script>
+      // En el teléfono las tablas se apilan: cada dato lleva el nombre de su columna,
+      // y los roles conservan la tabla para los lectores de pantalla
+      document.addEventListener('astro:page-load', () => {
+        for (const table of document.querySelectorAll<HTMLTableElement>('.table-wrap table')) {
+          const heads = [...(table.tHead?.rows[0]?.cells ?? [])];
+          table.setAttribute('role', 'table');
+          heads.forEach((h) => h.setAttribute('role', 'columnheader'));
+          for (const group of [table.tHead, ...table.tBodies]) group?.setAttribute('role', 'rowgroup');
+          for (const row of table.rows) {
+            row.setAttribute('role', 'row');
+            if (row.parentElement === table.tHead) continue;
+            [...row.cells].forEach((cell, i) => {
+              cell.setAttribute('role', cell.tagName === 'TH' ? 'rowheader' : 'cell');
+              const name = heads[i]?.textContent?.trim();
+              if (i > 0 && heads.length > 2 && name) cell.dataset.label = name;
+            });
+          }
+        }
+      });
+    </script>
+
+    <script>
+      // Copiar: un solo escucha para todos los bloques, porque el <body> ya no se cambia
+      const timers = new WeakMap<Element, ReturnType<typeof setTimeout>>();
+
+      // Sin https (la documentación abierta por la red local) no hay navigator.clipboard
+      function legacyCopy(text: string) {
+        const focused = document.activeElement as HTMLElement | null;
+        const field = Object.assign(document.createElement('textarea'), { value: text, readOnly: true });
+        field.style.cssText = 'position:fixed;top:0;opacity:0';
+        document.body.append(field);
+        field.select();
+        try {
+          return document.execCommand('copy');
+        } finally {
+          field.remove();
+          focused?.focus({ preventScroll: true });
+        }
+      }
+
+      document.addEventListener('click', async (event) => {
+        const button = (event.target as Element).closest?.('[data-copy-code]');
+        const block = button?.closest<HTMLElement>('.code-block');
+        if (!button || !block) return;
+        const text = block.dataset.activeCode ?? block.querySelector('pre code')?.textContent ?? '';
+        const status = block.querySelector('[data-copy-status]')!;
+        let ok = true;
+        try {
+          await navigator.clipboard.writeText(text);
+        } catch {
+          ok = legacyCopy(text);
+        }
+        clearTimeout(timers.get(button));
+        status.textContent = '';
+        requestAnimationFrame(() => (status.textContent = ok ? 'Copiado ✓' : 'No se pudo copiar'));
+        timers.set(button, setTimeout(() => (status.textContent = ''), 2000));
+      });
+
+      // Selector OS (Linux · macOS · Windows) con barra deslizante y animación de reescritura de comando
+      const OS_STORAGE_KEY = 'nivela.docs.os';
+      type OsKey = 'linux' | 'macos' | 'windows';
+      const rewriteFrames = new WeakMap<Element, number>();
+      const rewriteCleanup = new WeakMap<Element, ReturnType<typeof setTimeout>>();
+
+      function detectOs(): OsKey {
+        try {
+          const saved = localStorage.getItem(OS_STORAGE_KEY);
+          if (saved === 'linux' || saved === 'macos' || saved === 'windows') return saved;
+        } catch {}
+        const ua = (navigator.userAgent || '').toLowerCase();
+        if (ua.includes('win')) return 'windows';
+        if (ua.includes('mac')) return 'macos';
+        return 'linux';
+      }
+
+      function positionOsPill(tabsEl: HTMLElement, animate: boolean) {
+        const pill = tabsEl.querySelector<HTMLElement>('.os-tabs-pill');
+        const active = tabsEl.querySelector<HTMLElement>('.os-tab[aria-selected="true"]');
+        if (!pill || !active) return;
+        if (animate) tabsEl.setAttribute('data-animate', '');
+        else tabsEl.removeAttribute('data-animate');
+        pill.style.width = `${active.offsetWidth}px`;
+        pill.style.transform = `translateX(${active.offsetLeft}px)`;
+        tabsEl.setAttribute('data-ready', '');
+      }
+
+      function commonPrefixLength(a: string, b: string): number {
+        const max = Math.min(a.length, b.length);
+        let i = 0;
+        while (i < max && a[i] === b[i]) i++;
+        return i;
+      }
+
+      function animateCommandRewrite(block: HTMLElement, codeEl: HTMLElement, fromText: string, toText: string) {
+        const prevRaf = rewriteFrames.get(block);
+        if (prevRaf) cancelAnimationFrame(prevRaf);
+        const prevTimer = rewriteCleanup.get(block);
+        if (prevTimer) clearTimeout(prevTimer);
+
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          block.removeAttribute('data-rewriting');
+          codeEl.textContent = toText;
+          return;
+        }
+
+        // Si dos SO comparten el mismo comando (p. ej. Linux y macOS), reescribe desde 0 para mostrar el cambio
+        const shared = fromText === toText ? 0 : commonPrefixLength(fromText, toText);
+        const eraseLen = fromText.length - shared;
+        const typeLen = toText.length - shared;
+        const eraseMs = eraseLen > 0 ? Math.min(110, Math.max(55, eraseLen * 1.4)) : 0;
+        const typeMs = Math.min(280, Math.max(135, typeLen * 2.2));
+        const start = performance.now();
+
+        block.setAttribute('data-rewriting', 'true');
+        const textNode = document.createTextNode(fromText);
+        const caret = document.createElement('span');
+        caret.className = 'os-caret';
+        caret.setAttribute('aria-hidden', 'true');
+        codeEl.replaceChildren(textNode, caret);
+
+        const tick = (now: number) => {
+          const elapsed = now - start;
+          if (elapsed < eraseMs) {
+            const p = elapsed / eraseMs;
+            const count = Math.max(shared, Math.round(fromText.length - eraseLen * p * p));
+            textNode.data = fromText.slice(0, count);
+            rewriteFrames.set(block, requestAnimationFrame(tick));
+            return;
+          }
+          const typeElapsed = elapsed - eraseMs;
+          if (typeElapsed < typeMs) {
+            const p = Math.min(1, typeElapsed / typeMs);
+            const eased = 1 - (1 - p) * (1 - p) * (1 - p);
+            const count = shared + Math.max(1, Math.round(typeLen * eased));
+            textNode.data = toText.slice(0, count);
+            rewriteFrames.set(block, requestAnimationFrame(tick));
+            return;
+          }
+          textNode.data = toText;
+          caret.classList.add('os-caret-done');
+          block.removeAttribute('data-rewriting');
+          rewriteFrames.delete(block);
+          rewriteCleanup.set(
+            block,
+            setTimeout(() => {
+              if (codeEl.contains(caret)) codeEl.textContent = toText;
+            }, 240),
+          );
+        };
+        rewriteFrames.set(block, requestAnimationFrame(tick));
+      }
+
+      function applyOsToBlock(block: HTMLElement, os: OsKey, animate: boolean) {
+        const tabsEl = block.querySelector<HTMLElement>('.os-tabs');
+        const targetTab = block.querySelector<HTMLElement>(`.os-tab[data-os-tab="${os}"]`);
+        const codeEl = block.querySelector<HTMLElement>('[data-os-code-el]');
+        const preEl = block.querySelector<HTMLElement>('[data-os-pre]');
+        if (!tabsEl || !targetTab || !codeEl) return;
+
+        const prevOs = block.dataset.os;
+        const fromText = block.dataset.activeCode ?? codeEl.textContent ?? '';
+        const toText = targetTab.dataset.osCode ?? '';
+        const label = targetTab.dataset.osLabel ?? 'Comando';
+
+        block.dataset.os = os;
+        block.dataset.activeCode = toText;
+        preEl?.setAttribute('aria-label', label);
+        const copyLabel = block.querySelector<HTMLElement>('[data-copy-label]');
+        if (copyLabel) copyLabel.textContent = ` el comando: ${label}`;
+
+        block.querySelectorAll<HTMLElement>('.os-tab').forEach((btn) => {
+          const on = btn.dataset.osTab === os;
+          btn.setAttribute('aria-selected', on ? 'true' : 'false');
+          btn.tabIndex = on ? 0 : -1;
+        });
+
+        block.querySelectorAll<HTMLElement>('[data-os-intro]').forEach((el) => {
+          const show = el.dataset.osIntro === os;
+          el.hidden = !show;
+          el.classList.remove('os-meta-in');
+          if (show && animate) {
+            void el.offsetWidth;
+            el.classList.add('os-meta-in');
+          }
+        });
+
+        block.querySelectorAll<HTMLElement>('[data-os-meta]').forEach((el) => {
+          const show = el.dataset.osMeta === os;
+          el.hidden = !show;
+          el.classList.remove('os-meta-in');
+          if (show && animate) {
+            void el.offsetWidth;
+            el.classList.add('os-meta-in');
+          }
+        });
+
+        positionOsPill(tabsEl, animate);
+
+        if (animate && prevOs !== os) {
+          animateCommandRewrite(block, codeEl, fromText, toText);
+        } else {
+          const prevRaf = rewriteFrames.get(block);
+          if (prevRaf) cancelAnimationFrame(prevRaf);
+          block.removeAttribute('data-rewriting');
+          codeEl.textContent = toText;
+        }
+      }
+
+      function selectGlobalOs(os: OsKey, sourceBlock?: HTMLElement) {
+        try {
+          localStorage.setItem(OS_STORAGE_KEY, os);
+        } catch {}
+        document.querySelectorAll<HTMLElement>('[data-os-block]').forEach((block) => {
+          applyOsToBlock(block, os, block === sourceBlock || block.dataset.os !== os);
+        });
+      }
+
+      function initOsBlocks() {
+        const preferred = detectOs();
+        document.querySelectorAll<HTMLElement>('[data-os-block]').forEach((block) => {
+          applyOsToBlock(block, preferred, false);
+        });
+      }
+
+      document.addEventListener('click', (event) => {
+        const tab = (event.target as Element).closest?.<HTMLElement>('.os-tab[data-os-tab]');
+        const block = tab?.closest<HTMLElement>('[data-os-block]');
+        if (!tab || !block) return;
+        const os = tab.dataset.osTab as OsKey;
+        if (os === 'linux' || os === 'macos' || os === 'windows') {
+          selectGlobalOs(os, block);
+        }
+      });
+
+      document.addEventListener('keydown', (event) => {
+        const tab = (event.target as Element).closest?.<HTMLElement>('.os-tab[data-os-tab]');
+        const block = tab?.closest<HTMLElement>('[data-os-block]');
+        if (!tab || !block) return;
+        const tabs = [...block.querySelectorAll<HTMLElement>('.os-tab[data-os-tab]')];
+        const idx = tabs.indexOf(tab);
+        if (idx < 0) return;
+        let nextIdx = -1;
+        if (event.key === 'ArrowRight') nextIdx = (idx + 1) % tabs.length;
+        else if (event.key === 'ArrowLeft') nextIdx = (idx - 1 + tabs.length) % tabs.length;
+        else if (event.key === 'Home') nextIdx = 0;
+        else if (event.key === 'End') nextIdx = tabs.length - 1;
+        if (nextIdx < 0) return;
+        event.preventDefault();
+        const next = tabs[nextIdx];
+        const os = next.dataset.osTab as OsKey;
+        selectGlobalOs(os, block);
+        next.focus({ preventScroll: true });
+      });
+
+      window.addEventListener('resize', () => {
+        document.querySelectorAll<HTMLElement>('.os-tabs').forEach((tabsEl) => positionOsPill(tabsEl, false));
+      });
+      document.addEventListener('astro:page-load', initOsBlocks);
+
+      // Índice: marca la sección que se está leyendo
+      let spy: IntersectionObserver | undefined;
+      function watchSections() {
+        spy?.disconnect();
+        const links = [...document.querySelectorAll<HTMLAnchorElement>('.toc-link')];
+        if (!links.length) return;
+        const sections = links
+          .map((link) => document.getElementById(decodeURIComponent(link.hash.slice(1))))
+          .filter((section) => section !== null);
+        // La última sección que ya pasó por la parte alta de la pantalla
+        const mark = () => {
+          const line = innerHeight * 0.3 + 1;
+          // Los videos de las otras pestañas están ocultos y no tienen posición
+          const shown = sections.filter((section) => section.offsetParent !== null);
+          const current = shown.findLast((section) => section.getBoundingClientRect().top < line) ?? shown[0];
+          links.forEach((link) => {
+            if (link.hash === `#${current?.id}`) link.setAttribute('aria-current', 'true');
+            else link.removeAttribute('aria-current');
+          });
+        };
+        spy = new IntersectionObserver(mark, { rootMargin: '-90px 0px -70% 0px' });
+        sections.forEach((section) => spy!.observe(section));
+      }
+      document.addEventListener('astro:page-load', watchSections);
+    </script>
+
     <script is:inline>
       function syncActiveNav() {
         const clean = window.location.pathname.replace(/\/+$/, '') || '/';
         document.querySelectorAll('[data-nav-link]').forEach((el) => {
-          if (el.getAttribute('data-nav-link') === clean) {
+          const target = (el.getAttribute('data-nav-link') || '').replace(/\/+$/, '') || '/';
+          if (target === clean) {
             el.setAttribute('aria-current', 'page');
           } else {
             el.removeAttribute('aria-current');
@@ -266,33 +555,12 @@ const topLinks = [
         if (menuBtn && menu && !menuBtn.dataset.bound) {
           menuBtn.dataset.bound = '1';
           menuBtn.addEventListener('click', () => {
-            const open = menu.classList.toggle('hidden');
-            menuBtn.setAttribute('aria-expanded', String(!open));
+            const closed = menu.classList.toggle('hidden');
+            menuBtn.setAttribute('aria-expanded', String(!closed));
           });
         }
-
-        // Scroll reveal con IntersectionObserver (sin window scroll listeners)
-        const reveals = document.querySelectorAll('.reveal-up');
-        if (reveals.length) {
-          if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            reveals.forEach((el) => el.setAttribute('data-visible', 'true'));
-          } else {
-            const io = new IntersectionObserver(
-              (entries) => {
-                entries.forEach((entry) => {
-                  if (entry.isIntersecting) {
-                    entry.target.setAttribute('data-visible', 'true');
-                    io.unobserve(entry.target);
-                  }
-                });
-              },
-              { threshold: 0.12, rootMargin: '0px 0px -30px 0px' }
-            );
-            reveals.forEach((el) => io.observe(el));
-          }
-        }
       }
-      initChrome();
+      document.addEventListener('astro:after-swap', syncActiveNav);
       document.addEventListener('astro:page-load', initChrome);
     </script>
   </body>

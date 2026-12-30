@@ -1,32 +1,16 @@
 ---
 import DocsLayout from '../layouts/DocsLayout.astro';
-import { VideoWalkthrough } from '../components/VideoWalkthrough';
+import { VideoTabs } from '../components/VideoTabs';
 import { WALKTHROUGHS } from '../data/nav';
 
 const headings = WALKTHROUGHS.map((v) => ({ id: v.id, label: v.title }));
 ---
 
 <DocsLayout
-  title="Recorridos guiados en video"
-  eyebrow="Aprende viendo"
-  description="Cinco recorridos cortos grabados con la interfaz real y los flujos de configuración de Nivela. Toca cualquier paso debajo de cada video para ir directo a ese instante."
+  title="Recorridos en video"
+  eyebrow="Primeros pasos"
+  description="Elige qué quieres ver y toca un paso para ir a ese momento. Están grabados en la app y en la web, con datos inventados."
   headings={headings}
 >
-  <div class="mb-8 flex flex-wrap gap-2">
-    {
-      WALKTHROUGHS.map((v, i) => (
-        <a
-          href={`#${v.id}`}
-          class="rounded-full border px-3.5 py-2 text-sm font-semibold transition-colors hover:border-[var(--accent)]"
-          style="background-color: var(--surface); border-color: var(--border); color: var(--ink);"
-        >
-          {i + 1}. {v.title}
-        </a>
-      ))
-    }
-  </div>
-
-  <div class="flex flex-col gap-8">
-    {WALKTHROUGHS.map((video) => <VideoWalkthrough client:visible video={video} />)}
-  </div>
+  <VideoTabs client:load videos={WALKTHROUGHS} />
 </DocsLayout>

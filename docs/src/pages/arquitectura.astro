@@ -10,16 +10,13 @@ const headings = [
   { id: 'compatibilidad', label: 'Compatibilidad Nightscout / Juggluco' },
 ];
 
-const buildCore = `# Correr los 23 golden tests y generar bindings Kotlin + Swift
-docker build --progress=plain ./core
-
-# Cross-compilar libnivela_core.so (arm64-v8a, alineado a 16 KB) directo en app/
+const buildCore = `docker build --progress=plain ./core
 ./core/scripts/build-android.sh`;
 ---
 
 <DocsLayout
-  title="Arquitectura y Roadmap"
-  eyebrow="Cómo está construido"
+  title="Arquitectura"
+  eyebrow="Referencia"
   description="Cómo se conectan las 5 piezas de Nivela, qué ya está reescrito en Kotlin/Rust, qué sigue detrás de NivelaBridge.kt y cómo llega la app nativa de iOS."
   headings={headings}
 >
@@ -35,7 +32,7 @@ docker build --progress=plain ./core
     <div class="panel p-5">
       <h3 style="margin-top: 0;"><code>core/</code> — Núcleo compartido Rust</h3>
       <p class="text-sm" style="margin-bottom: 0;">
-        Modelos clínicos, 13 familias de drivers CGM portados, servidor HTTP embebido (<code>:17580</code>) y bindings
+        Modelos clínicos, protocolos de 13 familias de sensores (8 se conectan hoy desde la app), servidor HTTP embebido (<code>:17580</code>) y bindings
         automáticos Kotlin/Swift con UniFFI.
       </p>
     </div>
@@ -56,11 +53,19 @@ docker build --progress=plain ./core
   <h2 id="core">nivela-core en Rust + UniFFI</h2>
   <p>
     Toda la lógica delicada de protocolos, cifrado (AES-128-CFB/OFB/ECB/CBC, RC4, P-256 EC-JPAKE), cálculo clínico y
-    el servidor HTTP embebido viven una sola vez en <code>core/</code> para compartirlos entre Android, iOS, backend y
-    nodos Mesh.
+    el servidor HTTP embebido viven en <code>core/</code>. Hoy lo usa la app Android, y ya genera el código para iOS. El
+    servidor y los nodos Mesh todavía tienen su propia versión de lo que necesitan.
   </p>
 
-  <CodeBlock code={buildCore} label="Compilación de nivela-core" />
+  <CodeBlock
+    where="Tu PC"
+    label="Compilar nivela-core"
+    code={buildCore}
+    parts={[
+      ['docker build … ./core', 'Compila el núcleo dentro de Docker, ejecuta sus pruebas y genera el código para Kotlin y Swift.'],
+      ['build-android.sh', 'Compila la biblioteca para Android de 64 bits y la deja dentro de <code>app/</code>.'],
+    ]}
+  />
 
   <h2 id="migracion">Estado real de la migración (transparencia)</h2>
   <ul>

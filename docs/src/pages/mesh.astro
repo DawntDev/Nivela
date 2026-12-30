@@ -1,81 +1,238 @@
 ---
 import DocsLayout from '../layouts/DocsLayout.astro';
 import CodeBlock from '../components/CodeBlock.astro';
+import OsCodeBlock from '../components/OsCodeBlock.astro';
+import Note from '../components/Note.astro';
 import { MeshFlowDiagram } from '../components/MeshFlowDiagram';
+import { meshFile } from '../data/versions';
 
 const headings = [
-  { id: 'que-es', label: 'Qué resuelve la Red Mesh' },
-  { id: 'simulador', label: 'Cómo funciona el relevo automático' },
-  { id: 'instalar', label: 'Instalar nodos sin Docker' },
-  { id: 'esp32', label: 'Nodos dedicados con ESP32' },
+  { id: 'directa', label: 'Instalación directa' },
+  { id: 'que-es', label: 'Para qué sirve' },
+  { id: 'telefono', label: 'Con tu teléfono como servidor' },
+  { id: 'relevo', label: 'Cómo se reparten los nodos' },
+  { id: 'codigo', label: '1. Genera un código' },
+  { id: 'instalar', label: '2. Instala el nodo' },
+  { id: 'android', label: 'Un Android viejo' },
+  { id: 'comprobar', label: '3. Comprueba que funciona' },
+  { id: 'opciones', label: 'Opciones del instalador' },
+  { id: 'esp32', label: 'ESP32' },
 ];
 
-const linuxInstall = `sudo bash mesh/scripts/install-linux.sh \\
-  --server https://nivela.example.com \\
-  --code "CODIGO6"`;
-
-const winInstall = `.\\mesh\\scripts\\install-windows.ps1 \`
+const raw = 'https://raw.githubusercontent.com/DawntDev/Nivela/master/mesh/scripts';
+const linux = `curl -fsSL ${raw}/install-linux.sh | sudo bash -s -- \\
+  --server "https://nivela.example.com" \\
+  --code "ABC123"`;
+const macos = `curl -fsSL ${raw}/install-macos.sh | bash -s -- \\
+  --server "https://nivela.example.com" \\
+  --code "ABC123"`;
+const windows = `Invoke-WebRequest -Uri "${raw}/install-windows.ps1" -OutFile "$env:TEMP\\install-windows.ps1"
+powershell -ExecutionPolicy Bypass -File "$env:TEMP\\install-windows.ps1" \`
   -Server "https://nivela.example.com" \`
-  -Code "CODIGO6"`;
-
-const macInstall = `bash mesh/scripts/install-macos.sh \\
-  --server https://nivela.example.com \\
-  --code "CODIGO6"`;
+  -Code "ABC123"`;
+const server: [string, string] = ['--server', 'La dirección de tu servidor. Si aún no tienes HTTPS, escribe <code>http://</code>, la IP y <code>:8088</code>. Si el servidor es tu teléfono, el puerto es <code>:17580</code>.'];
+const code: [string, string] = ['--code', 'El código de 6 caracteres que generaste. Sirve una vez.'];
 ---
 
 <DocsLayout
-  title="Red Mesh doméstica"
-  eyebrow="Cobertura BLE en casa"
-  description="Elimina zonas muertas de Bluetooth convirtiendo laptops, Raspberry Pi, teléfonos Android viejos o ESP32 en nodos pasivos silenciosos (~5 MB de RAM, sin Docker)."
+  title="Red Mesh"
+  eyebrow="Red Mesh"
+  product="mesh"
+  description="Pon equipos que ya tienes en los cuartos donde el teléfono pierde la señal del sensor. Escuchan por Bluetooth y avisan a tu servidor."
   headings={headings}
 >
-  <h2 id="que-es">Qué resuelve la Red Mesh</h2>
+  <h2 id="directa">Instalación directa</h2>
   <p>
-    Cuando dejas tu teléfono cargando en otro cuarto, el Bluetooth del sensor pierde alcance. Con
-    <strong>Nivela Mesh</strong> repartes nodos ligeros por tus habitaciones: escuchan anuncios BLE de forma pasiva
-    (sin interferir con tu teléfono), reportan la intensidad de señal (RSSI) a <code>back/</code> y reenvían lecturas
-    con deduplicación automática por <code>(sensorId, bucket_15s)</code>.
+    Genera un código en la app, en <strong>Hogar → Agregar / gestionar nodos Mesh</strong>, o en la web, en
+    <strong>Configuración → Conectar teléfono o nodo → Nodo Mesh</strong>. Luego pega el comando de tu equipo, con tu
+    dirección y tu código en lugar de los del ejemplo.
+  </p>
+  <OsCodeBlock
+    where="El nodo"
+    linux={{ label: 'Instalar en Linux y Raspberry Pi', code: linux }}
+    macos={{ label: 'Instalar en macOS', code: macos }}
+    windows={{
+      label: 'Instalar en Windows (PowerShell)',
+      intro: 'Abre <strong>PowerShell</strong> desde el menú Inicio. No hace falta ser administrador.',
+      code: windows,
+    }}
+  />
+  <p>
+    Al terminar, escribe <code>nivela status</code>: te dice si ya está en línea. Más abajo está
+    <a href="#instalar">explicado cada comando</a> y cómo usar <a href="#android">un Android viejo</a>.
   </p>
 
-  <h2 id="simulador">Cómo funciona el relevo automático</h2>
+  <h2 id="que-es">Para qué sirve</h2>
   <p>
-    Como casi todos los sensores CGM solo admiten una conexión GATT activa a la vez, el servidor aplica suavizado EMA
-    al RSSI, histéresis de <strong>+8 dB</strong> y una permanencia mínima (<em>dwell</em>) de <strong>45 segundos</strong>
-    para evitar saltos constantes entre cuartos.
+    El Bluetooth de un sensor alcanza unos metros. Si dejas el teléfono cargando en otro cuarto, puede perderlo. Un nodo es
+    un equipo que escucha en ese cuarto y manda a tu servidor qué sensor oye y con cuánta señal.
+  </p>
+  <ul>
+    <li>Con <strong>AiDEX X</strong>, el nodo también puede leer la glucosa de lo que el sensor anuncia, sin conectarse a él.</li>
+    <li>Con los demás sensores, informa de la presencia y la señal. La lectura la sigue haciendo tu teléfono.</li>
+  </ul>
+  <p>
+    Escuchar no interfiere con el teléfono. Los nodos necesitan un servidor: puede ser <a href="/servidor">un equipo
+    tuyo</a> o <a href="#telefono">tu propio teléfono Android</a>.
   </p>
 
+  <h2 id="telefono">Con tu teléfono como servidor</h2>
+  <p>No necesitas Docker ni otro equipo encendido. Los nodos hablan con tu teléfono por el Wi-Fi de tu casa.</p>
+  <ol>
+    <li>En la app, abre <strong>Hogar</strong> y enciende <strong>Servidor en este teléfono</strong>.</li>
+    <li>
+      En <strong>Redes Wi-Fi seguras</strong>, toca <strong>Agregar</strong> junto al nombre de tu Wi-Fi. Si no aparece, toca
+      <strong>Permitir leer Wi-Fi</strong>: Android pide el permiso de ubicación para mostrarlo.
+    </li>
+    <li>
+      Toca <strong>Agregar / gestionar nodos Mesh</strong> y genera el código. No pide ninguna clave: este teléfono ya es el
+      administrador.
+    </li>
+    <li>
+      Escanea el QR con un Android viejo, o copia el comando para tu computadora. Ya lleva la dirección de tu teléfono, como
+      <code>http://192.168.1.34:17580</code>.
+    </li>
+  </ol>
+
+  <h3 id="wifi-seguras">Qué hacen las redes Wi-Fi seguras</h3>
+  <ul>
+    <li><strong>Al salir de casa</strong>, el servidor se pausa solo. Así no queda abierto en el Wi-Fi de un café o del trabajo.</li>
+    <li><strong>Al volver</strong>, abre Nivela para que se encienda: Android no deja leer el nombre del Wi-Fi en segundo plano.</li>
+    <li><strong>Mientras tanto</strong>, los nodos guardan sus lecturas y las mandan cuando el teléfono vuelve.</li>
+    <li><strong>Si no agregas ninguna</strong>, el servidor queda encendido en cualquier red.</li>
+  </ul>
+  <Note>
+    <p>
+      Mientras tu teléfono lee el sensor, manda él. Si pasa 7 minutos sin leerlo, <strong>Hoy</strong>, la notificación y
+      las alarmas usan las lecturas de tus nodos, y arriba dice <strong>Desde un nodo</strong>.
+    </p>
+    <p>
+      Solo cuentan las del sensor que tienes puesto en ese teléfono. Si alguien más en casa usa otro, sus lecturas no se
+      mezclan con las tuyas ni hacen sonar tus alarmas.
+    </p>
+    <p>
+      Si el router le cambia la dirección al teléfono, los nodos dejan de encontrarlo. Resérvale una dirección fija en los
+      ajustes del router.
+    </p>
+  </Note>
+
+  <h2 id="relevo">Cómo se reparten los nodos</h2>
+  <p>
+    El servidor compara la señal de cada nodo y elige el que mejor oye el sensor. Solo cambia cuando otro lo oye claramente
+    mejor (8 dB más) y han pasado 45 segundos, para no saltar de un cuarto a otro sin motivo.
+  </p>
   <MeshFlowDiagram client:visible />
 
-  <h2 id="instalar">Instalar nodos nativos (sin Docker)</h2>
+  <h2 id="codigo">1. Genera un código</h2>
+  <ol>
+    <li>
+      En la web, abre <strong>Configuración → Conectar teléfono o nodo</strong> y elige <strong>Nodo Mesh</strong>. En la
+      app está en <strong>Hogar → Agregar / gestionar nodos Mesh</strong>.
+    </li>
+    <li>Escribe un nombre y la habitación. Así lo reconocerás después.</li>
+    <li>Genera el código. Dura 5 minutos y sirve una vez.</li>
+  </ol>
   <p>
-    GitHub Actions compila binarios listos para descargar en <strong>GitHub Releases</strong> para Linux x86_64/ARM64
-    (Raspberry Pi), Windows <code>.exe</code> silencioso, macOS y Android <code>.apk</code>.
-  </p>
-  <p>
-    Cada nodo usa su propio token. Genera un código de <strong>Nodo Mesh</strong> en la web o en la app
-    (<strong>Hogar → Agregar / gestionar nodos Mesh</strong>): sirve una vez, caduca en 5 minutos y trae el comando listo
-    para copiar. El QR es para un teléfono Android viejo con la app <strong>Nivela Mesh</strong>.
-  </p>
-
-  <h3>Linux / Raspberry Pi (servicio systemd)</h3>
-  <CodeBlock code={linuxInstall} label="Linux · systemd" />
-
-  <h3>Windows 10 / 11 (segundo plano sin ventana de consola)</h3>
-  <CodeBlock code={winInstall} label="Windows · PowerShell" />
-
-  <h3>macOS (LaunchAgent)</h3>
-  <CodeBlock code={macInstall} label="macOS · Terminal" />
-
-  <h3>Teléfonos Android viejos</h3>
-  <p>
-    Instala <code>nivela-mesh-android.apk</code>, pega la dirección de tu servidor, tu token y el nombre del cuarto, y
-    toca <strong>Iniciar servicio Mesh</strong>. Arranca automáticamente tras cada reinicio.
+    Ahí mismo puedes copiar el comando con tu dirección y tu código ya puestos. Si la app está
+    conectada a un servidor propio, necesita permisos de administrador: se marcan <a href="/servidor#vincular">al vincularla</a>.
   </p>
 
-  <h2 id="esp32">Nodos dedicados de bajo costo (ESP32)</h2>
+  <h2 id="instalar">2. Instala el nodo</h2>
+  <p>En los ejemplos, cambia <code>https://nivela.example.com</code> y <code>ABC123</code> por lo tuyo.</p>
+
+  <OsCodeBlock
+    where="El nodo"
+    title="Instalar el nodo"
+    linux={{
+      label: 'Instalar en Linux y Raspberry Pi',
+      code: linux,
+      parts: [
+        ['curl -fsSL …', 'Descarga el instalador. Puedes <a href="' + raw + '/install-linux.sh">leerlo antes</a> si quieres.'],
+        ['sudo bash -s --', 'Lo ejecuta como administrador, porque instala un servicio. Lo que sigue son sus opciones.'],
+        server,
+        code,
+      ],
+      expect: 'Nivela Mesh instalado y corriendo en segundo plano.',
+      expectNote: 'Arranca solo al encender el equipo. Funciona en PC (x86_64) y en Raspberry Pi 3, 4, 5 y Zero 2 W con sistema de 64 bits.',
+    }}
+    macos={{
+      label: 'Instalar en macOS',
+      code: macos,
+      parts: [
+        ['curl … | bash -s --', 'Descarga el instalador y lo ejecuta con tu usuario, sin <code>sudo</code>.'],
+        server,
+        code,
+      ],
+      expectNote: 'macOS pedirá permiso de Bluetooth. Sin él, el nodo no oye nada. Funciona en Mac con chip Apple y con Intel.',
+    }}
+    windows={{
+      label: 'Instalar en Windows (PowerShell)',
+      intro: 'Abre <strong>PowerShell</strong> desde el menú Inicio. No hace falta ser administrador.',
+      code: windows,
+      parts: [
+        ['Invoke-WebRequest', 'Descarga el instalador en tu carpeta temporal.'],
+        ['-ExecutionPolicy Bypass', 'Permite ejecutar este archivo, solo esta vez. No cambia la configuración de Windows.'],
+        ['-Server', server[1]],
+        ['-Code', code[1]],
+      ],
+      expectNote: 'El nodo queda en segundo plano, sin ventana, y arranca al iniciar sesión. Abre otra ventana de PowerShell para usar el comando <code>nivela</code>.',
+    }}
+  />
+
+  <h3 id="android">Un Android viejo</h3>
+  <ol>
+    <li>
+      Descarga <a href={meshFile('nivela-mesh-android.apk')}>nivela-mesh-android.apk</a> en ese teléfono (Android 8 o más nuevo) y
+      ábrelo para instalarlo.
+    </li>
+    <li>Escanea con la cámara el QR de <strong>Nodo Mesh</strong> y confirma que el servidor es el tuyo.</li>
+    <li>
+      Si no lo lee, abre <strong>Nivela Mesh</strong>, escribe la dirección y el código, y toca
+      <strong>Canjear código Mesh</strong>.
+    </li>
+    <li>Toca <strong>Iniciar servicio Mesh</strong> y acepta los permisos de Bluetooth y notificaciones.</li>
+  </ol>
+  <p>Déjalo enchufado y en el mismo Wi-Fi. Sigue escuchando con la pantalla apagada y arranca solo si se reinicia.</p>
+
+  <h2 id="comprobar">3. Comprueba que funciona</h2>
+  <CodeBlock
+    where="El nodo"
+    label="Ver el estado"
+    code="nivela status"
+    expect={`● En línea · llegó al servidor hace 5 s
+
+Últ. pulso  2026-12-29 18:20:41 (hace 5 s)
+Sensor      x22000DEMO1 · -58 dBm · excelente
+Nodo        PC Oficina (pc-oficina)
+Habitación  Oficina
+Servicio    ✓ Corriendo (systemd)`}
+    expectNote="El nodo también aparece en la web y en la pestaña <strong>Hogar</strong> de la app. Todo lo demás está en <a href='/comando-nivela'>Comando nivela</a>."
+  />
+
+  <h2 id="opciones">Opciones del instalador</h2>
+  <p>Son opcionales. El nombre y la habitación se toman del código.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Linux y macOS</th><th>Windows</th><th>Para qué sirve</th></tr></thead>
+      <tbody>
+        <tr><td><code>--name</code></td><td><code>-Name</code></td><td>Otro nombre para el nodo.</td></tr>
+        <tr><td><code>--room</code></td><td><code>-Room</code></td><td>Otra habitación.</td></tr>
+        <tr><td><code>--node-id</code></td><td><code>-NodeId</code></td><td>Identificador interno. Normalmente es el nombre del equipo.</td></tr>
+        <tr><td><code>--watch-sensor</code></td><td><code>-WatchSensors</code></td><td>Número de serie de un sensor que el nodo no reconoce solo.</td></tr>
+        <tr><td><code>--relay-addr</code></td><td><code>-RelayAddr</code></td><td>Recibe datos de otros nodos de tu red, por ejemplo <code>0.0.0.0:17585</code>.</td></tr>
+        <tr><td><code>--relay-key</code></td><td><code>-RelayKey</code></td><td>La clave para esos datos. Si no la pones, el instalador crea una y la muestra.</td></tr>
+        <tr><td><code>--binary</code></td><td><code>-Binary</code></td><td>Usa un programa que ya descargaste, en vez de bajarlo.</td></tr>
+        <tr><td><code>--uninstall</code></td><td><code>-Uninstall</code></td><td>Quita el nodo por completo.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <Note>
+    <p>Un nodo no acepta el secreto del servidor. Siempre usa un código, o la clave <code>niv_dev_…</code> que recibió con él.</p>
+  </Note>
+
+  <h2 id="esp32">ESP32</h2>
   <p>
-    En <code>mesh/esp32/README.md</code> tienes la guía de hardware y firmware en Rust (<code>esp-rs</code> + NimBLE)
-    para placas <strong>ESP32-C3</strong> (~$4 USD, escucha pasiva) y <strong>ESP32-S3</strong> (~$6 USD, con RAM
-    suficiente para futuros drivers GATT de <code>nivela-core</code>).
+    Hay un <a href="https://github.com/DawntDev/Nivela/blob/master/mesh/esp32/README.md">diseño para placas ESP32-C3 y ESP32-S3</a>,
+    que cuestan unos dólares. Es para quien sabe programarlas: todavía no hay un programa listo para instalar.
   </p>
 </DocsLayout>

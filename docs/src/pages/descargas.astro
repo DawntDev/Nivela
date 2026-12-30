@@ -1,0 +1,122 @@
+---
+import DocsLayout from '../layouts/DocsLayout.astro';
+import OsCodeBlock from '../components/OsCodeBlock.astro';
+import Note from '../components/Note.astro';
+import { MESH_RELEASE, REPO, VERSIONS, meshFile } from '../data/versions';
+
+const headings = [
+  { id: 'versiones', label: 'Versiones actuales' },
+  { id: 'app', label: 'App Android' },
+  { id: 'mesh', label: 'Red Mesh' },
+  { id: 'servidor', label: 'Servidor y web' },
+  { id: 'comprobar', label: 'Comprobar una descarga' },
+  { id: 'numeros', label: 'Qué significan los números' },
+];
+
+const files = [
+  ['Android 8 o más nuevo', 'nivela-mesh-android.apk'],
+  ['Windows 10 y 11', 'nivela-mesh-windows-x86_64.exe'],
+  ['Linux en PC', 'nivela-mesh-linux-x86_64'],
+  ['Raspberry Pi (64 bits)', 'nivela-mesh-linux-aarch64'],
+  ['Mac con chip Apple', 'nivela-mesh-macos-arm64'],
+  ['Mac con Intel', 'nivela-mesh-macos-x86_64'],
+];
+---
+
+<DocsLayout
+  title="Descargas y versiones"
+  eyebrow="Primeros pasos"
+  description="Qué versión tiene cada pieza de Nivela, de dónde se baja y cómo saber cuál tienes instalada."
+  headings={headings}
+>
+  <h2 id="versiones">Versiones actuales</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Pieza</th><th>Versión</th><th>Cómo ver la que tienes</th></tr></thead>
+      <tbody>
+        <tr><th>App Android</th><td class="tnum" style="color: var(--ink); font-weight: 600">{VERSIONS.app}</td><td>En Android: Ajustes → Aplicaciones → Nivela, al final de la pantalla.</td></tr>
+        <tr><th>Red Mesh</th><td class="tnum" style="color: var(--ink); font-weight: 600">{VERSIONS.mesh}</td><td><code>nivela-mesh --version</code></td></tr>
+        <tr><th>Servidor</th><td class="tnum" style="color: var(--ink); font-weight: 600">{VERSIONS.server}</td><td><code>curl http://localhost:8088/health</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Cada pieza avanza a su ritmo: no hace falta que los números coincidan.</p>
+
+  <h2 id="app">App Android</h2>
+  <p>
+    La {VERSIONS.app} es la primera versión con numeración propia. Todavía no hay un APK publicado; cuando lo haya, estará en
+    <a href={`${REPO}/releases`}>GitHub Releases</a>. Mientras tanto, se compila desde el código con Android Studio.
+  </p>
+  <Note>
+    <p>
+      Antes la app mostraba 12.0.4, el número de Juggluco, el proyecto en el que se basa. Pasar de 12.0.4 a {VERSIONS.app} es
+      normal y no borra tus datos.
+    </p>
+  </Note>
+
+  <h2 id="mesh">Red Mesh</h2>
+  <p>
+    En Linux, Windows y macOS no hace falta descargar nada a mano: lo hace <a href="/mesh#instalar">el instalador</a>. Estos
+    son los archivos de la <a href={MESH_RELEASE}>versión {VERSIONS.mesh}</a>:
+  </p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Equipo</th><th>Archivo</th></tr></thead>
+      <tbody>
+        {files.map(([device, file]) => <tr><th>{device}</th><td><a href={meshFile(file)}>{file}</a></td></tr>)}
+        <tr><th>Para comprobarlos</th><td><a href={meshFile('SHA256SUMS.txt')}>SHA256SUMS.txt</a></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="servidor">Servidor y web</h2>
+  <p>
+    Se construyen en tu equipo a partir del código, con Docker. Sigue la guía <a href="/servidor">Instalar el servidor</a>, o
+    <a href="/actualizar#servidor">Actualizar</a> si ya lo tienes.
+  </p>
+
+  <h2 id="comprobar">Comprobar una descarga</h2>
+  <p>Sirve para saber que un archivo llegó completo y es el original. Descarga también <code>SHA256SUMS.txt</code> en la misma carpeta.</p>
+  <OsCodeBlock
+    where="Tu PC"
+    title="Comprobar SHA-256"
+    linux={{
+      label: 'Comprobar en Linux',
+      code: 'sha256sum --check --ignore-missing SHA256SUMS.txt',
+      parts: [
+        ['--check', 'Compara cada archivo con la lista.'],
+        ['--ignore-missing', 'No se queja de los que no descargaste.'],
+      ],
+      expect: 'nivela-mesh-android.apk: OK',
+      expectNote: 'Si dice <code>FAILED</code>, borra el archivo y vuelve a descargarlo.',
+    }}
+    macos={{
+      label: 'Comprobar en macOS',
+      code: 'shasum -a 256 --check --ignore-missing SHA256SUMS.txt',
+      parts: [
+        ['shasum -a 256', 'Calcula la firma SHA-256 con la herramienta incluida en macOS.'],
+        ['--check', 'Compara cada archivo con la lista.'],
+        ['--ignore-missing', 'No se queja de los que no descargaste.'],
+      ],
+      expect: 'nivela-mesh-macos-arm64: OK',
+      expectNote: 'Si dice <code>FAILED</code>, borra el archivo y vuelve a descargarlo.',
+    }}
+    windows={{
+      label: 'Comprobar en Windows (PowerShell)',
+      intro: 'Abre <strong>PowerShell</strong> en la carpeta donde descargaste el archivo.',
+      code: String.raw`Get-FileHash .\nivela-mesh-windows-x86_64.exe`,
+      parts: [
+        ['Get-FileHash', 'Calcula el SHA-256 del archivo descargado.'],
+      ],
+      expectNote: 'El valor de <code>Hash</code> debe ser igual al de la lista, sin importar mayúsculas.',
+    }}
+  />
+
+  <h2 id="numeros">Qué significan los números</h2>
+  <p>En <strong>0.1.0</strong>, de izquierda a derecha:</p>
+  <ul>
+    <li><strong>0</strong>: mientras sea cero, Nivela está en desarrollo y pueden cambiar cosas importantes.</li>
+    <li><strong>1</strong>: sube cuando hay funciones nuevas.</li>
+    <li><strong>0</strong>: sube cuando solo se corrigen errores.</li>
+  </ul>
+</DocsLayout>

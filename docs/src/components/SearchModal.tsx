@@ -6,6 +6,7 @@ import { X } from '@phosphor-icons/react/dist/csr/X';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { NAV_ITEMS, WALKTHROUGHS } from '../data/nav';
+import { withBase } from '../lib/base';
 
 interface Result {
   title: string;
@@ -15,20 +16,23 @@ interface Result {
   haystack: string;
 }
 
+/** Minúsculas y sin acentos: «configuracion» encuentra «Configuración». */
+const plain = (text: string) => text.normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase();
+
 const INDEX: Result[] = [
   ...NAV_ITEMS.map((item) => ({
     title: item.title,
     summary: item.summary,
     href: item.href,
     kind: 'Página' as const,
-    haystack: `${item.title} ${item.summary} ${item.keywords.join(' ')}`.toLowerCase(),
+    haystack: plain(`${item.title} ${item.summary} ${item.keywords.join(' ')}`),
   })),
   ...WALKTHROUGHS.map((v) => ({
     title: v.title,
     summary: v.summary,
-    href: `/recorridos#${v.id}`,
+    href: withBase(`/recorridos#${v.id}`),
     kind: 'Video' as const,
-    haystack: `${v.title} ${v.summary} ${v.badge} ${v.chapters.map((c) => `${c.label} ${c.detail}`).join(' ')}`.toLowerCase(),
+    haystack: plain(`${v.title} ${v.summary} ${v.badge} ${v.chapters.map((c) => `${c.label} ${c.detail}`).join(' ')}`),
   })),
 ];
 
@@ -40,7 +44,7 @@ export function SearchModal() {
   const reduce = useReducedMotion();
 
   const results = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = plain(query.trim());
     if (!q) return INDEX.slice(0, 7);
     const terms = q.split(/\s+/);
     return INDEX.filter((item) => terms.every((t) => item.haystack.includes(t)));
@@ -95,7 +99,7 @@ export function SearchModal() {
         <MagnifyingGlass size={18} weight="bold" />
         <span className="hidden sm:inline">Buscar</span>
         <kbd
-          className="hidden rounded-md px-1.5 py-0.5 text-[11px] font-bold sm:inline"
+          className="whitespace-nowrap hidden rounded-md px-1.5 py-0.5 text-[11px] font-bold sm:inline"
           style={{ backgroundColor: 'var(--surface-subtle)', color: 'var(--ink)' }}
         >
           Ctrl K
@@ -162,7 +166,7 @@ export function SearchModal() {
               <div className="max-h-[55vh] overflow-y-auto p-2">
                 {results.length === 0 ? (
                   <p className="px-4 py-8 text-center text-sm" style={{ color: 'var(--muted)' }}>
-                    No encontramos coincidencias para «{query}». Prueba con «QR», «AiDEX», «embebido» o «Docker».
+                    No encontramos coincidencias para «{query}». Prueba con «QR», «AiDEX», «alarma» o «Docker».
                   </p>
                 ) : (
                   <ul className="flex flex-col gap-1">

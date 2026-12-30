@@ -4,108 +4,116 @@ import { DeviceMobileCamera } from '@phosphor-icons/react/dist/csr/DeviceMobileC
 import { MagnifyingGlass } from '@phosphor-icons/react/dist/csr/MagnifyingGlass';
 import { motion, useReducedMotion } from 'motion/react';
 import { useMemo, useState } from 'react';
+import { SensorArt, type SensorArtId } from './SensorArt';
 
 type Method = 'Todos' | 'BLE automático' | 'NFC + BLE' | 'QR / Código';
 
 interface SensorFamily {
   name: string;
+  art: SensorArtId;
   models: string;
   method: Exclude<Method, 'Todos'>;
-  rustCore: string;
   notes: string;
+  /** La app ya entiende el protocolo, pero todavía no se conecta (Support.Protocol en Sensors.kt). */
+  soon?: boolean;
 }
 
 const SENSORS: SensorFamily[] = [
   {
     name: 'AiDEX X / LinX / Lumi',
-    models: 'AiDEX X, LinX, Ottai OEM compatibles',
+    art: 'aidex',
+    models: 'AiDEX X, LinX, Lumi, Smart',
     method: 'BLE automático',
-    rustCore: 'core/src/drivers/aidex_x.rs',
-    notes: 'Detección directa por Bluetooth desde la hoja «Emparejar sensor» sin necesidad de QR.',
+    notes: 'Aparece solo al buscar por Bluetooth. No hace falta escanear nada.',
   },
   {
     name: 'FreeStyle Libre 2 / 2+',
+    art: 'libre',
     models: 'Libre 2 EU, US 14-Day, Libre 2 Plus',
     method: 'NFC + BLE',
-    rustCore: 'core/src/drivers/libre2.rs',
-    notes: 'Activación y lectura inicial por NFC; streaming continuo minuto a minuto por Bluetooth.',
+    notes: 'Acerca la parte trasera del teléfono al sensor. Después, las lecturas llegan solas por Bluetooth.',
   },
   {
     name: 'FreeStyle Libre 3 / 3+ / Lingo',
+    art: 'libre',
     models: 'Libre 3, Libre 3 Plus, Lingo',
     method: 'NFC + BLE',
-    rustCore: 'core/src/drivers/libre3.rs',
-    notes: 'Emparejado inicial por NFC y actualizaciones en tiempo real por BLE.',
+    notes: 'Acerca la parte trasera del teléfono al sensor. Después, las lecturas llegan solas por Bluetooth.',
   },
   {
     name: 'Dexcom G7 / ONE+',
+    art: 'dexcom',
     models: 'Dexcom G7, Dexcom ONE+',
     method: 'QR / Código',
-    rustCore: 'core/src/drivers/dexcom.rs',
-    notes: 'Autenticación P-256 EC-JPAKE con el código de 4 dígitos o QR del aplicador.',
+    notes: 'Con el código de 4 números o el QR del aplicador.',
   },
   {
     name: 'Sibionics GS1 / GS2',
+    art: 'sibionics',
     models: 'Sibionics GS1, GS2',
     method: 'QR / Código',
-    rustCore: 'core/src/drivers/sibionics.rs',
-    notes: 'Escaneo de QR de la caja o del sensor con cifrado RC4 y recuperación de historial.',
+    notes: 'Escanea el QR de la caja.',
   },
   {
     name: 'Sibionics GS3 (V3)',
+    art: 'sibionics',
     models: 'Sibionics GS3 V3',
     method: 'QR / Código',
-    rustCore: 'core/src/drivers/sibionics3.rs',
-    notes: 'Protocolo AES-128-OFB por paquete con sincronización de historial.',
+    notes: 'Escanea el QR de la caja.',
   },
   {
     name: 'Accu-Chek SmartGuide',
+    art: 'accuchek',
     models: 'Accu-Chek SmartGuide',
     method: 'QR / Código',
-    rustCore: 'core/src/drivers/accu_chek.rs',
-    notes: 'Lecturas ShortFloat, códigos de estado y detección de valores < 40 mg/dL.',
+    notes: 'Escanea el código de la caja.',
   },
   {
     name: 'CareSens Air',
+    art: 'caresens',
     models: 'CareSens Air',
     method: 'QR / Código',
-    rustCore: 'core/src/drivers/caresens_air.rs',
-    notes: 'Paquetes ADC de 30 muestras con compensación de temperatura.',
+    notes: 'Escanea el código de la caja.',
   },
   {
     name: 'Sinocare iCan',
+    art: 'ican',
     models: 'iCan i3, i6, i7',
     method: 'QR / Código',
-    rustCore: 'core/src/drivers/ican.rs',
-    notes: 'Driver abierto portado a Rust (AES-128-ECB/CBC-PKCS7 y notificaciones de 19 bytes).',
+    notes: 'Todavía no se conecta con Nivela.',
+    soon: true,
   },
   {
     name: 'Yuwell Anytime',
+    art: 'anytime',
     models: 'Anytime CT2, CT3, CT4, CT5',
     method: 'BLE automático',
-    rustCore: 'core/src/drivers/anytime.rs',
-    notes: 'Driver abierto portado a Rust con registros crudos y computados.',
+    notes: 'Todavía no se conecta con Nivela.',
+    soon: true,
   },
   {
     name: 'Medtrum TouchCare Nano',
+    art: 'medtrum',
     models: 'TouchCare Nano, EasySense',
     method: 'BLE automático',
-    rustCore: 'core/src/drivers/medtrum.rs',
-    notes: 'Driver abierto en Rust con anuncios 0x4781 y paquetes CGM_DATA.',
+    notes: 'Todavía no se conecta con Nivela.',
+    soon: true,
   },
   {
     name: 'Ottai M8 / X1 (SyAi)',
+    art: 'ottai',
     models: 'Ottai M8, X1, SyAi',
     method: 'BLE automático',
-    rustCore: 'core/src/drivers/ottai.rs',
-    notes: 'Framing BLE de 8/9 bytes con validación de señal y promedios.',
+    notes: 'Todavía no se conecta con Nivela.',
+    soon: true,
   },
   {
     name: 'Glutec MQ',
+    art: 'glutec',
     models: 'RGMS-30, V3',
     method: 'BLE automático',
-    rustCore: 'core/src/drivers/glutec_mq.rs',
-    notes: 'Protocolo Nordic UART con verificación CRC16-Modbus.',
+    notes: 'Todavía no se conecta con Nivela.',
+    soon: true,
   },
 ];
 
@@ -185,11 +193,25 @@ export function SensorExplorer() {
               transition={{ duration: 0.28, ease: [0.23, 1, 0.32, 1] }}
               className="panel flex flex-col justify-between gap-3 p-5"
             >
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="font-display text-lg font-bold" style={{ margin: 0, color: 'var(--ink)' }}>
+              <div className="flex items-start gap-4">
+                <SensorArt id={sensor.art} className="h-20 w-20 shrink-0" />
+                <div className="min-w-0">
+                  <h3 className="font-display text-lg font-bold leading-snug" style={{ margin: 0, color: 'var(--ink)' }}>
                     {sensor.name}
                   </h3>
+                  <p className="text-sm" style={{ color: 'var(--muted)', margin: '0.2rem 0 0' }}>
+                    {sensor.models}
+                  </p>
+                  <p className="text-[0.9375rem] leading-relaxed" style={{ color: 'var(--ink)', margin: '0.6rem 0 0' }}>
+                    {sensor.notes}
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm font-bold" style={{ margin: 0, color: sensor.soon ? 'color-mix(in oklab, var(--high) 80%, var(--ink))' : 'var(--in-range)' }}>
+                  {sensor.soon ? '○ En preparación' : '● Se conecta hoy'}
+                </p>
+                {!sensor.soon && (
                   <span
                     className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold"
                     style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
@@ -197,16 +219,7 @@ export function SensorExplorer() {
                     <Icon size={14} weight="bold" />
                     {sensor.method}
                   </span>
-                </div>
-                <p className="mt-1 text-xs font-semibold" style={{ color: 'var(--muted)', margin: '0.25rem 0 0' }}>
-                  {sensor.models}
-                </p>
-                <p className="mt-2.5 text-sm leading-relaxed" style={{ color: 'var(--muted)', margin: '0.6rem 0 0' }}>
-                  {sensor.notes}
-                </p>
-              </div>
-              <div className="border-t pt-2.5 text-xs font-mono" style={{ borderColor: 'var(--border)', color: 'var(--muted)' }}>
-                Rust core: <code>{sensor.rustCore}</code>
+                )}
               </div>
             </motion.div>
           );

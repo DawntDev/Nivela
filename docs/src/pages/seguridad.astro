@@ -1,0 +1,114 @@
+---
+import DocsLayout from '../layouts/DocsLayout.astro';
+import CodeBlock from '../components/CodeBlock.astro';
+import Note from '../components/Note.astro';
+
+const headings = [
+  { id: 'basico', label: 'Lo básico' },
+  { id: 'por-que', label: 'Para qué sirve HTTPS' },
+  { id: 'tailscale', label: 'Opción 1: Tailscale' },
+  { id: 'caddy', label: 'Opción 2: tu dominio con Caddy' },
+  { id: 'otros', label: 'Si ya usas otro proxy' },
+  { id: 'perdido', label: 'Si pierdes un teléfono' },
+  { id: 'filtrado', label: 'Si se filtra el secreto' },
+];
+
+const caddy = `nivela.tudominio.com {
+	reverse_proxy localhost:8088
+}`;
+---
+
+<DocsLayout
+  title="Seguridad y HTTPS"
+  eyebrow="Tu servidor"
+  product="server"
+  description="Tu glucosa es información médica. Aquí están las decisiones que la protegen, de la más importante a la menos."
+  headings={headings}
+>
+  <h2 id="basico">Lo básico</h2>
+  <ol>
+    <li>Usa un <a href="/servidor#secreto">secreto generado al azar</a>. Nunca lo dejes vacío.</li>
+    <li>Si alguien más usa tu red, pon <code>NIVELA_PUBLIC_READ=false</code>. <a href="/configuracion#cambiar">Cómo hacerlo</a>.</li>
+    <li>No abras el puerto 8088 en tu router. Para entrar desde fuera, usa una de las opciones de abajo.</li>
+    <li>Da a cada persona su propio acceso: un teléfono vinculado o un enlace que caduque. No compartas el secreto.</li>
+  </ol>
+
+  <h2 id="por-que">Para qué sirve HTTPS</h2>
+  <p>Cifra lo que viaja entre tus equipos y el servidor. Sin él, además, no funcionan:</p>
+  <ul>
+    <li>El QR para vincular teléfonos, que siempre apunta a una dirección <code>https://</code>.</li>
+    <li>Los avisos del navegador.</li>
+    <li>Instalar la web como app con todas sus funciones.</li>
+  </ul>
+
+  <h2 id="tailscale">Opción 1: Tailscale</h2>
+  <p>
+    La más sencilla si solo vas a entrar tú o tu familia. <a href="https://tailscale.com/download">Tailscale</a> une tus equipos en
+    una red privada: no necesitas dominio ni abrir puertos, y nadie de fuera puede entrar.
+  </p>
+  <CodeBlock
+    where="El servidor"
+    label="Publicar Nivela en tu red privada"
+    code="sudo tailscale serve --bg 8088"
+    parts={[
+      ['tailscale serve', 'Da a tu servidor una dirección HTTPS que solo ven tus equipos.'],
+      ['--bg', 'Lo deja activo aunque cierres la terminal.'],
+      ['8088', 'El puerto donde está Nivela.'],
+    ]}
+    expectNote="Una dirección como <code>https://servidor.tu-red.ts.net</code>. Si te pide activar HTTPS, abre el enlace que muestra y acéptalo."
+  />
+  <p>
+    Instala Tailscale también en tu teléfono, con la misma cuenta. El nombre de tu equipo aparece en un registro público de
+    certificados, así que no le pongas uno que te identifique.
+  </p>
+
+  <h2 id="caddy">Opción 2: tu dominio con Caddy</h2>
+  <p>
+    <a href="https://caddyserver.com/docs/install">Caddy</a> consigue y renueva el certificado solo. Tu dominio debe apuntar a tu
+    equipo, y los puertos 80 y 443 deben llegar hasta Caddy.
+  </p>
+  <CodeBlock
+    where="El servidor"
+    label="/etc/caddy/Caddyfile"
+    code={caddy}
+    parts={[
+      ['nivela.tudominio.com', 'Cámbialo por tu dirección.'],
+      ['reverse_proxy', 'Pasa las visitas a Nivela, también las lecturas en vivo.'],
+    ]}
+  />
+  <CodeBlock
+    where="El servidor"
+    label="Aplicar"
+    code="sudo systemctl reload caddy"
+    expectNote="Nada. Abre <code>https://nivela.tudominio.com</code>: el candado puede tardar un minuto la primera vez."
+  />
+  <Note kind="warn" title="Esto queda en internet">
+    <p>Antes de abrirlo, pon <code>NIVELA_PUBLIC_READ=false</code>. Si no, cualquiera que encuentre la dirección verá tu glucosa.</p>
+  </Note>
+
+  <h2 id="otros">Si ya usas otro proxy</h2>
+  <p>Traefik, Nginx o Cloudflare Tunnel también sirven. Deben cumplir dos cosas:</p>
+  <ul>
+    <li>
+      Enviar las cabeceras <code>X-Forwarded-Host</code> y <code>X-Forwarded-Proto</code>. Con ellas se arma la dirección del QR.
+    </li>
+    <li>
+      No guardar en búfer <code>/api/nivela/stream</code>, por donde llegan las lecturas en vivo. En Nginx es
+      <code>proxy_buffering off;</code>.
+    </li>
+  </ul>
+
+  <h2 id="perdido">Si pierdes un teléfono</h2>
+  <ol>
+    <li>Entra a la web desde otro equipo y abre <strong>Configuración → Teléfonos vinculados</strong>.</li>
+    <li>Busca el teléfono y revócalo. Deja de tener acceso al momento.</li>
+    <li>Vincula el nuevo con otro código.</li>
+  </ol>
+  <p>No hace falta cambiar el secreto, salvo que lo hubieras escrito en el navegador de ese teléfono.</p>
+
+  <h2 id="filtrado">Si se filtra el secreto</h2>
+  <ol>
+    <li><a href="/configuracion#cambiar-secreto">Cámbialo</a> cuanto antes. El anterior deja de servir al aplicar el cambio.</li>
+    <li>Revisa los teléfonos, nodos y enlaces en <strong>Configuración</strong> y revoca los que no reconozcas.</li>
+  </ol>
+</DocsLayout>

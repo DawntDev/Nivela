@@ -13,10 +13,10 @@ const ROOMS = [
     leader: 'Laptop Oficina',
     nodes: [
       { name: 'Laptop Oficina', platform: 'Linux / Windows', rssi: -52, leader: true, icon: Laptop },
-      { name: 'Raspberry Pi Recámara', platform: 'Linux ARM64', rssi: -79, leader: false, icon: Cpu },
-      { name: 'Android Sala', platform: 'Servicio Android', rssi: -84, leader: false, icon: DeviceMobile },
+      { name: 'Raspberry Pi Recámara', platform: 'Linux de 64 bits', rssi: -79, leader: false, icon: Cpu },
+      { name: 'Android Sala', platform: 'Android viejo', rssi: -84, leader: false, icon: DeviceMobile },
     ],
-    reason: 'Señal -52 dBm (+27 dB por encima del segundo nodo). Toma el lease exclusivo de 45 s.',
+    reason: 'La laptop oye el sensor con −52 dBm, mucho mejor que las demás. Es la elegida.',
   },
   {
     id: 'recamara',
@@ -24,10 +24,10 @@ const ROOMS = [
     leader: 'Raspberry Pi Recámara',
     nodes: [
       { name: 'Laptop Oficina', platform: 'Linux / Windows', rssi: -81, leader: false, icon: Laptop },
-      { name: 'Raspberry Pi Recámara', platform: 'Linux ARM64', rssi: -49, leader: true, icon: Cpu },
-      { name: 'Android Sala', platform: 'Servicio Android', rssi: -74, leader: false, icon: DeviceMobile },
+      { name: 'Raspberry Pi Recámara', platform: 'Linux de 64 bits', rssi: -49, leader: true, icon: Cpu },
+      { name: 'Android Sala', platform: 'Android viejo', rssi: -74, leader: false, icon: DeviceMobile },
     ],
-    reason: 'Supera la histéresis de +8 dB tras el dwell de 45 s: el coordinador cede el relevo sin perder lecturas.',
+    reason: 'La Raspberry Pi ya lo oye más de 8 dB mejor y pasaron 45 segundos: toma el relevo.',
   },
   {
     id: 'sala',
@@ -35,10 +35,10 @@ const ROOMS = [
     leader: 'Android Sala',
     nodes: [
       { name: 'Laptop Oficina', platform: 'Linux / Windows', rssi: -88, leader: false, icon: Laptop },
-      { name: 'Raspberry Pi Recámara', platform: 'Linux ARM64', rssi: -76, leader: false, icon: Cpu },
-      { name: 'Android Sala', platform: 'Servicio Android', rssi: -54, leader: true, icon: DeviceMobile },
+      { name: 'Raspberry Pi Recámara', platform: 'Linux de 64 bits', rssi: -76, leader: false, icon: Cpu },
+      { name: 'Android Sala', platform: 'Android viejo', rssi: -54, leader: true, icon: DeviceMobile },
     ],
-    reason: 'Android Sala pasa a líder; los otros dos nodos quedan en escucha pasiva sin competir por GATT.',
+    reason: 'Ahora lo oye mejor el Android de la sala. Los otros dos siguen escuchando, por si te mueves.',
   },
 ] as const;
 
@@ -52,10 +52,10 @@ export function MeshFlowDiagram() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="font-display text-xl font-bold" style={{ margin: 0 }}>
-            Simulador de relevo automático (Leader Handoff)
+            Prueba el relevo
           </h3>
           <p className="mt-1 text-sm" style={{ color: 'var(--muted)', margin: '0.25rem 0 0' }}>
-            Elige en qué habitación estás para ver cómo el servidor coordina qué nodo escucha mejor tu sensor.
+            Elige dónde estás y mira qué nodo toma el turno.
           </p>
         </div>
 
@@ -113,7 +113,7 @@ export function MeshFlowDiagram() {
                   className="rounded-full px-2.5 py-0.5 text-[11px] font-bold"
                   style={{
                     backgroundColor: node.leader ? 'var(--in-range)' : 'var(--surface-subtle)',
-                    color: node.leader ? '#ffffff' : 'var(--muted)',
+                    color: node.leader ? 'var(--surface)' : 'var(--muted)',
                   }}
                 >
                   {node.leader ? 'Líder' : 'Pasivo'}
@@ -122,7 +122,7 @@ export function MeshFlowDiagram() {
 
               <div className="mt-4">
                 <div className="flex justify-between text-xs font-semibold">
-                  <span style={{ color: 'var(--muted)' }}>Señal BLE (EMA)</span>
+                  <span style={{ color: 'var(--muted)' }}>Señal</span>
                   <span className="tnum">{node.rssi} dBm</span>
                 </div>
                 <div className="mt-1.5 h-2 overflow-hidden rounded-full" style={{ backgroundColor: 'var(--surface-subtle)' }}>
@@ -150,7 +150,7 @@ export function MeshFlowDiagram() {
         </div>
         <div className="flex items-center gap-1.5 text-xs font-bold" style={{ color: 'var(--muted)' }}>
           <DesktopTower size={16} weight="bold" />
-          <span>Deduplicado en SQLite (bucket 15 s)</span>
+          <span>Si dos nodos envían la misma lectura, se guarda una sola vez</span>
         </div>
       </div>
     </div>
