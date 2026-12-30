@@ -1,6 +1,6 @@
 use tokio::sync::{mpsc, watch};
 
-use crate::sensors::BleAdvertisement;
+use nivela_core::mesh::BleAdvertisement;
 
 #[cfg(target_os = "linux")]
 #[path = "ble_bluez.rs"]

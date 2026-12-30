@@ -9,6 +9,9 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use chrono::Utc;
+use nivela_core::mesh::delivery::Reply;
+use nivela_core::mesh::spool::{EntrySpool, GlucoseEntry};
+use nivela_core::mesh::{MatchedSensor, NodeIdentity};
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -18,8 +21,6 @@ use tokio::sync::{watch, Mutex};
 use tracing::{info, warn};
 
 use crate::handoff::{HandoffManager, LeaseDecision};
-use crate::sensors::MatchedSensor;
-use crate::spool::{EntrySpool, GlucoseEntry};
 use crate::traffic::Traffic;
 use crate::update::{MeshTask, TaskReport};
 
@@ -48,15 +49,6 @@ pub struct HeartbeatResponse {
     pub tasks: Vec<MeshTask>,
 }
 
-/// Por qué no se pudo entregar un lote de lecturas.
-#[derive(Debug)]
-pub enum IngestError {
-    /// El servidor contestó que este contenido no le vale: insistir con lo mismo no sirve.
-    Rejected(String),
-    /// Sin conexión, sin permiso o servidor ocupado: el lote está bien y hay que esperar.
-    Unavailable(String),
-}
-
 #[derive(Debug, Clone, Deserialize)]
 pub struct IngestResponse {
     #[allow(dead_code)]
@@ -73,43 +65,19 @@ pub struct CoordinatorClient {
     http: Client,
     base_url: String,
     api_secret: String,
-    pub node_id: String,
-    pub node_name: String,
-    pub room: String,
-    pub platform: String,
-    pub capabilities: String,
-    pub version: String,
+    pub node: NodeIdentity,
     pub traffic: Arc<Traffic>,
 }
 
 impl CoordinatorClient {
-    pub fn new(
-        base_url: String,
-        api_secret: String,
-        node_id: String,
-        node_name: String,
-        room: String,
-        platform: String,
-        capabilities: String,
-    ) -> Self {
+    pub fn new(base_url: String, api_secret: String, node: NodeIdentity) -> Self {
         let http = Client::builder()
             .timeout(Duration::from_secs(12))
             .user_agent(format!("nivela-mesh/{}", env!("CARGO_PKG_VERSION")))
             .build()
             .expect("failed to build reqwest HTTP client");
 
-        Self {
-            http,
-            base_url: base_url.trim_end_matches('/').to_string(),
-            api_secret,
-            node_id,
-            node_name,
-            room,
-            platform,
-            capabilities,
-            version: env!("CARGO_PKG_VERSION").to_string(),
-            traffic: Arc::default(),
-        }
+        Self { http, base_url: base_url.trim_end_matches('/').to_string(), api_secret, node, traffic: Arc::default() }
     }
 
     /// Manda `body` y devuelve el código y el contenido de la respuesta, anotando cuánto se envió y recibió.
@@ -137,16 +105,7 @@ impl CoordinatorClient {
         sightings: &[MatchedSensor],
         task: Option<&TaskReport>,
     ) -> Result<HeartbeatResponse, String> {
-        let mut body = json!({
-            "nodeId": self.node_id,
-            "name": self.node_name,
-            "room": self.room,
-            "platform": self.platform,
-            "capabilities": self.capabilities,
-            "uptimeSecs": uptime_secs,
-            "version": self.version,
-            "sightings": sightings,
-        });
+        let mut body = self.node.message(uptime_secs, sightings, None);
         if let Some(report) = task {
             body["task"] = json!(report);
         }
@@ -168,33 +127,19 @@ impl CoordinatorClient {
         uptime_secs: i64,
         sightings: &[MatchedSensor],
         entries: &[GlucoseEntry],
-    ) -> Result<IngestResponse, IngestError> {
-        let body = json!({
-            "nodeId": self.node_id,
-            "name": self.node_name,
-            "room": self.room,
-            "platform": self.platform,
-            "capabilities": self.capabilities,
-            "uptimeSecs": uptime_secs,
-            "version": self.version,
-            "sightings": sightings,
-            "entries": entries,
-        });
+    ) -> Result<IngestResponse, (Reply, String)> {
+        let body = self.node.message(uptime_secs, sightings, Some(entries));
         let (status, reply) = self
             .post_json("/api/nivela/mesh/ingest", &body)
             .await
-            .map_err(|e| IngestError::Unavailable(format!("ingest HTTP error: {e}")))?;
+            .map_err(|e| (Reply::from_status(None), format!("ingest HTTP error: {e}")))?;
 
         if !status.is_success() {
             let text = String::from_utf8_lossy(&reply);
-            let detail = format!("ingest HTTP {status}: {text}");
-            return Err(match status.as_u16() {
-                400 | 413 | 422 | 500 => IngestError::Rejected(detail),
-                _ => IngestError::Unavailable(detail),
-            });
+            return Err((Reply::from_status(Some(status.as_u16())), format!("ingest HTTP {status}: {text}")));
         }
         serde_json::from_slice::<IngestResponse>(&reply)
-            .map_err(|e| IngestError::Unavailable(format!("ingest JSON decode error: {e}")))
+            .map_err(|e| (Reply::Unavailable, format!("ingest JSON decode error: {e}")))
     }
 
     pub async fn acquire_lease(
@@ -204,8 +149,8 @@ impl CoordinatorClient {
         ttl_secs: i64,
     ) -> Result<LeaseDecision, String> {
         let body = json!({
-            "nodeId": self.node_id,
-            "name": self.node_name,
+            "nodeId": self.node.node_id,
+            "name": self.node.name,
             "sensorId": sensor_id,
             "rssi": rssi,
             "ttlSeconds": ttl_secs,
@@ -225,7 +170,7 @@ impl CoordinatorClient {
 
     pub async fn release_lease(&self, sensor_id: &str) -> Result<(), String> {
         let body = json!({
-            "nodeId": self.node_id,
+            "nodeId": self.node.node_id,
             "sensorId": sensor_id,
         });
         let (status, reply) = self

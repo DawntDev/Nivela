@@ -1,13 +1,12 @@
-mod aidex_passive;
 mod ble;
+mod daemon;
 mod handoff;
 #[cfg(target_os = "linux")]
 mod hci_monitor;
 mod relay;
-mod sensors;
-mod spool;
 mod traffic;
 mod update;
+mod usage;
 
 use std::collections::BTreeMap;
 use std::net::SocketAddr;
@@ -17,15 +16,18 @@ use std::time::{Duration, Instant};
 
 use chrono::Utc;
 use clap::{CommandFactory, Parser, Subcommand};
+use nivela_core::mesh::delivery::{Delivery, Reply};
+use nivela_core::mesh::spool::EntrySpool;
+use nivela_core::mesh::{
+    capture_line, classify_advertisement, hex, AdvertisementReader, BleAdvertisement, MatchedSensor, NodeIdentity,
+    AIDEX_MFG_COMPANY_ID, SIGHTING_TTL_MS,
+};
 use tokio::sync::{mpsc, watch, Mutex, Notify};
 use tracing::{debug, info, warn};
 
-use crate::aidex_passive::{diagnose_aidex_mfg_payload, hex, AidexPassiveTracker, AIDEX_MFG_COMPANY_ID};
 use crate::ble::{platform_tag, run_passive_scanner};
 use crate::handoff::HandoffManager;
-use crate::relay::{run_local_relay_server, CoordinatorClient, IngestError, LocalRelayState};
-use crate::sensors::{classify_advertisement, BleAdvertisement, MatchedSensor};
-use crate::spool::{EntrySpool, GlucoseEntry};
+use crate::relay::{run_local_relay_server, CoordinatorClient, LocalRelayState};
 use crate::traffic::TrafficLog;
 use crate::update::TaskReport;
 
@@ -269,17 +271,14 @@ async fn run_capture(adapter: String, seconds: u64, max_packets: usize, all: boo
                 };
 
                 if let Some(v) = ad.manufacturer_data.get(&AIDEX_MFG_COMPANY_ID) {
+                    let line = capture_line(&ad.mac, &ad.name, ad.rssi, v);
                     if v.len() < 20 {
                         if (is_aidex_name || has_cgm_uuid) && !printed_short {
                             printed_short = true;
-                            println!("{ts} {} rssi={} name={} 0x0059({}B)={}", ad.mac, ad.rssi, ad.name, v.len(), hex(v));
+                            println!("{ts} {line}");
                         }
                     } else if seen_20.insert(v.clone()) {
-                        let diag = diagnose_aidex_mfg_payload(v);
-                        println!(
-                            "{ts} {} rssi={} name={} 0x0059({}B)={} [{diag}]",
-                            ad.mac, ad.rssi, ad.name, v.len(), hex(v)
-                        );
+                        println!("{ts} {line}");
                         if max_packets > 0 && seen_20.len() >= max_packets {
                             break;
                         }
@@ -406,6 +405,23 @@ async fn main() {
 
     init_logging(cli.log_file.as_ref());
     update::cleanup_previous_binary();
+    // Se conserva hasta el final: es lo que distingue al nodo de una consola con `nivela log -f`
+    #[cfg(any(windows, target_os = "macos"))]
+    let _daemon_lock = match update::daemon_dir().filter(|dir| !cli.scan_only && dir.is_dir()).map(|dir| daemon::acquire(&dir)) {
+        Some(Ok(Some(lock))) => Some(lock),
+        Some(Ok(None)) => {
+            warn!("another Nivela Mesh node is already running on this computer");
+            if cli.background {
+                return;
+            }
+            None
+        }
+        Some(Err(e)) => {
+            warn!(error = %e, "could not mark this node as running");
+            None
+        }
+        None => None,
+    };
     let host = default_hostname();
     let node_id = cli
         .node_id
@@ -442,7 +458,14 @@ async fn main() {
     }
     let capabilities = caps.join(",");
 
-    let platform = platform_tag().to_string();
+    let identity = NodeIdentity {
+        node_id: node_id.clone(),
+        name: node_name.clone(),
+        room: cli.room.clone(),
+        platform: platform_tag().to_string(),
+        capabilities: capabilities.clone(),
+        version: env!("CARGO_PKG_VERSION").to_string(),
+    };
     let started_at = Instant::now();
 
     info!(
@@ -493,10 +516,9 @@ async fn main() {
         let watch_list = cli.watch_sensors.clone();
         let log_all = cli.log_all_ble;
         let scan_only = cli.scan_only;
-        let local_node_id = node_id.clone();
-        let local_node_name = node_name.clone();
+        let node = identity.clone();
         tokio::spawn(async move {
-            let mut aidex_tracker = AidexPassiveTracker::new();
+            let mut reader = AdvertisementReader::default();
             while let Some(ad) = ad_rx.recv().await {
                 if log_all {
                     let mfg_keys: Vec<String> = ad
@@ -513,7 +535,7 @@ async fn main() {
                         "BLE beacon"
                     );
                 }
-                if let Some(sensor) = classify_advertisement(&ad, &watch_list) {
+                if let Some((sensor, readings)) = reader.read(&ad, &watch_list, &node) {
                     let is_new = {
                         let mut map = sightings_ref.lock().await;
                         let new_flag = !map.contains_key(&sensor.sensor_id);
@@ -537,38 +559,17 @@ async fn main() {
                         );
                     }
 
-                    // Decode passive AiDEX X / LinX glucose frames (Nordic 0x0059) without GATT
-                    let can_decode_aidex =
-                        (sensor.sensor_type == "aidex-x" || sensor.sensor_type == "watched-cgm")
-                            && !sensor.sensor_id.eq_ignore_ascii_case(&sensor.mac);
-                    if can_decode_aidex {
-                        if let Some(mfg_bytes) = ad.manufacturer_data.get(&AIDEX_MFG_COMPANY_ID) {
-                            let decoded = aidex_tracker.ingest_payload(
-                                &sensor.sensor_id,
-                                mfg_bytes,
-                                ad.seen_at_ms,
-                                sensor.rssi,
-                                &local_node_id,
-                                &local_node_name,
-                            );
-                            if !decoded.is_empty() {
-                                for entry in &decoded {
-                                    info!(
-                                        sensor_id = %entry.sensor_id,
-                                        sgv = entry.sgv,
-                                        direction = %entry.direction,
-                                        rssi = sensor.rssi,
-                                        "decoded passive AiDEX X glucose reading"
-                                    );
-                                }
-                                if !scan_only {
-                                    let queued = spool_ref.lock().await.push_entries(decoded);
-                                    if queued > 0 {
-                                        flush_ref.notify_one();
-                                    }
-                                }
-                            }
-                        }
+                    for entry in &readings {
+                        info!(
+                            sensor_id = %entry.sensor_id,
+                            sgv = entry.sgv,
+                            direction = %entry.direction,
+                            rssi = sensor.rssi,
+                            "decoded passive AiDEX X glucose reading"
+                        );
+                    }
+                    if !scan_only && spool_ref.lock().await.push_entries(readings) > 0 {
+                        flush_ref.notify_one();
                     }
                 }
             }
@@ -600,15 +601,7 @@ async fn main() {
     }
 
     // 4) Coordinator heartbeat, spool flush, and leader handoff loop
-    let client = CoordinatorClient::new(
-        cli.server.clone(),
-        cli.secret.clone(),
-        node_id.clone(),
-        node_name.clone(),
-        cli.room.clone(),
-        platform,
-        capabilities,
-    );
+    let client = CoordinatorClient::new(cli.server.clone(), cli.secret.clone(), identity);
 
     let mut traffic_log = TrafficLog::new(cli.stats_path.clone(), Instant::now());
 
@@ -639,7 +632,7 @@ async fn main() {
                 // Prune sightings older than 2 minutes from active cache
                 let fresh_sightings: Vec<MatchedSensor> = {
                     let mut map = sightings.lock().await;
-                    map.retain(|_, s| now_ms - s.seen_at_ms <= 120_000);
+                    map.retain(|_, s| now_ms - s.seen_at_ms <= SIGHTING_TTL_MS);
                     map.values().cloned().collect()
                 };
 
@@ -695,11 +688,7 @@ async fn main() {
     }
 }
 
-/// Rechazos (enviada sola) a partir de los cuales una lectura se aparta, si el servidor sí acepta otras.
-const REJECTIONS_BEFORE_ASIDE: u32 = 3;
-
-/// Entrega la cola. Si el servidor rechaza un lote, lo parte por la mitad hasta aislar la lectura que falla,
-/// para que una sola no retenga a las demás.
+/// Entrega la cola en lotes.
 async fn flush_spool(
     client: &CoordinatorClient,
     spool: &Arc<Mutex<EntrySpool>>,
@@ -707,27 +696,20 @@ async fn flush_spool(
     handoff: &Arc<Mutex<HandoffManager>>,
     uptime_secs: i64,
 ) {
-    let batch = spool.lock().await.peek_batch(100);
-    if batch.is_empty() {
-        return;
-    }
     let now_ms = Utc::now().timestamp_millis();
     let fresh_sightings: Vec<MatchedSensor> = sightings
         .lock()
         .await
         .values()
-        .filter(|s| now_ms - s.seen_at_ms <= 120_000)
+        .filter(|s| now_ms - s.seen_at_ms <= SIGHTING_TTL_MS)
         .cloned()
         .collect();
 
-    let mut accepted_any = false;
-    let mut rejected: Vec<(GlucoseEntry, u32)> = Vec::new();
-    let mut queue: Vec<Vec<GlucoseEntry>> = vec![batch];
-    while let Some(mut chunk) = queue.pop() {
-        match client.send_ingest(uptime_secs, &fresh_sightings, &chunk).await {
+    let mut delivery = Delivery::start(&*spool.lock().await);
+    loop {
+        let Some(batch) = delivery.next(&mut *spool.lock().await) else { return };
+        let reply = match client.send_ingest(uptime_secs, &fresh_sightings, &batch).await {
             Ok(resp) => {
-                accepted_any = true;
-                spool.lock().await.ack_entries(&chunk);
                 let rssi_map: BTreeMap<String, i32> = fresh_sightings
                     .iter()
                     .map(|s| (s.sensor_id.clone(), s.rssi))
@@ -737,34 +719,15 @@ async fn flush_spool(
                     .await
                     .apply_directives(client, &resp.directives, &rssi_map, now_ms)
                     .await;
-                info!(relayed = chunk.len(), stored = resp.stored, "flushed mesh entry spool to nivela-back");
+                info!(relayed = batch.len(), stored = resp.stored, "flushed mesh entry spool to nivela-back");
+                Reply::Accepted
             }
-            Err(IngestError::Unavailable(e)) => {
-                warn!(error = %e, "failed to flush spool (keeping offline buffer)");
-                break;
+            Err((reply, e)) => {
+                warn!(error = %e, readings = batch.len(), "the server did not take the readings (keeping them)");
+                reply
             }
-            Err(IngestError::Rejected(_)) if chunk.len() > 1 => {
-                let newer = chunk.split_off(chunk.len() / 2);
-                queue.push(newer);
-                queue.push(chunk);
-            }
-            Err(IngestError::Rejected(e)) => {
-                let entry = chunk.remove(0);
-                let times = spool.lock().await.note_rejection(&entry);
-                warn!(id = %entry.id, times, error = %e, "server rejected a reading");
-                rejected.push((entry, times));
-                // Si no acepta ninguna, el problema es del servidor: no se insiste ni se descarta nada
-                if !accepted_any && rejected.len() >= 3 {
-                    break;
-                }
-            }
-        }
-    }
-    if accepted_any {
-        for (entry, _) in rejected.iter().filter(|(_, times)| *times >= REJECTIONS_BEFORE_ASIDE) {
-            warn!(id = %entry.id, "setting aside a reading the server keeps rejecting");
-            spool.lock().await.set_aside(entry);
-        }
+        };
+        delivery.reply(reply, &mut *spool.lock().await);
     }
 }
 

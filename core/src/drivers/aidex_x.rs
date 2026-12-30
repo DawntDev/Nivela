@@ -273,6 +273,46 @@ fn compute_adv_seed(mfg_payload_16: &[u8]) -> u32 {
         % 0x007F_A777
 }
 
+/// Un minuto de glucosa del anuncio, contado desde que se puso el sensor.
+#[derive(Debug, Clone, PartialEq)]
+pub struct AidexPassivePoint {
+    pub minutes_from_start: u16,
+    pub mgdl: i32,
+    /// El anuncio solo trae la tendencia del minuto más nuevo.
+    pub rate_mgdl_per_min: Option<f32>,
+    pub quality: u8,
+}
+
+/// Lee el bloque `0x0059` del anuncio: el minuto actual y los dos anteriores, del más nuevo al más viejo.
+///
+/// `None` si no es un bloque de glucosa íntegro; vacío si el valor está fuera de rango. El bit 15 no se mira: los sensores
+/// 3.0V lo dejan en 0 con lecturas buenas. Igual que Juggluco, valen la suma CRC-32 y el rango (los errores son 0 o 1023).
+pub fn aidex_passive_points(mfg_payload: &[u8]) -> Option<Vec<AidexPassivePoint>> {
+    let (data, crc) = mfg_payload.get(..20)?.split_at(16);
+    let given = u32::from_le_bytes(crc.try_into().ok()?);
+    if aidex_crc32_normal(data.to_vec(), compute_adv_seed(data)) != given {
+        return None;
+    }
+    let mgdl_at = |i: usize| {
+        let mgdl = i32::from(u16::from_le_bytes([data[i], data[i + 1]]) & 0x03FF);
+        (AIDEX_X_MIN_MGDL..=AIDEX_X_MAX_MGDL).contains(&mgdl).then_some(mgdl)
+    };
+    let minute = u16::from_le_bytes([data[0], data[1]]);
+    let Some(mgdl) = mgdl_at(5) else { return Some(Vec::new()) };
+    let mut points = vec![AidexPassivePoint {
+        minutes_from_start: minute,
+        mgdl,
+        rate_mgdl_per_min: Some(aidex_trend_to_rate(data[4] as i8)),
+        quality: data[7],
+    }];
+    for (back, at) in [(1, 8), (2, 11)] {
+        if let (Some(minutes_from_start), Some(mgdl)) = (minute.checked_sub(back), mgdl_at(at)) {
+            points.push(AidexPassivePoint { minutes_from_start, mgdl, rate_mgdl_per_min: None, quality: data[at + 2] });
+        }
+    }
+    Some(points)
+}
+
 /// Decode the 20-byte Nordic (`0x0059`) Manufacturer Data payload from an AiDEX X passive BLE advertisement
 /// (16 bytes glucose data + 4 bytes LE CRC-32), returning up to 3 glucose readings without any GATT connection!
 #[uniffi::export]
@@ -284,46 +324,27 @@ pub fn aidex_parse_mfg_data(
     if mfg_payload.len() < 20 {
         return None;
     }
-    let data16 = &mfg_payload[0..16];
-    let given_crc = u32::from_le_bytes(mfg_payload[16..20].try_into().ok()?);
-    let seed = compute_adv_seed(data16);
-    let calc_crc = aidex_crc32_normal(data16.to_vec(), seed);
-    let crc_valid = calc_crc == given_crc;
-
-    let mut readings = Vec::new();
-    if crc_valid {
-        if let Some(last) = parse_last_past_slice(&data16[0..8], sensor_start_secs) {
-            let mut id = last.minutes_from_start;
-            if last.valid {
-                readings.push(last);
-                // Two preceding readings (`NextGlucose prev[2]` at bytes 8..11 and 11..14)
-                for chunk in [&data16[8..11], &data16[11..14]] {
-                    id = id.saturating_sub(1);
-                    let bits = u16::from_le_bytes([chunk[0], chunk[1]]);
-                    let quality = chunk[2];
-                    let mgdl = i32::from(bits & 0x03FF);
-                    let valid = (AIDEX_X_MIN_MGDL..=AIDEX_X_MAX_MGDL).contains(&mgdl);
-                    if valid {
-                        readings.push(AidexReading {
-                            minutes_from_start: id,
-                            timestamp_secs: sensor_start_secs + i64::from(id) * 60,
-                            mgdl,
-                            rate_mgdl_per_min: 0.0,
-                            direction: "Flat".into(),
-                            quality,
-                            valid: true,
-                            warmup: false,
-                        });
-                    }
-                }
-            }
-        }
-    }
-
+    let points = aidex_passive_points(&mfg_payload);
     Some(AidexAdvertiseResult {
         device_name,
-        crc_valid,
-        readings,
+        crc_valid: points.is_some(),
+        readings: points
+            .unwrap_or_default()
+            .into_iter()
+            .map(|p| {
+                let rate = p.rate_mgdl_per_min.unwrap_or(0.0);
+                AidexReading {
+                    minutes_from_start: p.minutes_from_start,
+                    timestamp_secs: sensor_start_secs + i64::from(p.minutes_from_start) * 60,
+                    mgdl: p.mgdl,
+                    rate_mgdl_per_min: rate,
+                    direction: direction_from_rate(f64::from(rate)),
+                    quality: p.quality,
+                    valid: true,
+                    warmup: false,
+                }
+            })
+            .collect(),
     })
 }
 

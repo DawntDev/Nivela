@@ -1,5 +1,8 @@
 pub mod drivers;
+#[cfg(feature = "embedded-server")]
 pub mod embedded_server;
+#[cfg(feature = "mesh")]
+pub mod mesh;
 pub mod model;
 pub mod sensors;
 
