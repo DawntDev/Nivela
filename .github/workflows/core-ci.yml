@@ -22,7 +22,7 @@ jobs:
 
       - name: Run unit & golden tests
         working-directory: core
-        run: cargo test --release
+        run: cargo test --release --features mesh
 
       - name: Build shared library and generate Kotlin + Swift UniFFI bindings
         working-directory: core
