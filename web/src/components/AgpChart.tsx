@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import type { AgpBucket, GlucosePoint, GlucoseUnit } from '../types';
 import { formatDelta, formatGlucose } from '../lib/glucose';
-import { useSeen, useViewTween } from '../lib/motion';
+import { useLinger, useSeen, useViewTween } from '../lib/motion';
 import { useWidth } from '../lib/useWidth';
 
 interface AgpChartProps {
@@ -86,6 +86,42 @@ export function AgpChart({ points, buckets, unit, lowLimit, highLimit, now, stil
   const yMaxTarget = Math.max(220, highLimit + 40, ...populated.map((b) => b.p90 + 15), ...values.map((v) => v + 10));
   const { view } = useViewTween([0, 23, yMinTarget, yMaxTarget], populated.length >= 3);
   const [, , yMin, yMax] = view;
+  const fmt = (v: number) => formatGlucose(v, unit);
+
+  const hour = hover ?? pinned;
+  const bucket = hour === null ? null : buckets[hour];
+  const dayAt = (h: number) => {
+    const list = day?.points.filter((p) => new Date(p.timestamp).getHours() === h) ?? [];
+    return list.length ? list.reduce((sum, p) => sum + p.mgdl, 0) / list.length : null;
+  };
+  const dayValue = hour === null ? null : dayAt(hour);
+  const compare = (median: number) => {
+    if (!day || hour === null) return '';
+    if (dayValue === null) return `${day.name}: sin lecturas a esta hora.`;
+    const diff = Math.round(dayValue) - Math.round(median);
+    return `${day.name}: ${fmt(dayValue)}, ${
+      diff === 0 ? 'igual que lo habitual' : `${formatDelta(Math.abs(diff), unit).replace('+', '')} ${diff > 0 ? 'más' : 'menos'} que lo habitual`
+    }.`;
+  };
+  const detail = bucket?.count
+    ? `La mitad de las veces, entre ${fmt(bucket.p25)} y ${fmt(bucket.p75)}. En rango, el ${Math.round((inRange[bucket.hour] / bucket.count) * 100)} %.`
+    : 'Sin lecturas a esta hora.';
+
+  const readout = useLinger(
+    populated.length >= 3 && bucket
+      ? {
+          hour: bucket.hour,
+          count: bucket.count,
+          p50: bucket.p50,
+          detail,
+          comparison: day && bucket.count > 0 ? compare(bucket.p50) : null,
+        }
+      : null
+  );
+  const pointer = useLinger(populated.length >= 3 ? hour : null);
+  const shownHour = pointer.shown;
+  const shownBucket = shownHour === null ? null : buckets[shownHour];
+  const shownDayValue = shownHour === null ? null : dayAt(shownHour);
 
   if (populated.length < 3) {
     return (
@@ -101,7 +137,6 @@ export function AgpChart({ points, buckets, unit, lowLimit, highLimit, now, stil
   const innerH = H - PAD.top - PAD.bottom;
   const xOf = (hour: number) => PAD.left + (hour / 23) * innerW;
   const yOf = (mgdl: number) => PAD.top + (1 - (mgdl - yMin) / Math.max(1, yMax - yMin)) * innerH;
-  const fmt = (v: number) => formatGlucose(v, unit);
 
   const makeArea = (upperKey: 'p90' | 'p75', lowerKey: 'p10' | 'p25') => {
     const topPts = populated.map((b) => `${xOf(b.hour).toFixed(1)},${yOf(b[upperKey]).toFixed(1)}`);
@@ -122,27 +157,8 @@ export function AgpChart({ points, buckets, unit, lowLimit, highLimit, now, stil
     previous = p.timestamp;
   }
 
-  const hour = hover ?? pinned;
-  const bucket = hour === null ? null : buckets[hour];
-  const dayAt = (h: number) => {
-    const list = day?.points.filter((p) => new Date(p.timestamp).getHours() === h) ?? [];
-    return list.length ? list.reduce((sum, p) => sum + p.mgdl, 0) / list.length : null;
-  };
-  const dayValue = hour === null ? null : dayAt(hour);
   const highest = populated.reduce((a, b) => (b.p50 > a.p50 ? b : a));
   const lowest = populated.reduce((a, b) => (b.p50 < a.p50 ? b : a));
-
-  const compare = (median: number) => {
-    if (!day || hour === null) return '';
-    if (dayValue === null) return `${day.name}: sin lecturas a esta hora.`;
-    const diff = Math.round(dayValue) - Math.round(median);
-    return `${day.name}: ${fmt(dayValue)}, ${
-      diff === 0 ? 'igual que lo habitual' : `${formatDelta(Math.abs(diff), unit).replace('+', '')} ${diff > 0 ? 'más' : 'menos'} que lo habitual`
-    }.`;
-  };
-  const detail = bucket?.count
-    ? `La mitad de las veces, entre ${fmt(bucket.p25)} y ${fmt(bucket.p75)}. En rango, el ${Math.round((inRange[bucket.hour] / bucket.count) * 100)} %.`
-    : 'Sin lecturas a esta hora.';
 
   const hourAt = (e: PointerEvent<HTMLDivElement>) => {
     const px = e.clientX - e.currentTarget.getBoundingClientRect().left;
@@ -216,17 +232,23 @@ export function AgpChart({ points, buckets, unit, lowLimit, highLimit, now, stil
       </div>
 
       <div className="no-print flex min-h-[9.5rem] items-start sm:min-h-[6rem]">
-        {bucket ? (
-          <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-1">
-            <span className="font-display tnum text-3xl font-bold sm:text-4xl">{bucket.count ? fmt(bucket.p50) : '--'}</span>
+        {readout.shown ? (
+          <div
+            className="reveal flex w-full min-w-0 flex-wrap items-center gap-x-5 gap-y-1"
+            data-open={readout.open}
+            inert={!readout.open}
+          >
+            <span className="font-display tnum text-3xl font-bold sm:text-4xl">
+              {readout.shown.count ? fmt(readout.shown.p50) : '--'}
+            </span>
             <div className="min-w-0 flex-1 basis-56">
               <p className="font-semibold">
-                Lo habitual de {clock(bucket.hour)} a {clock(bucket.hour + 1)}
+                Lo habitual de {clock(readout.shown.hour)} a {clock(readout.shown.hour + 1)}
               </p>
               <p className="text-[0.9375rem]" style={{ color: 'var(--muted)' }}>
-                {detail}
+                {readout.shown.detail}
               </p>
-              {day && bucket.count > 0 && <p className="text-[0.9375rem] font-semibold">{compare(bucket.p50)}</p>}
+              {readout.shown.comparison && <p className="text-[0.9375rem] font-semibold">{readout.shown.comparison}</p>}
             </div>
           </div>
         ) : (
@@ -276,17 +298,19 @@ export function AgpChart({ points, buckets, unit, lowLimit, highLimit, now, stil
             height={Math.max(0, yOf(lowLimit) - yOf(highLimit))}
             fill="var(--band-fill)"
           />
-          {hour !== null && (
-            <g className={glide} style={{ transform: `translate(${xOf(hour)}px, 0)` }}>
-              <rect
-                x={-innerW / 46}
-                y={PAD.top}
-                width={innerW / 23}
-                height={innerH}
-                rx={6}
-                fill="var(--ink)"
-                fillOpacity={0.1}
-              />
+          {shownHour !== null && (
+            <g className="reveal-fade" data-open={pointer.open}>
+              <g className={glide} style={{ transform: `translate(${xOf(shownHour)}px, 0)` }}>
+                <rect
+                  x={-innerW / 46}
+                  y={PAD.top}
+                  width={innerW / 23}
+                  height={innerH}
+                  rx={6}
+                  fill="var(--ink)"
+                  fillOpacity={0.1}
+                />
+              </g>
             </g>
           )}
 
@@ -339,14 +363,18 @@ export function AgpChart({ points, buckets, unit, lowLimit, highLimit, now, stil
               </g>
             </g>
           )}
-          {bucket && bucket.count > 0 && (
-            <g className={glide} style={{ transform: `translate(${xOf(bucket.hour)}px, ${yOf(bucket.p50)}px)` }}>
-              <circle r={8} fill="var(--accent)" stroke="var(--surface)" strokeWidth={3} />
+          {shownBucket && shownBucket.count > 0 && (
+            <g className="reveal-fade" data-open={pointer.open}>
+              <g className={glide} style={{ transform: `translate(${xOf(shownBucket.hour)}px, ${yOf(shownBucket.p50)}px)` }}>
+                <circle r={8} fill="var(--accent)" stroke="var(--surface)" strokeWidth={3} />
+              </g>
             </g>
           )}
-          {hour !== null && dayValue !== null && (
-            <g className={glide} style={{ transform: `translate(${xOf(hour)}px, ${yOf(dayValue)}px)` }}>
-              <circle r={7} fill="var(--ink)" stroke="var(--surface)" strokeWidth={3} />
+          {shownHour !== null && shownDayValue !== null && (
+            <g className="reveal-fade" data-open={pointer.open}>
+              <g className={glide} style={{ transform: `translate(${xOf(shownHour)}px, ${yOf(shownDayValue)}px)` }}>
+                <circle r={7} fill="var(--ink)" stroke="var(--surface)" strokeWidth={3} />
+              </g>
             </g>
           )}
         </svg>
