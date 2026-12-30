@@ -20,7 +20,7 @@ export interface OsVariant {
 }
 
 interface Props {
-  /** Dónde se ejecuta: «Tu PC», «El nodo»… */
+  /** Dónde se ejecuta: «PC», «Servidor», «Nodo»… */
   where?: string;
   /** Título corto opcional junto a la insignia de ubicación. */
   title?: string;
@@ -44,8 +44,32 @@ const initial = tabs.find((t) => t.key === defaultOs) ?? tabs[0];
 <figure class="code-block os-code-block" data-os-block data-os={initial.key} data-active-code={initial.data.code}>
   <figcaption class="code-head os-code-head">
     <div class="os-head-left">
-      {where && <span class="code-where">{where}</span>}
-      {title && <span class="os-head-title">{title}</span>}
+      {
+        (where || title) && (
+          <span class="code-head-left">
+            {where && (
+              <span class="code-where">
+                <svg
+                  class="code-where-icon"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <polyline points="4 17 10 11 4 5" />
+                  <line x1="12" y1="19" x2="20" y2="19" />
+                </svg>
+                {where}
+              </span>
+            )}
+            {where && title && <span class="code-sep" aria-hidden="true">·</span>}
+            {title && <span class="code-label">{title}</span>}
+          </span>
+        )
+      }
       <div class="os-tabs" role="tablist" aria-label={title ? `Sistema operativo para ${title}` : 'Sistema operativo'}>
         <span class="os-tabs-pill" aria-hidden="true"></span>
         {
@@ -83,9 +107,36 @@ const initial = tabs.find((t) => t.key === defaultOs) ?? tabs[0];
       </div>
     </div>
     <span class="flex shrink-0 items-center gap-2">
-      <span role="status" data-copy-status class="text-xs"></span>
+      <span role="status" data-copy-status class="code-copy-status text-xs"></span>
       <button type="button" data-copy-code class="code-copy">
-        Copiar<span class="sr-only" data-copy-label> el comando: {initial.data.label ?? title ?? 'Terminal'}</span>
+        <svg
+          class="code-copy-icon code-copy-icon-copy"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <rect width="14" height="14" x="8" y="8" rx="2" />
+          <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+        </svg>
+        <svg
+          class="code-copy-icon code-copy-icon-check"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.4"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <polyline points="20 6 9 17 4 12" />
+        </svg>
+        <span class="code-copy-text-idle">Copiar</span>
+        <span class="code-copy-text-done" aria-hidden="true">Copiado</span>
+        <span class="sr-only" data-copy-label> el comando: {initial.data.label ?? title ?? 'Terminal'}</span>
       </button>
     </span>
   </figcaption>

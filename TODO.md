@@ -17,7 +17,7 @@
 | **Núcleo compartido (protocolos + métricas)** | `core/` | ✅ `nivela-core` (Rust + UniFFI Kotlin/Swift, **13 familias CGM portadas** + **servidor HTTP embebido en Rust**, cross-compilado a `arm64-v8a` y enlazado en `app/`) | **Rust (`nivela-core`) + UniFFI** | Modelos, deduplicación, métricas TIR/GMI/AGP, servidor embebido sin servidor propio y drivers BLE portados. Reutilizable en `back/`, Android, iOS, Linux y ESP32. |
 | **App móvil Android** | `app/` | ✅ `com.dawnt.nivela` en uso diario real (UI **100 % Nivela**: fuente de verdad clara, onboarding sensor-primero, QR embebido + dashboard web `:17580`, alimentos por país + OCR con *diff*, alarmas DND que abren la app, widgets `2×1`/`4×2`). Detrás de `NivelaBridge.kt` sigue el motor BLE/C++ heredado (~35–40 % pendiente de corte en Fase 4.5) | **Kotlin + Jetpack Compose + `nivela-core` (Rust)** *(corte final BLE/storage en Fase 4.5)* | Conserva todos los sensores hoy y permite sustituir el motor BLE/almacenamiento detrás de `NivelaBridge.kt` sin perder lecturas. |
 | **App móvil iOS (futuro)** | `ios/` | Hoy: **Nivela Web (PWA)** | **Swift + SwiftUI + `nivela-core` (Rust vía UniFFI)** | Mismo core BLE/cripto que Android sin duplicar lógica. |
-| **Nodos Mesh domésticos** | `mesh/` | ✅ Binarios nativos (`mesh-v0.1.0` en GitHub Releases: Windows `.exe`, Linux x86_64/ARM64, macOS, Android `.apk`) + diseño `esp-rs` | **Rust (`zbus`/BlueZ en Linux/Pi, `btleplug` en Windows/macOS, `esp-rs` en ESP32) + Kotlin (Android)** | PCs, laptops, Raspberry Pi, teléfonos Android viejos o ESP32 por toda la casa escuchando BLE y haciendo *relay* por Wi-Fi al backend central con deduplicación. |
+| **Nodos Mesh domésticos** | `mesh/` | ✅ Binarios nativos (`mesh-v0.2.3` en GitHub Releases: Windows `.exe`, Linux x86_64/ARM64, macOS, Android `.apk`) + diseño `esp-rs` | **Rust (`zbus`/BlueZ en Linux/Pi, `btleplug` en Windows/macOS, `esp-rs` en ESP32) + Kotlin (Android)** | PCs, laptops, Raspberry Pi, teléfonos Android viejos o ESP32 por toda la casa escuchando BLE y haciendo *relay* por Wi-Fi al backend central con deduplicación. |
 
 ### Flujo de datos objetivo
 
@@ -91,10 +91,15 @@
 - [x] Endpoints base de ingesta y registro de nodos Mesh en `back/` (`/api/nivela/mesh/ingest`, `/api/nivela/mesh/nodes` con `node_id`, `sensor_id`, `rssi`).
 - [x] Selección automática de fuente óptima y métricas por nodo en `back/` (`back/src/mesh.rs`: suavizado EMA de RSSI, histéresis de +8 dB, *dwell* mínimo de 45 s, `POST /api/nivela/mesh/heartbeat`, `GET /api/nivela/mesh/topology`, `DELETE /api/nivela/mesh/nodes/{node_id}`, contrato en `back/MESH_API.md`).
 - [x] Crear agente ligero multiplataforma en **Rust** (`mesh/`, binarios nativos sin Docker para Linux x86_64/ARM64, Windows `.exe` WinRT y macOS CoreBluetooth + instaladores `systemd` / Windows / `launchd`):
-  - [x] Escucha pasiva BLE multi-sensor vía BlueZ D-Bus (`zbus` en Linux) y `btleplug` (Windows/macOS), sin competir por GATT, con clasificador para Libre 2/3, Dexcom, AiDEX X/LinX, Accu-Chek, CareSens Air y Sibionics.
+  - [x] Escucha pasiva BLE multi-sensor vía BlueZ D-Bus (`zbus` en Linux) y `btleplug` (Windows/macOS), sin competir por GATT, con clasificador para Libre 2/3, Dexcom, AiDEX X/LinX, Accu-Chek, CareSens Air, Sibionics, iCan, Anytime, Medtrum, Ottai y Glutec.
   - [x] *Relay* automático por Wi-Fi/LAN al servidor central con *hub* HTTP local opcional (`--relay-addr`), *spool* offline en JSONL y deduplicación por `(sensorId, bucket_15s)`.
 - [x] App servicio ligera en **Android** (`mesh/android/`, Kotlin Foreground Service BLE pasivo para reciclar teléfonos viejos por habitación) + **GitHub Actions** (`.github/workflows/mesh-release.yml`) para compilar y publicar automáticamente `.exe`, binarios Linux/Pi, macOS y `.apk` en GitHub Releases.
 - [x] Implementar coordinación de relevo (*leader handoff*): *leases* exclusivos por sensor (`/api/nivela/mesh/lease/acquire` y `release`, `HandoffManager` + trait `GattDriverHook`) garantizando un solo nodo activo en GATT por sensor a la vez.
+- [x] Leer la glucosa de AiDEX X / LinX desde su anuncio, sin conectarse al sensor, en computadoras y Android.
+- [x] Comando `nivela` en cada nodo (`status` con PID, CPU, RAM y red, `log`, `capture`, `start`, `stop`, `restart`, `update`, `deactivate`) y botón **Actualizar** a distancia en la app y la web, con comprobación SHA-256.
+- [x] Revisión de seguridad de las PR en `mesh/` y `core/`: direcciones nuevas, programas que se ejecutan, dependencias, texto oculto, órdenes a asistentes de IA y conexiones fuera del servidor (`mesh_audit.py` y `mesh_network.py`).
+- [ ] Guardar una clave de firma fija para el APK de Mesh en los secretos de GitHub. Hoy cada versión sale con una distinta y hay que desinstalar la anterior para actualizar.
+- [ ] Probar `nivela update` y el arranque automático de la 0.2.3 en un Windows y un Mac reales.
 - [x] Explorar y documentar nodos dedicados de bajo costo en **ESP32 (`esp-rs`)** por habitación (`mesh/esp32/README.md`: BoM ESP32-C3/S3, pila NimBLE pasiva y puente LAN → HTTPS).
 
 ### 📱 Fase 4 — Núcleo compartido (`core/` en Rust) y modernización de `app/` (Kotlin + Compose) *(en progreso avanzado)*
@@ -108,12 +113,13 @@
 - [x] **Migración en vivo a `com.dawnt.nivela` y UX de fuente de verdad (`app/`, `core/`, `back/`):**
   - [x] Paquete oficial `com.dawnt.nivela`, emparejado BLE directo de AiDEX X sin QR, app en uso diario real (sin depender de Juggluco instalado en paralelo).
   - [x] Recorrido sensor-primero, tarjeta superior de fuente de verdad, modos mutuamente excluyentes mostrados desactivados con motivo claro (servidor central vs servidor embebido), QR embebido (`nivela://connect?...`) y dashboard web en vivo en `GET /` del servidor Rust `:17580`.
-  - [x] Separación estricta de 3 niveles de permisos en `back/`: Admin maestro (`NIVELA_API_SECRET`), Nodos Mesh (`role == "mesh-node"`) y Teléfonos vinculados (`role == "phone"`, solo lectura + lecturas/eventos; no pueden invitar dispositivos ni modificar nodos Mesh).
+  - [x] Separación estricta de 3 niveles de permisos en `back/`: Admin maestro (`NIVELA_API_SECRET`), Nodos Mesh (`role == "mesh-node"`) y Teléfonos vinculados (`role == "phone"`, solo lectura + lecturas/eventos; no pueden invitar dispositivos ni modificar nodos Mesh). Con `role == "phone-admin"`, que se elige al vincular y se puede revocar, sí pueden.
 - [ ] **Pendientes operativos de Fase 4:**
   - [ ] Verificar reconexión automática tras reinicio del teléfono (`BOOT_COMPLETED`) en `com.dawnt.nivela`.
   - [ ] Validación en uso diario de alarmas (DND + apertura automática), widgets y flujo OCR de alimentos.
   - [ ] Firma *release* de `com.dawnt.nivela` + workflow de CI/Releases en GitHub Actions.
   - [x] Alta, revocación y eliminación de nodos Mesh desde `Hogar` (clave admin guardada una vez, o la propia del servidor embebido), coordinador Mesh en el servidor embebido y apagado automático fuera de las redes Wi-Fi seguras.
+  - [x] Usar las lecturas de un nodo en Hoy y en las alarmas cuando el teléfono pierde el sensor, y las del servidor de casa tras 5 minutos sin él. Al volver la conexión se rellenan los huecos.
   - [ ] Renombrado de nodos Mesh desde `Hogar`.
   - [x] **Unificar la lógica de la Mesh en una sola pieza en Rust** (`core/src/mesh`) para `mesh/src` (computadoras) y `mesh/android` (Kotlin).
     - [x] Antes: averiguar por qué un nodo Windows 0.2.1 oye el sensor pero no entrega lecturas. El sensor deja en 0 el bit 15 y el nodo descartaba el valor. Corregido en 0.2.2.

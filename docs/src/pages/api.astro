@@ -81,7 +81,7 @@ const blob = 'https://github.com/DawntDev/Nivela/blob/master/back';
   headings={headings}
 >
   <p>En los ejemplos, <code>$NIVELA</code> es la dirección de tu servidor. Defínela una vez en tu terminal:</p>
-  <CodeBlock where="Tu PC" label="Preparar la terminal" code={`NIVELA="https://nivela.example.com"`} />
+  <CodeBlock where="PC" label="Preparar la terminal" code={`NIVELA="https://nivela.example.com"`} />
 
   <h2 id="autenticacion">Autenticación</h2>
   <div class="table-wrap">
@@ -101,7 +101,7 @@ const blob = 'https://github.com/DawntDev/Nivela/blob/master/back';
   <h2 id="token">Conseguir una clave</h2>
   <p>No pongas el secreto en un script. Crea una clave propia, que puedas revocar:</p>
   <CodeBlock
-    where="Tu PC"
+    where="PC"
     label="1. Pedir un código"
     code={pair}
     parts={[
@@ -111,7 +111,7 @@ const blob = 'https://github.com/DawntDev/Nivela/blob/master/back';
     expect={`{"code":"ABC123","expiresAt":"…","role":"phone",…}`}
   />
   <CodeBlock
-    where="Tu PC"
+    where="PC"
     label="2. Cambiarlo por la clave"
     code={redeem}
     expect={`{"deviceId":"dev_…","deviceToken":"niv_dev_…","ok":true,…}`}
@@ -120,7 +120,7 @@ const blob = 'https://github.com/DawntDev/Nivela/blob/master/back';
 
   <h2 id="subir">Subir una lectura</h2>
   <CodeBlock
-    where="Tu PC"
+    where="PC"
     label="POST /api/nivela/entries"
     code={push}
     parts={[
@@ -137,7 +137,7 @@ const blob = 'https://github.com/DawntDev/Nivela/blob/master/back';
 
   <h2 id="leer">Leer datos</h2>
   <CodeBlock
-    where="Tu PC"
+    where="PC"
     label="GET /api/nivela/entries"
     code={read}
     expect={`{"count":1,"entries":[{"sgv":112,"date":1798582297000,"direction":"Flat",…}],…}`}
@@ -145,7 +145,7 @@ const blob = 'https://github.com/DawntDev/Nivela/blob/master/back';
 
   <h2 id="vivo">Recibir en vivo</h2>
   <CodeBlock
-    where="Tu PC"
+    where="PC"
     label="GET /api/nivela/stream"
     code={`curl -N -H "Authorization: Bearer $TOKEN" "$NIVELA/api/nivela/stream"`}
     parts={[['-N', 'Muestra cada aviso en cuanto llega, sin esperar a que se junten.']]}
@@ -154,7 +154,7 @@ const blob = 'https://github.com/DawntDev/Nivela/blob/master/back';
 
   <h2 id="enlaces">Crear un enlace</h2>
   <CodeBlock
-    where="Tu PC"
+    where="PC"
     label="POST /api/nivela/shares"
     code={share}
     parts={[['expireHours', 'Horas hasta que caduca. Si no lo pones, dura hasta que lo revoques.']]}

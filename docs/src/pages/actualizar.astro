@@ -46,7 +46,7 @@ docker compose start`;
   <h2 id="servidor">Actualizar el servidor</h2>
   <p>Haz primero <a href="#respaldar">una copia</a>. Luego:</p>
   <CodeBlock
-    where="El servidor"
+    where="Servidor"
     label="Pasar a la última versión"
     code={update}
     parts={[
@@ -66,7 +66,7 @@ docker compose start`;
 
   <h2 id="mesh">Actualizar un nodo</h2>
   <CodeBlock
-    where="El nodo"
+    where="Nodo"
     label="Descargar la última versión de la Mesh"
     code="nivela update"
     expect={`Actualizado correctamente a ${VERSIONS.meshTag}.`}
@@ -87,7 +87,7 @@ docker compose start`;
     script, que no interrumpe nada:
   </p>
   <CodeBlock
-    where="El servidor"
+    where="Servidor"
     label="Copia ahora mismo"
     code={`bash ~/Nivela/back/scripts/backup.sh`}
     parts={[
@@ -111,7 +111,7 @@ docker compose start`;
   <h2 id="automatico">Copia diaria automática</h2>
   <p>Abre tus tareas programadas con <code>crontab -e</code> y añade esta línea al final:</p>
   <CodeBlock
-    where="El servidor"
+    where="Servidor"
     label="crontab"
     code={cron}
     parts={[
@@ -124,7 +124,7 @@ docker compose start`;
   <h2 id="restaurar">Restaurar una copia</h2>
   <p>Cambia la fecha por la de tu copia:</p>
   <CodeBlock
-    where="El servidor"
+    where="Servidor"
     label="Volver a una copia anterior"
     code={restore}
     parts={[
@@ -139,7 +139,7 @@ docker compose start`;
 
   <h2 id="desinstalar">Quitar el servidor</h2>
   <CodeBlock
-    where="El servidor"
+    where="Servidor"
     label="Detener y quitar el contenedor"
     code="docker compose down"
     expectNote="Tu historial sigue en <code>data/</code>. Bórrala solo si ya no lo quieres o tienes una copia."

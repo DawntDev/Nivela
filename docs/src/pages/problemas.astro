@@ -46,7 +46,7 @@ const headings = [
 
   <h2 id="servidor">El servidor no responde</h2>
   <CodeBlock
-    where="El servidor"
+    where="Servidor"
     label="Ver si está encendido y qué dice"
     code={`docker compose ps
 docker compose logs --tail 50`}
@@ -109,7 +109,7 @@ docker compose logs --tail 50`}
   <ol>
     <li>En ese equipo, ejecuta <code>nivela status</code> (en Linux: <code>sudo nivela status</code>). <a href="/comando-nivela#status">Qué significa cada mensaje</a>.</li>
     <li>Si tu teléfono es el servidor, abre Nivela y mira <strong>Hogar</strong>. Si dice «Pausado», no estás en una de tus <a href="/mesh#wifi-seguras">redes seguras</a>.</li>
-    <li>Prueba con <code>nivela restart</code> (en Linux: <code>sudo nivela restart</code>) y espera un minuto.</li>
+    <li>Prueba con <code>nivela restart</code> (en Linux: <code>sudo nivela restart</code>) y espera un minuto. Si dice que no arrancó, mira el motivo con <a href="/comando-nivela#log">nivela log</a>.</li>
     <li>Si dice que no hay conexión, abre desde ese equipo la dirección de tu servidor.</li>
     <li>Si aparece en línea pero no ve el sensor, <a href="/comando-nivela#capture">captura lo que oye por Bluetooth</a> (en un Android viejo, toca <strong>Ver captura BLE (diagnóstico)</strong>).</li>
   </ol>
