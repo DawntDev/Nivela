@@ -26,6 +26,7 @@ import dev.dawnt.nivela.data.Tone
 import dev.dawnt.nivela.data.choose
 import dev.dawnt.nivela.data.decode
 import dev.dawnt.nivela.data.encode
+import dev.dawnt.nivela.data.hasRecentGap
 import dev.dawnt.nivela.data.normalizeServerUrl
 import dev.dawnt.nivela.data.ofSensor
 import dev.dawnt.nivela.data.parseOverview
@@ -69,14 +70,48 @@ class DataTest {
     @Test
     fun `manda el sensor de este telefono mientras este al dia`() {
         val home = snapshot(1, 90.0, Origin.Home)
-        val fresh = snapshot(10, 120.0, unit = GlucoseUnit.MmolL)
+        val fresh = snapshot(4, 120.0, unit = GlucoseUnit.MmolL)
         assertSame(fresh, choose(fresh, home, NOW))
-        val shown = choose(snapshot(20, 120.0, unit = GlucoseUnit.MmolL), home, NOW)!!
+        val atLimit = snapshot(5, 120.0, unit = GlucoseUnit.MmolL)
+        assertSame(atLimit, choose(atLimit, home, NOW))
+        val shown = choose(snapshot(6, 120.0, unit = GlucoseUnit.MmolL), home, NOW)!!
         assertEquals(Origin.Home, shown.origin)
         assertEquals("la unidad sigue siendo la de este teléfono", GlucoseUnit.MmolL, shown.unit)
+        assertEquals(listOf(120.0, 90.0), shown.readings.map { it.mgdl })
         val old = snapshot(20, 120.0)
         assertSame(old, choose(old, snapshot(40, 90.0, Origin.Home), NOW))
         assertNull(choose(null, home, NOW))
+    }
+
+    @Test
+    fun `tras 5 minutos sin datos o al reconectar tras un hueco pide al servidor de casa`() {
+        val withGap = listOf(GlucoseReading(NOW - 12 * MINUTE, 130.0), GlucoseReading(NOW - MINUTE, 115.0))
+        assertTrue(hasRecentGap(withGap, 5 * MINUTE, NOW - 60 * MINUTE))
+        assertFalse(hasRecentGap(listOf(GlucoseReading(NOW - 4 * MINUTE, 120.0), GlucoseReading(NOW - MINUTE, 115.0)), 5 * MINUTE, NOW - 60 * MINUTE))
+
+        val serverReadings = listOf(
+            GlucoseReading(NOW - 12 * MINUTE, 130.0),
+            GlucoseReading(NOW - 8 * MINUTE, 125.0),
+            GlucoseReading(NOW - 6 * MINUTE, 120.0),
+            GlucoseReading(NOW - MINUTE, 115.0),
+        )
+        val localRepo = object : GlucoseRepository {
+            override val snapshots = flowOf(GlucoseSnapshot(withGap, sensor = "x22000DEMO1"))
+            override suspend fun history(fromMs: Long) = withGap
+        }
+        runBlocking {
+            val scope = CoroutineScope(Dispatchers.Default)
+            try {
+                withTimeout(10_000) {
+                    val hub = GlucoseHub(scope, localRepo, FakeServer { Overview(serverReadings, emptyList(), -0.5f, "x22000DEMO1") }, MutableStateFlow(connected)) { NOW }
+                    val shown = hub.snapshots.first { (it?.readings?.size ?: 0) >= 4 }!!
+                    assertEquals(Origin.Phone, shown.origin)
+                    assertEquals(listOf(130.0, 125.0, 120.0, 115.0), shown.readings.map { it.mgdl })
+                }
+            } finally {
+                scope.cancel()
+            }
+        }
     }
 
     private class FakeServer(private val answer: () -> Overview) : NivelaServer {

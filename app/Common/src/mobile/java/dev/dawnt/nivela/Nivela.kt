@@ -3,6 +3,9 @@ package dev.dawnt.nivela
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
+import android.os.Build
 import android.os.PowerManager
 import androidx.annotation.VisibleForTesting
 import androidx.core.content.edit
@@ -102,8 +105,10 @@ class NivelaGraph(
     /** Pantallas de Nivela a la vista. */
     var visibleScreens = 0
         set(value) {
+            val reopened = field == 0 && value > 0
             field = value
             hub.watched = value > 0
+            if (reopened) hub.poke()
         }
 
     val alarms = NivelaAlarmEngine(context, settings.settings, DeviceAlarmOutput(context, player, notifications) { visibleScreens > 0 })
@@ -146,7 +151,20 @@ class NivelaGraph(
         NivelaBridge.onReading {
             lock?.acquire(5_000)
             repository.refresh()
+            hub.poke()
             scope.launch { checkSensors() }
+        }
+        // Al recuperar la red, si el sensor lleva >5 min sin datos (o dejó un hueco), se piden enseguida al servidor
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            runCatching {
+                context.applicationContext.getSystemService<ConnectivityManager>()?.registerDefaultNetworkCallback(
+                    object : ConnectivityManager.NetworkCallback() {
+                        override fun onAvailable(network: Network) {
+                            hub.poke()
+                        }
+                    },
+                )
+            }
         }
         if (embeddedServer !== MissingEmbeddedServer) scope.launch { runEmbeddedServer() }
         scope.launch { runServerPush() }

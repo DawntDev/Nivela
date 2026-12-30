@@ -20,6 +20,7 @@ import dev.dawnt.nivela.Nivela
 import dev.dawnt.nivela.NivelaGraph
 import dev.dawnt.nivela.data.EmbeddedServerStatus
 import dev.dawnt.nivela.data.GlucoseSnapshot
+import dev.dawnt.nivela.data.HOME_AFTER_MS
 import dev.dawnt.nivela.data.MESH_AFTER_MS
 import dev.dawnt.nivela.data.Origin
 import dev.dawnt.nivela.data.Settings
@@ -157,11 +158,16 @@ class NivelaMonitorService : Service() {
         }
     }
 
-    /** Si el sensor calla con el teléfono dormido, hay que despertar para mirar si un nodo trajo una baja. */
+    /** Si el sensor calla con el teléfono dormido, despierta a los 5 min (servidor de casa) o 7 min (nodos locales). */
     private fun nodesCheckMs(): Long? {
         val snapshot = graph.hub.snapshots.value?.takeIf { it.origin == Origin.Phone } ?: return null
-        if (graph.embeddedServer.status.value !is EmbeddedServerStatus.Running) return null
-        return snapshot.readings.lastOrNull()?.let { it.timeMs + MESH_AFTER_MS + 1_000 }?.takeIf { it > System.currentTimeMillis() }
+        val settings = graph.settings.settings.value
+        val afterMs = when {
+            settings.server != null && settings.mirror -> HOME_AFTER_MS
+            graph.embeddedServer.status.value is EmbeddedServerStatus.Running -> MESH_AFTER_MS
+            else -> return null
+        }
+        return snapshot.readings.lastOrNull()?.let { it.timeMs + afterMs + 1_000 }?.takeIf { it > System.currentTimeMillis() }
     }
 
     private fun schedule() {

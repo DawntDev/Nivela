@@ -4,10 +4,8 @@ package dev.dawnt.nivela.data
 import dev.dawnt.nivela.domain.DiaryEvent
 import dev.dawnt.nivela.domain.GlucoseReading
 import dev.dawnt.nivela.domain.GlucoseUnit
-import dev.dawnt.nivela.domain.STALE_MS
 import dev.dawnt.nivela.domain.between
 import dev.dawnt.nivela.domain.fillGaps
-import dev.dawnt.nivela.domain.isStale
 import dev.dawnt.nivela.domain.mergeSensors
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -32,8 +30,11 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 private const val HOUR = 3_600_000L
 
-/** El servidor se consulta antes de dar por perdido el sensor, para que «sin datos» no suene por una carrera. */
-private const val HEAD_START_MS = 5 * 60_000L
+/**
+ * Sin lecturas propias durante este tiempo, se consultan y muestran las del servidor de casa (p. ej. nodos Mesh)
+ * y, al reconectar tras un hueco mayor a este tiempo, se pide una vez al servidor para rellenarlo.
+ */
+const val HOME_AFTER_MS = 5 * 60_000L
 
 /**
  * Sin lecturas propias durante este tiempo, valen las que un nodo mandó a este teléfono. Es menos que con el
@@ -52,8 +53,23 @@ internal fun choose(local: GlucoseSnapshot?, home: GlucoseSnapshot?, nowMs: Long
     val here = local.readings.lastOrNull()
     val there = home?.readings?.lastOrNull() ?: return local
     if (home.origin == Origin.Mesh) return withNode(local, home, nowMs)
-    if (!isStale(here, nowMs)) return local
-    return if (here == null || there.timeMs > here.timeMs) home.copy(unit = local.unit) else local
+    val hereAt = here?.timeMs ?: 0L
+    if (here != null && nowMs - hereAt <= HOME_AFTER_MS) {
+        val filled = fillGaps(local.readings, home.readings.takeWhile { it.timeMs < hereAt })
+        return if (filled === local.readings) local else local.copy(readings = filled)
+    }
+    return if (there.timeMs > hereAt) home.copy(readings = fillGaps(local.readings, home.readings), unit = local.unit) else local
+}
+
+/** Cierto si entre lecturas recientes del propio teléfono quedó un hueco mayor a [thresholdMs]. */
+internal fun hasRecentGap(readings: List<GlucoseReading>, thresholdMs: Long, sinceMs: Long): Boolean {
+    var prev = 0L
+    for (r in readings) {
+        if (r.timeMs < sinceMs) continue
+        if (prev > 0L && r.timeMs - prev > thresholdMs) return true
+        prev = r.timeMs
+    }
+    return false
 }
 
 /** Lo que leyó un nodo tapa los huecos de este teléfono y, cuando este calla, da también la cifra. */
@@ -135,12 +151,16 @@ class GlucoseHub(
             var sensor: String? = null
             // De un nodo se mira una vez aunque el teléfono esté al día, por los huecos de las últimas horas
             var looked = false
+            // Hasta qué lectura local ya se pidió al servidor de casa tapar un hueco > 5 min
+            var backfilledUpTo = 0L
             while (true) {
                 val mine = here.value
-                // Con el sensor de este teléfono al día no hace falta gastar red
+                // Con el sensor de este teléfono al día no hace falta gastar red, salvo para tapar un hueco > 5 min
                 val mineAt = mine?.readings?.lastOrNull()?.timeMs ?: 0
-                val late = clock() - mineAt > if (mesh) MESH_AFTER_MS else STALE_MS - HEAD_START_MS
-                if (mine != null && (late || mesh && !looked)) {
+                val late = clock() - mineAt > if (mesh) MESH_AFTER_MS else HOME_AFTER_MS
+                val needGapFill = !mesh && mine != null && mineAt > backfilledUpTo &&
+                    hasRecentGap(mine.readings, HOME_AFTER_MS, clock() - 2 * HOUR)
+                if (mine != null && (late || needGapFill || mesh && !looked)) {
                     val from = clock() - 25 * HOUR
                     // Tras la primera carga basta con la última hora, salvo que haya habido un corte largo
                     val gap = (readings.lastOrNull()?.timeMs ?: 0).let { clock() - it }
@@ -154,6 +174,7 @@ class GlucoseHub(
                             send(GlucoseSnapshot(readings, found.mgdlPerMinute, sensor = sensor, origin = origin))
                         }
                     } else sync { server.overview(config, hours) }?.let { overview ->
+                        if (!late) backfilledUpTo = mineAt
                         readings = merge(readings, overview.readings).dropWhile { it.timeMs < from }
                         remember(overview.events)
                         send(GlucoseSnapshot(readings, overview.mgdlPerMinute, sensor = overview.sensor, origin = origin))
