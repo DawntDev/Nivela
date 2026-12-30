@@ -6,6 +6,7 @@ import dev.dawnt.nivela.domain.GlucoseReading
 import dev.dawnt.nivela.domain.GlucoseUnit
 import dev.dawnt.nivela.domain.STALE_MS
 import dev.dawnt.nivela.domain.between
+import dev.dawnt.nivela.domain.fillGaps
 import dev.dawnt.nivela.domain.isStale
 import dev.dawnt.nivela.domain.mergeSensors
 import kotlinx.coroutines.CancellationException
@@ -21,7 +22,9 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -31,6 +34,12 @@ private const val HOUR = 3_600_000L
 
 /** El servidor se consulta antes de dar por perdido el sensor, para que «sin datos» no suene por una carrera. */
 private const val HEAD_START_MS = 5 * 60_000L
+
+/**
+ * Sin lecturas propias durante este tiempo, valen las que un nodo mandó a este teléfono. Es menos que con el
+ * servidor de casa porque preguntar aquí no gasta red, y cubre un sensor que lee cada 5 minutos y falla una vez.
+ */
+const val MESH_AFTER_MS = 7 * 60_000L
 
 /** Lo último que se supo del servidor. */
 data class ServerStatus(val lastSyncMs: Long? = null, val problem: ServerProblem? = null) {
@@ -42,12 +51,31 @@ internal fun choose(local: GlucoseSnapshot?, home: GlucoseSnapshot?, nowMs: Long
     if (local == null) return null
     val here = local.readings.lastOrNull()
     val there = home?.readings?.lastOrNull() ?: return local
+    if (home.origin == Origin.Mesh) return withNode(local, home, nowMs)
     if (!isStale(here, nowMs)) return local
     return if (here == null || there.timeMs > here.timeMs) home.copy(unit = local.unit) else local
 }
 
+/** Lo que leyó un nodo tapa los huecos de este teléfono y, cuando este calla, da también la cifra. */
+private fun withNode(local: GlucoseSnapshot, node: GlucoseSnapshot, nowMs: Long): GlucoseSnapshot {
+    if (local.sensor != null && !local.sensor.equals(node.sensor, ignoreCase = true)) return local
+    val here = local.readings.lastOrNull()?.timeMs ?: 0
+    if (nowMs - here <= MESH_AFTER_MS || node.readings.last().timeMs <= here) {
+        return local.copy(readings = fillGaps(local.readings, node.readings.takeWhile { it.timeMs < here }))
+    }
+    return node.copy(readings = fillGaps(local.readings, node.readings), unit = local.unit)
+}
+
 /**
- * Une el sensor de este teléfono y el servidor de casa. Es la única fuente de la pantalla y de las alarmas,
+ * Las lecturas de nodos que valen para este teléfono. Un nodo oye también los sensores de otras personas, así que
+ * con uno puesto aquí solo cuentan las de ese mismo; sin ninguno, se sigue el que ya se veía o el último que leyó.
+ */
+internal fun ofSensor(overview: Overview, mine: String?, shown: String?): SensorReadings? =
+    if (mine != null) overview.sensors.firstOrNull { it.sensor.equals(mine, ignoreCase = true) }
+    else overview.sensors.filter { it.fromNode }.let { nodes -> nodes.firstOrNull { it.sensor == shown } ?: nodes.maxByOrNull { it.readings.last().timeMs } }
+
+/**
+ * Une el sensor de este teléfono con el servidor de casa o, si el servidor es este teléfono, con sus nodos. Es la única fuente de la pantalla y de las alarmas,
  * así que las dos ven siempre lo mismo.
  */
 class GlucoseHub(
@@ -55,6 +83,8 @@ class GlucoseHub(
     private val local: GlucoseRepository,
     private val server: NivelaServer,
     private val settings: StateFlow<Settings>,
+    /** El servidor de este mismo teléfono mientras está en marcha: ahí dejan sus lecturas los nodos. */
+    private val embedded: Flow<ServerConfig?> = flowOf(null),
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
     private val status = MutableStateFlow(ServerStatus())
@@ -74,6 +104,9 @@ class GlucoseHub(
     private val here = local.snapshots.map<GlucoseSnapshot, GlucoseSnapshot?> { it }
         .stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
 
+    /** Solo lo que leyó este teléfono: es lo único que publica como suyo. */
+    val own: Flow<GlucoseSnapshot?> get() = here
+
     private val events = MutableStateFlow<List<DiaryEvent>>(emptyList())
     val serverEvents: StateFlow<List<DiaryEvent>> = events.asStateFlow()
 
@@ -84,28 +117,49 @@ class GlucoseHub(
         }
     }
 
-    /** Copia del servidor; null si no hay o si el espejo está apagado. */
+    private data class Source(val config: ServerConfig, val origin: Origin)
+
+    /** El servidor de casa manda. null si no hay ninguno o si el espejo está apagado. */
+    private val source: Flow<Source?> = combine(settings, embedded) { settings, embedded ->
+        if (settings.server != null) settings.server.takeIf { settings.mirror }?.let { Source(it, Origin.Home) }
+        else embedded?.let { Source(it, Origin.Mesh) }
+    }.distinctUntilChanged()
+
+    /** Copia del servidor; null si no hay. */
     private val home: Flow<GlucoseSnapshot?> = channelFlow {
-        settings.map { it.server.takeIf { _ -> it.mirror } }.distinctUntilChanged().collectLatest { config ->
+        source.collectLatest { source ->
             send(null)
-            if (config == null) return@collectLatest
+            val (config, origin) = source ?: return@collectLatest
+            val mesh = origin == Origin.Mesh
             var readings = emptyList<GlucoseReading>()
+            var sensor: String? = null
+            // De un nodo se mira una vez aunque el teléfono esté al día, por los huecos de las últimas horas
+            var looked = false
             while (true) {
                 val mine = here.value
                 // Con el sensor de este teléfono al día no hace falta gastar red
                 val mineAt = mine?.readings?.lastOrNull()?.timeMs ?: 0
-                if (mine != null && clock() - mineAt > STALE_MS - HEAD_START_MS) {
+                val late = clock() - mineAt > if (mesh) MESH_AFTER_MS else STALE_MS - HEAD_START_MS
+                if (mine != null && (late || mesh && !looked)) {
                     val from = clock() - 25 * HOUR
                     // Tras la primera carga basta con la última hora, salvo que haya habido un corte largo
                     val gap = (readings.lastOrNull()?.timeMs ?: 0).let { clock() - it }
-                    val overview = sync { server.overview(config, if (gap < HOUR / 2) 1 else 25) }
-                    if (overview != null) {
+                    val hours = if (gap < HOUR / 2) 1 else 25
+                    if (mesh) {
+                        looked = true
+                        val found = quietly { server.overview(config, hours) }?.let { ofSensor(it, mine.sensor, sensor) }
+                        if (found != null) {
+                            readings = (if (found.sensor == sensor) merge(readings, found.readings) else found.readings).dropWhile { it.timeMs < from }
+                            sensor = found.sensor
+                            send(GlucoseSnapshot(readings, found.mgdlPerMinute, sensor = sensor, origin = origin))
+                        }
+                    } else sync { server.overview(config, hours) }?.let { overview ->
                         readings = merge(readings, overview.readings).dropWhile { it.timeMs < from }
                         remember(overview.events)
-                        send(GlucoseSnapshot(readings, overview.mgdlPerMinute, sensor = overview.sensor, origin = Origin.Home))
+                        send(GlucoseSnapshot(readings, overview.mgdlPerMinute, sensor = overview.sensor, origin = origin))
                     }
                 }
-                withTimeoutOrNull(if (mine == null) 1_000 else if (watched) 20_000 else 60_000) { wake.receive() }
+                withTimeoutOrNull(if (mine == null) 1_000 else if (watched || mesh) 20_000 else 60_000) { wake.receive() }
             }
         }
     }
@@ -141,12 +195,20 @@ class GlucoseHub(
     suspend fun history(days: Int): List<GlucoseReading> {
         val from = clock() - days * 24 * HOUR
         val mine = local.history(from)
-        val config = settings.value.server?.takeIf { settings.value.mirror } ?: return mine
+        val (config, origin) = source.first() ?: return mine
+        if (origin == Origin.Mesh) return withNodes(mine, config, from, days)
         if (mine.isNotEmpty() && mine.first().timeMs < from + 12 * HOUR) return mine
         val kept = past?.takeIf { it.config == config && it.days >= days && clock() - it.atMs in 0 until HOUR }
         val old = kept?.past ?: sync { server.history(config, days) }?.also { past = Kept(config, days, clock(), it) } ?: return mine
         remember(old.events)
         return mergeSensors(listOf(mine, old.readings.between(from, Long.MAX_VALUE - 1)))
+    }
+
+    /** Los nodos tapan los huecos de este teléfono, pero solo con lecturas del mismo sensor. */
+    private suspend fun withNodes(mine: List<GlucoseReading>, config: ServerConfig, from: Long, days: Int): List<GlucoseReading> {
+        val sensor = here.value?.sensor ?: local.snapshots.first().sensor
+        val found = quietly { server.overview(config, days * 24) }?.let { ofSensor(it, sensor, null) } ?: return mine
+        return fillGaps(mine, found.readings.between(from, Long.MAX_VALUE - 1))
     }
 
     /**
@@ -192,6 +254,15 @@ class GlucoseHub(
         throw e
     } catch (e: Exception) {
         status.value = status.value.copy(problem = (e as? ServerException)?.problem ?: ServerProblem.Failed)
+        null
+    }
+
+    /** Preguntar a este mismo teléfono: si falla no hay nada que contar, porque su estado ya se ve en Casa. */
+    private suspend fun <T> quietly(request: suspend () -> T): T? = try {
+        request()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
         null
     }
 

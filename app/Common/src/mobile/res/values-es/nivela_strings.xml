@@ -76,6 +76,7 @@
     <string name="nivela_expanded">Desplegado</string>
     <string name="nivela_collapsed">Plegado</string>
     <string name="nivela_from_home">Desde casa</string>
+    <string name="nivela_from_node">Desde un nodo</string>
     <string name="nivela_live_since">En vivo, %1$s</string>
     <string name="nivela_no_data_since">Sin datos, última lectura %1$s</string>
     <string name="nivela_last_reading_label">Última lectura</string>
@@ -112,6 +113,7 @@
     <string name="nivela_no_sensor">Sin sensor en este teléfono</string>
     <string name="nivela_no_sensor_note">Empareja uno para leer tu glucosa por Bluetooth.</string>
     <string name="nivela_no_sensor_home">Estás viendo las lecturas de tu servidor de casa (%1$s).</string>
+    <string name="nivela_no_sensor_node">Un nodo de tu casa lee el sensor. Este teléfono solo muestra la lectura.</string>
     <string name="nivela_home_sensor">sensor de casa</string>
     <string name="nivela_signal">Señal %1$s</string>
     <string name="nivela_signal_excellent">Excelente</string>
@@ -189,6 +191,7 @@
     <string name="nivela_source_phone_only_note">Tus lecturas y registros se guardan aquí. No necesitas servidor.</string>
     <string name="nivela_source_embedded">Este teléfono es tu servidor</string>
     <string name="nivela_source_embedded_note">Tus lecturas viven aquí y se comparten en tu Wi-Fi.</string>
+    <string name="nivela_source_embedded_node">Ahora ves las lecturas de un nodo: este teléfono no está leyendo el sensor.</string>
     <string name="nivela_source_syncing_server">Tu sensor → %1$s</string>
     <string name="nivela_source_syncing_server_note">Este teléfono lee el sensor y sube tus datos al servidor.</string>
     <string name="nivela_source_reading_server">Leyendo desde %1$s</string>

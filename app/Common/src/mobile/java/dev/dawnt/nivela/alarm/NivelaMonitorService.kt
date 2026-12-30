@@ -10,6 +10,7 @@ import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
+import android.os.SystemClock
 import android.util.Log
 import androidx.core.app.PendingIntentCompat
 import androidx.core.app.ServiceCompat
@@ -17,7 +18,9 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.getSystemService
 import dev.dawnt.nivela.Nivela
 import dev.dawnt.nivela.NivelaGraph
+import dev.dawnt.nivela.data.EmbeddedServerStatus
 import dev.dawnt.nivela.data.GlucoseSnapshot
+import dev.dawnt.nivela.data.MESH_AFTER_MS
 import dev.dawnt.nivela.data.Origin
 import dev.dawnt.nivela.data.Settings
 import dev.dawnt.nivela.domain.isLate
@@ -37,7 +40,7 @@ import tk.glucodata.NivelaBridge
  * Vigila la glucosa con la app cerrada: mantiene la notificación fija y pasa cada lectura a las alarmas.
  *
  * Con el sensor en este teléfono lo despierta cada lectura por Bluetooth. En modo espejo nadie lo despierta,
- * así que mantiene el procesador encendido para preguntar al servidor; Android solo lo respeta de noche si la
+ * así que mantiene el procesador encendido para preguntar al servidor, y lo mismo si dependen de un nodo; Android solo lo respeta de noche si la
  * app está fuera del ahorro de batería, y por eso Ajustes lo pide.
  */
 class NivelaMonitorService : Service() {
@@ -46,6 +49,7 @@ class NivelaMonitorService : Service() {
     private lateinit var mirrorLock: PowerManager.WakeLock
     private lateinit var checkLock: PowerManager.WakeLock
     private var watching = false
+    private val createdAt = SystemClock.elapsedRealtime()
 
     /** Lo que dice la notificación fija ahora mismo. */
     private var shown: List<Any?>? = null
@@ -106,7 +110,7 @@ class NivelaMonitorService : Service() {
                         return@collect
                     }
                     if (snapshot == null) return@collect
-                    graph.alarms.onSnapshot(snapshot)
+                    if (!awaitingOthers(snapshot, settings)) graph.alarms.onSnapshot(snapshot)
                     // Con su imagen pesa más: solo se vuelve a publicar si dice algo distinto
                     val content = listOf(snapshot.readings.lastOrNull(), snapshot.unit, snapshot.origin, isStale(snapshot.readings.lastOrNull(), System.currentTimeMillis()), isLate(snapshot.readings, System.currentTimeMillis()), settings.range, settings.theme.isDark(this@NivelaMonitorService))
                     if (content != shown) notification(snapshot, settings).let {
@@ -124,10 +128,18 @@ class NivelaMonitorService : Service() {
     private fun notification(snapshot: GlucoseSnapshot?, settings: Settings) =
         graph.notifications.reading(snapshot, settings.range, System.currentTimeMillis(), settings.theme.isDark(this))
 
+    /** Recién abierta, el servidor o los nodos aún no contestan: «sin datos» sonaría un instante sin motivo. */
+    private fun awaitingOthers(snapshot: GlucoseSnapshot, settings: Settings) =
+        SystemClock.elapsedRealtime() - createdAt < OTHERS_ANSWER_MS && snapshot.origin == Origin.Phone &&
+            isStale(snapshot.readings.lastOrNull(), System.currentTimeMillis()) &&
+            (if (settings.server != null) settings.mirror else settings.embeddedServer)
+
     // Se suelta en cuanto el sensor de este teléfono vuelve o se apaga el espejo
     private fun holdForMirror(snapshot: GlucoseSnapshot, settings: Settings) {
         val fromServer = snapshot.origin == Origin.Home || isStale(snapshot.readings.lastOrNull(), System.currentTimeMillis())
-        val hold = settings.mirror && settings.server != null && fromServer
+        val hold = if (settings.server != null) settings.mirror && fromServer
+        // Un nodo que también calla ya hizo sonar «sin datos»: desde ahí basta con los despertadores de [schedule]
+        else snapshot.origin == Origin.Mesh && !isStale(snapshot.readings.lastOrNull(), System.currentTimeMillis())
         if (hold && !mirrorLock.isHeld) mirrorLock.acquire()
         if (!hold && mirrorLock.isHeld) mirrorLock.release()
     }
@@ -145,12 +157,19 @@ class NivelaMonitorService : Service() {
         }
     }
 
+    /** Si el sensor calla con el teléfono dormido, hay que despertar para mirar si un nodo trajo una baja. */
+    private fun nodesCheckMs(): Long? {
+        val snapshot = graph.hub.snapshots.value?.takeIf { it.origin == Origin.Phone } ?: return null
+        if (graph.embeddedServer.status.value !is EmbeddedServerStatus.Running) return null
+        return snapshot.readings.lastOrNull()?.let { it.timeMs + MESH_AFTER_MS + 1_000 }?.takeIf { it > System.currentTimeMillis() }
+    }
+
     private fun schedule() {
         val manager = getSystemService<AlarmManager>() ?: return
         val wakeUp = PendingIntentCompat.getForegroundService(
             this, 3, Intent(this, NivelaMonitorService::class.java).setAction(CHECK), PendingIntent.FLAG_UPDATE_CURRENT, false,
         )
-        val at = graph.alarms.nextCheckMs ?: return manager.cancel(wakeUp)
+        val at = listOfNotNull(graph.alarms.nextCheckMs, nodesCheckMs()).minOrNull() ?: return manager.cancel(wakeUp)
         when {
             Build.VERSION.SDK_INT < 23 -> manager.setExact(AlarmManager.RTC_WAKEUP, at, wakeUp)
             Build.VERSION.SDK_INT < 31 || manager.canScheduleExactAlarms() -> manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, wakeUp)
@@ -169,6 +188,7 @@ class NivelaMonitorService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     companion object {
+        private const val OTHERS_ANSWER_MS = 15_000L
         private const val CHECK = "dev.dawnt.nivela.CHECK"
 
         /** Arranca o detiene el servicio según el ajuste. */

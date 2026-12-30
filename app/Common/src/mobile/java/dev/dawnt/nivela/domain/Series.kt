@@ -46,6 +46,19 @@ fun mergeSensors(sensors: List<List<GlucoseReading>>, main: List<GlucoseReading>
     return merged
 }
 
+/** Añade a [main] lo que [other] tiene del mismo sensor donde faltan más de unos segundos: gana siempre [main]. */
+fun fillGaps(main: List<GlucoseReading>, other: List<GlucoseReading>): List<GlucoseReading> {
+    var next = 0
+    val missing = other.filter { reading ->
+        while (next < main.size && main[next].timeMs <= reading.timeMs - SAME_READING_MS) next++
+        next == main.size || main[next].timeMs >= reading.timeMs + SAME_READING_MS
+    }
+    return if (missing.isEmpty()) main else (main + missing).sortedBy { it.timeMs }
+}
+
+/** Dos horas más cercanas que esto son la misma lectura. Igual que en core/src/embedded_server.rs. */
+private const val SAME_READING_MS = 30_000L
+
 /**
  * Con varios sensores puestos manda siempre el mismo: si mandara el de la última lectura, la cifra y las alarmas
  * saltarían de uno a otro cada minuto. Es el elegido o, si no hay, el primero que se puso; otro toma el relevo

@@ -5,6 +5,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.dawnt.nivela.alarm.AlarmState
+import dev.dawnt.nivela.data.EmbeddedServerStatus
 import dev.dawnt.nivela.data.Problem
 import dev.dawnt.nivela.data.SystemHealth
 import dev.dawnt.nivela.data.lanAddress
@@ -36,7 +37,9 @@ class NivelaViewModel(app: Application) : AndroidViewModel(app) {
     private val visible = SharingStarted.WhileSubscribed(5_000)
 
     private val history = channelFlow<List<GlucoseReading>?> {
-        graph.settings.settings.map { it.server to it.mirror }.distinctUntilChanged().collectLatest {
+        combine(graph.settings.settings, graph.embeddedServer.status) { settings, embedded ->
+            Triple(settings.server, settings.mirror, embedded is EmbeddedServerStatus.Running)
+        }.distinctUntilChanged().collectLatest {
             while (true) {
                 send(graph.hub.history(HISTORY_DAYS))
                 delay(15 * 60_000)

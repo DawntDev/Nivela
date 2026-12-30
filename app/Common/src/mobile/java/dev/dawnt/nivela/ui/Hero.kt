@@ -93,7 +93,7 @@ fun Hero(ui: NivelaUi, state: DashboardState, colors: HeroColors, width: Dp, sho
         Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).padding(end = 8.dp), Arrangement.spacedBy(6.dp)) {
                 if (latest != null) LiveLine(state, latest, colors) else Brand(colors)
-                if (state.fromHome) HomeBadge(colors)
+                if (state.fromHome) SourceBadge(state.fromNode, colors)
             }
             if (short) {
                 RoundButton(R.drawable.nivela_ic_plus, stringResource(R.string.nivela_log), colors.ink, { nav.log() }, background = colors.tint)
@@ -157,13 +157,13 @@ private fun LiveLine(state: DashboardState, latest: GlucoseReading, colors: Hero
     }
 }
 
-/** Las lecturas vienen del servidor de casa, no de un sensor conectado a este teléfono. */
+/** Las lecturas vienen del servidor de casa o de un nodo, no de un sensor conectado a este teléfono. */
 @Composable
-private fun HomeBadge(colors: HeroColors, modifier: Modifier = Modifier) {
+private fun SourceBadge(node: Boolean, colors: HeroColors, modifier: Modifier = Modifier) {
     Row(modifier.background(colors.tint, CircleShape).padding(start = 10.dp, end = 13.dp, top = 5.dp, bottom = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(R.drawable.nivela_ic_home, colors.ink, size = 17.dp)
+        Icon(if (node) R.drawable.nivela_ic_server else R.drawable.nivela_ic_home, colors.ink, size = 17.dp)
         Spacer(Modifier.width(6.dp))
-        Text(stringResource(R.string.nivela_from_home), NivelaType.smallStrong, colors.ink)
+        Text(stringResource(if (node) R.string.nivela_from_node else R.string.nivela_from_home), NivelaType.smallStrong, colors.ink)
     }
 }
 

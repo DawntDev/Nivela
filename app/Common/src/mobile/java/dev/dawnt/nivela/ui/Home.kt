@@ -94,7 +94,7 @@ private fun SourceStatusCard(ui: NivelaUi, state: DashboardState) {
         )
         ui.settings.embeddedServer && ui.embedded is EmbeddedServerStatus.Running -> Quad(
             stringResource(R.string.nivela_source_embedded),
-            stringResource(R.string.nivela_source_embedded_note),
+            stringResource(if (state.fromNode) R.string.nivela_source_embedded_node else R.string.nivela_source_embedded_note),
             stringResource(R.string.nivela_active),
             true,
         )

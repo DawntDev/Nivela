@@ -25,7 +25,12 @@ class Overview(
     val events: List<DiaryEvent>,
     val mgdlPerMinute: Float?,
     val sensor: String?,
+    /** Las mismas lecturas, separadas por sensor: en una casa puede haber varias personas con uno. */
+    val sensors: List<SensorReadings> = emptyList(),
 )
+
+/** Nunca vacío. [fromNode]: la última la leyó un nodo, no el teléfono que hace de servidor. */
+class SensorReadings(val sensor: String, val readings: List<GlucoseReading>, val mgdlPerMinute: Float?, val fromNode: Boolean)
 
 /** Días anteriores guardados en el servidor. */
 class Past(val readings: List<GlucoseReading>, val events: List<DiaryEvent>)
@@ -372,6 +377,16 @@ internal fun parseOverview(body: String): Overview {
         events = json.optJSONArray("treatments").objects().mapNotNull(::parseEvent),
         mgdlPerMinute = latest?.text("direction")?.let(::rateOf),
         sensor = latest?.text("sensorId") ?: latest?.text("device"),
+        sensors = entries.filter { it.optString("sensorId").isNotBlank() && it.getDouble("sgv") > 0 && it.getLong("date") > 0 }
+            .groupBy { it.getString("sensorId") }
+            .map { (sensor, own) ->
+                val sorted = own.sortedBy { it.getLong("date") }.distinctBy { it.getLong("date") }
+                val last = sorted.last()
+                SensorReadings(
+                    sensor, sorted.map { GlucoseReading(it.getLong("date"), it.getDouble("sgv")) },
+                    last.text("direction")?.let(::rateOf), fromNode = last.text("nodeId") !in listOf(null, "phone", "direct"),
+                )
+            },
     )
 }
 
