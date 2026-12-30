@@ -34,7 +34,7 @@ NIVELA_PORT=8088`;
     <code>nano .env</code> y añade o cambia las líneas que necesites:
   </p>
   <CodeBlock
-    where="El servidor"
+    where="Servidor"
     label=".env"
     code={envExample}
     parts={[
@@ -45,7 +45,7 @@ NIVELA_PORT=8088`;
     ]}
   />
   <CodeBlock
-    where="El servidor"
+    where="Servidor"
     label="Aplicar los cambios"
     code="docker compose up -d"
     parts={[['up -d', 'Vuelve a crear el contenedor con los valores nuevos de <code>.env</code>. Tus datos no se tocan. <code>docker compose restart</code> no sirve: conserva los valores viejos.']]}

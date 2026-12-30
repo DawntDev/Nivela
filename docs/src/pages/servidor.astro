@@ -67,7 +67,7 @@ pnpm --dir web build`;
     </li>
   </ul>
   <CodeBlock
-    where="El servidor"
+    where="Servidor"
     label="Comprobar lo instalado"
     code={check}
     expectNote="Cuatro números de versión. Si alguno responde «command not found», instala ese programa antes de seguir."
@@ -81,7 +81,7 @@ pnpm --dir web build`;
   <h2 id="directa">Instalación directa</h2>
   <p>En Linux y macOS puedes descargar Nivela, crear tu secreto, compilar la web y arrancar el servidor de una vez. Si un paso falla, se detiene ahí:</p>
   <CodeBlock
-    where="El servidor (Linux / macOS)"
+    where="Servidor (Linux / macOS)"
     label="Instalar todo"
     code={direct}
     expect="Container nivela  Started"
@@ -91,7 +91,7 @@ pnpm --dir web build`;
 
   <h2 id="descargar">1. Descarga Nivela</h2>
   <CodeBlock
-    where="El servidor"
+    where="Servidor"
     label="Descargar el proyecto"
     code={clone}
     parts={[
@@ -107,7 +107,7 @@ pnpm --dir web build`;
   </p>
 
   <OsCodeBlock
-    where="Tu PC"
+    where="PC"
     title="Generar el secreto"
     linux={{
       label: 'Generar el secreto en Linux',
@@ -148,7 +148,7 @@ pnpm --dir web build`;
   <h3>Guárdalo en el servidor</h3>
   <p>Cambia <code>PEGA_AQUI_TU_SECRETO</code> por la línea que obtuviste:</p>
   <CodeBlock
-    where="El servidor"
+    where="Servidor"
     label="Crear el archivo .env"
     code={writeEnv}
     parts={[
@@ -161,7 +161,7 @@ pnpm --dir web build`;
   />
   <p>Si ya estás conectado al servidor, este comando genera el secreto y lo guarda de una vez:</p>
   <CodeBlock
-    where="El servidor"
+    where="Servidor"
     label="Generar y guardar en un paso"
     code={oneStep}
     expectNote="Nada. Para copiar el secreto a tu gestor de contraseñas, míralo con <code>cat .env</code>."
@@ -180,7 +180,7 @@ pnpm --dir web build`;
 
   <h2 id="web">3. Compila la web</h2>
   <CodeBlock
-    where="El servidor"
+    where="Servidor"
     label="Preparar la página web"
     code={buildWeb}
     parts={[
@@ -199,7 +199,7 @@ pnpm --dir web build`;
 
   <h3 id="compose">Qué dice el archivo</h3>
   <CodeBlock
-    where="El servidor"
+    where="Servidor"
     label="docker-compose.yml"
     code={COMPOSE}
     parts={[
@@ -217,7 +217,7 @@ pnpm --dir web build`;
 
   <h3 id="levantar">Arráncalo</h3>
   <CodeBlock
-    where="El servidor"
+    where="Servidor"
     label="Construir y arrancar"
     code="docker compose up -d --build"
     parts={[
@@ -247,7 +247,7 @@ pnpm --dir web build`;
 
   <h2 id="comprobar">5. Comprueba que responde</h2>
   <CodeBlock
-    where="El servidor"
+    where="Servidor"
     label="Preguntarle si está bien"
     code="curl http://localhost:8088/health"
     expect={`{"ok":true,"service":"nivela-back","time":"…","version":"${VERSIONS.server}"}`}

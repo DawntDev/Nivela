@@ -47,7 +47,7 @@ const caddy = `nivela.tudominio.com {
     una red privada: no necesitas dominio ni abrir puertos, y nadie de fuera puede entrar.
   </p>
   <CodeBlock
-    where="El servidor"
+    where="Servidor"
     label="Publicar Nivela en tu red privada"
     code="sudo tailscale serve --bg 8088"
     parts={[
@@ -68,7 +68,7 @@ const caddy = `nivela.tudominio.com {
     equipo, y los puertos 80 y 443 deben llegar hasta Caddy.
   </p>
   <CodeBlock
-    where="El servidor"
+    where="Servidor"
     label="/etc/caddy/Caddyfile"
     code={caddy}
     parts={[
@@ -77,7 +77,7 @@ const caddy = `nivela.tudominio.com {
     ]}
   />
   <CodeBlock
-    where="El servidor"
+    where="Servidor"
     label="Aplicar"
     code="sudo systemctl reload caddy"
     expectNote="Nada. Abre <code>https://nivela.tudominio.com</code>: el candado puede tardar un minuto la primera vez."

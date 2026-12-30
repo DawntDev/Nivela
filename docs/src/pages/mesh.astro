@@ -27,11 +27,11 @@ const linux = `curl -fsSL ${raw}/install-linux.sh | sudo bash -s -- \\
 const macos = `curl -fsSL ${raw}/install-macos.sh | bash -s -- \\
   --server "https://nivela.example.com" \\
   --code "ABC123"`;
-const windows = `Invoke-WebRequest -Uri "${raw}/install-windows.ps1" -OutFile "$env:TEMP\\install-windows.ps1"
-powershell -ExecutionPolicy Bypass -File "$env:TEMP\\install-windows.ps1" \`
+const windows = `Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned -Force
+irm "${raw}/install-windows.ps1" -OutFile "$env:TEMP\\install-windows.ps1"
+& "$env:TEMP\\install-windows.ps1" \`
   -Server "https://nivela.example.com" \`
-  -Code "ABC123"
-$env:Path = [Environment]::GetEnvironmentVariable("Path","User") + ";" + [Environment]::GetEnvironmentVariable("Path","Machine")`;
+  -Code "ABC123"`;
 const server: [string, string] = ['--server', 'La dirección de tu servidor. Si aún no tienes HTTPS, escribe <code>http://</code>, la IP y <code>:8088</code>. Si el servidor es tu teléfono, el puerto es <code>:17580</code>.'];
 const code: [string, string] = ['--code', 'El código de 6 caracteres que generaste. Sirve una vez.'];
 ---
@@ -50,7 +50,7 @@ const code: [string, string] = ['--code', 'El código de 6 caracteres que genera
     dirección y tu código en lugar de los del ejemplo.
   </p>
   <OsCodeBlock
-    where="El nodo"
+    where="Nodo"
     linux={{ label: 'Instalar en Linux y Raspberry Pi', code: linux }}
     macos={{ label: 'Instalar en macOS', code: macos }}
     windows={{
@@ -191,7 +191,7 @@ const code: [string, string] = ['--code', 'El código de 6 caracteres que genera
   <p>En los ejemplos, cambia <code>https://nivela.example.com</code> y <code>ABC123</code> por lo tuyo.</p>
 
   <OsCodeBlock
-    where="El nodo"
+    where="Nodo"
     title="Instalar el nodo"
     linux={{
       label: 'Instalar en Linux y Raspberry Pi',
@@ -220,20 +220,21 @@ const code: [string, string] = ['--code', 'El código de 6 caracteres que genera
       intro: 'Abre <strong>PowerShell</strong> desde el menú Inicio. No hace falta ser administrador.',
       code: windows,
       parts: [
-        ['Invoke-WebRequest', 'Descarga el instalador en tu carpeta temporal.'],
-        ['-ExecutionPolicy Bypass', 'Permite ejecutar este archivo, solo esta vez. No cambia la configuración de Windows.'],
+        ['Set-ExecutionPolicy … RemoteSigned', 'Permite ejecutar el instalador solo en esta ventana de PowerShell. No cambia la configuración de Windows.'],
+        ['irm … -OutFile', 'Descarga el instalador en tu carpeta temporal.'],
+        ['& …', 'Lo ejecuta en esta misma sesión para que <code>nivela</code> quede disponible al instante.'],
         ['-Server', server[1]],
         ['-Code', code[1]],
       ],
-      expectNote: 'El nodo queda en segundo plano como tarea programada, sin ventana, y arranca al iniciar sesión. La última línea recarga el <code>PATH</code> para poder usar <code>nivela</code> al instante.',
+      expectNote: 'El nodo queda en segundo plano como tarea programada, sin ventana, y arranca al iniciar sesión.',
     }}
   />
 
   <h3 id="android">Un Android viejo</h3>
   <ol>
     <li>
-      Descarga <a href={meshFile('nivela-mesh-android.apk')}>nivela-mesh-android.apk</a> en ese teléfono (Android 8 o más nuevo) y
-      ábrelo para instalarlo.
+      Descarga <a href={meshFile('nivela-mesh-android.apk')}>nivela-mesh-android.apk</a> en ese teléfono (Android 8 o más nuevo, de
+      64 o de 32 bits) y ábrelo para instalarlo.
     </li>
     <li>Escanea con la cámara el QR de <strong>Nodo Mesh</strong> y confirma que el servidor es el tuyo.</li>
     <li>
@@ -250,7 +251,7 @@ const code: [string, string] = ['--code', 'El código de 6 caracteres que genera
 
   <h2 id="comprobar">3. Comprueba que funciona</h2>
   <CodeBlock
-    where="El nodo"
+    where="Nodo"
     label="Ver el estado"
     code="nivela status"
     expect={`  nivela mesh status (v${VERSIONS.mesh})
@@ -261,7 +262,10 @@ const code: [string, string] = ['--code', 'El código de 6 caracteres que genera
   Habitación  Oficina
   Servidor    https://nivela.example.com
   Proceso     ✓ Corriendo (PID 4120)
+  CPU         0.4 % de un núcleo
+  RAM         9.8 MB
   Red         ↑ 42 B/s  ↓ 18 B/s (media del último minuto)
+              ↑ 1.2 MB  ↓ 512.0 KB desde que arrancó
   Últ. pulso  2026-12-29 18:20:41 (hace 5 s)
   Versión     ${VERSIONS.mesh}
   Sensor      x22000DEMO1 · -58 dBm (excelente)

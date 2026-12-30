@@ -27,7 +27,7 @@ const headings = [
     <table>
       <thead><tr><th>Comando</th><th>Qué hace</th></tr></thead>
       <tbody>
-        <tr><td><code>nivela status</code></td><td>Dice si el nodo funciona, su tráfico de red y cuándo llegó por última vez al servidor.</td></tr>
+        <tr><td><code>nivela status</code></td><td>Dice si el nodo funciona, cuánta CPU, RAM y red usa, y cuándo llegó por última vez al servidor.</td></tr>
         <tr><td><code>nivela log</code></td><td>Muestra los mensajes del nodo.</td></tr>
         <tr><td><code>nivela capture</code></td><td>Escucha y muestra anuncios BLE en vivo para diagnosticar sensores (alias: <code>diag</code>).</td></tr>
         <tr><td><code>nivela start</code></td><td>Lo enciende.</td></tr>
@@ -47,7 +47,7 @@ const headings = [
 
   <h2 id="status">nivela status</h2>
   <CodeBlock
-    where="El nodo"
+    where="Nodo"
     label="Ver el estado"
     code="nivela status"
     parts={[
@@ -59,11 +59,18 @@ const headings = [
       ['✗ Detenido · nunca ha reportado…', 'El nodo está apagado y aún no se ha conectado al servidor.'],
     ]}
   />
+  <p>Si el nodo está corriendo, también muestra lo que gasta. Se actualiza cada 12 segundos:</p>
+  <ul>
+    <li><strong>CPU:</strong> parte de un núcleo que usa. 100 % sería un núcleo completo.</li>
+    <li><strong>RAM:</strong> memoria que ocupa.</li>
+    <li><strong>Red:</strong> lo que intercambia con tu servidor, por segundo y desde que arrancó.</li>
+  </ul>
+  <p>CPU y RAM aparecen desde la 0.2.3.</p>
   <p>La señal del sensor se mide en dBm: cuanto más cerca de cero, mejor. De −60 en adelante es excelente; por debajo de −75, débil.</p>
 
   <h2 id="log">nivela log</h2>
   <CodeBlock
-    where="El nodo"
+    where="Nodo"
     label="Ver los mensajes en vivo"
     code="nivela log -f"
     parts={[
@@ -78,7 +85,7 @@ const headings = [
     nada al servidor. Funciona en Windows, Linux y macOS.
   </p>
   <CodeBlock
-    where="El nodo"
+    where="Nodo"
     label="Capturar anuncios BLE en vivo"
     code="nivela capture"
     parts={[
@@ -91,22 +98,31 @@ const headings = [
 
   <h2 id="servicio">start, stop y restart</h2>
   <CodeBlock
-    where="El nodo"
+    where="Nodo"
     label="Reiniciar el nodo"
     code="nivela restart"
-    expect="Nivela Mesh reiniciado."
+    expect="Nivela Mesh reiniciado (PID 4120)."
     expectNote="En Linux: <code>sudo nivela restart</code>. Es lo primero que conviene probar si el nodo dejó de aparecer en la web."
   />
+  <p>
+    <code>start</code> y <code>restart</code> esperan unos segundos a que el nodo quede funcionando. Si responden
+    <strong>Nivela Mesh no arrancó</strong>, mira el motivo con <a href="#log">nivela log</a>.
+  </p>
 
   <h2 id="update">nivela update</h2>
   <CodeBlock
-    where="El nodo"
+    where="Nodo"
     label="Actualizar"
     code="nivela update"
     parts={[['--force', 'Añádelo si quieres reinstalar aunque ya estés en la última versión.']]}
     expect={`Actualizado correctamente a ${VERSIONS.meshTag}.`}
     expectNote="En Linux: <code>sudo nivela update</code>. No pide otro código: conserva la clave, el nombre y la habitación."
   />
+  <p>
+    Si la descarga falla o no coincide con su SHA-256, sigue instalada la versión anterior. Si dice que
+    <strong>el nodo no quedó corriendo</strong>, la versión nueva ya está instalada: prueba <code>nivela start</code> y, si no
+    arranca, mira <a href="#log">nivela log</a>.
+  </p>
   <Note title="¿«command not found»?">
     <p>
       La Mesh 0.1.0 no traía este comando. Genera un código nuevo y <a href="/mesh#instalar">vuelve a instalar</a> el nodo. En
@@ -116,7 +132,7 @@ const headings = [
 
   <h2 id="deactivate">nivela deactivate</h2>
   <CodeBlock
-    where="El nodo"
+    where="Nodo"
     label="Quitar el nodo"
     code="nivela deactivate"
     parts={[['deactivate', 'Detiene el nodo y borra su configuración, inicio automático y este comando (en Linux y macOS también borra el binario).']]}

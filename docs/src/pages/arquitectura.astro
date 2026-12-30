@@ -11,7 +11,8 @@ const headings = [
 ];
 
 const buildCore = `docker build --progress=plain ./core
-./core/scripts/build-android.sh`;
+./core/scripts/build-android.sh
+./core/scripts/build-mesh-android.sh`;
 ---
 
 <DocsLayout
@@ -32,7 +33,7 @@ const buildCore = `docker build --progress=plain ./core
     <div class="panel p-5">
       <h3 style="margin-top: 0;"><code>core/</code> — Núcleo compartido Rust</h3>
       <p class="text-sm" style="margin-bottom: 0;">
-        Modelos clínicos, protocolos de 13 familias de sensores (8 se conectan hoy desde la app), servidor HTTP embebido (<code>:17580</code>) y bindings
+        Modelos clínicos, protocolos de 13 familias de sensores (8 se conectan hoy desde la app), servidor HTTP embebido (<code>:17580</code>), la lógica de los nodos Mesh y bindings
         automáticos Kotlin/Swift con UniFFI.
       </p>
     </div>
@@ -53,17 +54,23 @@ const buildCore = `docker build --progress=plain ./core
   <h2 id="core">nivela-core en Rust + UniFFI</h2>
   <p>
     Toda la lógica delicada de protocolos, cifrado (AES-128-CFB/OFB/ECB/CBC, RC4, P-256 EC-JPAKE), cálculo clínico y
-    el servidor HTTP embebido viven en <code>core/</code>. Hoy lo usa la app Android, y ya genera el código para iOS. El
-    servidor y los nodos Mesh todavía tienen su propia versión de lo que necesitan.
+    el servidor HTTP embebido viven en <code>core/</code>. Hoy lo usan la app Android y los nodos Mesh, y ya
+    genera el código para iOS. El servidor todavía tiene su propia versión de lo que necesita.
+  </p>
+  <p>
+    En la Mesh, reconocer el sensor, leer su glucosa, ponerle hora, guardar la cola y preparar los mensajes al servidor está
+    escrito una sola vez, en <code>core/src/mesh</code>. Las computadoras (<code>mesh/src</code>) y Android
+    (<code>mesh/android</code>) ponen solo la escucha Bluetooth, los permisos y el segundo plano.
   </p>
 
   <CodeBlock
-    where="Tu PC"
+    where="PC"
     label="Compilar nivela-core"
     code={buildCore}
     parts={[
       ['docker build … ./core', 'Compila el núcleo dentro de Docker, ejecuta sus pruebas y genera el código para Kotlin y Swift.'],
       ['build-android.sh', 'Compila la biblioteca para Android de 64 bits y la deja dentro de <code>app/</code>.'],
+      ['build-mesh-android.sh', 'Compila la parte de los nodos para la app Mesh de Android, de 64 y 32 bits. Hazlo antes de compilar <code>mesh/android</code>.'],
     ]}
   />
 
