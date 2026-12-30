@@ -9,6 +9,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.PowerManager
 import android.text.format.DateFormat
 import android.util.Log
 import android.view.View
@@ -187,7 +188,7 @@ class Notifications(private val context: Context) {
 
     fun showReading(notification: Notification) = post(READING_ID, notification)
 
-    fun showAlarm(alarm: Alarm) {
+    fun showAlarm(alarm: Alarm, fullScreen: Boolean = true, silent: Boolean = false, replace: Boolean = true) {
         val screen = PendingIntentCompat.getActivity(context, 1, alarmScreen(context), PendingIntent.FLAG_UPDATE_CURRENT, false)
         val silence = PendingIntent.getBroadcast(
             context, 2, Intent(context, NivelaReceiver::class.java).setAction(NivelaReceiver.SILENCE),
@@ -197,9 +198,13 @@ class Notifications(private val context: Context) {
         val silenceAndOpen = PendingIntentCompat.getActivity(
             context, 5, alarmScreen(context).setAction(NivelaAlarmActivity.SILENCE), PendingIntent.FLAG_UPDATE_CURRENT, false,
         )
+        val repost = PendingIntent.getBroadcast(
+            context, 6, Intent(context, NivelaReceiver::class.java).setAction(NivelaReceiver.REPOST),
+            PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 23) PendingIntent.FLAG_IMMUTABLE else 0),
+        )
         val title = context.getString(alarm.kind.title).let { if (alarm.test) context.getString(R.string.nivela_alarm_test, it) else it }
         val value = "${formatGlucose(alarm.mgdl, alarm.unit)} ${alarm.unit.label}"
-        val notification = NotificationCompat.Builder(context, ALARM_CHANNEL)
+        val builder = NotificationCompat.Builder(context, ALARM_CHANNEL)
             .setSmallIcon(R.drawable.nivela_ic_notification)
             .setColor(0xFF1F3BFF.toInt())
             .setContentTitle(title)
@@ -212,13 +217,15 @@ class Notifications(private val context: Context) {
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setOngoing(true)
+            .setSilent(silent)
             .setContentIntent(screen)
-            .setFullScreenIntent(screen, true)
+            .setDeleteIntent(repost)
             .addAction(0, context.getString(R.string.nivela_silence_open), silenceAndOpen)
             .addAction(0, context.getString(R.string.nivela_silence), silence)
-            .build()
-        // Quitarla antes hace que una alarma más grave vuelva a encender la pantalla
-        manager.cancel(ALARM_ID)
+        if (fullScreen) builder.setFullScreenIntent(screen, true)
+        val notification = builder.build()
+        // Quitarla antes hace que vuelva a asomarse (o que una alarma más grave vuelva a encender la pantalla)
+        if (replace) manager.cancel(ALARM_ID)
         post(ALARM_ID, notification)
     }
 
@@ -261,7 +268,7 @@ class Notifications(private val context: Context) {
 
     companion object {
         const val READING_ID = 41_001
-        private const val ALARM_ID = 41_002
+        const val ALARM_ID = 41_002
         private const val SENSOR_ID = 41_003
         private const val SENSOR_CHANNEL = "nivela.sensor"
         private const val READING_CHANNEL = "nivela.glucose"
@@ -304,6 +311,16 @@ class DeviceAlarmOutput(
 
     override fun update(alarm: Alarm) {
         current = alarm
+        notifications.showAlarm(alarm, fullScreen = false, silent = true, replace = false)
+    }
+
+    override fun remind(alarm: Alarm, silent: Boolean) {
+        current = alarm
+        val locked = context.getSystemService<KeyguardManager>()?.isKeyguardLocked == true
+        val interactive = context.getSystemService<PowerManager>()?.isInteractive != false
+        // Con pantalla encendida y desbloqueada, setFullScreenIntent muestra un aviso emergente prioritario
+        // sin robar el foco; con pantalla apagada o bloqueada no la volvemos a encender en bucle.
+        notifications.showAlarm(alarm, fullScreen = !silent && interactive && !locked, silent = silent, replace = !silent)
     }
 
     override fun hush() {

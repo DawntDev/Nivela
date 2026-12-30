@@ -107,6 +107,7 @@ interface NivelaActions {
     fun testAlarm()
     fun stopAlarm()
     fun dismissAlarm() = Unit
+    fun remindAlarm() = Unit
     fun fix(problem: Problem)
     fun addEvent(kind: EventKind, amount: Double?, name: String?): String
     fun removeEvent(id: String)

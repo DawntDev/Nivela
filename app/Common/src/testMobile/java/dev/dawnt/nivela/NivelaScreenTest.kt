@@ -143,6 +143,7 @@ class NivelaScreenTest {
     private val opened = mutableListOf<Screen>()
     private val fixed = mutableListOf<Problem>()
     private var tests = 0
+    private var alarmReminders = 0
 
     private val actions = object : NivelaActions {
         override val foods = object : FoodActions {
@@ -166,7 +167,10 @@ class NivelaScreenTest {
                 alarmState = if (ringing != null) AlarmState.Silenced(ringing, NOW + 15 * MIN) else AlarmState.Quiet,
             )
         }
-        override fun dismissAlarm() { ui = ui.copy(alarmState = AlarmState.Quiet) }
+        override fun dismissAlarm() {
+            if (ui.alarmState is AlarmState.Silenced) ui = ui.copy(alarmState = AlarmState.Quiet)
+        }
+        override fun remindAlarm() { alarmReminders++ }
         override fun fix(problem: Problem) { fixed += problem }
         override fun addEvent(kind: EventKind, amount: Double?, name: String?): String {
             ui = ui.copy(events = ui.events + DiaryEvent("nuevo", NOW - MIN, kind, amount, name))
@@ -938,6 +942,20 @@ class NivelaScreenTest {
         tap(R.string.nivela_exit)
         assertEquals(false, nav.bedside)
         assertEquals(AlarmState.Quiet, ui.alarmState)
+        assertEquals(0, alarmReminders)
+    }
+
+    @Test
+    fun `salir de mesita sin silenciar vuelve a lanzar la notificacion de alarma`() {
+        show()
+        val alarm = Alarm(AlarmKind.Low, 63.0, NOW, -7.0, Trend.Down, GlucoseUnit.MgDl)
+        ui = ui.copy(alarmRinging = true, alarmState = AlarmState.Ringing(alarm))
+        settle()
+        assertEquals(true, nav.bedside)
+        tap(R.string.nivela_exit)
+        assertEquals(false, nav.bedside)
+        assertEquals(1, alarmReminders)
+        assertTrue(ui.alarmState is AlarmState.Ringing)
     }
 }
 

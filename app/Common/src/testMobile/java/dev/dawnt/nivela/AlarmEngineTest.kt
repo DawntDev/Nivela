@@ -32,6 +32,7 @@ class AlarmEngineTest {
     private val settings = MutableStateFlow(Settings())
     private val output = object : AlarmOutput {
         override fun ring(alarm: Alarm, settings: Settings) { log += alarm.kind.name }
+        override fun remind(alarm: Alarm, silent: Boolean) { log += if (silent) "remind-silent:${alarm.kind.name}" else "remind:${alarm.kind.name}" }
         override fun hush() { log += "hush" }
     }
 
@@ -143,5 +144,18 @@ class AlarmEngineTest {
         now += 15 * MINUTE
         engine.onSnapshot(falling(130.0, 3.2))
         assertEquals("Falling", log.last())
+    }
+
+    @Test
+    fun `remind vuelve a publicar solo mientras la alarma sigue sonando`() {
+        engine.remind()
+        assertTrue(log.isEmpty())
+        engine.reading(60.0)
+        engine.remind()
+        engine.remind(silent = true)
+        assertEquals(listOf("Low", "remind:Low", "remind-silent:Low"), log)
+        engine.silence()
+        engine.remind()
+        assertEquals(listOf("Low", "remind:Low", "remind-silent:Low", "hush"), log)
     }
 }
