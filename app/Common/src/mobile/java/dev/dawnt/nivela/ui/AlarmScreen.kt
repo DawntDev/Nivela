@@ -59,6 +59,7 @@ private fun alarmDashboard(alarm: Alarm, nowMs: Long): DashboardState {
         sensor = null,
         main = null,
         fromHome = false,
+        fromNode = false,
         trend = alarm.trend,
         delta = alarm.deltaMgdl,
         nowMs = effectiveNow,

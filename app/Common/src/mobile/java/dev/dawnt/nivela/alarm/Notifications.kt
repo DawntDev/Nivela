@@ -144,7 +144,11 @@ class Notifications(private val context: Context) {
         val value = formatGlucose(latest.mgdl, snapshot.unit)
         // El sistema escribe «hace 3 min» a partir de esta hora y lo mantiene al día sin despertar la app
         builder.setWhen(latest.timeMs).setShowWhen(true)
-        if (snapshot.origin == Origin.Home) builder.setSubText(context.getString(R.string.nivela_from_home))
+        when (snapshot.origin) {
+            Origin.Phone -> Unit
+            Origin.Home -> builder.setSubText(context.getString(R.string.nivela_from_home))
+            Origin.Mesh -> builder.setSubText(context.getString(R.string.nivela_from_node))
+        }
         return if (isStale(latest, nowMs)) {
             builder.setContentTitle(context.getString(R.string.nivela_no_recent_data))
                 .setContentText(context.getString(R.string.nivela_last_value, "$value ${snapshot.unit.label}"))

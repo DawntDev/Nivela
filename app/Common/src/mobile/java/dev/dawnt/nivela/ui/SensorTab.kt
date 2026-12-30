@@ -79,7 +79,8 @@ private fun NoSensor(state: DashboardState) {
         SensorShape(SensorFamily.Libre, Modifier.size(72.dp))
         Text(stringResource(R.string.nivela_no_sensor), NivelaType.title, colors.ink, Modifier.padding(top = 12.dp))
         Text(
-            if (state.fromHome) stringResource(R.string.nivela_no_sensor_home, state.sensor ?: stringResource(R.string.nivela_home_sensor))
+            if (state.fromNode) stringResource(R.string.nivela_no_sensor_node)
+            else if (state.fromHome) stringResource(R.string.nivela_no_sensor_home, state.sensor ?: stringResource(R.string.nivela_home_sensor))
             else stringResource(R.string.nivela_no_sensor_note),
             NivelaType.body, colors.muted, Modifier.padding(top = 4.dp),
         )

@@ -18,8 +18,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import tk.glucodata.NivelaBridge
 
-/** De dónde vienen las lecturas: del sensor de este teléfono o del servidor de casa. */
-enum class Origin { Phone, Home }
+/** De dónde vienen las lecturas: del sensor de este teléfono, del servidor de casa o de un nodo que las manda a este teléfono. */
+enum class Origin { Phone, Home, Mesh }
 
 data class GlucoseSnapshot(
     /** De la más antigua a la más reciente. */

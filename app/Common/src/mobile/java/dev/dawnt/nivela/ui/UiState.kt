@@ -284,7 +284,9 @@ class DashboardState(
     val sensor: String?,
     /** El sensor de este teléfono que da la cifra; null si no hay o si llega del servidor. */
     val main: String?,
+    /** Las lecturas no son del sensor conectado a este teléfono: vienen del servidor de casa o de un nodo. */
     val fromHome: Boolean,
+    val fromNode: Boolean,
     val trend: Trend,
     val delta: Double?,
     val nowMs: Long,
@@ -318,7 +320,8 @@ fun dashboardState(snapshot: GlucoseSnapshot?, nowMs: Long, hours: Int, range: T
         range = range,
         sensor = data.sensor,
         main = data.main,
-        fromHome = data.origin == Origin.Home,
+        fromHome = data.origin != Origin.Phone,
+        fromNode = data.origin == Origin.Mesh,
         trend = trendOf(data.mgdlPerMinute),
         delta = recentDelta(data.readings),
         nowMs = nowMs,

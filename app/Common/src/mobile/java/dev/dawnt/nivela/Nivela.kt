@@ -70,7 +70,13 @@ class NivelaGraph(
     private val serverClient = server
     val settings = SettingsStore(context)
     val repository = JugglucoRepository(settings.settings.map { it.mmol }.distinctUntilChanged()) { settings.settings.value.mainSensor }
-    val hub = GlucoseHub(scope, repository, server, settings.settings)
+
+    /** Cómo se pregunta a sí mismo este teléfono cuando hace de servidor; null si está parado. */
+    private val embeddedConfig: Flow<ServerConfig?> =
+        combine(embeddedServer.status, settings.settings.map { it.embeddedSecret }.distinctUntilChanged()) { st, secret ->
+            (st as? EmbeddedServerStatus.Running)?.port?.let { port -> ServerConfig("http://127.0.0.1:$port", secret) }
+        }.distinctUntilChanged()
+    val hub = GlucoseHub(scope, repository, server, settings.settings, embeddedConfig)
     val events = EventStore(File(context.filesDir, "nivela-events.json"), scope)
     val foods = FoodStore(context.filesDir, scope, settings.settings.map { FoodCountry.of(it.foodCountry) ?: FoodCountry.detect() }.distinctUntilChanged())
     val wifiMonitor = TrustedWifiMonitor(context)
@@ -80,9 +86,7 @@ class NivelaGraph(
 
     /** Nodos Mesh reportados al servidor embebido cuando este teléfono actúa como servidor local. */
     val embeddedNodes: Flow<List<MeshNode>?> = channelFlow {
-        combine(embeddedServer.status, settings.settings.map { it.embeddedSecret }.distinctUntilChanged()) { st, secret ->
-            (st as? EmbeddedServerStatus.Running)?.port?.let { port -> ServerConfig("http://127.0.0.1:$port", secret) }
-        }.distinctUntilChanged().collectLatest { cfg ->
+        embeddedConfig.collectLatest { cfg ->
             if (cfg == null) {
                 send(null)
                 return@collectLatest
@@ -281,9 +285,9 @@ class NivelaGraph(
                     )
                 }
             }
-            if (key.enabled && key.trusted) hub.snapshots.collect { snapshot ->
-                // Lo que viene del servidor de casa no se vuelve a publicar como propio
-                if (snapshot != null && snapshot.origin == Origin.Phone) withContext(Dispatchers.IO) {
+            // Lo que leyó un nodo no se vuelve a publicar como propio
+            if (key.enabled && key.trusted) hub.own.collect { snapshot ->
+                if (snapshot != null) withContext(Dispatchers.IO) {
                     embeddedServer.publish(snapshot.readings, snapshot.sensor, snapshot.mgdlPerMinute)
                 }
             }

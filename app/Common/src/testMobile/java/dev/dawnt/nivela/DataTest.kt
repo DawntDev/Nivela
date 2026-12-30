@@ -14,6 +14,7 @@ import dev.dawnt.nivela.data.Origin
 import dev.dawnt.nivela.data.Overview
 import dev.dawnt.nivela.data.PairCode
 import dev.dawnt.nivela.data.Past
+import dev.dawnt.nivela.data.SensorReadings
 import dev.dawnt.nivela.data.ServerConfig
 import dev.dawnt.nivela.data.ServerException
 import dev.dawnt.nivela.data.ServerProblem
@@ -25,6 +26,7 @@ import dev.dawnt.nivela.data.choose
 import dev.dawnt.nivela.data.decode
 import dev.dawnt.nivela.data.encode
 import dev.dawnt.nivela.data.normalizeServerUrl
+import dev.dawnt.nivela.data.ofSensor
 import dev.dawnt.nivela.data.parseOverview
 import dev.dawnt.nivela.data.parseTopology
 import dev.dawnt.nivela.domain.DiaryEvent
@@ -125,6 +127,92 @@ class DataTest {
             assertTrue(watching!!.readings.isEmpty())
             assertEquals(ServerProblem.Unauthorized, hub.serverStatus.first { it.problem != null }.problem)
         }
+
+    private fun sensor(name: String, ageMin: Long, mgdl: Double, fromNode: Boolean = true) =
+        SensorReadings(name, listOf(GlucoseReading(NOW - ageMin * MINUTE, mgdl)), -2.5f, fromNode)
+
+    private fun stored(vararg sensors: SensorReadings) = Overview(emptyList(), emptyList(), null, null, sensors.toList())
+
+    private fun phone(ageMin: Long, history: List<GlucoseReading> = emptyList()) = object : GlucoseRepository {
+        override val snapshots = flowOf(snapshot(ageMin, 120.0).copy(sensor = "x22000DEMO1"))
+        override suspend fun history(fromMs: Long) = history
+    }
+
+    private val self = flowOf<ServerConfig?>(ServerConfig("http://127.0.0.1:1", "x"))
+
+    private fun <T> asServer(local: GlucoseRepository, server: NivelaServer, settings: Settings = Settings(), body: suspend (GlucoseHub) -> T): T = runBlocking {
+        val scope = CoroutineScope(Dispatchers.Default)
+        try {
+            withTimeout(10_000) { body(GlucoseHub(scope, local, server, MutableStateFlow(settings), self) { NOW }) }
+        } finally {
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun `como servidor usa las lecturas de los nodos si el telefono deja de leer`() =
+        asServer(phone(8), FakeServer { stored(sensor("X22000demo1", 1, 61.0), sensor("xDEOTRO", 0, 250.0)) }) { hub ->
+            val shown = hub.snapshots.first { it?.origin == Origin.Mesh }!!
+            assertEquals(61.0, shown.readings.last().mgdl, 0.0)
+            assertEquals(-2.5f, shown.mgdlPerMinute)
+            assertNull("no cuenta como servidor de casa", hub.serverStatus.value.lastSyncMs)
+        }
+
+    @Test
+    fun `nunca muestra el sensor de otra persona como propio`() {
+        val other = stored(sensor("xDEOTRO", 1, 40.0))
+        assertNull(ofSensor(other, "x22000DEMO1", null))
+        assertEquals("sin sensor propio, el de la casa", 40.0, ofSensor(other, null, null)!!.readings.last().mgdl, 0.0)
+        val two = stored(sensor("a", 3, 100.0), sensor("b", 1, 200.0))
+        assertEquals("b", ofSensor(two, null, null)!!.sensor)
+        assertEquals("no salta de uno a otro", "a", ofSensor(two, null, "a")!!.sensor)
+        assertNull("lo que leyó este teléfono no viene de un nodo", ofSensor(stored(sensor("a", 1, 90.0, fromNode = false)), null, null))
+    }
+
+    @Test
+    fun `con el sensor al dia manda el telefono y el nodo solo tapa huecos`() {
+        val nodes = listOf(GlucoseReading(NOW - 30 * MINUTE, 90.0), GlucoseReading(NOW - MINUTE, 61.0))
+        asServer(phone(6), FakeServer { stored(SensorReadings("x22000DEMO1", nodes, null, true)) }) { hub ->
+            val shown = hub.snapshots.first { (it?.readings?.size ?: 0) > 1 }!!
+            assertEquals(Origin.Phone, shown.origin)
+            assertEquals(listOf(90.0, 120.0), shown.readings.map { it.mgdl })
+            assertEquals("solo publica lo suyo", listOf(120.0), hub.own.first { it != null }!!.readings.map { it.mgdl })
+        }
+        val node = snapshot(1, 61.0, Origin.Mesh)
+        val changed = snapshot(20, 120.0).copy(sensor = "nuevo")
+        assertSame("cambió de sensor", changed, choose(changed, node.copy(sensor = "viejo"), NOW))
+        assertEquals(Origin.Phone, choose(snapshot(7, 120.0), node, NOW)!!.origin)
+        assertEquals(Origin.Mesh, choose(snapshot(8, 120.0), node, NOW)!!.origin)
+    }
+
+    @Test
+    fun `con un servidor de casa no usa el de este telefono`() =
+        asServer(phone(20), FakeServer { overview }, connected) { hub ->
+            assertEquals(Origin.Home, hub.snapshots.first { it?.origin != Origin.Phone && it != null }!!.origin)
+        }
+
+    @Test
+    fun `los nodos tapan los huecos del historial sin cambiar lo que leyo el telefono`() {
+        val mine = listOf(GlucoseReading(NOW - 60 * MINUTE, 100.0), GlucoseReading(NOW - 20 * MINUTE, 110.0))
+        val nodes = listOf(
+            GlucoseReading(NOW - 60 * MINUTE + 10_000, 130.0), GlucoseReading(NOW - 40 * MINUTE, 105.0), GlucoseReading(NOW - 20 * MINUTE - 10_000, 140.0),
+        )
+        asServer(phone(20, mine), FakeServer { stored(SensorReadings("x22000DEMO1", nodes, null, true)) }) { hub ->
+            assertEquals(listOf(100.0, 105.0, 110.0), hub.history(30).map { it.mgdl })
+        }
+    }
+
+    @Test
+    fun `separa las lecturas de cada sensor`() {
+        val parsed = parseOverview(
+            """{"entries":[{"date":2000,"sgv":60,"sensorId":"a","nodeId":"pi","direction":"SingleDown"},{"date":1000,"sgv":70,"sensorId":"a","nodeId":"phone"},
+            {"date":1500,"sgv":200,"sensorId":"b","nodeId":"phone","direction":"NONE"}],"latest":null}""",
+        ).sensors.associateBy { it.sensor }
+        assertEquals(listOf(70.0, 60.0), parsed.getValue("a").readings.map { it.mgdl })
+        assertEquals(listOf(true, false), listOf("a", "b").map { parsed.getValue(it).fromNode })
+        assertTrue(parsed.getValue("a").mgdlPerMinute!! < -2)
+        assertNull(parsed.getValue("b").mgdlPerMinute)
+    }
 
     @Test
     fun `lee la respuesta del servidor`() {
