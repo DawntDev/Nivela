@@ -106,6 +106,7 @@ fun NivelaScreen(ui: NivelaUi, nowMs: Long, dark: Boolean, actions: NivelaAction
                 ringing = ui.alarmRinging,
                 onStop = actions::stopAlarm,
                 onExit = {
+                    if (ui.alarmState is AlarmState.Ringing) actions.remindAlarm()
                     actions.dismissAlarm()
                     nav.bedside = false
                 },

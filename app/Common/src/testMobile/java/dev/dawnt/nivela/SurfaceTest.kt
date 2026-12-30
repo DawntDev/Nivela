@@ -2,12 +2,14 @@
 package dev.dawnt.nivela
 
 import android.app.Application
+import android.app.KeyguardManager
 import android.app.Notification
 import android.app.NotificationManager
 import android.appwidget.AppWidgetManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.Icon
+import android.os.PowerManager
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.Chronometer
@@ -15,6 +17,10 @@ import android.widget.ImageView
 import android.widget.TextView
 import androidx.core.content.getSystemService
 import dev.dawnt.nivela.alarm.Alarm
+import dev.dawnt.nivela.alarm.AlarmPlayer
+import dev.dawnt.nivela.alarm.DeviceAlarmOutput
+import dev.dawnt.nivela.alarm.NivelaAlarmActivity
+import dev.dawnt.nivela.alarm.NivelaReceiver
 import dev.dawnt.nivela.alarm.Notifications
 import dev.dawnt.nivela.alarm.spokenAlarm
 import dev.dawnt.nivela.data.GlucoseSnapshot
@@ -173,6 +179,40 @@ class SurfaceTest {
         assertEquals(app.getString(R.string.nivela_sensor_end_title, 6), posted.extras.getString(Notification.EXTRA_TITLE))
         assertNull(posted.fullScreenIntent)
         assertTrue(posted.channelId != Notifications.ALARM_CHANNEL)
+    }
+
+    @Test
+    fun `salir sin silenciar vuelve a mostrar la notificacion apuntando a la alarma y protege contra descarte`() {
+        val notifications = Notifications(app)
+        notifications.createChannels()
+        val output = DeviceAlarmOutput(app, AlarmPlayer(app), notifications) { false }
+        val alarm = Alarm(AlarmKind.Low, 62.0, NOW, -8.0, Trend.Down, GlucoseUnit.MgDl)
+        val nm = shadowOf(app.getSystemService<NotificationManager>())
+
+        // Desbloqueado y pantalla encendida: aviso emergente prioritario apuntando a NivelaAlarmActivity y deleteIntent para reponerla
+        shadowOf(app.getSystemService<KeyguardManager>()).setKeyguardLocked(false)
+        shadowOf(app.getSystemService<PowerManager>()).setIsInteractive(true)
+        output.remind(alarm, silent = false)
+        val unlocked = nm.getNotification(Notifications.ALARM_ID)
+        assertNotNull(unlocked)
+        assertEquals(Notifications.ALARM_CHANNEL, unlocked.channelId)
+        assertNotNull(unlocked.fullScreenIntent)
+        assertEquals(NivelaAlarmActivity::class.java.name, shadowOf(unlocked.contentIntent).savedIntent.component?.className)
+        assertEquals(NivelaReceiver.REPOST, shadowOf(unlocked.deleteIntent).savedIntent.action)
+
+        // Pantalla apagada o bloqueada: mantiene la notificación en bloqueo sin volver a encender la pantalla en bucle
+        shadowOf(app.getSystemService<KeyguardManager>()).setKeyguardLocked(true)
+        output.remind(alarm, silent = false)
+        val locked = nm.getNotification(Notifications.ALARM_ID)
+        assertNotNull(locked)
+        assertNull(locked.fullScreenIntent)
+
+        // Descarte accidental: se repone en silencio sin bucle emergente
+        shadowOf(app.getSystemService<KeyguardManager>()).setKeyguardLocked(false)
+        output.remind(alarm, silent = true)
+        val reposted = nm.getNotification(Notifications.ALARM_ID)
+        assertNotNull(reposted)
+        assertNull(reposted.fullScreenIntent)
     }
 
     @Test

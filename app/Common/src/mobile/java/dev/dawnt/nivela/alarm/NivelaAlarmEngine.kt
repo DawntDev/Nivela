@@ -57,6 +57,9 @@ interface AlarmOutput {
 
     /** Sigue sonando la misma alarma, con otra lectura. */
     fun update(alarm: Alarm) = Unit
+
+    /** Se salió sin silenciarla o se descartó su notificación: asegurar que siga a la vista. */
+    fun remind(alarm: Alarm, silent: Boolean = false) = Unit
     fun hush()
 }
 
@@ -127,6 +130,12 @@ class NivelaAlarmEngine(
     /** La pantalla de alarma se cerró: ya no hay nada que confirmar. */
     fun dismissed() {
         if (current.value is AlarmState.Silenced) current.value = AlarmState.Quiet
+    }
+
+    /** Vuelve a mostrar la notificación si la alarma sigue sonando (al salir sin silenciar o al descartarla). */
+    fun remind(silent: Boolean = false) {
+        val alarm = (current.value as? AlarmState.Ringing)?.alarm ?: return
+        output.remind(alarm, silent)
     }
 
     private fun pause(durationMs: Long, announce: Boolean) {

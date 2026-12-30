@@ -42,6 +42,7 @@ class NivelaAlarmActivity : ComponentActivity() {
 
     /** Android está pidiendo el PIN o la huella para pasar a Nivela. */
     private var unlocking by mutableStateOf(false)
+    private var countedVisible = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -54,6 +55,8 @@ class NivelaAlarmActivity : ComponentActivity() {
         }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
+        if (savedInstanceState == null) receive(intent)
+        if (isFinishing) return
         setContent {
             val state by engine.state.collectAsStateWithLifecycle()
             val snapshot by graph.hub.snapshots.collectAsStateWithLifecycle()
@@ -72,7 +75,7 @@ class NivelaAlarmActivity : ComponentActivity() {
             }
             LaunchedEffect(state, unlocking) {
                 when (state) {
-                    AlarmState.Quiet -> finish()
+                    AlarmState.Quiet -> if (!unlocking) finish()
                     // Tiempo para leer la confirmación, o para desbloquear; luego la pantalla puede volver a apagarse
                     is AlarmState.Silenced -> {
                         delay(if (unlocking) 60_000 else 20_000)
@@ -93,7 +96,14 @@ class NivelaAlarmActivity : ComponentActivity() {
                 )
             }
         }
-        if (savedInstanceState == null) receive(intent)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (!countedVisible) {
+            countedVisible = true
+            graph.visibleScreens++
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -157,9 +167,16 @@ class NivelaAlarmActivity : ComponentActivity() {
     }
 
     override fun onStop() {
+        if (countedVisible) {
+            countedVisible = false
+            graph.visibleScreens--
+        }
         super.onStop()
         // No borramos Silenced al cederle el paso a NivelaDashboardActivity en modo mesita
-        if (!isChangingConfigurations && !isFinishing) engine.dismissed()
+        if (!isChangingConfigurations && !isFinishing) {
+            engine.dismissed()
+            if (graph.visibleScreens == 0) engine.remind()
+        }
     }
 
     companion object {

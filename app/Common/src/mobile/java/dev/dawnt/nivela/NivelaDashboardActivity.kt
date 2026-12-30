@@ -139,6 +139,9 @@ class NivelaDashboardActivity : ComponentActivity(), NivelaActions {
         graph.visibleScreens++
         graph.hub.poke()
         NivelaMonitorService.sync(this)
+        if (graph.alarms.state.value is AlarmState.Ringing || NivelaBridge.alarmRinging) {
+            openBedside++
+        }
     }
 
     override fun onResume() {
@@ -149,6 +152,10 @@ class NivelaDashboardActivity : ComponentActivity(), NivelaActions {
     override fun onStop() {
         graph.visibleScreens--
         super.onStop()
+        // Si sale sin silenciar la alarma, vuelve a publicar la notificación para regresar a ella con un toque
+        if (!isChangingConfigurations && graph.visibleScreens == 0) {
+            graph.alarms.remind()
+        }
     }
 
     private fun settingsChanged() {
@@ -261,6 +268,8 @@ class NivelaDashboardActivity : ComponentActivity(), NivelaActions {
     }
 
     override fun dismissAlarm() = graph.alarms.dismissed()
+
+    override fun remindAlarm() = graph.alarms.remind()
 
     override fun fix(problem: Problem) {
         val wanted = when (problem) {

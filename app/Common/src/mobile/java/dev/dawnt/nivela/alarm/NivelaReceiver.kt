@@ -18,11 +18,13 @@ class NivelaReceiver : BroadcastReceiver() {
                 }
                 NivelaBridge.stopAlarm()
             }
+            REPOST -> Nivela.of(context).alarms.remind(silent = true)
             Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED -> NivelaMonitorService.sync(context)
         }
     }
 
     companion object {
         const val SILENCE = "dev.dawnt.nivela.SILENCE"
+        const val REPOST = "dev.dawnt.nivela.REPOST_ALARM"
     }
 }
