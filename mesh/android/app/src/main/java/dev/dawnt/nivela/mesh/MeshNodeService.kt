@@ -55,6 +55,32 @@ class MeshNodeService : Service() {
         @Volatile
         var lastStatus: String = "Detenido"
             private set
+
+        private val captureLock = Any()
+        private val seenHex = HashSet<String>()
+        private val captures = ArrayDeque<String>()
+
+        fun recentCaptures(): List<String> = synchronized(captureLock) { captures.toList() }
+
+        fun clearCaptures() = synchronized(captureLock) {
+            seenHex.clear()
+            captures.clear()
+        }
+
+        private fun recordCaptures(mac: String, name: String, rssi: Int, record: ByteArray) {
+            val lines = AidexDecoder.diagnoseAdvertisement(mac, name, rssi, record)
+            if (lines.isEmpty()) return
+            val ts = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(java.util.Date())
+            synchronized(captureLock) {
+                for (line in lines) {
+                    val key = line.substringAfter("0x0059", line)
+                    if (seenHex.add(key)) {
+                        captures.addLast("$ts $line")
+                        while (captures.size > 30) captures.removeFirst()
+                    }
+                }
+            }
+        }
     }
 
     private lateinit var prefs: MeshPrefs
@@ -100,6 +126,7 @@ class MeshNodeService : Service() {
             ) ?: return
             if (name != null) names[address] = name
             sightings[matched.sensorId] = matched
+            record?.bytes?.let { recordCaptures(address, name.orEmpty(), result.rssi, it) }
 
             // Sin nombre no se sabe el serial, y la lectura quedaría guardada como si fuera de otro sensor
             if (matched.sensorType !in GLUCOSE_TYPES || matched.sensorId.equals(matched.mac, ignoreCase = true)) return

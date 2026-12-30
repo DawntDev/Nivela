@@ -16,11 +16,11 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use chrono::Utc;
-use clap::Parser;
+use clap::{CommandFactory, Parser, Subcommand};
 use tokio::sync::{mpsc, watch, Mutex, Notify};
 use tracing::{debug, info, warn};
 
-use crate::aidex_passive::{AidexPassiveTracker, AIDEX_MFG_COMPANY_ID};
+use crate::aidex_passive::{diagnose_aidex_mfg_payload, hex, AidexPassiveTracker, AIDEX_MFG_COMPANY_ID};
 use crate::ble::{platform_tag, run_passive_scanner};
 use crate::handoff::HandoffManager;
 use crate::relay::{run_local_relay_server, CoordinatorClient, IngestError, LocalRelayState};
@@ -29,6 +29,50 @@ use crate::spool::{EntrySpool, GlucoseEntry};
 use crate::traffic::TrafficLog;
 use crate::update::TaskReport;
 
+#[derive(Subcommand, Debug)]
+enum SubCmd {
+    /// Estado del nodo y último pulso en el servidor
+    Status,
+    /// Ver los logs del nodo (-f para seguir en vivo)
+    #[command(alias = "logs")]
+    Log {
+        /// Seguir el log en tiempo real
+        #[arg(short = 'f', long)]
+        follow: bool,
+        /// Número de líneas iniciales a mostrar
+        #[arg(short = 'n', long, default_value_t = 50)]
+        lines: usize,
+    },
+    /// Captura anuncios BLE en vivo (hex + diagnóstico CRC/bit15) para depurar sensores
+    #[command(alias = "diag")]
+    Capture {
+        /// Segundos máximos de escucha
+        #[arg(short = 's', long, default_value_t = 180)]
+        seconds: u64,
+        /// Detenerse al capturar N paquetes únicos de 20 bytes
+        #[arg(short = 'm', long, default_value_t = 4)]
+        max_packets: usize,
+        /// Mostrar también todos los beacons CGM detectados (no solo 0x0059)
+        #[arg(short = 'a', long, default_value_t = false)]
+        all: bool,
+    },
+    /// Iniciar el nodo en segundo plano
+    Start,
+    /// Detener el nodo
+    Stop,
+    /// Reiniciar el nodo
+    Restart,
+    /// Actualizar el binario comprobando su suma SHA-256
+    Update {
+        /// Reinstalar aunque ya esté en la última versión
+        #[arg(long)]
+        force: bool,
+    },
+    /// Detener el nodo y eliminar su configuración e inicio automático
+    #[command(alias = "uninstall")]
+    Deactivate,
+}
+
 #[derive(Parser, Debug)]
 #[command(
     name = "nivela-mesh",
@@ -36,6 +80,21 @@ use crate::update::TaskReport;
     about = "Nivela lightweight multi-sensor BLE passive scanner, Wi-Fi/LAN relay, and GATT leader-handoff node"
 )]
 struct Cli {
+    #[command(subcommand)]
+    cmd: Option<SubCmd>,
+
+    /// Ruta a `config.json` (usada por el instalador de Windows sin scripts .cmd/.vbs)
+    #[arg(long, env = "NIVELA_CONFIG")]
+    config: Option<PathBuf>,
+
+    /// Archivo donde guardar los logs (sin colores ANSI)
+    #[arg(long, env = "NIVELA_LOG_FILE")]
+    log_file: Option<PathBuf>,
+
+    /// Desasocia la consola en Windows al correr en segundo plano desde el Programador de tareas
+    #[arg(long, default_value_t = false)]
+    background: bool,
+
     /// Central Nivela backend URL (e.g. https://nivela.example.com)
     #[arg(long, env = "NIVELA_SERVER", default_value = "http://localhost:8088")]
     server: String,
@@ -126,16 +185,227 @@ fn sanitize_id(raw: &str) -> String {
         .collect()
 }
 
+#[cfg(windows)]
+#[link(name = "kernel32")]
+extern "system" {
+    fn FreeConsole() -> i32;
+}
+
+fn init_logging(log_file: Option<&PathBuf>) {
+    let filter = tracing_subscriber::EnvFilter::try_from_default_env()
+        .unwrap_or_else(|_| "nivela_mesh=info".into());
+    if let Some(path) = log_file {
+        if let Some(parent) = path.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        if let Ok(file) = std::fs::OpenOptions::new().create(true).append(true).open(path) {
+            tracing_subscriber::fmt()
+                .with_env_filter(filter)
+                .with_ansi(false)
+                .with_writer(MutexWriter(std::sync::Mutex::new(file)))
+                .init();
+            return;
+        }
+    }
+    tracing_subscriber::fmt().with_env_filter(filter).init();
+}
+
+struct MutexWriter(std::sync::Mutex<std::fs::File>);
+
+impl<'a> tracing_subscriber::fmt::MakeWriter<'a> for MutexWriter {
+    type Writer = FileGuard<'a>;
+    fn make_writer(&'a self) -> Self::Writer {
+        FileGuard(self.0.lock().unwrap_or_else(|e| e.into_inner()))
+    }
+}
+
+struct FileGuard<'a>(std::sync::MutexGuard<'a, std::fs::File>);
+
+impl std::io::Write for FileGuard<'_> {
+    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        self.0.write(buf)
+    }
+    fn flush(&mut self) -> std::io::Result<()> {
+        self.0.flush()
+    }
+}
+
+async fn run_capture(adapter: String, seconds: u64, max_packets: usize, all: bool) -> i32 {
+    use std::collections::HashSet;
+
+    let (shutdown_tx, shutdown_rx) = watch::channel(false);
+    let (ad_tx, mut ad_rx) = mpsc::channel::<BleAdvertisement>(256);
+
+    println!(
+        "Escuchando BLE ({}) hasta {seconds}s o {max_packets} paquetes de 20B...",
+        platform_tag()
+    );
+
+    let rx_stop = shutdown_rx.clone();
+    let scanner = tokio::spawn(async move {
+        if let Err(e) = run_passive_scanner(adapter, ad_tx, rx_stop).await {
+            eprintln!("Error iniciando escáner BLE: {e}");
+        }
+    });
+
+    let mut seen_20 = HashSet::<Vec<u8>>::new();
+    let mut printed_short = false;
+    let mut seen_other = HashSet::<String>::new();
+    let mut total_events: usize = 0;
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(seconds);
+
+    loop {
+        tokio::select! {
+            _ = tokio::signal::ctrl_c() => break,
+            _ = tokio::time::sleep_until(deadline) => break,
+            maybe_ad = ad_rx.recv() => {
+                let Some(ad) = maybe_ad else { break };
+                total_events += 1;
+                let ts = chrono::Local::now().format("%H:%M:%S");
+                let has_cgm_uuid = ad.service_uuids.iter().any(|u| u.to_ascii_lowercase().contains("181f"));
+                let is_aidex_name = {
+                    let up = ad.name.to_ascii_uppercase();
+                    up.contains("AIDEX") || up.contains("LINX")
+                };
+
+                if let Some(v) = ad.manufacturer_data.get(&AIDEX_MFG_COMPANY_ID) {
+                    if v.len() < 20 {
+                        if (is_aidex_name || has_cgm_uuid) && !printed_short {
+                            printed_short = true;
+                            println!("{ts} {} rssi={} name={} 0x0059({}B)={}", ad.mac, ad.rssi, ad.name, v.len(), hex(v));
+                        }
+                    } else if seen_20.insert(v.clone()) {
+                        let diag = diagnose_aidex_mfg_payload(v);
+                        println!(
+                            "{ts} {} rssi={} name={} 0x0059({}B)={} [{diag}]",
+                            ad.mac, ad.rssi, ad.name, v.len(), hex(v)
+                        );
+                        if max_packets > 0 && seen_20.len() >= max_packets {
+                            break;
+                        }
+                    }
+                    continue;
+                }
+
+                if all {
+                    if let Some(sensor) = classify_advertisement(&ad, &[]) {
+                        let mfg: Vec<String> = ad
+                            .manufacturer_data
+                            .iter()
+                            .map(|(k, v)| format!("0x{k:04X}({}B)={}", v.len(), hex(v)))
+                            .collect();
+                        let key = format!("{}|{}|{}", sensor.sensor_id, sensor.sensor_type, mfg.join(","));
+                        if seen_other.insert(key) {
+                            println!(
+                                "{ts} {} rssi={} type={} id={} name={} uuids={:?} mfg={:?}",
+                                ad.mac, ad.rssi, sensor.sensor_type, sensor.sensor_id, ad.name, ad.service_uuids, mfg
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    let _ = shutdown_tx.send(true);
+    let _ = tokio::time::timeout(Duration::from_secs(2), scanner).await;
+    println!("FIN (eventos BLE totales={total_events}, paquetes 20B unicos={})", seen_20.len());
+    0
+}
+
+fn invoked_as_nivela_cli() -> bool {
+    std::env::args_os()
+        .next()
+        .and_then(|p| PathBuf::from(p).file_stem().map(|s| s.to_string_lossy().eq_ignore_ascii_case("nivela")))
+        .unwrap_or(false)
+}
+
 #[tokio::main]
 async fn main() {
-    tracing_subscriber::fmt()
-        .with_env_filter(
-            tracing_subscriber::EnvFilter::try_from_default_env()
-                .unwrap_or_else(|_| "nivela_mesh=info".into()),
-        )
-        .init();
+    let raw_args_count = std::env::args_os().count();
+    let mut cli = Cli::parse();
 
-    let cli = Cli::parse();
+    if cli.cmd.is_none() && raw_args_count == 1 && invoked_as_nivela_cli() {
+        let _ = Cli::command().print_help();
+        println!();
+        std::process::exit(0);
+    }
+
+    if let Some(sub) = cli.cmd {
+        let code = match sub {
+            SubCmd::Status => update::run_status().await,
+            SubCmd::Log { follow, lines } => update::run_log(follow, lines).await,
+            SubCmd::Capture { seconds, max_packets, all } => {
+                run_capture(cli.adapter, seconds, max_packets, all).await
+            }
+            SubCmd::Start => update::run_start().await,
+            SubCmd::Stop => update::run_stop().await,
+            SubCmd::Restart => update::run_restart().await,
+            SubCmd::Update { force } => update::run_update_cmd(force).await,
+            SubCmd::Deactivate => update::run_deactivate().await,
+        };
+        std::process::exit(code);
+    }
+
+    #[cfg(windows)]
+    if cli.background {
+        // SAFETY: FreeConsole no recibe argumentos y simplemente desasocia la ventana de consola del proceso
+        unsafe {
+            FreeConsole();
+        }
+    }
+
+    if let Some(ref cfg_path) = cli.config {
+        match update::NodeConfig::load(cfg_path) {
+            Ok(cfg) => {
+                if cli.server == "http://localhost:8088" && !cfg.server.is_empty() {
+                    cli.server = cfg.server;
+                }
+                if cli.secret.is_empty() && !cfg.token.is_empty() {
+                    cli.secret = cfg.token;
+                }
+                if cli.node_id.is_none() && !cfg.node_id.is_empty() {
+                    cli.node_id = Some(cfg.node_id);
+                }
+                if cli.name.is_none() && !cfg.name.is_empty() {
+                    cli.name = Some(cfg.name);
+                }
+                if cli.room.is_empty() && !cfg.room.is_empty() {
+                    cli.room = cfg.room;
+                }
+                if cli.watch_sensors.is_empty() && !cfg.watch_sensors.is_empty() {
+                    cli.watch_sensors = cfg.watch_sensors;
+                }
+                if cli.relay_addr.is_none() {
+                    cli.relay_addr = cfg.relay_addr;
+                }
+                if cli.relay_key.is_empty() && !cfg.relay_key.is_empty() {
+                    cli.relay_key = cfg.relay_key;
+                }
+                if cli.spool_path.is_none() {
+                    cli.spool_path = cfg.spool_path;
+                }
+                if cli.stats_path.is_none() {
+                    cli.stats_path = cfg.stats_path;
+                }
+                if cli.log_file.is_none() {
+                    cli.log_file = cfg.log_path;
+                }
+                if let Some(hb) = cfg.heartbeat_secs {
+                    if cli.heartbeat_secs == 12 {
+                        cli.heartbeat_secs = hb;
+                    }
+                }
+            }
+            Err(e) => {
+                eprintln!("Error cargando {}: {e}", cfg_path.display());
+                std::process::exit(1);
+            }
+        }
+    }
+
+    init_logging(cli.log_file.as_ref());
+    update::cleanup_previous_binary();
     let host = default_hostname();
     let node_id = cli
         .node_id
@@ -232,7 +502,7 @@ async fn main() {
                     let mfg_keys: Vec<String> = ad
                         .manufacturer_data
                         .iter()
-                        .map(|(k, v)| format!("0x{k:04X}({}B)", v.len()))
+                        .map(|(k, v)| format!("0x{k:04X}={}", hex(v)))
                         .collect();
                     info!(
                         mac = %ad.mac,

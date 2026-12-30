@@ -28,6 +28,21 @@ class AidexPassiveTest {
     }
 
     @Test
+    fun `lee la glucosa de sensores 3V con bit 15 en cero`() {
+        val payload3v = hex("f0040000 044b0164 4a0164 490164 0000 74916da7")
+        val points = AidexDecoder.decode(payload3v)!!
+        assertEquals(listOf(1264 to 331, 1263 to 330, 1262 to 329), points.map { it.minute to it.mgdl })
+        assertEquals(
+            "CRC_OK min=1264 st=0 mgdl=331 valid=true bit15=0 q=100",
+            AidexDecoder.diagnosePayload(payload3v),
+        )
+        val lines = AidexDecoder.diagnoseAdvertisement("74:0B:12:A2:B1:2A", "AiDEX X-22222A2WC8", -70, real)
+        assertEquals(2, lines.size)
+        assertTrue(lines[0].contains("CRC_OK min=21600 st=1 mgdl=92 valid=true bit15=1 q=62"))
+        assertTrue(lines[1].contains("corto(5B)"))
+    }
+
+    @Test
     fun `un anuncio cortado o alterado no da lecturas`() {
         for (cut in 0..30) assertNull(AidexDecoder.fromAdvertisement(real.copyOf(cut)))
         assertNull(AidexDecoder.fromAdvertisement(real.copyOf().also { it[17] = 0x7F }))

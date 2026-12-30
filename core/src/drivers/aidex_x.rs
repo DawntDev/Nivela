@@ -182,12 +182,17 @@ pub fn aidex_trend_to_rate(trend: i8) -> f32 {
 }
 
 /// Decode a 2-byte `HistoryGlucose` word (`glucose:10, warmup:1, unknown:4, valid:1`).
+///
+/// Newer AiDEX X / LinX 3.0V hardware leaves bit 15 (`0x8000`) at 0 on valid readings, so validity
+/// follows Juggluco's physiological range check (`18..=800`, rejecting `0` and `1023` sentinels).
 #[uniffi::export]
 pub fn aidex_parse_history_word(raw_le16: u16) -> AidexHistoryPoint {
+    let mgdl = i32::from(raw_le16 & 0x03FF);
+    let warmup = (raw_le16 & 0x0400) != 0;
     AidexHistoryPoint {
-        mgdl: i32::from(raw_le16 & 0x03FF),
-        warmup: (raw_le16 & 0x0400) != 0,
-        valid: (raw_le16 & 0x8000) != 0,
+        mgdl,
+        warmup,
+        valid: !warmup && (AIDEX_X_MIN_MGDL..=AIDEX_X_MAX_MGDL).contains(&mgdl),
     }
 }
 
@@ -205,7 +210,7 @@ pub fn aidex_parse_current_glucose(
     let bits = u16::from_le_bytes([plaintext[6], plaintext[7]]);
     let mgdl = i32::from(bits & 0x03FF);
     let warmup = (bits & 0x0400) != 0;
-    let valid = (bits & 0x8000) != 0 && (AIDEX_X_MIN_MGDL..=AIDEX_X_MAX_MGDL).contains(&mgdl);
+    let valid = !warmup && (AIDEX_X_MIN_MGDL..=AIDEX_X_MAX_MGDL).contains(&mgdl);
     let rate = aidex_trend_to_rate(trend);
 
     Some(AidexReading {
@@ -230,7 +235,7 @@ pub fn parse_last_past_slice(slice: &[u8], sensor_start_secs: i64) -> Option<Aid
     let bits = u16::from_le_bytes([slice[5], slice[6]]);
     let quality = slice[7];
     let mgdl = i32::from(bits & 0x03FF);
-    let valid = (bits & 0x8000) != 0 && (AIDEX_X_MIN_MGDL..=AIDEX_X_MAX_MGDL).contains(&mgdl);
+    let valid = (AIDEX_X_MIN_MGDL..=AIDEX_X_MAX_MGDL).contains(&mgdl);
     let rate = aidex_trend_to_rate(trend);
 
     Some(AidexReading {
@@ -297,8 +302,7 @@ pub fn aidex_parse_mfg_data(
                     let bits = u16::from_le_bytes([chunk[0], chunk[1]]);
                     let quality = chunk[2];
                     let mgdl = i32::from(bits & 0x03FF);
-                    let valid = (bits & 0x8000) != 0
-                        && (AIDEX_X_MIN_MGDL..=AIDEX_X_MAX_MGDL).contains(&mgdl);
+                    let valid = (AIDEX_X_MIN_MGDL..=AIDEX_X_MAX_MGDL).contains(&mgdl);
                     if valid {
                         readings.push(AidexReading {
                             minutes_from_start: id,
@@ -321,6 +325,29 @@ pub fn aidex_parse_mfg_data(
         crc_valid,
         readings,
     })
+}
+
+/// Human-readable diagnostic line for a raw Nordic `0x0059` AiDEX X / LinX payload
+/// (exported to both Kotlin/Android and Swift/iOS via UniFFI).
+#[uniffi::export]
+pub fn aidex_diagnose_mfg_payload(mfg_payload: Vec<u8>) -> String {
+    if mfg_payload.len() < 20 {
+        return format!("corto({}B)", mfg_payload.len());
+    }
+    let data16 = &mfg_payload[0..16];
+    let given_crc = u32::from_le_bytes(mfg_payload[16..20].try_into().unwrap());
+    let calc_crc = aidex_crc32_normal(data16.to_vec(), compute_adv_seed(data16));
+    if calc_crc != given_crc {
+        return format!("CRC_FAIL(calc={calc_crc:08x} given={given_crc:08x})");
+    }
+    let min = u16::from_le_bytes([data16[0], data16[1]]);
+    let status = data16[2];
+    let bits = u16::from_le_bytes([data16[5], data16[6]]);
+    let quality = data16[7];
+    let mgdl = i32::from(bits & 0x03FF);
+    let bit15 = u8::from((bits & 0x8000) != 0);
+    let valid = (AIDEX_X_MIN_MGDL..=AIDEX_X_MAX_MGDL).contains(&mgdl);
+    format!("CRC_OK min={min} st={status} mgdl={mgdl} valid={valid} bit15={bit15} q={quality}")
 }
 
 /// Decode a full 62-byte raw BLE advertisement packet (`union AdvertiseBytes` in `aidexx/glucose.h`).
@@ -464,5 +491,32 @@ mod tests {
         assert!((r.rate_mgdl_per_min - (-0.5)).abs() < 1e-5);
         assert_eq!(r.quality, 77);
         assert!(r.valid);
+    }
+
+    #[test]
+    fn golden_passive_3v_sensor_frame_without_valid_bit() {
+        // Real captured 20-byte Nordic 0x0059 payload from AiDEX X 3.0V revision (bit 15 = 0)
+        let payload = vec![
+            0xf0, 0x04, 0x00, 0x00, 0x04, 0x4b, 0x01, 0x64, 0x4a, 0x01, 0x64, 0x49, 0x01, 0x64,
+            0x00, 0x00, 0x74, 0x91, 0x6d, 0xa7,
+        ];
+        let parsed = aidex_parse_mfg_data(payload, "AiDEX X-22222PKYVE".into(), 1_772_000_000).unwrap();
+        assert!(parsed.crc_valid);
+        assert_eq!(parsed.readings.len(), 3);
+        assert_eq!(parsed.readings[0].minutes_from_start, 1264);
+        assert_eq!(parsed.readings[0].mgdl, 331);
+        assert_eq!(parsed.readings[0].quality, 100);
+        assert_eq!(parsed.readings[1].minutes_from_start, 1263);
+        assert_eq!(parsed.readings[1].mgdl, 330);
+        assert_eq!(parsed.readings[2].minutes_from_start, 1262);
+        assert_eq!(parsed.readings[2].mgdl, 329);
+        assert_eq!(
+            aidex_diagnose_mfg_payload(vec![
+                0xf0, 0x04, 0x00, 0x00, 0x04, 0x4b, 0x01, 0x64, 0x4a, 0x01, 0x64, 0x49, 0x01, 0x64,
+                0x00, 0x00, 0x74, 0x91, 0x6d, 0xa7,
+            ]),
+            "CRC_OK min=1264 st=0 mgdl=331 valid=true bit15=0 q=100"
+        );
+        assert_eq!(aidex_diagnose_mfg_payload(vec![0x03, 0xa2, 0x0b, 0x6d, 0x6e]), "corto(5B)");
     }
 }

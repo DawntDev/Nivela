@@ -11,8 +11,8 @@ android {
         applicationId = "dev.dawnt.nivela.mesh"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2.1"
+        versionCode = 3
+        versionName = "0.2.2"
     }
 
     // La clave de las versiones publicadas llega por variables de entorno (secretos de GitHub). Sin ella se firma con la

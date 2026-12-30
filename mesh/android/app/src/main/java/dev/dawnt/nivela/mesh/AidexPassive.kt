@@ -57,6 +57,40 @@ object AidexDecoder {
         }
     }
 
+    /** Diagnóstico legible de un payload `0x0059` (CRC-32, minuto, estado, glucosa, validez y bit 15). */
+    fun diagnosePayload(payload: ByteArray): String {
+        if (payload.size < 20) return "corto(${payload.size}B)"
+        val words = (0 until 16 step 4).sumOf { payload.u32(it) } and 0xFFFFFFFFL
+        val calc = crc32(payload, 16, (words % 0x7FA777).toInt())
+        val given = payload.u32(16)
+        if (calc != given) return "CRC_FAIL(calc=%08x given=%08x)".format(calc, given)
+        val minute = payload.u16(0)
+        val status = payload.u8(2)
+        val bits = payload.u16(5)
+        val quality = payload.u8(7)
+        val mgdl = bits and 0x3FF
+        val bit15 = if (bits and 0x8000 != 0) 1 else 0
+        val valid = mgdl in VALID_MGDL
+        return "CRC_OK min=$minute st=$status mgdl=$mgdl valid=$valid bit15=$bit15 q=$quality"
+    }
+
+    /** Extrae todos los bloques `0x0059` de un anuncio BLE crudo con su hex y diagnóstico. */
+    fun diagnoseAdvertisement(mac: String, name: String, rssi: Int, record: ByteArray): List<String> {
+        val out = ArrayList<String>()
+        var at = 0
+        while (at < record.size) {
+            val length = record.u8(at)
+            if (length == 0 || at + length >= record.size) break
+            if (record.u8(at + 1) == MANUFACTURER_DATA && length >= 3 && record.u16(at + 2) == COMPANY_ID) {
+                val payload = record.copyOfRange(at + 4, at + 1 + length)
+                val hex = payload.joinToString("") { "%02x".format(it.toInt() and 0xFF) }
+                out += "$mac rssi=$rssi name=$name 0x0059(${payload.size}B)=$hex [${diagnosePayload(payload)}]"
+            }
+            at += length + 1
+        }
+        return out
+    }
+
     /** [trend] viene en décimas de mg/dL por minuto. */
     private fun direction(trend: Int) = when {
         trend >= 30 -> "DoubleUp"
@@ -81,8 +115,10 @@ object AidexDecoder {
     private fun ByteArray.u16(i: Int) = u8(i) or (u8(i + 1) shl 8)
     private fun ByteArray.u32(i: Int) = u16(i).toLong() or (u16(i + 2).toLong() shl 16)
     private fun ByteArray.mgdl(i: Int): Int? {
+        // Las revisiones recientes de AiDEX X (3.0V) dejan el bit 15 en 0 en lecturas válidas;
+        // igual que Juggluco, validamos el CRC-32 y el rango 18..800 (los errores vienen en 0 o 1023).
         val bits = u16(i)
-        return (bits and 0x3FF).takeIf { bits and 0x8000 != 0 && it in VALID_MGDL }
+        return (bits and 0x3FF).takeIf { it in VALID_MGDL }
     }
 }
 

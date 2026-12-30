@@ -21,9 +21,9 @@ on:
         type: boolean
         default: false
       release_tag:
-        description: "Tag name when publishing manually (e.g. mesh-v0.2.1)"
+        description: "Tag name when publishing manually (e.g. mesh-v0.2.2)"
         type: string
-        default: "mesh-v0.2.1"
+        default: "mesh-v0.2.2"
 
 # Solo el trabajo que publica puede escribir en el repositorio
 permissions:
