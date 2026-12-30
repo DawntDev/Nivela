@@ -83,17 +83,17 @@ nivela status      # Último pulso, sensor que ve, PID y consumo de CPU, RAM y r
 nivela log -f      # Ver los logs del nodo en vivo (o `nivela log -n 50`)
 nivela restart     # Reinicia el nodo (`start` / `stop` también disponibles)
 nivela update      # Instala la última versión y conserva tu configuración
-nivela deactivate  # Detiene el nodo y borra servicio, binarios, logs y PATH sin dejar rastro
+nivela deactivate  # Detiene el nodo y borra su configuración e inicio automático (en Windows queda el .exe)
 ```
 
-En `nivela status`, la CPU se mide sobre un núcleo: 100 % es un núcleo completo. La red es lo que el nodo intercambia con el servidor, sin contar el cifrado, y se actualiza con cada pulso (12 segundos).
+En `nivela status`, la CPU se mide sobre un núcleo: 100 % es un núcleo completo. La red es lo que el nodo intercambia con el servidor, sin contar el cifrado. El nodo apunta los tres datos con cada pulso (12 segundos).
 
 ### Actualizar un nodo
 
 La web (*Configuración → Conectar teléfono o nodo → Nodo Mesh*) y la app (*Hogar → Agregar / gestionar nodos Mesh*) muestran la versión de cada nodo y un botón **Actualizar**. También puedes ejecutar `nivela update` en el propio equipo.
 
 - El botón aparece en los nodos de Windows, Linux y macOS instalados con estos scripts, a partir de la v0.2.1. Para pasar de una versión anterior a la v0.2.1, ejecuta `nivela update` una vez en ese equipo.
-- El servidor solo avisa al nodo. El nodo descarga la versión publicada en GitHub y comprueba su suma SHA-256 antes de cambiar nada. Si algo falla, sigue con la que tenía.
+- El servidor solo avisa al nodo. El nodo descarga la versión publicada en GitHub y comprueba su suma SHA-256 antes de cambiar nada. Si la descarga falla, sigue con la que tenía. Si la versión nueva no arranca, `nivela update` lo dice.
 - Los nodos Android muestran su versión, pero se actualizan instalando el APK nuevo.
 
 ### Relay para otros dispositivos

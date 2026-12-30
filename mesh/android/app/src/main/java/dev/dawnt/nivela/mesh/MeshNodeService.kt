@@ -24,15 +24,16 @@ import android.os.ParcelUuid
 import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
-import org.json.JSONArray
-import org.json.JSONObject
-import java.io.File
+import uniffi.nivela_core.MeshNode
+import uniffi.nivela_core.MeshNodeConfig
+import uniffi.nivela_core.meshScanServiceUuids
 import java.io.IOException
 import java.io.OutputStreamWriter
 import java.net.HttpURLConnection
 import java.net.URL
-import java.time.Instant
-import java.util.concurrent.ConcurrentHashMap
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.TimeUnit
@@ -46,7 +47,8 @@ class MeshNodeService : Service() {
         /** Android baja la prioridad de los escaneos que llevan mucho tiempo abiertos, así que se renuevan antes. */
         private const val SCAN_RENEW_MS = 20 * 60_000L
 
-        private val GLUCOSE_TYPES = setOf("aidex-x", "watched-cgm")
+        /** Código Bluetooth que los AiDEX X usan en sus anuncios. */
+        private const val AIDEX_COMPANY_ID = 0x0059
 
         @Volatile
         var isRunning: Boolean = false
@@ -56,43 +58,26 @@ class MeshNodeService : Service() {
         var lastStatus: String = "Detenido"
             private set
 
-        private val captureLock = Any()
-        private val seenHex = HashSet<String>()
-        private val captures = ArrayDeque<String>()
+        /** Lo común con las computadoras, en Rust (`core/src/mesh`). Uno por proceso: guarda la cola en un archivo. */
+        @Volatile
+        private var node: MeshNode? = null
 
-        fun recentCaptures(): List<String> = synchronized(captureLock) { captures.toList() }
-
-        fun clearCaptures() = synchronized(captureLock) {
-            seenHex.clear()
-            captures.clear()
+        fun recentCaptures(): List<String> {
+            val time = SimpleDateFormat("HH:mm:ss", Locale.US)
+            return node?.captures().orEmpty().map { "${time.format(Date(it.seenAtMs))} ${it.text}" }
         }
 
-        private fun recordCaptures(mac: String, name: String, rssi: Int, record: ByteArray) {
-            val lines = AidexDecoder.diagnoseAdvertisement(mac, name, rssi, record)
-            if (lines.isEmpty()) return
-            val ts = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(java.util.Date())
-            synchronized(captureLock) {
-                for (line in lines) {
-                    val key = line.substringAfter("0x0059", line)
-                    if (seenHex.add(key)) {
-                        captures.addLast("$ts $line")
-                        while (captures.size > 30) captures.removeFirst()
-                    }
-                }
-            }
+        fun clearCaptures() {
+            node?.clearCaptures()
         }
     }
 
     private lateinit var prefs: MeshPrefs
+    private lateinit var mesh: MeshNode
     private var scanner: BluetoothLeScanner? = null
     private var scheduler: ScheduledExecutorService? = null
-    private val sightings = ConcurrentHashMap<String, MatchedSensor>()
     private var startedElapsedMs: Long = 0L
 
-    /** Nombre por dirección: algunos anuncios llegan sin él, y de él sale el serial. */
-    private val names = ConcurrentHashMap<String, String>()
-    private val tracker = AidexTracker()
-    private lateinit var queue: ReadingQueue
     private var wakeLock: PowerManager.WakeLock? = null
 
     /** Cuándo empezó el escaneo actual; 0 si no hay ninguno. */
@@ -112,30 +97,18 @@ class MeshNodeService : Service() {
     private inner class NodeScanCallback : ScanCallback() {
         @SuppressLint("MissingPermission")
         override fun onScanResult(callbackType: Int, result: ScanResult) {
-            val address = result.device?.address ?: return
+            val device = result.device ?: return
             val record = result.scanRecord
-            val name = record?.deviceName ?: names[address] ?: runCatching { result.device.name }.getOrNull()
-            val now = System.currentTimeMillis()
-            val matched = SensorClassifier.classify(
-                mac = address,
-                rawName = name,
-                rssi = result.rssi,
-                serviceUuids = record?.serviceUuids?.map { it.uuid.toString() } ?: emptyList(),
-                watchList = prefs.watchList(),
-                nowMs = now,
-            ) ?: return
-            if (name != null) names[address] = name
-            sightings[matched.sensorId] = matched
-            record?.bytes?.let { recordCaptures(address, name.orEmpty(), result.rssi, it) }
-
-            // Sin nombre no se sabe el serial, y la lectura quedaría guardada como si fuera de otro sensor
-            if (matched.sensorType !in GLUCOSE_TYPES || matched.sensorId.equals(matched.mac, ignoreCase = true)) return
-            val points = record?.bytes?.let(AidexDecoder::fromAdvertisement) ?: return
-            val readings = tracker.onPoints(matched.sensorId, points, now, matched.rssi)
-            if (readings.isNotEmpty()) {
-                queue.add(readings)
-                runCatching { scheduler?.execute(::flushQueue) }
-            }
+            // Android recuerda el nombre aunque este anuncio no lo traiga
+            val knownName = if (record?.deviceName == null) runCatching { device.name }.getOrNull() else null
+            val hasReadings = mesh.onAdvertisement(
+                device.address,
+                knownName,
+                result.rssi,
+                record?.bytes ?: ByteArray(0),
+                System.currentTimeMillis(),
+            )
+            if (hasReadings) runCatching { scheduler?.execute(::deliverReadings) }
         }
 
         override fun onScanFailed(errorCode: Int) {
@@ -162,7 +135,7 @@ class MeshNodeService : Service() {
     override fun onCreate() {
         super.onCreate()
         prefs = MeshPrefs(this)
-        queue = ReadingQueue(File(filesDir, "readings.jsonl"))
+        mesh = node?.also { it.configure(nodeConfig()) } ?: MeshNode(nodeConfig(), filesDir.path).also { node = it }
         createNotificationChannel()
         registerReceiver(bluetoothReceiver, IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED))
     }
@@ -240,8 +213,8 @@ class MeshNodeService : Service() {
     private fun scanSettings(mode: Int) = ScanSettings.Builder().setScanMode(mode).build()
 
     private fun scanFilters(): List<ScanFilter> = buildList {
-        for (uuid in SensorClassifier.SERVICE_UUIDS) add(ScanFilter.Builder().setServiceUuid(ParcelUuid.fromString(uuid)).build())
-        add(ScanFilter.Builder().setManufacturerData(AidexDecoder.COMPANY_ID, byteArrayOf()).build())
+        for (uuid in meshScanServiceUuids()) add(ScanFilter.Builder().setServiceUuid(ParcelUuid.fromString(uuid)).build())
+        add(ScanFilter.Builder().setManufacturerData(AIDEX_COMPANY_ID, byteArrayOf()).build())
         for (watched in prefs.watchList()) {
             val upper = watched.uppercase()
             add(
@@ -275,79 +248,45 @@ class MeshNodeService : Service() {
             runCatching {
                 keepScanning()
                 sendHeartbeat()
-                flushQueue()
+                deliverReadings()
             }.onFailure { Log.w(TAG, "Mesh cycle failed", it) }
         }, 2, 12, TimeUnit.SECONDS)
     }
 
     private fun sendHeartbeat() {
-        val now = System.currentTimeMillis()
-        // Prune sightings older than 2 minutes
-        sightings.entries.removeIf { now - it.value.seenAtMs > 120_000L }
-
-        val code = post("heartbeat", nodePayload())
+        val code = post("heartbeat", mesh.heartbeat(System.currentTimeMillis(), uptimeSecs()))
         val roomLabel = prefs.room.ifBlank { prefs.nodeName }
         lastStatus = when {
-            code == -1 -> "$roomLabel · Sin conexión con el servidor"
+            code == null -> "$roomLabel · Sin conexión con el servidor"
             code == 401 || code == 403 -> "$roomLabel · El servidor no reconoce este nodo. Vincúlalo otra vez."
             code !in 200..299 -> "$roomLabel · Error HTTP $code"
-            else -> "$roomLabel · ${scanProblem ?: "Conectado · Sensores cerca: ${sightings.size}"}"
+            else -> "$roomLabel · ${scanProblem ?: "Conectado · Sensores cerca: ${mesh.nearbySensors()}"}"
         }
         updateNotification(lastStatus)
     }
 
-    private fun flushQueue() {
-        if (queue.size == 0) return
-        queue.deliver { batch ->
-            val entries = JSONArray()
-            for (r in batch) {
-                entries.put(
-                    JSONObject()
-                        .put("_id", "${r.sensorId}#${r.minute}")
-                        .put("type", "sgv")
-                        .put("sgv", r.mgdl)
-                        .put("date", r.timeMs)
-                        .put("dateString", Instant.ofEpochMilli(r.timeMs).toString())
-                        .put("direction", r.direction)
-                        .put("device", "Nivela Mesh (${prefs.nodeName})")
-                        .put("sensorId", r.sensorId)
-                        .put("sensorType", "aidex-x")
-                        .put("nodeId", prefs.nodeId)
-                        .put("rssi", r.rssi)
-                        .put("source", "mesh"),
-                )
-            }
-            post("ingest", nodePayload().put("entries", entries))
+    private fun deliverReadings() {
+        mesh.startDelivery()
+        while (true) {
+            val body = mesh.nextDelivery(System.currentTimeMillis(), uptimeSecs()) ?: return
+            mesh.deliveryResult(post("ingest", body)?.toUShort())
         }
     }
 
-    private fun nodePayload(): JSONObject {
-        val arr = JSONArray()
-        for (s in sightings.values) {
-            arr.put(
-                JSONObject()
-                    .put("sensorId", s.sensorId)
-                    .put("sensorType", s.sensorType)
-                    .put("mac", s.mac)
-                    .put("name", s.name)
-                    .put("rssi", s.rssi)
-                    .put("connected", false)
-                    .put("seenAtMs", s.seenAtMs),
-            )
-        }
-        return JSONObject()
-            .put("nodeId", prefs.nodeId)
-            .put("name", prefs.nodeName)
-            .put("room", prefs.room)
-            .put("platform", "android-ble")
-            .put("capabilities", "passive,passive-cgm")
-            .put("uptimeSecs", (SystemClock.elapsedRealtime() - startedElapsedMs) / 1000L)
-            .put("version", appVersion())
-            .put("sightings", arr)
-    }
+    private fun uptimeSecs() = (SystemClock.elapsedRealtime() - startedElapsedMs) / 1000L
 
-    /** Código HTTP de la respuesta, o -1 si no hubo conexión. */
-    private fun post(path: String, payload: JSONObject): Int {
+    private fun nodeConfig() = MeshNodeConfig(
+        nodeId = prefs.nodeId,
+        name = prefs.nodeName,
+        room = prefs.room,
+        platform = "android-ble",
+        capabilities = "passive,passive-cgm",
+        version = appVersion(),
+        watchList = prefs.watchList(),
+    )
+
+    /** Código HTTP de la respuesta, o null si no hubo conexión. */
+    private fun post(path: String, body: String): Int? {
         var conn: HttpURLConnection? = null
         return try {
             conn = (URL("${prefs.serverUrl}/api/nivela/mesh/$path").openConnection() as HttpURLConnection).apply {
@@ -360,11 +299,11 @@ class MeshNodeService : Service() {
                     setRequestProperty("api-secret", prefs.apiSecret)
                 }
             }
-            OutputStreamWriter(conn.outputStream, Charsets.UTF_8).use { it.write(payload.toString()) }
-            conn.responseCode
+            OutputStreamWriter(conn.outputStream, Charsets.UTF_8).use { it.write(body) }
+            conn.responseCode.takeIf { it > 0 }
         } catch (e: IOException) {
             Log.w(TAG, "$path failed: ${e.message}")
-            -1
+            null
         } finally {
             conn?.disconnect()
         }

@@ -18,6 +18,9 @@ use serde::{Deserialize, Serialize};
 use tokio::process::Command;
 use tracing::{info, warn};
 
+#[cfg(not(target_os = "linux"))]
+use crate::daemon::{self, DaemonState};
+
 const DEFAULT_REPO: &str = "DawntDev/Nivela";
 #[cfg(windows)]
 const DEFAULT_TASK_NAME: &str = "NivelaMeshNode";
@@ -176,6 +179,19 @@ pub fn default_config_path() -> Result<PathBuf, String> {
     }
 }
 
+/// Carpeta donde el nodo deja su marca de que está corriendo.
+#[cfg(not(target_os = "linux"))]
+pub fn daemon_dir() -> Option<PathBuf> {
+    #[cfg(target_os = "macos")]
+    {
+        Some(macos_data_dir())
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        exe_dir().ok()
+    }
+}
+
 fn default_stats_path(cfg: &NodeConfig) -> PathBuf {
     if let Some(ref p) = cfg.stats_path {
         return p.clone();
@@ -194,14 +210,46 @@ fn default_stats_path(cfg: &NodeConfig) -> PathBuf {
     }
 }
 
-/// Elimina el binario anterior dejado por una autoactualización en Windows (`nivela-mesh.exe.old`).
+/// Nombres para el programa anterior en Windows: el primero puede seguir en uso por una consola con `nivela log -f`.
+fn previous_binaries(exe: &Path) -> impl Iterator<Item = PathBuf> + '_ {
+    ["old", "old1", "old2", "old3"].into_iter().map(|ext| PathBuf::from(format!("{}.{ext}", exe.display())))
+}
+
+/// Elimina los binarios anteriores que dejó una autoactualización en Windows (`nivela-mesh.exe.old`).
 pub fn cleanup_previous_binary() {
     if let Ok(exe) = std::env::current_exe() {
-        let old = PathBuf::from(format!("{}.old", exe.display()));
-        if old.is_file() {
+        for old in previous_binaries(&exe).filter(|p| p.is_file()) {
             let _ = fs::remove_file(old);
         }
     }
+}
+
+/// El programa que corre como nodo, aunque se haya llamado por el enlace `nivela`: en macOS, `current_exe` devuelve el
+/// enlace, y al actualizar se cambiaría el enlace en vez del programa.
+#[cfg(unix)]
+fn node_binary() -> std::io::Result<PathBuf> {
+    let exe = std::env::current_exe()?.canonicalize()?;
+    Ok(node_binary_for(&exe))
+}
+
+#[cfg(unix)]
+fn node_binary_for(exe: &Path) -> PathBuf {
+    if exe.file_name().is_some_and(|n| n == "nivela") { exe.with_file_name("nivela-mesh") } else { exe.to_path_buf() }
+}
+
+/// La 0.2.2 podía convertir el enlace `nivela` en una copia suelta del programa.
+#[cfg(unix)]
+fn cli_link_is_broken(node: &Path) -> bool {
+    fs::symlink_metadata(node.with_file_name("nivela")).is_ok_and(|m| m.is_file())
+}
+
+#[cfg(unix)]
+fn repair_cli_link(node: &Path) -> std::io::Result<()> {
+    let link = node.with_file_name("nivela");
+    let next = node.with_file_name("nivela.new");
+    let _ = fs::remove_file(&next);
+    std::os::unix::fs::symlink(node, &next)?;
+    fs::rename(&next, &link)
 }
 
 /// Dónde está la CLI `nivela`, si este nodo se instaló con los scripts oficiales y puede actualizarse solo.
@@ -467,78 +515,90 @@ fn format_signal(rssi: i64) -> String {
     format!("{rssi} dBm · {label}")
 }
 
-async fn find_running_daemon_pid(stats_pid: Option<u32>) -> Option<u32> {
+/// PID del nodo en segundo plano. Nunca el de otra consola con `nivela log -f` o `nivela capture`.
+#[cfg(target_os = "linux")]
+async fn daemon_pid() -> Option<u32> {
+    let out = Command::new("systemctl")
+        .args(["show", "-p", "MainPID", "--value", "nivela-mesh.service"])
+        .output()
+        .await
+        .ok()?;
+    String::from_utf8_lossy(&out.stdout).trim().parse().ok().filter(|&pid| pid > 0)
+}
+
+#[cfg(not(target_os = "linux"))]
+async fn daemon_pid() -> Option<u32> {
+    match daemon::state(&daemon_dir()?) {
+        DaemonState::Running(pid) => Some(pid),
+        DaemonState::Stopped => None,
+        DaemonState::Untracked => untracked_daemon_pid().await,
+    }
+}
+
+/// Solo para un nodo 0.2.2 o anterior que siga corriendo: esas versiones no dejaban ninguna marca.
+#[cfg(windows)]
+async fn untracked_daemon_pid() -> Option<u32> {
     let my_pid = std::process::id();
-    #[cfg(windows)]
-    {
-        if let Some(pid) = stats_pid.filter(|&p| p != my_pid) {
-            if let Ok(out) = Command::new("tasklist.exe")
-                .args(["/FI", &format!("PID eq {pid}"), "/NH", "/FO", "CSV"])
-                .output()
-                .await
-            {
-                let text = String::from_utf8_lossy(&out.stdout).to_ascii_lowercase();
-                if text.contains("nivela-mesh.exe") {
-                    return Some(pid);
-                }
-            }
+    let out = Command::new("tasklist.exe")
+        .args(["/FI", "IMAGENAME eq nivela-mesh.exe", "/NH", "/FO", "CSV"])
+        .output()
+        .await
+        .ok()?;
+    String::from_utf8_lossy(&out.stdout)
+        .lines()
+        .filter_map(|line| {
+            let mut cols = line.split(',').map(|s| s.trim().trim_matches('"'));
+            cols.next().filter(|name| name.eq_ignore_ascii_case("nivela-mesh.exe"))?;
+            cols.next()?.parse().ok()
+        })
+        .find(|&pid| pid != my_pid)
+}
+
+#[cfg(all(unix, not(target_os = "linux")))]
+async fn untracked_daemon_pid() -> Option<u32> {
+    let my_pid = std::process::id();
+    let out = Command::new("pgrep").args(["-x", "nivela-mesh"]).output().await.ok()?;
+    String::from_utf8_lossy(&out.stdout).lines().filter_map(|l| l.trim().parse().ok()).find(|&pid| pid != my_pid)
+}
+
+/// Espera a que haya un nodo distinto de `before` y comprueba que siga vivo unos segundos después.
+async fn wait_until_running(before: Option<u32>, limit: Duration) -> Option<u32> {
+    let deadline = tokio::time::Instant::now() + limit;
+    loop {
+        if let Some(pid) = daemon_pid().await.filter(|&pid| Some(pid) != before) {
+            tokio::time::sleep(Duration::from_secs(3)).await;
+            return daemon_pid().await.filter(|&now| now == pid);
         }
-        if let Ok(out) = Command::new("tasklist.exe")
-            .args(["/FI", "IMAGENAME eq nivela-mesh.exe", "/NH", "/FO", "CSV"])
-            .output()
-            .await
-        {
-            for line in String::from_utf8_lossy(&out.stdout).lines() {
-                let cols: Vec<&str> = line.split(',').map(|s| s.trim().trim_matches('"')).collect();
-                if cols.len() >= 2 && cols[0].eq_ignore_ascii_case("nivela-mesh.exe") {
-                    if let Ok(pid) = cols[1].parse::<u32>() {
-                        if pid != my_pid {
-                            return Some(pid);
-                        }
-                    }
-                }
-            }
+        if tokio::time::Instant::now() >= deadline {
+            return None;
         }
-        None
+        tokio::time::sleep(Duration::from_millis(250)).await;
     }
-    #[cfg(target_os = "linux")]
-    {
-        if let Ok(out) = Command::new("systemctl")
-            .args(["show", "-p", "MainPID", "--value", "nivela-mesh.service"])
-            .output()
-            .await
-        {
-            if let Ok(pid) = String::from_utf8_lossy(&out.stdout).trim().parse::<u32>() {
-                if pid > 0 && pid != my_pid && Path::new(&format!("/proc/{pid}")).exists() {
-                    return Some(pid);
-                }
-            }
+}
+
+#[cfg(not(target_os = "linux"))]
+async fn wait_until_stopped() -> bool {
+    for _ in 0..40 {
+        if daemon_pid().await.is_none() {
+            return true;
         }
-        if let Some(pid) = stats_pid.filter(|&p| p != my_pid) {
-            if Path::new(&format!("/proc/{pid}")).exists() {
-                return Some(pid);
-            }
-        }
-        None
+        tokio::time::sleep(Duration::from_millis(250)).await;
     }
-    #[cfg(target_os = "macos")]
-    {
-        if let Ok(out) = Command::new("pgrep").args(["-x", "nivela-mesh"]).output().await {
-            for line in String::from_utf8_lossy(&out.stdout).lines() {
-                if let Ok(pid) = line.trim().parse::<u32>() {
-                    if pid != my_pid {
-                        return Some(pid);
-                    }
-                }
-            }
+    false
+}
+
+const START_LIMIT: Duration = Duration::from_secs(12);
+
+fn report_running(pid: Option<u32>, done: &str) -> i32 {
+    match pid {
+        Some(pid) => {
+            println!("Nivela Mesh {done} (PID {pid}).");
+            0
         }
-        let _ = stats_pid;
-        None
-    }
-    #[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
-    {
-        let _ = (my_pid, stats_pid);
-        None
+        None => {
+            eprintln!("Nivela Mesh no arrancó. Mira el motivo con: nivela log");
+            1
+        }
     }
 }
 
@@ -562,7 +622,7 @@ pub async fn run_status() -> i32 {
     let stats_path = default_stats_path(&cfg);
     let net = read_network_stats(&stats_path);
     let stats_pid = net.get("pid").and_then(|v| v.parse::<u32>().ok());
-    let running_pid = find_running_daemon_pid(stats_pid).await;
+    let running_pid = daemon_pid().await;
 
     #[derive(Deserialize)]
     #[serde(rename_all = "camelCase")]
@@ -634,6 +694,11 @@ pub async fn run_status() -> i32 {
         println!("  {:<12}✓ Corriendo (PID {pid})", "Proceso");
         if stats_pid == Some(pid) {
             let parse_f = |k: &str| net.get(k).and_then(|v| v.parse::<f64>().ok()).unwrap_or(0.0);
+            // Un nodo 0.2.2 o anterior no los apunta
+            if net.contains_key("cpu") {
+                println!("  {:<12}{:.1} % de un núcleo", "CPU", parse_f("cpu"));
+                println!("  {:<12}{}", "RAM", format_bytes(parse_f("ram")));
+            }
             println!(
                 "  {:<12}↑ {}/s  ↓ {}/s (media del último minuto)",
                 "Red",
@@ -776,18 +841,62 @@ pub async fn run_log(follow: bool, lines: usize) -> i32 {
     }
 }
 
+/// Detiene solo el nodo: una consola abierta con `nivela log -f` sigue como estaba.
 #[cfg(windows)]
-async fn stop_other_windows_daemons() {
-    let my_pid = std::process::id();
+async fn stop_daemon() -> bool {
+    let Some(pid) = daemon_pid().await else { return true };
     let _ = Command::new("taskkill.exe")
-        .args(["/F", "/IM", "nivela-mesh.exe", "/FI", &format!("PID ne {my_pid}")])
+        .args(["/F", "/PID", &pid.to_string()])
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())
         .status()
         .await;
+    wait_until_stopped().await
+}
+
+/// `launchctl load` y `unload` devuelven éxito aunque fallen, así que se usan las órdenes que sí avisan.
+#[cfg(target_os = "macos")]
+async fn launchctl(args: &[&str]) -> bool {
+    Command::new("launchctl")
+        .args(args)
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .status()
+        .await
+        .is_ok_and(|st| st.success())
+}
+
+#[cfg(target_os = "macos")]
+fn launchd_domain() -> String {
+    // SAFETY: getuid no recibe argumentos y no puede fallar
+    format!("gui/{}", unsafe { libc::getuid() })
+}
+
+#[cfg(target_os = "macos")]
+fn launchd_service() -> String {
+    format!("{}/dev.dawnt.nivela-mesh", launchd_domain())
+}
+
+#[cfg(target_os = "macos")]
+async fn stop_daemon() -> bool {
+    let service = launchd_service();
+    if launchctl(&["print", &service]).await && !launchctl(&["bootout", &service]).await {
+        // `bootout` puede avisar de que sigue en curso: lo que cuenta es si el nodo se detuvo
+        warn!("launchctl bootout did not finish cleanly");
+    }
+    wait_until_stopped().await
 }
 
 pub async fn run_start() -> i32 {
+    #[cfg(target_os = "linux")]
+    if !is_root() {
+        eprintln!("Ejecuta con sudo: sudo nivela start");
+        return 1;
+    }
+    if let Some(pid) = daemon_pid().await {
+        println!("Nivela Mesh ya está corriendo (PID {pid}).");
+        return 0;
+    }
     #[cfg(windows)]
     {
         let Ok(cfg_path) = default_config_path() else {
@@ -802,12 +911,6 @@ pub async fn run_start() -> i32 {
             }
         };
         let dir = cfg_path.parent().unwrap_or_else(|| Path::new("."));
-        let net = read_network_stats(&default_stats_path(&cfg));
-        let stats_pid = net.get("pid").and_then(|v| v.parse::<u32>().ok());
-        if let Some(pid) = find_running_daemon_pid(stats_pid).await {
-            println!("Nivela Mesh ya está corriendo (PID {pid}).");
-            return 0;
-        }
         let task_ok = Command::new("schtasks.exe")
             .args(["/Run", "/TN", cfg.effective_task_name()])
             .stdout(std::process::Stdio::null())
@@ -816,7 +919,9 @@ pub async fn run_start() -> i32 {
             .await
             .map(|s| s.success())
             .unwrap_or(false);
-        if !task_ok {
+        let mut pid = if task_ok { wait_until_running(None, START_LIMIT).await } else { None };
+        // Windows puede aceptar la tarea sin lanzarla, por ejemplo si aún da por viva la anterior
+        if pid.is_none() {
             let Ok(exe) = std::env::current_exe() else { return 1 };
             let log_path = cfg.log_path.unwrap_or_else(|| dir.join("nivela-mesh.log"));
             const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
@@ -832,45 +937,28 @@ pub async fn run_start() -> i32 {
                 .stderr(std::process::Stdio::null())
                 .creation_flags(CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW)
                 .spawn();
+            pid = wait_until_running(None, START_LIMIT).await;
         }
-        tokio::time::sleep(Duration::from_millis(800)).await;
-        if let Some(pid) = find_running_daemon_pid(None).await {
-            println!("Nivela Mesh iniciado (PID {pid}).");
-        } else {
-            println!("Se lanzó Nivela Mesh; revisa 'nivela log' si no arranca.");
-        }
-        0
+        report_running(pid, "iniciado")
     }
     #[cfg(target_os = "linux")]
     {
-        if !is_root() {
-            eprintln!("Ejecuta con sudo: sudo nivela start");
-            return 1;
-        }
-        match Command::new("systemctl").args(["start", "nivela-mesh.service"]).status().await {
-            Ok(st) if st.success() => {
-                println!("Nivela Mesh iniciado.");
-                0
-            }
-            _ => {
-                eprintln!("No se pudo iniciar nivela-mesh.service.");
-                1
-            }
-        }
+        let ok = Command::new("systemctl").args(["start", "nivela-mesh.service"]).status().await.is_ok_and(|s| s.success());
+        let pid = if ok { wait_until_running(None, START_LIMIT).await } else { None };
+        report_running(pid, "iniciado")
     }
     #[cfg(target_os = "macos")]
     {
+        let service = launchd_service();
         let plist = macos_plist_path();
-        match Command::new("launchctl").args(["load", "-w"]).arg(&plist).status().await {
-            Ok(st) if st.success() => {
-                println!("Nivela Mesh iniciado.");
-                0
-            }
-            _ => {
-                eprintln!("No se pudo iniciar el LaunchAgent {}", plist.display());
-                1
-            }
-        }
+        let ok = if launchctl(&["print", &service]).await {
+            launchctl(&["kickstart", &service]).await
+        } else {
+            launchctl(&["enable", &service]).await;
+            launchctl(&["bootstrap", &launchd_domain(), &plist.to_string_lossy()]).await
+        };
+        let pid = if ok { wait_until_running(None, START_LIMIT).await } else { None };
+        report_running(pid, "iniciado")
     }
     #[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
     {
@@ -879,38 +967,24 @@ pub async fn run_start() -> i32 {
 }
 
 pub async fn run_stop() -> i32 {
-    #[cfg(windows)]
-    {
-        stop_other_windows_daemons().await;
-        println!("Nivela Mesh detenido.");
-        0
-    }
     #[cfg(target_os = "linux")]
-    {
+    let stopped = {
         if !is_root() {
             eprintln!("Ejecuta con sudo: sudo nivela stop");
             return 1;
         }
-        match Command::new("systemctl").args(["stop", "nivela-mesh.service"]).status().await {
-            Ok(st) if st.success() => {
-                println!("Nivela Mesh detenido.");
-                0
-            }
-            _ => {
-                eprintln!("No se pudo detener nivela-mesh.service.");
-                1
-            }
-        }
-    }
-    #[cfg(target_os = "macos")]
-    {
-        let plist = macos_plist_path();
-        let _ = Command::new("launchctl").arg("unload").arg(&plist).status().await;
+        Command::new("systemctl").args(["stop", "nivela-mesh.service"]).status().await.is_ok_and(|s| s.success())
+    };
+    #[cfg(any(windows, target_os = "macos"))]
+    let stopped = stop_daemon().await;
+    #[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
+    let stopped = false;
+
+    if stopped {
         println!("Nivela Mesh detenido.");
         0
-    }
-    #[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
-    {
+    } else {
+        eprintln!("No se pudo detener Nivela Mesh.");
         1
     }
 }
@@ -922,24 +996,29 @@ pub async fn run_restart() -> i32 {
             eprintln!("Ejecuta con sudo: sudo nivela restart");
             return 1;
         }
-        return match Command::new("systemctl").args(["restart", "nivela-mesh.service"]).status().await {
-            Ok(st) if st.success() => {
-                println!("Nivela Mesh reiniciado.");
-                0
-            }
-            _ => {
-                eprintln!("No se pudo reiniciar nivela-mesh.service.");
-                1
-            }
-        };
+        let before = daemon_pid().await;
+        let ok =
+            Command::new("systemctl").args(["restart", "nivela-mesh.service"]).status().await.is_ok_and(|s| s.success());
+        let pid = if ok { wait_until_running(before, START_LIMIT).await } else { None };
+        report_running(pid, "reiniciado")
     }
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(target_os = "macos")]
+    {
+        let service = launchd_service();
+        if !launchctl(&["print", &service]).await {
+            return run_start().await;
+        }
+        let before = daemon_pid().await;
+        let ok = launchctl(&["kickstart", "-k", &service]).await;
+        let pid = if ok { wait_until_running(before, START_LIMIT).await } else { None };
+        report_running(pid, "reiniciado")
+    }
+    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
     {
         let code = run_stop().await;
         if code != 0 {
             return code;
         }
-        tokio::time::sleep(Duration::from_millis(500)).await;
         run_start().await
     }
 }
@@ -966,16 +1045,22 @@ pub async fn run_update_cmd(force: bool) -> i32 {
     };
     let candidate = tag.strip_prefix("mesh-v").unwrap_or(&tag);
     println!("Última: {tag}");
+    #[cfg(unix)]
+    let exe = node_binary();
+    #[cfg(not(unix))]
+    let exe = std::env::current_exe();
+    let Ok(exe) = exe else {
+        eprintln!("No se pudo ubicar el binario actual.");
+        return 1;
+    };
+    #[cfg(unix)]
+    let force = force || cli_link_is_broken(&exe);
     if !force && !is_newer(candidate, current) {
         println!("Ya estás en la última versión.");
         return 0;
     }
     let Some(asset) = expected_asset_name() else {
         eprintln!("Plataforma sin binario oficial para autoactualización.");
-        return 1;
-    };
-    let Ok(exe) = std::env::current_exe() else {
-        eprintln!("No se pudo ubicar el binario actual.");
         return 1;
     };
 
@@ -1038,14 +1123,27 @@ pub async fn run_update_cmd(force: bool) -> i32 {
             eprintln!("No se pudo reemplazar {}: {e}", exe.display());
             return 1;
         }
-        let _ = run_restart().await;
+        if cli_link_is_broken(&exe) {
+            if let Err(e) = repair_cli_link(&exe) {
+                eprintln!("No se pudo reparar el comando nivela: {e}");
+            }
+        }
+        if run_restart().await != 0 {
+            eprintln!("Se instaló {tag}, pero el nodo no quedó corriendo.");
+            return 1;
+        }
     }
 
     #[cfg(windows)]
     {
-        let old_path = PathBuf::from(format!("{}.old", exe.display()));
-        stop_other_windows_daemons().await;
-        let _ = fs::remove_file(&old_path);
+        if !stop_daemon().await {
+            let _ = fs::remove_file(&new_path);
+            eprintln!("No se pudo detener el nodo. Sigue instalada la versión anterior.");
+            return 1;
+        }
+        let old_path = previous_binaries(&exe)
+            .find(|p| !p.exists() || fs::remove_file(p).is_ok())
+            .unwrap_or_else(|| PathBuf::from(format!("{}.old", exe.display())));
         let mut swapped = false;
         for _ in 0..20 {
             if fs::rename(&exe, &old_path).is_ok() {
@@ -1064,9 +1162,13 @@ pub async fn run_update_cmd(force: bool) -> i32 {
         if !swapped {
             let _ = fs::remove_file(&new_path);
             eprintln!("No se pudo reemplazar {}. Sigue instalada la versión anterior.", exe.display());
+            run_start().await;
             return 1;
         }
-        let _ = run_start().await;
+        if run_start().await != 0 {
+            eprintln!("Se instaló {tag}, pero el nodo no quedó corriendo.");
+            return 1;
+        }
     }
 
     println!("Actualizado correctamente a {tag}.");
@@ -1084,7 +1186,10 @@ pub async fn run_deactivate() -> i32 {
             }
         };
         let cfg = default_config_path().ok().and_then(|p| NodeConfig::load(&p).ok()).unwrap_or_default();
-        stop_other_windows_daemons().await;
+        if !stop_daemon().await {
+            eprintln!("No se pudo detener el nodo. No se borró nada.");
+            return 1;
+        }
         println!("Proceso detenido.");
 
         let _ = Command::new("schtasks.exe")
@@ -1107,6 +1212,8 @@ pub async fn run_deactivate() -> i32 {
             "nivela-mesh.log",
             "nivela.cmd",
             "nivela-mesh.exe.old",
+            "node.lock",
+            "node.pid",
             "run-hidden.vbs",
             "start-node.cmd",
             "nivela-cli.ps1",
@@ -1135,9 +1242,11 @@ pub async fn run_deactivate() -> i32 {
     }
     #[cfg(target_os = "macos")]
     {
-        let plist = macos_plist_path();
-        let _ = Command::new("launchctl").arg("unload").arg(&plist).status().await;
-        let _ = fs::remove_file(&plist);
+        if !stop_daemon().await {
+            eprintln!("No se pudo detener el nodo. No se borró nada.");
+            return 1;
+        }
+        let _ = fs::remove_file(macos_plist_path());
         let _ = fs::remove_dir_all(macos_data_dir());
         if let Ok(dir) = exe_dir() {
             let _ = fs::remove_file(dir.join("nivela"));
@@ -1201,6 +1310,29 @@ mod tests {
         assert_eq!(cfg.node_id, "pi-sala");
         assert_eq!(cfg.name, "Pi Sala");
         assert_eq!(cfg.watch_sensors, vec!["x1", "x2"]);
+    }
+
+    /// Con un enlace `nivela` se actualiza el programa, y una copia suelta de la 0.2.2 vuelve a ser un enlace.
+    #[cfg(unix)]
+    #[test]
+    fn updating_through_the_link_targets_the_node() {
+        let dir = std::env::temp_dir().join(format!("nivela-link-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let dir = dir.canonicalize().unwrap();
+        let (node, link) = (dir.join("nivela-mesh"), dir.join("nivela"));
+        fs::write(&node, "nodo").unwrap();
+        std::os::unix::fs::symlink(&node, &link).unwrap();
+        assert_eq!(node_binary_for(&link.canonicalize().unwrap()), node);
+        assert!(!cli_link_is_broken(&node));
+
+        fs::remove_file(&link).unwrap();
+        fs::write(&link, "copia suelta").unwrap();
+        assert_eq!(node_binary_for(&link), node);
+        assert!(cli_link_is_broken(&node));
+        repair_cli_link(&node).unwrap();
+        assert!(!cli_link_is_broken(&node));
+        assert_eq!(fs::read_to_string(&link).unwrap(), "nodo");
+        fs::remove_dir_all(&dir).unwrap();
     }
 
     #[tokio::test]

@@ -5,6 +5,7 @@ on:
     branches: [master]
     paths:
       - "mesh/**"
+      - "core/**"
       - ".github/workflows/mesh-release.yml"
     tags:
       - "mesh-v*"
@@ -12,6 +13,7 @@ on:
   pull_request:
     paths:
       - "mesh/**"
+      - "core/**"
       - ".github/scripts/mesh_*"
       - ".github/workflows/mesh-*.yml"
   workflow_dispatch:
@@ -21,9 +23,9 @@ on:
         type: boolean
         default: false
       release_tag:
-        description: "Tag name when publishing manually (e.g. mesh-v0.2.2)"
+        description: "Tag name when publishing manually (e.g. mesh-v0.2.3)"
         type: string
-        default: "mesh-v0.2.2"
+        default: "mesh-v0.2.3"
 
 # Solo el trabajo que publica puede escribir en el repositorio
 permissions:
@@ -115,8 +117,10 @@ jobs:
 
       - name: Run unit tests
         if: matrix.run_tests
-        working-directory: mesh
-        run: cargo test --release --locked --target ${{ matrix.target }}
+        shell: bash
+        run: |
+          (cd core && cargo test --release --locked --no-default-features --features mesh --target ${{ matrix.target }})
+          (cd mesh && cargo test --release --locked --target ${{ matrix.target }})
 
       - name: Build native release binary
         working-directory: mesh
@@ -163,6 +167,11 @@ jobs:
         uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
         with:
           gradle-version: "8.11.1"
+
+      - name: Build the shared Rust code for Android
+        run: |
+          rustup toolchain install stable --profile minimal && rustup default stable
+          bash core/scripts/build-mesh-android.sh --native
 
       # Opcional. Sin una clave fija el APK se publica igual, pero para actualizar hay que desinstalar el anterior
       - name: Restore signing key

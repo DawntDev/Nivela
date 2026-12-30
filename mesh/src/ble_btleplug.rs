@@ -4,10 +4,9 @@ use btleplug::api::{Central, CentralEvent, Manager as _, Peripheral as _, ScanFi
 use btleplug::platform::{Adapter, Manager, PeripheralId};
 use chrono::Utc;
 use futures_util::StreamExt;
+use nivela_core::mesh::BleAdvertisement;
 use tokio::sync::{mpsc, watch};
 use tracing::{debug, info};
-
-use crate::sensors::BleAdvertisement;
 
 /// Cross-platform passive BLE scanner for Windows (WinRT) and macOS (CoreBluetooth) via `btleplug`.
 ///

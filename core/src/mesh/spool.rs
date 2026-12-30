@@ -3,6 +3,7 @@ use std::fs::{File, OpenOptions};
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 
+use chrono::DateTime;
 use serde::{Deserialize, Serialize};
 use tracing::warn;
 
@@ -34,6 +35,38 @@ pub struct GlucoseEntry {
     pub rssi: Option<i32>,
     #[serde(default = "default_source")]
     pub source: String,
+}
+
+impl GlucoseEntry {
+    /// Lectura oída por un nodo Mesh en el minuto `minute` del sensor.
+    #[allow(clippy::too_many_arguments)]
+    pub fn from_mesh(
+        sensor_id: &str,
+        minute: u32,
+        mgdl: i32,
+        time_ms: i64,
+        direction: String,
+        rssi: i32,
+        node_id: &str,
+        node_name: &str,
+    ) -> Self {
+        let name = if node_name.trim().is_empty() { node_id } else { node_name.trim() };
+        Self {
+            id: format!("{sensor_id}#{minute}"),
+            entry_type: default_entry_type(),
+            sgv: mgdl,
+            date: time_ms,
+            date_string: DateTime::from_timestamp_millis(time_ms).map(|dt| dt.to_rfc3339()).unwrap_or_default(),
+            direction,
+            delta: 0.0,
+            device: format!("Nivela Mesh ({name})"),
+            sensor_id: sensor_id.to_string(),
+            sensor_type: "aidex-x".into(),
+            node_id: node_id.to_string(),
+            rssi: Some(rssi),
+            source: default_source(),
+        }
+    }
 }
 
 fn default_entry_type() -> String {

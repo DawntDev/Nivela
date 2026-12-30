@@ -11,9 +11,8 @@ use zbus::message::Type as MessageType;
 use zbus::zvariant::{OwnedValue, Value};
 use zbus::{proxy, Connection, MatchRule, MessageStream, Proxy};
 
-use crate::aidex_passive::AIDEX_MFG_COMPANY_ID;
 use crate::hci_monitor::{self, GlucoseFrame};
-use crate::sensors::BleAdvertisement;
+use nivela_core::mesh::{BleAdvertisement, AIDEX_MFG_COMPANY_ID};
 
 #[derive(Debug, Default, Clone)]
 struct CachedDevice {

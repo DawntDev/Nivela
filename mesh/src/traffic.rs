@@ -1,4 +1,4 @@
-//! Cuenta lo que el nodo intercambia con el servidor, para mostrarlo en `nivela status`.
+//! Apunta lo que el nodo intercambia con el servidor y su CPU y RAM, para mostrarlo en `nivela status`.
 //!
 //! Lo mide el propio nodo porque no hay una forma común a Linux, macOS y Windows de saber la red que usa un proceso.
 //! Suma peticiones y respuestas HTTP; el cifrado y las cabeceras de red quedan fuera.
@@ -9,6 +9,8 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 use tracing::debug;
+
+use crate::usage;
 
 const WINDOW: Duration = Duration::from_secs(60);
 
@@ -33,20 +35,29 @@ impl Traffic {
 pub struct TrafficLog {
     path: Option<PathBuf>,
     samples: VecDeque<(Instant, u64, u64)>,
+    cpu: (Instant, f64),
 }
 
 impl TrafficLog {
     pub fn new(path: Option<PathBuf>, now: Instant) -> Self {
-        Self { path, samples: VecDeque::from([(now, 0, 0)]) }
+        Self { path, samples: VecDeque::from([(now, 0, 0)]), cpu: (now, usage::read().map_or(0.0, |u| u.0)) }
     }
 
     pub fn save(&mut self, traffic: &Traffic, now: Instant) {
         let Some(path) = self.path.clone() else { return };
-        let text = self.sample(traffic, now);
+        let text = self.usage(now) + &self.sample(traffic, now);
         let next = path.with_extension("new");
         if let Err(e) = std::fs::write(&next, text).and_then(|()| std::fs::rename(&next, &path)) {
             debug!(error = %e, "could not save network usage");
         }
+    }
+
+    /// CPU desde la vez anterior, en % de un núcleo, y RAM en bytes.
+    fn usage(&mut self, now: Instant) -> String {
+        let Some((spent, ram)) = usage::read() else { return String::new() };
+        let (since, before) = std::mem::replace(&mut self.cpu, (now, spent));
+        let percent = (spent - before).max(0.0) * 100.0 / (now - since).as_secs_f64().max(1.0);
+        format!("cpu={percent:.1}\nram={ram}\n")
     }
 
     fn sample(&mut self, traffic: &Traffic, now: Instant) -> String {

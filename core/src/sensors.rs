@@ -189,7 +189,10 @@ pub fn classify_ble_sensor(
         return None;
     };
 
-    let sensor_id = canonical_sensor_id(&family, trimmed_name, &upper_mac);
+    let mut sensor_id = canonical_sensor_id(&family, trimmed_name, &upper_mac);
+    if let Some(watched) = matched_watch.filter(|w| sensor_id == upper_mac && !w.contains(':')) {
+        sensor_id = watched.trim().to_string();
+    }
     Some(ClassifiedSensor {
         sensor_id,
         sensor_type: family.as_str().to_string(),

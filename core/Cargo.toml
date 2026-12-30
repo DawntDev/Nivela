@@ -12,9 +12,16 @@ crate-type = ["rlib", "cdylib", "staticlib"]
 [[bin]]
 name = "uniffi-bindgen"
 path = "src/bin/uniffi_bindgen.rs"
+required-features = ["bindgen"]
 
 [features]
-default = []
+default = ["embedded-server", "bindgen"]
+# Servidor HTTP que lleva dentro la app del teléfono
+embedded-server = []
+# Generador del código para Kotlin y Swift
+bindgen = ["uniffi/cli", "uniffi/cargo-metadata"]
+# Lo que comparten los nodos Mesh de computadora (`mesh/src`) y de Android (`mesh/android`)
+mesh = ["dep:tracing"]
 # Enable C-FFI linkage to Juggluco's white-box Libre 3 authorization C tables
 libre3-whitebox-ffi = []
 
@@ -27,4 +34,5 @@ p256 = { version = "0.13", features = ["arithmetic"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.10"
-uniffi = { version = "0.28", features = ["cli"] }
+tracing = { version = "0.1", optional = true }
+uniffi = { version = "0.28", default-features = false }

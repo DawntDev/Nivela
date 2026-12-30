@@ -10,7 +10,7 @@ use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
 use tokio::io::unix::AsyncFd;
 use tokio::sync::mpsc;
 
-use crate::aidex_passive::{decode_aidex_mfg_payload, AIDEX_MFG_COMPANY_ID};
+use nivela_core::mesh::glucose_block;
 
 const BTPROTO_HCI: libc::c_int = 1;
 const HCI_DEV_NONE: u16 = 0xFFFF;
@@ -19,7 +19,6 @@ const MONITOR_EVENT_PKT: u16 = 3;
 const EVT_LE_META: u8 = 0x3E;
 const LE_ADV_REPORT: u8 = 0x02;
 const LE_EXT_ADV_REPORT: u8 = 0x0D;
-const AD_MANUFACTURER: u8 = 0xFF;
 
 /// Bloque de glucosa AiDEX visto en un anuncio.
 #[derive(Debug, Clone, PartialEq)]
@@ -107,7 +106,7 @@ fn glucose_frames(packet: &[u8], hci_index: u16) -> Vec<GlucoseFrame> {
         let data_len = usize::from(rest[header - 1]);
         let Some(report) = rest.get(..header + data_len + trailing) else { break };
         let data = &report[header..header + data_len];
-        if let Some(payload) = glucose_payload(data) {
+        if let Some(payload) = glucose_block(data) {
             let mac: Vec<String> = report[addr_at..addr_at + 6].iter().rev().map(|b| format!("{b:02X}")).collect();
             out.push(GlucoseFrame {
                 mac: mac.join(":"),
@@ -118,23 +117,6 @@ fn glucose_frames(packet: &[u8], hci_index: u16) -> Vec<GlucoseFrame> {
         rest = &rest[report.len()..];
     }
     out
-}
-
-fn glucose_payload(mut data: &[u8]) -> Option<&[u8]> {
-    while let [len, tail @ ..] = data {
-        let len = usize::from(*len);
-        if len == 0 {
-            return None;
-        }
-        let field = tail.get(..len)?;
-        if let [AD_MANUFACTURER, lo, hi, payload @ ..] = field {
-            if u16::from_le_bytes([*lo, *hi]) == AIDEX_MFG_COMPANY_ID && decode_aidex_mfg_payload(payload).is_some() {
-                return Some(payload);
-            }
-        }
-        data = &tail[len..];
-    }
-    None
 }
 
 #[cfg(test)]
@@ -178,6 +160,6 @@ mod tests {
         for cut in 0..good.len() {
             let _ = glucose_frames(&good[..cut], 0);
         }
-        assert!(glucose_payload(&[0xFF, 0xFF, 0x59]).is_none());
+        assert!(glucose_block(&[0xFF, 0xFF, 0x59]).is_none());
     }
 }
