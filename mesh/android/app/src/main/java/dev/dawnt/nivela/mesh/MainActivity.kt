@@ -3,6 +3,9 @@ package dev.dawnt.nivela.mesh
 import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
@@ -123,6 +126,22 @@ class MainActivity : Activity() {
             LinearLayout.LayoutParams.WRAP_CONTENT,
         ).apply { topMargin = (20 * dp).toInt() }
         root.addView(toggleBtn, btnParams)
+
+        val diagBtn = Button(this).apply {
+            text = "Ver captura BLE (diagnóstico)"
+            textSize = 14f
+            setTextColor(Color.WHITE)
+            setBackgroundColor(Color.parseColor("#334155"))
+            setPadding(pad, (12 * dp).toInt(), pad, (12 * dp).toInt())
+            setOnClickListener { showBleCaptureDialog() }
+        }
+        root.addView(
+            diagBtn,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { topMargin = (10 * dp).toInt() },
+        )
 
         val scroll = ScrollView(this).apply {
             setBackgroundColor(Color.parseColor("#0B1120"))
@@ -308,6 +327,26 @@ class MainActivity : Activity() {
             list += Manifest.permission.POST_NOTIFICATIONS
         }
         return list
+    }
+
+    private fun showBleCaptureDialog() {
+        val lines = MeshNodeService.recentCaptures()
+        val body = if (lines.isEmpty()) {
+            "Todavía no hay paquetes 0x0059 capturados.\n\nInicia el servicio Mesh y espera 1–2 minutos cerca del sensor."
+        } else {
+            lines.joinToString("\n")
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Captura BLE (0x0059)")
+            .setMessage(body)
+            .setPositiveButton("Copiar") { _, _ ->
+                val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                cm.setPrimaryClip(ClipData.newPlainText("Nivela BLE capture", body))
+                pairStatusView.text = "Captura BLE copiada al portapapeles."
+            }
+            .setNeutralButton("Limpiar") { _, _ -> MeshNodeService.clearCaptures() }
+            .setNegativeButton("Cerrar", null)
+            .show()
     }
 
     private fun refreshUi() {

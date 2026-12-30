@@ -8,7 +8,7 @@
 use std::collections::{HashMap, HashSet, VecDeque};
 
 use chrono::DateTime;
-use tracing::info;
+use tracing::{info, warn};
 
 use crate::spool::GlucoseEntry;
 
@@ -23,6 +23,8 @@ const WARMUP_MINUTES: u16 = 60;
 const CLOCK_WINDOW_MINUTES: u16 = 30;
 /// Un anuncio se repite como mucho durante un minuto. Un desfase mayor es un salto de reloj de este equipo.
 const CLOCK_JUMP_MS: i64 = 90_000;
+/// Cada cuánto se repite en el log que un sensor se oye pero no da glucosa.
+const PROBLEM_LOG_MS: i64 = 600_000;
 
 /// Single decoded glucose point extracted from a passive `0x0059` advertisement.
 #[derive(Debug, Clone, PartialEq)]
@@ -99,7 +101,10 @@ pub fn decode_aidex_mfg_payload(mfg_payload: &[u8]) -> Option<Vec<DecodedAidexPo
     let bits = u16::from_le_bytes([data16[5], data16[6]]);
     let quality = data16[7];
     let mgdl = i32::from(bits & 0x03FF);
-    let valid = (bits & 0x8000) != 0 && (AIDEX_X_MIN_MGDL..=AIDEX_X_MAX_MGDL).contains(&mgdl);
+    // Newer AiDEX X / LinX 3.0V sensors leave bit 15 (`0x8000`) at 0 on valid readings;
+    // match Juggluco (`aidexXscanBytes`/`savepast`) by checking CRC-32 + physiological range
+    // (error/empty slots encode 0 or 1023).
+    let valid = (AIDEX_X_MIN_MGDL..=AIDEX_X_MAX_MGDL).contains(&mgdl);
 
     if !valid {
         return Some(Vec::new());
@@ -125,8 +130,7 @@ pub fn decode_aidex_mfg_payload(mfg_payload: &[u8]) -> Option<Vec<DecodedAidexPo
         let prev_bits = u16::from_le_bytes([chunk[0], chunk[1]]);
         let prev_quality = chunk[2];
         let prev_mgdl = i32::from(prev_bits & 0x03FF);
-        let prev_valid = (prev_bits & 0x8000) != 0
-            && (AIDEX_X_MIN_MGDL..=AIDEX_X_MAX_MGDL).contains(&prev_mgdl);
+        let prev_valid = (AIDEX_X_MIN_MGDL..=AIDEX_X_MAX_MGDL).contains(&prev_mgdl);
         if prev_valid {
             readings.push(DecodedAidexPoint {
                 minutes_from_start: id,
@@ -141,6 +145,32 @@ pub fn decode_aidex_mfg_payload(mfg_payload: &[u8]) -> Option<Vec<DecodedAidexPo
     Some(readings)
 }
 
+pub fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// Diagnóstico legible de un payload `0x0059` (CRC-32, minuto, estado, glucosa, validez y bit 15)
+/// para `nivela capture` en Windows, Linux y macOS.
+pub fn diagnose_aidex_mfg_payload(mfg_payload: &[u8]) -> String {
+    if mfg_payload.len() < 20 {
+        return format!("corto({}B)", mfg_payload.len());
+    }
+    let data16 = &mfg_payload[0..16];
+    let given_crc = u32::from_le_bytes(mfg_payload[16..20].try_into().unwrap());
+    let calc_crc = crc32_normal(data16, compute_adv_seed(data16));
+    if calc_crc != given_crc {
+        return format!("CRC_FAIL(calc={calc_crc:08x} given={given_crc:08x})");
+    }
+    let min = u16::from_le_bytes([data16[0], data16[1]]);
+    let status = data16[2];
+    let bits = u16::from_le_bytes([data16[5], data16[6]]);
+    let quality = data16[7];
+    let mgdl = i32::from(bits & 0x03FF);
+    let bit15 = u8::from((bits & 0x8000) != 0);
+    let valid = (AIDEX_X_MIN_MGDL..=AIDEX_X_MAX_MGDL).contains(&mgdl);
+    format!("CRC_OK min={min} st={status} mgdl={mgdl} valid={valid} bit15={bit15} q={quality}")
+}
+
 #[derive(Debug, Default)]
 struct SensorClockState {
     /// Por cada minuto nuevo: `(minuto, hora en que se oyó − minuto)`. Un anuncio nunca llega antes de medirse,
@@ -151,6 +181,7 @@ struct SensorClockState {
     /// Lecturas del primer minuto oído: esperan al segundo, porque con uno solo la hora puede fallar casi un minuto.
     held: Vec<DecodedAidexPoint>,
     last_status: u8,
+    problem_logged_ms: Option<i64>,
 }
 
 impl SensorClockState {
@@ -197,14 +228,26 @@ impl AidexPassiveTracker {
         node_id: &str,
         node_name: &str,
     ) -> Vec<GlucoseEntry> {
-        let Some(points) = decode_aidex_mfg_payload(mfg_payload) else {
+        // El sensor manda además un anuncio corto, con la misma etiqueta y sin glucosa
+        if mfg_payload.len() < 20 {
             return Vec::new();
-        };
-        let Some(minute) = points.first().map(|p| p.minutes_from_start) else {
-            return Vec::new();
+        }
+        let state = self.sensors.entry(sensor_id.to_string()).or_default();
+        let (points, minute) = match decode_aidex_mfg_payload(mfg_payload) {
+            Some(points) if !points.is_empty() => {
+                let minute = points[0].minutes_from_start;
+                (points, minute)
+            }
+            other => {
+                if state.problem_logged_ms.is_none_or(|t| seen_at_ms - t >= PROBLEM_LOG_MS) {
+                    let reason = if other.is_some() { "glucose value out of range" } else { "checksum mismatch" };
+                    warn!(sensor_id, reason, payload = %hex(mfg_payload), "sensor heard, but no glucose could be read");
+                    state.problem_logged_ms = Some(seen_at_ms);
+                }
+                return Vec::new();
+            }
         };
 
-        let state = self.sensors.entry(sensor_id.to_string()).or_default();
         // No se sabe qué significa cada valor, así que no se descarta nada: queda en el log por si hay que investigar
         let status = mfg_payload[2];
         if status != state.last_status {
@@ -330,7 +373,7 @@ mod tests {
         assert!(decode_aidex_mfg_payload(&bad).is_none());
     }
 
-    /// Anuncio real tomado de `aidexx/crc.cpp` de Juggluco.
+    /// Anuncio real tomado de `aidexx/crc.cpp` de Juggluco (lote con bit 15 = 1).
     #[test]
     fn decodes_a_real_sensor_frame() {
         let frame = [
@@ -339,6 +382,37 @@ mod tests {
         ];
         let pts = decode_aidex_mfg_payload(&frame).expect("valid crc");
         assert_eq!(pts.iter().map(|p| (p.minutes_from_start, p.mgdl)).collect::<Vec<_>>(), [(21600, 92), (21599, 84), (21598, 78)]);
+    }
+
+    /// Anuncio real capturado de un AiDEX X revisión 3.0V (bit 15 = 0 en lecturas válidas).
+    #[test]
+    fn decodes_real_3v_sensor_frame_without_valid_bit() {
+        let frame = [
+            0xf0, 0x04, 0x00, 0x00, 0x04, 0x4b, 0x01, 0x64, 0x4a, 0x01, 0x64, 0x49, 0x01, 0x64, 0x00, 0x00, 0x74, 0x91,
+            0x6d, 0xa7,
+        ];
+        let pts = decode_aidex_mfg_payload(&frame).expect("valid crc");
+        assert_eq!(
+            pts.iter().map(|p| (p.minutes_from_start, p.mgdl)).collect::<Vec<_>>(),
+            [(1264, 331), (1263, 330), (1262, 329)]
+        );
+        assert_eq!(pts[0].quality, 100);
+        assert_eq!(pts[0].direction, "Flat");
+        assert_eq!(
+            diagnose_aidex_mfg_payload(&frame),
+            "CRC_OK min=1264 st=0 mgdl=331 valid=true bit15=0 q=100"
+        );
+
+        // Error/empty sentinel values (0 and 1023) with valid CRC are still rejected.
+        for sentinel in [0u16, 1023u16] {
+            let mut data16 = [0u8; 16];
+            data16[0..2].copy_from_slice(&1264u16.to_le_bytes());
+            data16[5..7].copy_from_slice(&sentinel.to_le_bytes());
+            let crc = crc32_normal(&data16, compute_adv_seed(&data16));
+            let mut out = data16.to_vec();
+            out.extend_from_slice(&crc.to_le_bytes());
+            assert_eq!(decode_aidex_mfg_payload(&out), Some(Vec::new()));
+        }
     }
 
     const START: i64 = 1_800_000_000_000;
