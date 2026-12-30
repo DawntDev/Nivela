@@ -115,12 +115,13 @@
   - [ ] Firma *release* de `com.dawnt.nivela` + workflow de CI/Releases en GitHub Actions.
   - [x] Alta, revocación y eliminación de nodos Mesh desde `Hogar` (clave admin guardada una vez, o la propia del servidor embebido), coordinador Mesh en el servidor embebido y apagado automático fuera de las redes Wi-Fi seguras.
   - [ ] Renombrado de nodos Mesh desde `Hogar`.
-  - [ ] **Unificar la lógica de la Mesh en una sola pieza en Rust** para `mesh/src` (computadoras) y `mesh/android` (Kotlin). Hoy está escrita dos veces y cada arreglo hay que hacerlo en las dos.
-    - [ ] Antes: averiguar por qué un nodo Windows 0.2.1 oye el sensor pero no entrega lecturas. Ya usa el código Rust, así que unificar no lo arregla.
-    - [ ] Pasar a la pieza común: reconocer el sensor, leer la glucosa del anuncio (AiDEX X `0x0059`) y ponerle hora, la cola con reintentos y los datos que se mandan al servidor. Partir de `nivela-core`, que ya tiene el decodificador.
-    - [ ] Dejar en cada sistema solo la escucha Bluetooth, los permisos y el segundo plano. Android entrega a Rust los bytes completos del anuncio.
-    - [ ] Compilar Rust para el APK de Mesh (UniFFI, como `app/`), con 32 bits (`armeabi-v7a`) para teléfonos viejos.
-    - [ ] Mismas pruebas y capturas de anuncios para todos, y comprobar la escucha en Windows, Linux, macOS y Android por separado.
+  - [x] **Unificar la lógica de la Mesh en una sola pieza en Rust** (`core/src/mesh`) para `mesh/src` (computadoras) y `mesh/android` (Kotlin).
+    - [x] Antes: averiguar por qué un nodo Windows 0.2.1 oye el sensor pero no entrega lecturas. El sensor deja en 0 el bit 15 y el nodo descartaba el valor. Corregido en 0.2.2.
+    - [x] Pasar a la pieza común: reconocer el sensor, leer la glucosa del anuncio (AiDEX X `0x0059`) y ponerle hora, la cola con reintentos y los datos que se mandan al servidor.
+    - [x] Dejar en cada sistema solo la escucha Bluetooth, los permisos y el segundo plano. Android entrega a Rust los bytes completos del anuncio.
+    - [x] Compilar Rust para el APK de Mesh (UniFFI, como `app/`), con 32 bits (`armeabi-v7a`) para teléfonos viejos.
+    - [x] Mismas pruebas y capturas de anuncios para todos.
+    - [ ] Comprobar la escucha en cada sistema. Android: hecho en el emulador con un sensor simulado. Faltan con esta versión un teléfono de 32 bits, Windows, Linux y macOS con un sensor real.
 - [x] Portar **13 familias de drivers BLE/protocolo y desencriptación** a `nivela-core` (8 de Juggluco + 5 drivers abiertos de Glucy/JugglucoNG: **Sinocare iCan**, **Yuwell Anytime**, **Medtrum Nano**, **Ottai/SyAi** y **Glutec MQ**, `23/23` tests en verde + `libnivela_core.so` 16 KB en `app/`):
   - [x] Accu-Chek SmartGuide (`accu/`, `core/src/drivers/accu_chek.rs` — `ShortFloat`, mediciones, errores, baja `<40` y comandos)
   - [x] Sibionics GS3 V3 (`sibionics3/`, `core/src/drivers/sibionics3.rs` — AES-128-OFB, auth, historial y registros)
