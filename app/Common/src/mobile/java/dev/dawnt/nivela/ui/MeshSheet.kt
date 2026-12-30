@@ -67,7 +67,7 @@ private fun installCommand(os: MeshOs, serverUrl: String, code: String): String 
     val srv = serverUrl.trim().trimEnd('/')
     return when (os) {
         MeshOs.Windows ->
-            "Invoke-WebRequest -Uri \"https://raw.githubusercontent.com/DawntDev/Nivela/master/mesh/scripts/install-windows.ps1\" -OutFile \"\$env:TEMP\\install-windows.ps1\"; powershell -ExecutionPolicy Bypass -File \"\$env:TEMP\\install-windows.ps1\" -Server \"$srv\" -Code \"$code\""
+            "Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned -Force; irm \"https://raw.githubusercontent.com/DawntDev/Nivela/master/mesh/scripts/install-windows.ps1\" -OutFile \"\$env:TEMP\\install-windows.ps1\"; & \"\$env:TEMP\\install-windows.ps1\" -Server \"$srv\" -Code \"$code\""
         MeshOs.Linux ->
             "curl -fsSL https://raw.githubusercontent.com/DawntDev/Nivela/master/mesh/scripts/install-linux.sh | sudo bash -s -- --server \"$srv\" --code \"$code\""
         MeshOs.Mac ->
