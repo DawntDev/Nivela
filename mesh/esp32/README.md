@@ -29,7 +29,7 @@ Diseño y referencia técnica para desplegar nodos dedicados por habitación (~$
 ## 3. Flujo de firmware (100% compatible con `back/` hoy)
 
 1. Conecta a Wi-Fi de casa (2.4 GHz).
-2. Inicia escaneo **pasivo** NimBLE (`active_scan(false)`, ventana 100 ms / intervalo 200 ms) filtrando los mismos UUIDs y prefijos de `mesh/src/sensors.rs` (`0x181f`, `0xfde3`, `0xfebc`, `0xff30`, `c4de9a20-...`, `089810cc-...`).
+2. Inicia escaneo **pasivo** NimBLE (`active_scan(false)`, ventana 100 ms / intervalo 200 ms) filtrando los mismos UUIDs y prefijos de `core/src/sensors.rs` (`0x181f`, `0xfde3`, `0xfebc`, `0xff30`, `c4de9a20-...`, `089810cc-...`).
 3. Cada **15 segundos** hace `POST /api/nivela/mesh/heartbeat` hacia `nivela-back` (o hacia un hub `nivela-mesh --relay-addr 0.0.0.0:17585` en HTTP plano dentro de la LAN para ahorrar RAM de TLS en el ESP32-C3; en ese caso la cabecera `api-secret` lleva la clave del relay, `--relay-key`, en vez del token):
 
 ```json

@@ -4,18 +4,20 @@ Agente ligero en **Rust** + app servicio en **Android** para convertir cualquier
 
 ## Qué hace cada nodo
 
-1. **Escucha pasiva BLE multi-sensor (`sensors.rs` / `SensorClassifier.kt`):**
+Reconocer el sensor, leer su glucosa, guardar la cola y preparar los mensajes al servidor está escrito una sola vez, en [`core/src/mesh`](../core/src/mesh). Lo usan las computadoras (`mesh/src`) y Android (`mesh/android`). Cada sistema pone solo la escucha Bluetooth, los permisos y el segundo plano.
+
+1. **Escucha pasiva BLE multi-sensor (`core/src/sensors.rs`):**
    - **Linux / Raspberry Pi:** BlueZ vía D-Bus en Rust puro (`zbus`, `Transport=le`, `DuplicateData=true`, cero `libdbus`).
    - **Windows 10/11:** WinRT BLE nativo (`btleplug`, sin drivers extra).
    - **macOS:** CoreBluetooth nativo (`btleplug`).
    - **Android:** Foreground Service nativo con `BluetoothLeScanner` (`mesh/android/`).
    - **Nunca abre conexión GATT** en modo pasivo — cero interferencia con tu teléfono principal.
    - Reconoce automáticamente todos los CGM soportados por Juggluco: **Libre 2/2+**, **Libre 3/3+**, **Dexcom**, **AiDEX X / LinX**, **Accu-Chek SmartGuide**, **CareSens Air**, **Sibionics GS1/2/3**, CGM SIG (`0x181f`) y seriales extra (`--watch-sensor`).
-2. **Relay por Wi-Fi/LAN con *spool* offline y deduplicación (`spool.rs` + `relay.rs`):**
+2. **Relay por Wi-Fi/LAN con *spool* offline y deduplicación (`core/src/mesh/spool.rs` + `relay.rs`):**
    - Reporta avistamientos y RSSI en vivo a `POST /api/nivela/mesh/heartbeat`.
    - Si el servidor rechaza una lectura tres veces mientras acepta otras, el nodo la aparta en `<cola>.rejected.jsonl` y sigue con las demás.
    - Opcionalmente levanta un *hub* HTTP local (`--relay-addr 0.0.0.0:17585 --relay-key CLAVE`) con buffer offline en disco (`--spool-path`) y deduplicación por `(sensorId, bucket_15s)`. Ver [Relay para otros dispositivos](#relay-para-otros-dispositivos).
-3. **Glucosa sin conectarse al sensor (`aidex_passive.rs` / `AidexPassive.kt`):**
+3. **Glucosa sin conectarse al sensor (`core/src/mesh/aidex.rs`):**
    - Los AiDEX X / LinX publican su valor en el anuncio Bluetooth. El nodo lo lee sin conectarse y lo manda al servidor.
    - No se usan los valores de la primera hora del sensor, porque todavía se está asentando.
    - Si el teléfono y un nodo leen el mismo minuto, el servidor conserva el valor del teléfono.
@@ -108,7 +110,7 @@ sudo bash mesh/scripts/install-linux.sh --server https://nivela.example.com --co
 Si no indicas `--relay-key`, el instalador crea una y la muestra al terminar. Los dispositivos la mandan en la cabecera `api-secret` o como `Authorization: Bearer`. Si ya usabas el relay sin clave, al actualizar se crea una y tendrás que ponerla en esos dispositivos.
 
 ### Android (teléfonos viejos enchufados por habitación)
-1. Instala `nivela-mesh-android.apk` (desde GitHub Releases o compilando `mesh/android/`).
+1. Instala `nivela-mesh-android.apk` (desde GitHub Releases o [compilándolo](#compilar-la-app-de-android)).
 2. Escanea con la cámara el QR de **Nodo Mesh** y confirma el servidor, o abre **Nivela Mesh**, escribe la dirección y el código de 6 caracteres y toca **Canjear código Mesh**.
 3. Toca **Iniciar servicio Mesh** y otorga permisos de Bluetooth/Notificaciones. Arranca solo tras reiniciar el teléfono o actualizar la app.
 4. Déjalo enchufado: sigue escaneando con la pantalla apagada, y eso gasta batería.
@@ -128,6 +130,19 @@ nivela-mesh --scan-only --log-all-ble
 
 ---
 
+## Compilar la app de Android
+
+Primero se compila la parte en Rust. Hace falta Docker y el NDK de Android:
+
+```bash
+bash core/scripts/build-mesh-android.sh
+cd mesh/android && gradle testReleaseUnitTest assembleRelease
+```
+
+Repite el primer comando cada vez que cambies algo en `core/`. Sirve para teléfonos de 64 y de 32 bits.
+
+---
+
 ## Publicar una versión
 
 1. Cambia la versión en `mesh/Cargo.toml` y en `mesh/android/app/build.gradle.kts` (sube también `versionCode`).
@@ -142,4 +157,4 @@ Las PR pasan la misma revisión con las reglas de `master`. No sustituye leer lo
 
 Opcional: para que cada APK se pueda instalar encima del anterior, guarda una clave de firma en los secretos del repositorio en GitHub (`MESH_KEYSTORE_BASE64`, `MESH_KEYSTORE_PASSWORD` y `MESH_KEY_ALIAS`). Sin ella, cada versión sale con una firma temporal distinta.
 
-*(Opcional: también existe [Dockerfile](Dockerfile) si en algún servidor Linux prefieres correrlo en contenedor).*
+*(Opcional: también existe [Dockerfile](Dockerfile) si en algún servidor Linux prefieres correrlo en contenedor. Se construye desde la raíz del repositorio: `docker build -f mesh/Dockerfile -t nivela-mesh .`).*
