@@ -5,7 +5,8 @@ import type { ConnectionConfig } from '../types';
 import { Dialog } from './Dialog';
 import { PairDevicePanel } from './PairDevicePanel';
 import { SecretField } from './SecretField';
-import { DevicesPanel, SharePanel } from './SharePanel';
+import { SensorsPanel } from './SensorsPanel';
+import { SharePanel } from './SharePanel';
 
 interface ConnectionModalProps {
   config: ConnectionConfig;
@@ -128,7 +129,7 @@ export function ConnectionModal({ config, onClose, onSecret }: ConnectionModalPr
                 </form>
               </section>
             ))}
-          <DevicesPanel source={config} />
+          <SensorsPanel source={config} />
         </>
       )}
     </Dialog>
