@@ -17,6 +17,7 @@ for stream in (sys.stdout, sys.stderr):
     stream.reconfigure(encoding="utf-8")
 
 REPO = "DawntDev/Nivela"
+OWN_CRATES = {"nivela-mesh", "nivela-core"}
 errors: list[str] = []
 warnings: list[str] = []
 
@@ -42,14 +43,24 @@ HOSTS = {"nivela.example.com", "localhost", "127.0.0.1", "schemas.android.com", 
 GITHUB_PATHS = re.compile(r"^/(repos/)?(\$\{?\w+\}?|\{repo\}|\$\{\{ ?github\.repository ?\}\}|DawntDev/Nivela)(/|$)", re.I)
 URL = re.compile(r"\b(?:https?|wss?|ftp)://([^/\s\"'`<>)]+)([^\s\"'`<>)]*)", re.I)
 
+# Lo que decide qué código acaba en los equipos
+WHAT_IS_INSTALLED = {
+    "mesh/src/update.rs", "mesh/Cargo.toml", "mesh/Cargo.lock", "mesh/android/app/build.gradle.kts",
+    "core/Cargo.toml", "core/Cargo.lock", "core/scripts/build-mesh-android.sh",
+}
+
+# El servidor que lleva dentro la app del teléfono. Los nodos se compilan sin él
+PHONE_SERVER = "core/src/embedded_server.rs"
+
 # Lo que puede ejecutar programas, abrir conexiones o traer código, y los únicos archivos donde se espera
 CODE = {".rs", ".kt", ".kts", ".java", ".sh", ".ps1", ".toml", ".yml", ".yaml", ".service", ".py", ".xml", ".properties", ".gradle", ""}
 RULES = [
     ("ejecuta programas", r"\bCommand::new|process::Command|\blibc::(exec\w*|fork|system|posix_spawn\w*)", {"mesh/src/update.rs"}),
     ("abre conexiones", r"\breqwest\b", {"mesh/src/relay.rs", "mesh/src/update.rs", "mesh/Cargo.toml"}),
-    ("abre conexiones", r"\b(TcpStream|TcpSocket|UdpSocket|UnixStream)\b|\btungstenite|\bhyper::", set()),
-    ("abre un puerto", r"\bTcpListener\b", {"mesh/src/relay.rs"}),
+    ("abre conexiones", r"\b(TcpStream|TcpSocket|UdpSocket|UnixStream)\b|\btungstenite|\bhyper::", {PHONE_SERVER}),
+    ("abre un puerto", r"\bTcpListener\b", {"mesh/src/relay.rs", PHONE_SERVER}),
     ("usa sockets directos", r"\blibc::(socket|connect|sendto|sendmsg)\b", {"mesh/src/hci_monitor.rs"}),
+    ("usa código de otra carpeta", r"\bpath\s*=\s*\"(?!\.\./core\"|(src/)?\w+(/\w+)?\.rs\")", set()),
     ("mete contenido de otro archivo", r"\binclude(_bytes|_str)?!|proc-macro\s*=|^\s*build\s*=\s*\"", set()),
     ("ejecuta programas o carga código", r"getRuntime\(|ProcessBuilder|DexClassLoader|PathClassLoader|System\.load|\bWebView\b|\bSocket\(", set()),
     ("abre conexiones", r"HttpURLConnection|okhttp|java\.net\.http", {
@@ -88,7 +99,7 @@ def read(path: Path) -> str | None:
 
 
 def check_hidden(name: str, text: str) -> None:
-    strict = name.startswith(("mesh/", ".github/")) or name.endswith((".md", ".mdx")) or AGENT_FILES.search(name)
+    strict = name.startswith(("mesh/", "core/", ".github/")) or name.endswith((".md", ".mdx")) or AGENT_FILES.search(name)
     banned = OVERRIDES | INVISIBLE if strict else OVERRIDES
     for number, line in enumerate(text.removeprefix("\ufeff").splitlines(), 1):
         if hidden := {f"U+{ord(c):04X}" for c in line if ord(c) in banned}:
@@ -115,7 +126,7 @@ def check_code(name: str, path: Path, text: str | None) -> None:
         for host, rest in URL.findall(line):
             host = host.lower().split(":")[0]
             github = host in {"github.com", "api.github.com"} and GITHUB_PATHS.match(rest)
-            if host not in HOSTS and not github:
+            if host not in HOSTS and not github and not (name == PHONE_SERVER and host == "{}"):
                 errors.append(f"{where} apunta a una dirección que no está permitida: {show(line)}")
         repo = re.search(r"\b(?:DEFAULT_)?REPO\b[^=\n]*=\s*\"([\w.-]+/[\w.-]+)\"", line, re.I)
         if repo and repo[1] != REPO:
@@ -130,15 +141,20 @@ def check_workflow(name: str, text: str) -> None:
 
 
 def crates(root: Path) -> set[tuple[str, str]]:
-    lock = root / "mesh/Cargo.lock"
-    if lock.is_symlink() or not lock.is_file():
-        errors.append("Falta mesh/Cargo.lock: sin él cada compilación usa dependencias distintas")
-        return set()
-    packages = tomllib.loads(lock.read_text(encoding="utf-8")).get("package", [])
-    for p in packages:
-        if p["name"] != "nivela-mesh" and p.get("source") != "registry+https://github.com/rust-lang/crates.io-index":
-            errors.append(f"La dependencia {show(p['name'])} no viene de crates.io: {show(str(p.get('source')))}")
-    return {(p["name"], p["version"]) for p in packages}
+    found = set()
+    for name in ("mesh/Cargo.lock", "core/Cargo.lock"):
+        lock = root / name
+        if lock.is_symlink() or not lock.is_file():
+            errors.append(f"Falta {name}: sin él cada compilación usa dependencias distintas")
+            continue
+        for p in tomllib.loads(lock.read_text(encoding="utf-8")).get("package", []):
+            source = p.get("source")
+            # Las nuestras vienen de este repositorio. De qué carpeta, lo limita la regla «usa código de otra carpeta»
+            own = p["name"] in OWN_CRATES and source is None
+            if not own and source != "registry+https://github.com/rust-lang/crates.io-index":
+                errors.append(f"La dependencia {show(p['name'])} no viene de crates.io: {show(str(source))}")
+            found.add((p["name"], p["version"]))
+    return found
 
 
 def check_pull_request(root: Path, base: Path, now: dict[str, Path]) -> None:
@@ -155,7 +171,7 @@ def check_pull_request(root: Path, base: Path, now: dict[str, Path]) -> None:
             continue
         if AGENT_FILES.search(name) or name.startswith(".github/"):
             (warnings if from_owner else errors).append(f"{show(name)} cambia instrucciones de IA o los controles de GitHub")
-        elif name.startswith("mesh/scripts/") or name in {"mesh/src/update.rs", "mesh/Cargo.toml", "mesh/Cargo.lock"}:
+        elif name.startswith("mesh/scripts/") or name in WHAT_IS_INSTALLED:
             warnings.append(f"{show(name)} decide qué se instala en los equipos: revísalo línea por línea")
         text = read(new) if new else None
         known = set((read(old) or "").splitlines()) if old else set()
@@ -173,7 +189,8 @@ def main() -> int:
         text = read(path)
         if text is not None:
             check_hidden(name, text)
-        if name.startswith("mesh/") or name.startswith(".github/workflows/mesh"):
+        # core/ va dentro de los nodos
+        if name.startswith(("mesh/", "core/", ".github/workflows/mesh")):
             check_code(name, path, text)
         # core-ci.yml no publica nada ni tiene permiso de escritura en las PR
         if name.startswith(".github/workflows/") and text and name != ".github/workflows/core-ci.yml":

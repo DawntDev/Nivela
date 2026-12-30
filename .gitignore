@@ -21,6 +21,12 @@ app/Common/.cxx/
 *.apk
 *.aab
 
+# Mesh para Android: compilación y la parte en Rust
+mesh/android/build/
+mesh/android/app/build/
+mesh/android/.gradle/
+mesh/android/.kotlin/
+
 # OS / Editors
 .DS_Store
 .idea/
