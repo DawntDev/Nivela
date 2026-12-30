@@ -35,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
@@ -70,7 +71,9 @@ import dev.dawnt.nivela.domain.TargetRange
 import dev.dawnt.nivela.ui.FoodActions
 import dev.dawnt.nivela.ui.NivelaActions
 import dev.dawnt.nivela.ui.NivelaScreen
+import dev.dawnt.nivela.ui.Sheet
 import dev.dawnt.nivela.ui.SplashOverlay
+import dev.dawnt.nivela.ui.firstTime
 import dev.dawnt.nivela.ui.Tab
 import dev.dawnt.nivela.ui.Today
 import dev.dawnt.nivela.ui.colorsFor
@@ -188,8 +191,20 @@ class NivelaDashboardActivity : ComponentActivity(), NivelaActions {
         }
         LaunchedEffect(ui.sensors.isEmpty()) { model.refreshProblems() }
         Box(Modifier.fillMaxSize()) {
-            NivelaScreen(ui, now, dark, this@NivelaDashboardActivity, nav)
-            if (!splashDone) SplashOverlay(dark = dark, onDone = { splashDone = true })
+            // Con la bienvenida encima, TalkBack no debe recorrer lo que hay detrás
+            Box(if (splashDone) Modifier.fillMaxSize() else Modifier.fillMaxSize().clearAndSetSemantics { }) {
+                NivelaScreen(ui, now, dark, this@NivelaDashboardActivity, nav)
+            }
+            if (!splashDone) SplashOverlay(
+                dark = dark,
+                onDone = {
+                    splashDone = true
+                    if (ui.snapshot != null) graph.settings.update { it.copy(welcomed = true) }
+                },
+                firstTime = if (graph.settings.settings.value.welcomed) false else ui.firstTime(),
+                onPair = { nav.show(Sheet.Pair) },
+                onConnect = { nav.show(Sheet.Link) },
+            )
         }
     }
 

@@ -220,10 +220,11 @@ class DataTest {
         app.getSharedPreferences("nivela", 0).edit().putBoolean("dark", true).commit()
         val store = SettingsStore(app)
         assertEquals(ThemeChoice.Midnight, store.settings.value.theme)
-        store.update { it.copy(theme = ThemeChoice.System, range = TargetRange(75, 150), tone = Tone.Siren, server = ServerConfig("http://a", "b"), chartHours = 12) }
+        store.update { it.copy(theme = ThemeChoice.System, range = TargetRange(75, 150), tone = Tone.Siren, server = ServerConfig("http://a", "b"), chartHours = 12, welcomed = true) }
         val again = SettingsStore(app).settings.value
         assertEquals(store.settings.value, again)
         assertEquals(12, again.chartHours)
+        assertTrue(again.welcomed)
         assertTrue(again.embeddedSecret.length >= 12)
         assertFalse("la clave no se imprime", ServerConfig("http://a", "secreta").toString().contains("secreta"))
         app.getSharedPreferences("nivela", 0).edit().putInt("chart.hours", 99).commit()
