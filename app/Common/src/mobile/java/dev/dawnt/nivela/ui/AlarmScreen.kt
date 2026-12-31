@@ -25,6 +25,7 @@ fun AlarmScreen(
     onDone: (openNivela: Boolean) -> Unit,
     dashboard: DashboardState? = null,
     nowMs: Long = System.currentTimeMillis(),
+    showExit: Boolean = false,
 ) {
     val alarm = when (state) {
         is AlarmState.Ringing -> state.alarm
@@ -32,18 +33,19 @@ fun AlarmScreen(
         AlarmState.Quiet -> null
     }
     if (alarm == null) {
-        Box(Modifier.fillMaxSize().background(BedsideBackground))
+        // Se resolvió sola mientras Android pide el PIN: se ve el reloj, no una pantalla vacía
+        if (dashboard == null) Box(Modifier.fillMaxSize().background(BedsideBackground))
+        else Bedside(dashboard, onStop = {}, onExit = { onDone(false) }, showExit = false)
         return
     }
     val effective = dashboard ?: remember(alarm, nowMs) { alarmDashboard(alarm, nowMs) }
     Bedside(
         state = effective,
-        ringing = state is AlarmState.Ringing,
         onStop = onSilence,
         onExit = { onDone(false) },
         alarmState = state,
         onSilencedAction = { onDone(!alarm.test) },
-        showExit = false,
+        showExit = showExit,
     )
 }
 

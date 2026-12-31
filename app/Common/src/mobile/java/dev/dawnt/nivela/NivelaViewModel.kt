@@ -47,30 +47,24 @@ class NivelaViewModel(app: Application) : AndroidViewModel(app) {
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(10 * 60_000), null)
 
-    /** El motor no avisa de los cambios de sensor ni de cuándo empieza o termina de sonar. */
-    private class Engine(val sensors: List<SensorInfo> = emptyList(), val ringing: Boolean = false)
-
-    private val engine = flow {
-        var sensors = emptyList<SensorInfo>()
-        var ticks = 0
+    /** El motor no avisa de los cambios de sensor. */
+    private val sensors = flow {
         while (true) {
-            if (ticks++ % 15 == 0) sensors = graph.checkSensors()
-            emit(Engine(sensors, NivelaBridge.alarmRinging))
-            delay(1_000)
+            emit(graph.checkSensors())
+            delay(15_000)
         }
-    }.distinctUntilChanged { a, b -> a.sensors == b.sensors && a.ringing == b.ringing }
+    }.distinctUntilChanged()
 
     private val events = combine(graph.events.events, graph.hub.serverEvents) { mine, home ->
         (mine + home).distinctBy { it.id }.sortedBy { it.timeMs }
     }
 
-    private val base = combine(graph.hub.snapshots, graph.settings.settings, history, events, engine) { snapshot, settings, history, events, engine ->
-        NivelaUi(snapshot, settings, history, events, engine.sensors, alarmRinging = engine.ringing)
+    private val base = combine(graph.hub.snapshots, graph.settings.settings, history, events, sensors) { snapshot, settings, history, events, sensors ->
+        NivelaUi(snapshot, settings, history, events, sensors)
     }
 
     private val withAlarm = combine(base, graph.alarms.state, graph.foods.library) { ui, alarmState, foods ->
         ui.copy(
-            alarmRinging = ui.alarmRinging || alarmState is AlarmState.Ringing,
             alarmState = alarmState,
             foods = foods,
         )

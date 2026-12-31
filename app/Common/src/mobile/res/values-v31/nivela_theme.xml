@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Nivela" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/nivela_window</item>
+        <item name="android:colorAccent">@color/nivela_brand</item>
+        <!-- Al pasar de la alarma a la app se ve la mesita hasta que la app esté lista, no una ventana azul. Desde el
+             icono, Android 12 y posteriores siguen mostrando su bienvenida -->
+        <item name="android:windowDisablePreview">true</item>
+    </style>
+</resources>

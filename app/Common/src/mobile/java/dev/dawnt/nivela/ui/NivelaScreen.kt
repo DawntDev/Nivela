@@ -85,11 +85,9 @@ private val Tab.icon: Int
 fun NivelaScreen(ui: NivelaUi, nowMs: Long, dark: Boolean, actions: NivelaActions, nav: Nav = rememberNav(ui.settings.chartHours)) {
     val state = remember(ui.snapshot, nowMs, nav.hours, ui.settings.range) { dashboardState(ui.snapshot, nowMs, nav.hours, ui.settings.range) }
     val ringingKind = (ui.alarmState as? AlarmState.Ringing)?.alarm?.kind
-    // Toda alarma (real, prueba o motor clásico) lleva automáticamente al modo mesita
-    LaunchedEffect(ui.alarmRinging, ringingKind) {
-        if (ui.alarmRinging || ui.alarmState is AlarmState.Ringing) {
-            nav.bedside = true
-        }
+    // Toda alarma, real o de prueba, lleva al modo mesita
+    LaunchedEffect(ringingKind) {
+        if (ringingKind != null) nav.bedside = true
     }
     // Tras silenciar una alarma real en modo mesita, la confirmación se retira sola para volver al reloj tranquilo
     LaunchedEffect(ui.alarmState) {
@@ -103,7 +101,6 @@ fun NivelaScreen(ui: NivelaUi, nowMs: Long, dark: Boolean, actions: NivelaAction
         Crossfade(nav.bedside, animationSpec = tween(320), label = "bedside") { night ->
             if (night) Bedside(
                 state = state,
-                ringing = ui.alarmRinging,
                 onStop = actions::stopAlarm,
                 onExit = {
                     if (ui.alarmState is AlarmState.Ringing) actions.remindAlarm()

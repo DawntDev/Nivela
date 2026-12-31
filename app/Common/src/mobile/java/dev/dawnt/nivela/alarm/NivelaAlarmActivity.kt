@@ -30,11 +30,10 @@ import dev.dawnt.nivela.ui.AlarmScreen
 import dev.dawnt.nivela.ui.NivelaTheme
 import dev.dawnt.nivela.ui.dashboardState
 import kotlinx.coroutines.delay
-import tk.glucodata.NivelaBridge
 
 /**
- * La alarma sobre la pantalla bloqueada, usando exactamente el mismo Modo mesita ([dev.dawnt.nivela.ui.Bedside]).
- * Si el teléfono ya está desbloqueado, pasa directo a la pestaña de modo mesita en [NivelaDashboardActivity].
+ * La alarma, con el mismo modo mesita de la app ([dev.dawnt.nivela.ui.Bedside]). Enciende la pantalla, sale sobre el
+ * bloqueo y no espera a que cargue nada: la cifra ya viene en la alarma. Al silenciarla pasa a [NivelaDashboardActivity].
  */
 class NivelaAlarmActivity : ComponentActivity() {
     private val graph by lazy { Nivela.of(this) }
@@ -90,7 +89,9 @@ class NivelaAlarmActivity : ComponentActivity() {
                 AlarmScreen(
                     state = state,
                     onSilence = ::silence,
-                    onDone = { openNivela -> if (openNivela) openNivela() else close() },
+                    onDone = { openNivela -> if (openNivela) openNivela() else leave() },
+                    // Sobre el bloqueo no hay a dónde salir
+                    showExit = !locked(),
                     dashboard = dashboard,
                     nowMs = now,
                 )
@@ -112,34 +113,30 @@ class NivelaAlarmActivity : ComponentActivity() {
     }
 
     private fun receive(intent: Intent) {
-        val locked = getSystemService<KeyguardManager>()?.isKeyguardLocked == true
         when {
+            intent.action == SILENCE -> silence()
             // Se tocó la notificación justo cuando la alarma se resolvió sola: vamos al modo mesita en la app
             engine.state.value == AlarmState.Quiet -> openNivela()
-            intent.action == SILENCE -> silence()
-            // Si el teléfono ya está desbloqueado, pasamos directo al modo mesita real de la app
-            !locked -> enterNivela(dismiss = false)
-            else -> Unit
         }
     }
+
+    private fun locked() = getSystemService<KeyguardManager>()?.isKeyguardLocked == true
 
     private fun silence() {
         val alarm = (engine.state.value as? AlarmState.Ringing)?.alarm
         engine.silence()
-        // Si el motor clásico también está sonando, un solo toque calla los dos
-        NivelaBridge.stopAlarm()
         // La prueba se pide desde Ajustes y allí vuelve
-        if (alarm?.test == false) openNivela()
+        if (alarm?.test != true) openNivela()
     }
 
     private fun openNivela() {
         when {
-            getSystemService<KeyguardManager>()?.isKeyguardLocked != true -> enterNivela(dismiss = false)
+            !locked() -> enterNivela()
             Build.VERSION.SDK_INT >= 26 -> unlock()
             else -> {
                 @Suppress("DEPRECATION")
                 window.addFlags(WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD)
-                enterNivela(dismiss = false)
+                enterNivela()
             }
         }
     }
@@ -149,16 +146,21 @@ class NivelaAlarmActivity : ComponentActivity() {
     private fun unlock() {
         unlocking = true
         getSystemService<KeyguardManager>()?.requestDismissKeyguard(this, object : KeyguardManager.KeyguardDismissCallback() {
-            override fun onDismissSucceeded() = enterNivela(dismiss = false)
+            override fun onDismissSucceeded() = enterNivela()
             override fun onDismissCancelled() { unlocking = false }
             override fun onDismissError() { unlocking = false }
         })
     }
 
-    private fun enterNivela(dismiss: Boolean = true) {
+    private fun enterNivela() {
         startActivity(NivelaDashboardActivity.bedside(this))
-        if (dismiss) engine.dismissed()
         finish()
+    }
+
+    /** Salir sin detenerla: sigue sonando y su notificación vuelve a asomarse. */
+    private fun leave() {
+        engine.remind()
+        close()
     }
 
     private fun close() {

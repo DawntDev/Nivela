@@ -9,6 +9,8 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.PowerManager
 import android.text.format.DateFormat
 import android.util.Log
@@ -190,18 +192,6 @@ class Notifications(private val context: Context) {
 
     fun showAlarm(alarm: Alarm, fullScreen: Boolean = true, silent: Boolean = false, replace: Boolean = true) {
         val screen = PendingIntentCompat.getActivity(context, 1, alarmScreen(context), PendingIntent.FLAG_UPDATE_CURRENT, false)
-        val silence = PendingIntent.getBroadcast(
-            context, 2, Intent(context, NivelaReceiver::class.java).setAction(NivelaReceiver.SILENCE),
-            PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 23) PendingIntent.FLAG_IMMUTABLE else 0),
-        )
-        // Por la actividad y no por el receptor: Android no deja que un receptor abra pantallas
-        val silenceAndOpen = PendingIntentCompat.getActivity(
-            context, 5, alarmScreen(context).setAction(NivelaAlarmActivity.SILENCE), PendingIntent.FLAG_UPDATE_CURRENT, false,
-        )
-        val repost = PendingIntent.getBroadcast(
-            context, 6, Intent(context, NivelaReceiver::class.java).setAction(NivelaReceiver.REPOST),
-            PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 23) PendingIntent.FLAG_IMMUTABLE else 0),
-        )
         val title = context.getString(alarm.kind.title).let { if (alarm.test) context.getString(R.string.nivela_alarm_test, it) else it }
         val value = "${formatGlucose(alarm.mgdl, alarm.unit)} ${alarm.unit.label}"
         val builder = NotificationCompat.Builder(context, ALARM_CHANNEL)
@@ -219,15 +209,53 @@ class Notifications(private val context: Context) {
             .setOngoing(true)
             .setSilent(silent)
             .setContentIntent(screen)
-            .setDeleteIntent(repost)
-            .addAction(0, context.getString(R.string.nivela_silence_open), silenceAndOpen)
-            .addAction(0, context.getString(R.string.nivela_silence), silence)
+            .setDeleteIntent(broadcast(6, NivelaReceiver.REPOST))
+            .addAction(0, context.getString(R.string.nivela_silence_open), silenceAndOpen())
+            .addAction(0, context.getString(R.string.nivela_silence), broadcast(2, NivelaReceiver.SILENCE))
         if (fullScreen) builder.setFullScreenIntent(screen, true)
         val notification = builder.build()
         // Quitarla antes hace que vuelva a asomarse (o que una alarma más grave vuelva a encender la pantalla)
         if (replace) manager.cancel(ALARM_ID)
         post(ALARM_ID, notification)
     }
+
+    /** La alarma que nadie detuvo, ya sin sonido. Tocarla o usar su botón la da por atendida. */
+    fun showOpen(open: OpenAlarm) {
+        val alarm = open.alarm
+        val attend = silenceAndOpen()
+        val text = when {
+            open.endMs != null && open.endMgdl != null ->
+                context.getString(R.string.nivela_alarm_ended_with, clock().time(open.endMs), "${formatGlucose(open.endMgdl, alarm.unit)} ${alarm.unit.label}")
+            open.endMs != null -> context.getString(R.string.nivela_alarm_ended, clock().time(open.endMs))
+            open.againMs != null -> context.getString(R.string.nivela_alarm_again, clock().time(open.againMs))
+            else -> context.getString(R.string.nivela_last_value, "${formatGlucose(alarm.mgdl, alarm.unit)} ${alarm.unit.label}")
+        }
+        val builder = NotificationCompat.Builder(context, ALARM_CHANNEL)
+            .setSmallIcon(R.drawable.nivela_ic_notification)
+            .setColor(0xFF1F3BFF.toInt())
+            .setContentTitle(context.getString(alarm.kind.title))
+            .setContentText(text)
+            .setWhen(alarm.readingMs)
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setOngoing(true)
+            .setSilent(true)
+            .setContentIntent(attend)
+            .setDeleteIntent(broadcast(6, NivelaReceiver.REPOST))
+        if (open.endMs == null) builder.addAction(0, context.getString(R.string.nivela_silence_open), attend)
+        builder.addAction(0, context.getString(if (open.endMs == null) R.string.nivela_silence else R.string.nivela_alarm_attended), broadcast(2, NivelaReceiver.SILENCE))
+        post(ALARM_ID, builder.build())
+    }
+
+    private fun broadcast(code: Int, action: String) = PendingIntent.getBroadcast(
+        context, code, Intent(context, NivelaReceiver::class.java).setAction(action),
+        PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 23) PendingIntent.FLAG_IMMUTABLE else 0),
+    )
+
+    /** Por la actividad y no por el receptor: Android no deja que un receptor abra pantallas. */
+    private fun silenceAndOpen() = PendingIntentCompat.getActivity(
+        context, 5, alarmScreen(context).setAction(NivelaAlarmActivity.SILENCE), PendingIntent.FLAG_UPDATE_CURRENT, false,
+    )
 
     fun hideAlarm() = manager.cancel(ALARM_ID)
 
@@ -288,25 +316,31 @@ class DeviceAlarmOutput(
     private val visible: () -> Boolean,
 ) : AlarmOutput {
     private var current: Alarm? = null
+    private val fallback = Handler(Looper.getMainLooper())
 
     override fun ring(alarm: Alarm, settings: NivelaSettings) {
         current = alarm
         // La voz repite la lectura más nueva, no la que había al empezar a sonar
         player.start(settings.tone, alarm.kind, settings.vibrateFirst, if (settings.speak) ({ context.spokenAlarm(current ?: alarm) }) else null)
-        notifications.showAlarm(alarm)
-        // Si la app ya está visible y desbloqueada, cambia suave al modo mesita sin abrir otra actividad.
-        // Si está en segundo plano y desbloqueada, abre Nivela directo en modo mesita.
-        // Con el teléfono bloqueado, la notificación de pantalla completa abre NivelaAlarmActivity (que usa el mismo modo mesita).
         val locked = context.getSystemService<KeyguardManager>()?.isKeyguardLocked == true
+        // Encima de otra app solo se abre con el permiso de mostrarse sobre otras. Sin él queda la notificación, que
+        // con el teléfono bloqueado o la pantalla apagada también abre la mesita: eso lo decide Android con otro permiso
         val muted = !NotificationManagerCompat.from(context).areNotificationsEnabled()
-        if (visible() && !locked) {
-            return
-        }
-        if (!locked && (settings.openAppOnAlarm || muted) && canOpenOverApps(context)) {
-            runCatching { context.startActivity(NivelaDashboardActivity.bedside(context)) }
-        } else if (visible() || ((settings.openAppOnAlarm || muted) && canOpenOverApps(context))) {
-            runCatching { context.startActivity(Notifications.alarmScreen(context)) }
-        }
+        val opens = visible() || ((settings.openAppOnAlarm || muted) && canOpenOverApps(context))
+        // Con la mesita delante, el aviso flotante sobra: mientras se retira, Android se queda con los toques de toda la
+        // pantalla y el primer «Silenciar» se perdía. Si la mesita no llega a verse, el aviso sale igual
+        val quietly = opens && !locked
+        fallback.removeCallbacksAndMessages(null)
+        notifications.showAlarm(alarm, fullScreen = !quietly, silent = quietly)
+        if (quietly) fallback.postDelayed({ if (!visible()) notifications.showAlarm(current ?: alarm) }, OPEN_WAIT_MS)
+        // Con Nivela delante, la propia pantalla pasa al modo mesita
+        if (opens && !(visible() && !locked)) runCatching { context.startActivity(Notifications.alarmScreen(context)) }
+    }
+
+    override fun settle(open: OpenAlarm) {
+        fallback.removeCallbacksAndMessages(null)
+        player.stop()
+        notifications.showOpen(open)
     }
 
     override fun update(alarm: Alarm) {
@@ -324,7 +358,13 @@ class DeviceAlarmOutput(
     }
 
     override fun hush() {
+        fallback.removeCallbacksAndMessages(null)
         player.stop()
         notifications.hideAlarm()
+    }
+
+    private companion object {
+        /** Lo que se espera a que la mesita se vea antes de sacar el aviso flotante. */
+        const val OPEN_WAIT_MS = 3_000L
     }
 }

@@ -139,7 +139,7 @@ class NivelaDashboardActivity : ComponentActivity(), NivelaActions {
         graph.visibleScreens++
         graph.hub.poke()
         NivelaMonitorService.sync(this)
-        if (graph.alarms.state.value is AlarmState.Ringing || NivelaBridge.alarmRinging) {
+        if (graph.alarms.state.value is AlarmState.Ringing) {
             openBedside++
         }
     }
@@ -167,7 +167,7 @@ class NivelaDashboardActivity : ComponentActivity(), NivelaActions {
     private fun Content() {
         val ui by model.ui.collectAsStateWithLifecycle()
         val now by rememberNow(ui.snapshot)
-        val nav = rememberNav(ui.settings.chartHours)
+        val nav = rememberNav(ui.settings.chartHours, bedside = openBedside > 0)
         val dark = when (ui.settings.theme) {
             ThemeChoice.System -> isSystemInDarkTheme()
             ThemeChoice.Electric -> false
@@ -179,7 +179,7 @@ class NivelaDashboardActivity : ComponentActivity(), NivelaActions {
         val top = if (!splashDone) (if (dark) androidx.compose.ui.graphics.Color(0xFF0A1238) else androidx.compose.ui.graphics.Color(0xFF1F3BFF)) else if (nav.tab == Tab.Today) hero.background else colors.canvas
         SystemBars(lightTop = splashDone && nav.sheet == null && top.luminance() > 0.4f, dark = dark, bedside = nav.bedside)
         BackHandler(nav.bedside) {
-            if (!ui.alarmRinging) {
+            if (ui.alarmState !is AlarmState.Ringing) {
                 graph.alarms.dismissed()
                 nav.bedside = false
             }
@@ -262,10 +262,7 @@ class NivelaDashboardActivity : ComponentActivity(), NivelaActions {
 
     override fun testAlarm() = graph.alarms.test()
 
-    override fun stopAlarm() {
-        NivelaBridge.stopAlarm()
-        graph.alarms.silence()
-    }
+    override fun stopAlarm() = graph.alarms.silence()
 
     override fun dismissAlarm() = graph.alarms.dismissed()
 

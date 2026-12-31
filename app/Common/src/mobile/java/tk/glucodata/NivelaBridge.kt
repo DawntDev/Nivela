@@ -145,10 +145,6 @@ object NivelaBridge {
         Latest(it.time * 1000, it.value.orEmpty(), it.rate, it.sensorid?.takeIf(String::isNotBlank))
     }
 
-    val alarmRinging: Boolean get() = ready && Natives.getisalarm()
-
-    fun stopAlarm() = Notify.stopalarm()
-
     fun open(context: Context, screen: Screen) {
         context.startActivity(
             Intent(context, MainActivity::class.java)
