@@ -1398,6 +1398,9 @@ private    void mksettings(MainActivity context) {
                }
             alarmsettings(context,settinglayout);
             });
+    // On phones Nivela sounds the alarms. These limits only serve watches connected by the xDrip protocol
+    if(!isWearable&&!SuperGattCallback.doWearInt)
+        alarmbut.setVisibility(GONE);
 
 
 
@@ -1510,6 +1513,8 @@ private    void mksettings(MainActivity context) {
         glucosenotify.setText(R.string.glucosestatusbar);
         glucosenotify.setChecked(Natives.getshowalways()) ;
         glucosenotify.setOnCheckedChangeListener( (buttonView,  isChecked) -> Notify.glucosestatus(isChecked) );
+        if(!isWearable)
+            glucosenotify.setVisibility(GONE);
       var floatconfig=getbutton(context,R.string.floatglucose);
       View[] numdis;
       var googlescan=getcheckbox(context, R.string.googlescan, Natives.getGoogleScan());
