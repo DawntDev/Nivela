@@ -214,10 +214,6 @@ public Applic() {
         numdata=new AllData();
         }
     }
-void setnotify(boolean on) {
-    Notify.alertwatch=on;
-    {if(doLog) {Log.i(LOG_ID,"setnotify="+on);};};
-    }
 public void setunit(int unit)  {
      if(Applic.unit!=unit)
         SuperGattCallback.previousglucosevalue=0.0f;

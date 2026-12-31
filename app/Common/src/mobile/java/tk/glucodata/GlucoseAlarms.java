@@ -51,45 +51,23 @@ public    void handlealarm() {
     if(view!=null) {
         view.postInvalidate();
         }
-    final boolean haslossalarm=hasalarmloss();
     long wastime = SuperGattCallback.lastfoundL;
     if(wastime==0L) {
         wastime=Natives.lastglucosetime();
         }
-
+    SuperGattCallback.previousglucose=null;
     final long nu = System.currentTimeMillis();
-        boolean shouldwake = Natives.shouldwakesender();
-        final long tryagain = nu + Notify.glucosetimeout;
-
-    long nexttime=tryagain;
-        if(!haslossalarm) {
-            Notify.onenot.oldnotification(wastime);
+    final boolean shouldwake = Natives.shouldwakesender();
+    long nexttime = nu + Notify.glucosetimeout;
+    // The phone does not sound: missing data is an alarm of Nivela. Only watches connected by the xDrip protocol are told
+    if(SuperGattCallback.doWearInt&&hasalarmloss()) {
+        final long afterwait = waitmmsec() + wastime;
+        if(afterwait > nu) {
+            nexttime = Math.min(afterwait,nexttime);
             }
-        else  {
-            final long afterwait = waitmmsec() + wastime;
-            if(afterwait > nu) {
-                if(doLog) {Log.i(LOG_ID, "handlealarm notify");};;
-                Notify.onenot.oldnotification(wastime);
-                SuperGattCallback.previousglucose=null;
-                nexttime = (afterwait < tryagain)  ? afterwait : tryagain;
-            } else {
-                if(!Natives.lossSignalAlreadyHeard()) {
-                    if(doLog) {Log.i(LOG_ID, "handlealarm alarm");};;
-                    long lasttime=Natives.lastglucosetime( );
-                    if(lasttime!=0L)
-                        wastime=lasttime;
-                    Notify.onenot.lossalarm(wastime);
-                     if(SuperGattCallback.doWearInt)  {
-                        WearInt.missingalarm(nu /*SIC, that what xDrip is doing*/);
-                        }
-                    //saidloss = true;
-                    }
-                 else {
-                    Notify.onenot.oldnotification(wastime);
-                    if(doLog) {Log.i(LOG_ID, "handlealarm saidloss");};;
-                    }
-               }
-            }
+        else if(!Natives.lossSignalAlreadyHeard())
+            WearInt.missingalarm(nu /*SIC, that what xDrip is doing*/);
+        }
         LossOfSensorAlarm.setalarm(Applic.app, nexttime);
         if (shouldwake) {
             MessageSender.sendwakestream();

@@ -453,7 +453,7 @@ static private int low(long tim,notGlucose    sglucose,float gl,float rate,int a
             }
 
         if(!DontTalk) {
-            if(dotalk&&!alarmspeak[0])  {
+            if(dotalk&&(!isWearable||!alarmspeak[0]))  {
                 talker.selspeak(sglucose.value);
                 }
             }
