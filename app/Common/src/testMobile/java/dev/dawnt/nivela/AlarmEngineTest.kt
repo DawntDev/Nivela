@@ -7,8 +7,10 @@ import dev.dawnt.nivela.alarm.Alarm
 import dev.dawnt.nivela.alarm.AlarmOutput
 import dev.dawnt.nivela.alarm.AlarmState
 import dev.dawnt.nivela.alarm.NivelaAlarmEngine
+import dev.dawnt.nivela.alarm.OpenAlarm
 import dev.dawnt.nivela.data.GlucoseSnapshot
 import dev.dawnt.nivela.data.Settings
+import dev.dawnt.nivela.domain.AlarmKind
 import dev.dawnt.nivela.domain.AlarmSwitches
 import dev.dawnt.nivela.domain.GlucoseReading
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,10 +31,15 @@ private const val MINUTE = 60_000L
 class AlarmEngineTest {
     private var now = 1_767_024_000_000L
     private val log = mutableListOf<String>()
+    private var settled: OpenAlarm? = null
     private val settings = MutableStateFlow(Settings())
     private val output = object : AlarmOutput {
         override fun ring(alarm: Alarm, settings: Settings) { log += alarm.kind.name }
         override fun remind(alarm: Alarm, silent: Boolean) { log += if (silent) "remind-silent:${alarm.kind.name}" else "remind:${alarm.kind.name}" }
+        override fun settle(open: OpenAlarm) {
+            settled = open
+            log += "settle"
+        }
         override fun hush() { log += "hush" }
     }
 
@@ -47,8 +54,9 @@ class AlarmEngineTest {
         assertEquals(listOf("Low"), log)
         assertEquals(64.0, (engine.state.value as AlarmState.Ringing).alarm.mgdl, 0.0)
         engine.reading(75.0)
-        assertEquals(listOf("Low", "hush"), log)
+        assertEquals(listOf("Low", "settle"), log)
         assertEquals(AlarmState.Quiet, engine.state.value)
+        assertEquals(now to 75.0, settled?.endMs to settled?.endMgdl)
     }
 
     @Test
@@ -79,7 +87,8 @@ class AlarmEngineTest {
         engine.reading(60.0)
         now += 10 * MINUTE
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMinutes(10))
-        assertEquals(listOf("Low", "hush"), log)
+        assertEquals(listOf("Low", "settle"), log)
+        assertEquals(now + 5 * MINUTE, settled?.againMs)
         engine.reading(60.0)
         assertEquals(2, log.size)
         now += 5 * MINUTE
@@ -137,13 +146,103 @@ class AlarmEngineTest {
         settings.value = Settings(alarms = AlarmSwitches(rate = true))
         engine.onSnapshot(falling(140.0, 3.2))
         engine.onSnapshot(falling(140.0, 1.0))
-        assertEquals(listOf("Falling", "hush"), log)
+        assertEquals(listOf("Falling", "settle"), log)
         now += MINUTE
         engine.onSnapshot(falling(136.0, 3.2))
         assertEquals(2, log.size)
         now += 15 * MINUTE
         engine.onSnapshot(falling(130.0, 3.2))
         assertEquals("Falling", log.last())
+    }
+
+    @Test
+    fun `la notificacion se queda hasta que alguien la detiene`() {
+        engine.reading(60.0)
+        engine.reading(90.0)
+        engine.reading(95.0)
+        assertEquals("no se repite con cada lectura", listOf("Low", "settle"), log)
+        engine.remind(silent = true)
+        assertEquals("al deslizarla vuelve", listOf("Low", "settle", "settle"), log)
+        engine.silence()
+        assertEquals("hush", log.last())
+        assertEquals("ya no habia nada que pausar", AlarmState.Quiet, engine.state.value)
+        engine.remind(silent = true)
+        assertEquals(4, log.size)
+        engine.reading(60.0)
+        assertEquals("darla por atendida no calla la siguiente", "Low", log.last())
+    }
+
+    @Test
+    fun `atender la que nadie contesto la pausa quince minutos`() {
+        engine.reading(60.0)
+        now += 10 * MINUTE
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMinutes(10))
+        engine.silence()
+        assertEquals(now + 15 * MINUTE, (engine.state.value as AlarmState.Silenced).untilMs)
+        now += 6 * MINUTE
+        engine.reading(60.0)
+        assertEquals("hush", log.last())
+    }
+
+    @Test
+    fun `si nadie la detuvo sobrevive a que Android cierre la app`() {
+        engine.reading(60.0)
+        log.clear()
+        // Muere sonando y, al volver, la glucosa ya se recupero
+        val restarted = engine()
+        restarted.reading(100.0)
+        assertEquals(listOf("settle"), log)
+        assertEquals(AlarmKind.Low, settled?.alarm?.kind)
+        // Otro reinicio con la notificacion ya perdida: se vuelve a poner una sola vez
+        val again = engine()
+        again.reading(101.0)
+        again.reading(102.0)
+        assertEquals(listOf("settle", "settle"), log)
+        assertEquals(100.0, settled?.endMgdl)
+        again.silence()
+        log.clear()
+        engine().reading(103.0)
+        assertTrue(log.isEmpty())
+    }
+
+    @Test
+    fun `apagar su interruptor quita tambien la notificacion que quedaba`() {
+        engine.reading(60.0)
+        engine.reading(90.0)
+        settings.value = Settings(alarms = AlarmSwitches(low = false))
+        engine.evaluate()
+        assertEquals(listOf("Low", "settle", "hush"), log)
+    }
+
+    @Test
+    fun `probar la alarma no borra la que quedaba pendiente`() {
+        engine.reading(60.0)
+        engine.reading(90.0)
+        engine.test()
+        engine.silence()
+        assertEquals("settle", log.last())
+        assertEquals(AlarmKind.Low, settled?.alarm?.kind)
+        engine.silence()
+        assertEquals("hush", log.last())
+    }
+
+    @Test
+    fun `si desaparecen los datos deja de sonar y la notificacion se queda`() {
+        engine.reading(60.0)
+        engine.onSnapshot(GlucoseSnapshot(emptyList(), 0f))
+        assertEquals(listOf("Low", "settle"), log)
+        assertEquals(AlarmState.Quiet, engine.state.value)
+    }
+
+    @Test
+    fun `cada interruptor apagado deja muda su alarma`() {
+        settings.value = Settings(alarms = AlarmSwitches(urgent = false, low = false, high = false, lost = false, rate = false, forecast = false))
+        engine.reading(45.0)
+        engine.reading(320.0)
+        engine.onSnapshot(falling(95.0, 4.0))
+        now += 40 * MINUTE
+        engine.evaluate()
+        assertTrue(log.toString(), log.isEmpty())
     }
 
     @Test

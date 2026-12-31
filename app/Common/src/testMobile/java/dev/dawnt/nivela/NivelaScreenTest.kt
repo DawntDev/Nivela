@@ -163,7 +163,6 @@ class NivelaScreenTest {
         override fun stopAlarm() {
             val ringing = (ui.alarmState as? AlarmState.Ringing)?.alarm
             ui = ui.copy(
-                alarmRinging = false,
                 alarmState = if (ringing != null) AlarmState.Silenced(ringing, NOW + 15 * MIN) else AlarmState.Quiet,
             )
         }
@@ -433,11 +432,11 @@ class NivelaScreenTest {
     @Test
     fun `en modo mesita la alarma se detiene con un boton`() {
         nav.bedside = true
-        ui = NivelaUi(GlucoseSnapshot(day(58.0), -2.4f), alarmRinging = true)
+        ui = NivelaUi(GlucoseSnapshot(day(58.0), -2.4f), alarmState = AlarmState.Ringing(Alarm(AlarmKind.Low, 58.0, NOW, -12.0, Trend.Down, GlucoseUnit.MgDl)))
         show()
         shoot("night-ringing")
-        tap(R.string.nivela_stop_alarm)
-        assertEquals(false, ui.alarmRinging)
+        tap(R.string.nivela_silence)
+        assertTrue(ui.alarmState is AlarmState.Silenced)
         shoot("night")
         tap(R.string.nivela_exit)
         assertEquals(false, nav.bedside)
@@ -702,10 +701,10 @@ class NivelaScreenTest {
         show()
         shoot("land")
         nav.bedside = true
-        ui = ui.copy(alarmRinging = true)
+        ui = ui.copy(alarmState = AlarmState.Ringing(Alarm(AlarmKind.Low, 58.0, NOW, -12.0, Trend.Down, GlucoseUnit.MgDl)))
         settle()
         shoot("land-night-ringing")
-        rule.onNodeWithText(text(R.string.nivela_stop_alarm)).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.nivela_silence)).assertIsDisplayed()
         rule.onNodeWithText(text(R.string.nivela_exit)).assertIsDisplayed()
     }
 
@@ -932,7 +931,7 @@ class NivelaScreenTest {
         show()
         assertEquals(false, nav.bedside)
         val alarm = Alarm(AlarmKind.High, 265.0, NOW, 12.0, Trend.DoubleUp, GlucoseUnit.MgDl)
-        ui = ui.copy(alarmRinging = true, alarmState = AlarmState.Ringing(alarm))
+        ui = ui.copy(alarmState = AlarmState.Ringing(alarm))
         settle()
         assertEquals(true, nav.bedside)
         rule.onNodeWithText(text(R.string.nivela_alarm_high_title)).assertIsDisplayed()
@@ -949,7 +948,7 @@ class NivelaScreenTest {
     fun `salir de mesita sin silenciar vuelve a lanzar la notificacion de alarma`() {
         show()
         val alarm = Alarm(AlarmKind.Low, 63.0, NOW, -7.0, Trend.Down, GlucoseUnit.MgDl)
-        ui = ui.copy(alarmRinging = true, alarmState = AlarmState.Ringing(alarm))
+        ui = ui.copy(alarmState = AlarmState.Ringing(alarm))
         settle()
         assertEquals(true, nav.bedside)
         tap(R.string.nivela_exit)

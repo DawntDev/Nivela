@@ -51,7 +51,6 @@
     <string name="nivela_classic">Pantalla clásica</string>
     <string name="nivela_classic_note">La app original de Juggluco, mientras termina el cambio</string>
     <string name="nivela_exit">Salir</string>
-    <string name="nivela_stop_alarm">Detener</string>
     <string name="nivela_engine_failed">El motor de Juggluco no arrancó. Abre la pantalla clásica para ver el motivo.</string>
     <string name="nivela_tab_today">Hoy</string>
     <string name="nivela_tab_history">Historial</string>
@@ -607,4 +606,8 @@
         <item quantity="many">%1$s porciones</item>
         <item quantity="other">%1$s porciones</item>
     </plurals>
+    <string name="nivela_alarm_attended">Entendido</string>
+    <string name="nivela_alarm_ended">Terminó a las %1$s</string>
+    <string name="nivela_alarm_ended_with">Terminó a las %1$s, con %2$s</string>
+    <string name="nivela_alarm_again">Nadie la detuvo. Vuelve a sonar a las %1$s</string>
 </resources>

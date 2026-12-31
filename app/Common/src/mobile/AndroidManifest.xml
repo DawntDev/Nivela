@@ -151,7 +151,7 @@
             android:launchMode="singleInstance"
             android:showWhenLocked="true"
             android:taskAffinity="${applicationId}.nivela.alarm"
-            android:theme="@style/Theme.Nivela"
+            android:theme="@style/Theme.Nivela.Alarm"
             android:turnScreenOn="true"
             tools:targetApi="27" />
         <!-- Widgets de Nivela. El de Juggluco sigue aparte, arriba. -->

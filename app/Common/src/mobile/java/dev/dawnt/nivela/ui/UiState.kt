@@ -74,7 +74,6 @@ data class NivelaUi(
     val embedded: EmbeddedServerStatus = EmbeddedServerStatus.Unavailable,
     val lanAddress: String? = null,
     val wifi: WifiState = WifiState(),
-    val alarmRinging: Boolean = false,
     val alarmState: AlarmState = AlarmState.Quiet,
     val foods: FoodLibrary = FoodLibrary(),
 ) {
@@ -273,7 +272,8 @@ class Nav(tab: Tab = Tab.Today, hours: Int = 6, bedside: Boolean = false, sheets
 }
 
 @Composable
-fun rememberNav(initialHours: Int = 6): Nav = rememberSaveable(saver = Nav.Saver) { Nav(hours = initialHours) }
+fun rememberNav(initialHours: Int = 6, bedside: Boolean = false): Nav =
+    rememberSaveable(saver = Nav.Saver) { Nav(hours = initialHours, bedside = bedside) }
 
 /** La lectura y su periodo, ya calculados para la cabecera y el modo mesita. */
 class DashboardState(

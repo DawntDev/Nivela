@@ -3,9 +3,16 @@
     <color name="nivela_brand">#1F3BFF</color>
     <!-- Fondo de la ventana antes del primer cuadro: el mismo de la cabecera -->
     <color name="nivela_window">#1F3BFF</color>
+    <!-- Igual que BedsideBackground -->
+    <color name="nivela_bedside">#02040F</color>
 
     <style name="Theme.Nivela" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/nivela_window</item>
         <item name="android:colorAccent">@color/nivela_brand</item>
+    </style>
+
+    <!-- La alarma: el fondo de la mesita desde el primer instante -->
+    <style name="Theme.Nivela.Alarm">
+        <item name="android:windowBackground">@color/nivela_bedside</item>
     </style>
 </resources>

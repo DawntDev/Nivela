@@ -60,8 +60,18 @@ const val UNANSWERED_PAUSE_MS = 5 * 60_000L
 /** Pasado este tiempo sin datos ya no es un corte: el sensor terminó o se quitó. */
 const val LOST_GIVE_UP_MS = 6 * 3_600_000L
 
-/** Lo que está pasando ahora, de lo más grave a lo menos. */
-private fun conditions(latest: GlucoseReading, nowMs: Long, on: AlarmSwitches, outlook: Outlook): List<AlarmKind> {
+/** El interruptor de Ajustes que manda sobre esta alarma. */
+fun AlarmSwitches.allows(kind: AlarmKind): Boolean = when (kind) {
+    AlarmKind.Urgent -> urgent
+    AlarmKind.Low -> low
+    AlarmKind.High -> high
+    AlarmKind.Lost -> lost
+    AlarmKind.Falling, AlarmKind.Rising -> rate
+    AlarmKind.Forecast -> forecast
+}
+
+/** Lo que está pasando ahora, de lo más grave a lo menos, aunque esté en pausa. */
+fun conditions(latest: GlucoseReading, nowMs: Long, on: AlarmSwitches, outlook: Outlook): List<AlarmKind> {
     val age = nowMs - latest.timeMs
     if (age > STALE_MS) return listOfNotNull(AlarmKind.Lost.takeIf { on.lost && age <= LOST_GIVE_UP_MS })
     // Con la urgente apagada, una lectura menor de 54 sigue siendo una baja

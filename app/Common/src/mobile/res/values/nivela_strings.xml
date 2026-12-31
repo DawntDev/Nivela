@@ -51,7 +51,6 @@
     <string name="nivela_classic">Classic screen</string>
     <string name="nivela_classic_note">The original Juggluco app, while the move is finished</string>
     <string name="nivela_exit">Exit</string>
-    <string name="nivela_stop_alarm">Stop</string>
     <string name="nivela_engine_failed">The Juggluco engine did not start. Open the classic screen to see why.</string>
     <string name="nivela_tab_today">Today</string>
     <string name="nivela_tab_history">History</string>
@@ -600,4 +599,8 @@
         <item quantity="one">1 serving</item>
         <item quantity="other">%1$s servings</item>
     </plurals>
+    <string name="nivela_alarm_attended">Got it</string>
+    <string name="nivela_alarm_ended">It ended at %1$s</string>
+    <string name="nivela_alarm_ended_with">It ended at %1$s, at %2$s</string>
+    <string name="nivela_alarm_again">Nobody stopped it. It rings again at %1$s</string>
 </resources>

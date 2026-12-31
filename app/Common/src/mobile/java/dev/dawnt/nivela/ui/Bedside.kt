@@ -99,23 +99,13 @@ private const val AWAKE_MS = 5_000L
 
 private enum class BedsideMood { Resting, Urgent, Low, High, Lost }
 
-private fun moodOf(alarmState: AlarmState, ringing: Boolean, state: DashboardState): BedsideMood {
-    if (alarmState is AlarmState.Ringing) return when (alarmState.alarm.kind) {
+private fun moodOf(alarmState: AlarmState): BedsideMood =
+    if (alarmState !is AlarmState.Ringing) BedsideMood.Resting else when (alarmState.alarm.kind) {
         AlarmKind.Urgent -> BedsideMood.Urgent
         AlarmKind.Low, AlarmKind.Forecast, AlarmKind.Falling -> BedsideMood.Low
         AlarmKind.High, AlarmKind.Rising -> BedsideMood.High
         AlarmKind.Lost -> BedsideMood.Lost
     }
-    if (!ringing) return BedsideMood.Resting
-    if (state.stale) return BedsideMood.Lost
-    val zone = state.latest?.let { zoneOf(it.mgdl, state.range) } ?: GlucoseZone.InRange
-    return when (zone) {
-        GlucoseZone.VeryLow -> BedsideMood.Urgent
-        GlucoseZone.Low -> BedsideMood.Low
-        GlucoseZone.High, GlucoseZone.VeryHigh -> BedsideMood.High
-        GlucoseZone.InRange -> BedsideMood.Urgent
-    }
-}
 
 private fun BedsideMood.background(): Color = when (this) {
     BedsideMood.Resting -> BedsideBackground
@@ -137,7 +127,6 @@ private fun BedsideMood.glow(): Color = when (this) {
 @Composable
 fun Bedside(
     state: DashboardState,
-    ringing: Boolean,
     onStop: () -> Unit,
     onExit: () -> Unit,
     modifier: Modifier = Modifier,
@@ -145,9 +134,9 @@ fun Bedside(
     onSilencedAction: (() -> Unit)? = null,
     showExit: Boolean = true,
 ) {
-    val activeRinging = ringing || alarmState is AlarmState.Ringing
+    val activeRinging = alarmState is AlarmState.Ringing
     val silenced = alarmState as? AlarmState.Silenced
-    val mood = moodOf(alarmState, activeRinging, state)
+    val mood = moodOf(alarmState)
 
     val moodTransition = updateTransition(targetState = mood, label = "bedsideMood")
     val colorSpec = tween<Color>(durationMillis = 650, easing = Motion.EaseInOut)
@@ -247,7 +236,6 @@ fun Bedside(
         val actionButton = @Composable { buttonHeight: Dp, buttonModifier: Modifier ->
             ActionArea(
                 alarmState = alarmState,
-                ringing = activeRinging,
                 stopBg = stopBg,
                 stopFg = stopFg,
                 minHeight = buttonHeight,
@@ -373,7 +361,6 @@ fun Bedside(
 @Composable
 private fun ActionArea(
     alarmState: AlarmState,
-    ringing: Boolean,
     stopBg: Color,
     stopFg: Color,
     minHeight: Dp,
@@ -383,8 +370,7 @@ private fun ActionArea(
 ) {
     val mode = when {
         alarmState is AlarmState.Ringing -> 1
-        ringing -> 2
-        alarmState is AlarmState.Silenced && onSilencedAction != null -> 3
+        alarmState is AlarmState.Silenced && onSilencedAction != null -> 2
         else -> 0
     }
     AnimatedContent(
@@ -415,21 +401,6 @@ private fun ActionArea(
                     }
                 }
                 2 -> {
-                    Pressable(
-                        onClick = onStop,
-                        color = stopBg,
-                        focusColor = stopBg,
-                        modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth().heightIn(min = minHeight),
-                        shape = RoundedCornerShape(36.dp),
-                    ) {
-                        Text(
-                            stringResource(R.string.nivela_stop_alarm),
-                            NivelaType.headline.sized(42.dp, FontWeight.Bold),
-                            stopFg,
-                        )
-                    }
-                }
-                3 -> {
                     val alarm = (alarmState as? AlarmState.Silenced)?.alarm
                     val labelId = if (alarm?.test == true) R.string.nivela_back_settings else R.string.nivela_open_nivela
                     Pressable(

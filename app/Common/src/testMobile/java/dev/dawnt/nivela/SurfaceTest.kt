@@ -9,6 +9,7 @@ import android.appwidget.AppWidgetManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.Icon
+import android.os.Looper
 import android.os.PowerManager
 import android.view.View
 import android.widget.FrameLayout
@@ -22,6 +23,7 @@ import dev.dawnt.nivela.alarm.DeviceAlarmOutput
 import dev.dawnt.nivela.alarm.NivelaAlarmActivity
 import dev.dawnt.nivela.alarm.NivelaReceiver
 import dev.dawnt.nivela.alarm.Notifications
+import dev.dawnt.nivela.alarm.OpenAlarm
 import dev.dawnt.nivela.alarm.spokenAlarm
 import dev.dawnt.nivela.data.GlucoseSnapshot
 import dev.dawnt.nivela.data.Settings
@@ -45,14 +47,17 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.Duration
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadows.ShadowSettings
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import tk.glucodata.R
@@ -213,6 +218,65 @@ class SurfaceTest {
         val reposted = nm.getNotification(Notifications.ALARM_ID)
         assertNotNull(reposted)
         assertNull(reposted.fullScreenIntent)
+
+        // Dejó de sonar sola: se queda fija, sin sonido, y tocarla la da por atendida
+        output.settle(OpenAlarm(alarm, endMs = NOW, endMgdl = 82.0))
+        val open = nm.getNotification(Notifications.ALARM_ID)
+        assertTrue(open.flags and Notification.FLAG_ONGOING_EVENT != 0)
+        assertNull(open.fullScreenIntent)
+        assertEquals(NivelaReceiver.REPOST, shadowOf(open.deleteIntent).savedIntent.action)
+        assertEquals(NivelaAlarmActivity.SILENCE, shadowOf(open.contentIntent).savedIntent.action)
+        assertEquals(listOf(app.getString(R.string.nivela_alarm_attended)), open.actions.map { it.title.toString() })
+        output.hush()
+        assertNull(nm.getNotification(Notifications.ALARM_ID))
+    }
+
+    @Test
+    fun `con la mesita abierta no hay aviso flotante que tape sus botones`() {
+        val alarm = Alarm(AlarmKind.Low, 62.0, NOW, -8.0, Trend.Down, GlucoseUnit.MgDl)
+        val nm = shadowOf(app.getSystemService<NotificationManager>())
+        fun floats() = nm.getNotification(Notifications.ALARM_ID).fullScreenIntent != null
+        var shown = true
+        val output = DeviceAlarmOutput(app, AlarmPlayer(app), Notifications(app).apply { createChannels() }) { shown }
+        output.ring(alarm, Settings())
+        assertFalse(floats())
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(4))
+        assertFalse(floats())
+
+        // Android no dejó abrirla: a los pocos segundos sale el aviso
+        ShadowSettings.setCanDrawOverlays(true)
+        shown = false
+        output.ring(alarm, Settings(openAppOnAlarm = true))
+        assertFalse(floats())
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(4))
+        assertTrue(floats())
+
+        // Silenciada antes de ese plazo, no reaparece
+        output.ring(alarm, Settings(openAppOnAlarm = true))
+        output.hush()
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(4))
+        assertNull(nm.getNotification(Notifications.ALARM_ID))
+
+        // Sin el permiso no se abre nada: el aviso sale desde el principio
+        ShadowSettings.setCanDrawOverlays(false)
+        output.ring(alarm, Settings(openAppOnAlarm = true))
+        assertTrue(floats())
+        output.hush()
+    }
+
+    @Test
+    fun `solo se abre encima de otra app con el permiso y el ajuste`() {
+        val alarm = Alarm(AlarmKind.Low, 62.0, NOW, -8.0, Trend.Down, GlucoseUnit.MgDl)
+        fun opened(permission: Boolean, setting: Boolean): String? {
+            ShadowSettings.setCanDrawOverlays(permission)
+            val output = DeviceAlarmOutput(app, AlarmPlayer(app), Notifications(app).apply { createChannels() }) { false }
+            output.ring(alarm, Settings(openAppOnAlarm = setting))
+            output.hush()
+            return shadowOf(app).nextStartedActivity?.component?.className
+        }
+        assertNull(opened(permission = false, setting = true))
+        assertNull(opened(permission = true, setting = false))
+        assertEquals(NivelaAlarmActivity::class.java.name, opened(permission = true, setting = true))
     }
 
     @Test
