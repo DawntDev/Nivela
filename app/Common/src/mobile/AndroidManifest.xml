@@ -233,6 +233,16 @@
                 <data android:host="*" android:pathPrefix="/unpair" android:scheme="wear" />
             </intent-filter>
         </service>
+        <!-- «Silenciar» desde el reloj. Play Services es quien lo llama; WearableListenerService rechaza a cualquier otro -->
+        <service
+            android:name="dev.dawnt.nivela.alarm.WatchListenerService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
+                <action android:name="com.google.android.gms.wearable.DATA_CHANGED" />
+                <data android:host="*" android:pathPrefix="/nivela" android:scheme="wear" />
+            </intent-filter>
+        </service>
 
 
     </application>
