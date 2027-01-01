@@ -41,8 +41,5 @@ export const VERSIONS = {
   server: cargo('back/Cargo.toml'),
 };
 
-/** Las versiones de la Mesh hasta la 0.2.5 no traen el programa del ESP32. */
-export const ESP32_RELEASED = mesh.localeCompare('0.2.5', undefined, { numeric: true }) > 0;
-
 export const MESH_RELEASE = `${REPO}/releases/tag/${VERSIONS.meshTag}`;
 export const meshFile = (name: string) => `${REPO}/releases/download/${VERSIONS.meshTag}/${name}`;

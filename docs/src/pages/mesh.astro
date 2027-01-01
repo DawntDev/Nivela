@@ -4,7 +4,7 @@ import CodeBlock from '../components/CodeBlock.astro';
 import OsCodeBlock from '../components/OsCodeBlock.astro';
 import Note from '../components/Note.astro';
 import { MeshFlowDiagram } from '../components/MeshFlowDiagram';
-import { ESP32_RELEASED, REPO, VERSIONS, meshFile } from '../data/versions';
+import { VERSIONS, meshFile } from '../data/versions';
 
 const headings = [
   { id: 'directa', label: 'Instalación directa' },
@@ -34,11 +34,6 @@ irm "${raw}/install-windows.ps1" -OutFile "$env:TEMP\\install-windows.ps1"
 & "$env:TEMP\\install-windows.ps1" \`
   -Server "https://nivela.example.com" \`
   -Code "ABC123"`;
-const esp32Build = `git clone ${REPO}.git
-cd Nivela
-bash mesh/esp32/build.sh
-cd mesh/esp32/build
-cp ../nivela-esp32.py .`;
 const server: [string, string] = ['--server', 'La dirección de tu servidor. Si aún no tienes HTTPS, escribe <code>http://</code>, la IP y <code>:8088</code>. Si el servidor es tu teléfono, el puerto es <code>:17580</code>.'];
 const code: [string, string] = ['--code', 'El código de 6 caracteres que generaste. Sirve una vez.'];
 ---
@@ -364,22 +359,10 @@ const code: [string, string] = ['--code', 'El código de 6 caracteres que genera
   </ul>
 
   <h3 id="esp32-archivos">1. Consigue el programa</h3>
-  {
-    ESP32_RELEASED ? (
-      <p>
-        Descarga <a href={meshFile('nivela-mesh-esp32-full.bin')}>nivela-mesh-esp32-full.bin</a> y
-        {' '}<a href={meshFile('nivela-esp32.py')}>nivela-esp32.py</a> en la misma carpeta, y abre una terminal ahí.
-      </p>
-    ) : (
-      <>
-        <p>
-          Aún no hay una versión publicada con el programa del ESP32, así que por ahora se compila. Necesitas Linux, Docker y
-          unos 12 GB libres.
-        </p>
-        <CodeBlock where="PC" label="Compilar el programa" code={esp32Build} />
-      </>
-    )
-  }
+  <p>
+    Descarga <a href={meshFile('nivela-mesh-esp32-full.bin')}>nivela-mesh-esp32-full.bin</a> y
+    <a href={meshFile('nivela-esp32.py')}>nivela-esp32.py</a> en la misma carpeta, y abre una terminal ahí.
+  </p>
 
   <h3 id="esp32-grabar">2. Grábalo en la placa</h3>
   <p>Conecta la placa por USB y ejecuta:</p>
