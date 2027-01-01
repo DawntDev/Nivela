@@ -34,6 +34,8 @@ import dev.dawnt.nivela.data.ServerException
 import dev.dawnt.nivela.data.ServerProblem
 import dev.dawnt.nivela.data.SettingsStore
 import dev.dawnt.nivela.data.TrustedWifiMonitor
+import dev.dawnt.nivela.data.WatchDiary
+import dev.dawnt.nivela.data.WatchLink
 import dev.dawnt.nivela.data.isWifiTrusted
 import dev.dawnt.nivela.data.lanAddress
 import dev.dawnt.nivela.data.pendingReadingsToUpload
@@ -124,6 +126,10 @@ class NivelaGraph(
 
     val alarms = NivelaAlarmEngine(context, settings.settings, DeviceAlarmOutput(context, player, notifications) { visibleScreens > 0 })
 
+    /** El reloj. Las lecturas se las pasa el servicio, que es quien las vigila con la app cerrada. */
+    val watch = WatchLink(context, scope)
+    val watchDiary = WatchDiary(context, events, ::pushEventToServer, ::deleteEventFromServer)
+
     val widgets = Widgets(context, scope, hub.snapshots, settings.settings)
 
     private val log = ConnectionLog()
@@ -198,6 +204,9 @@ class NivelaGraph(
         }
         if (embeddedServer !== MissingEmbeddedServer) scope.launch { runEmbeddedServer() }
         scope.launch { runServerPush() }
+        watch.follow(alarms.state)
+        watch.offer(foods.library, events.events)
+        scope.launch { watchDiary.catchUp() }
     }
 
     /** Sube un evento nuevo al servidor de casa si está configurado; en silencio si no hay red. */
