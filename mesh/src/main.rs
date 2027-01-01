@@ -25,7 +25,7 @@ use nivela_core::mesh::{
 use tokio::sync::{mpsc, watch, Mutex, Notify};
 use tracing::{debug, info, warn};
 
-use crate::ble::{platform_tag, run_passive_scanner};
+use crate::ble::{keep_scanning, platform_tag, run_passive_scanner, ScanPatience};
 use crate::handoff::HandoffManager;
 use crate::relay::{run_local_relay_server, CoordinatorClient, LocalRelayState};
 use crate::traffic::TrafficLog;
@@ -491,21 +491,8 @@ async fn main() {
     let (ad_tx, mut ad_rx) = mpsc::channel::<BleAdvertisement>(256);
     if !cli.no_ble {
         let adapter = cli.adapter.clone();
-        let rx_stop = shutdown_rx.clone();
-        tokio::spawn(async move {
-            loop {
-                match run_passive_scanner(adapter.clone(), ad_tx.clone(), rx_stop.clone()).await {
-                    Ok(()) => break,
-                    Err(e) => {
-                        if *rx_stop.borrow() {
-                            break;
-                        }
-                        warn!(error = %e, "BLE passive scanner error; retrying in 10s");
-                        tokio::time::sleep(Duration::from_secs(10)).await;
-                    }
-                }
-            }
-        });
+        let scan = move |tx, stop| run_passive_scanner(adapter.clone(), tx, stop);
+        tokio::spawn(keep_scanning(scan, ScanPatience::default(), ad_tx, shutdown_rx.clone()));
     }
 
     // 2) Process incoming passive BLE advertisements, classify CGM families, & decode passive readings
