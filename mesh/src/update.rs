@@ -45,6 +45,61 @@ pub struct TaskReport {
     pub id: String,
     pub status: &'static str,
     pub detail: &'static str,
+    /// Lo que escribió el actualizador, para saber por qué falló sin ir hasta el equipo.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub log: String,
+}
+
+const TASK_LOG_CHARS: usize = 2_000;
+
+/// Registro de la actualización pedida desde el servidor. Vive en disco porque el actualizador detiene al nodo: si vuelve
+/// con la misma versión, todavía puede contar qué pasó.
+#[derive(Debug, Clone)]
+pub struct UpdateJournal {
+    log: PathBuf,
+    task: PathBuf,
+}
+
+impl UpdateJournal {
+    pub fn new(dir: &Path) -> Self {
+        Self { log: dir.join("update.log"), task: dir.join("update-task") }
+    }
+
+    fn begin(&self, task_id: &str) -> std::io::Result<fs::File> {
+        let log = fs::File::create(&self.log)?;
+        fs::write(&self.task, task_id)?;
+        Ok(log)
+    }
+
+    fn finish(&self) -> String {
+        let _ = fs::remove_file(&self.task);
+        self.read_log()
+    }
+
+    fn read_log(&self) -> String {
+        let raw = fs::read(&self.log).unwrap_or_default();
+        shareable_log(&String::from_utf8_lossy(&raw), &home_dir())
+    }
+
+    /// Al arrancar: la actualización que dejó a medias el nodo anterior. Si sí cambió de versión, el servidor la da por
+    /// hecha y no mira este resultado.
+    pub fn take_interrupted(&self) -> Option<TaskReport> {
+        let id = fs::read_to_string(&self.task).ok()?.trim().to_string();
+        let log = self.finish();
+        (!id.is_empty()).then_some(TaskReport { id, status: "failed", detail: "installer", log })
+    }
+}
+
+fn home_dir() -> String {
+    std::env::var(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).unwrap_or_default()
+}
+
+/// El final del texto, que es donde está el error, y sin la carpeta personal, que lleva el nombre del usuario.
+fn shareable_log(text: &str, home: &str) -> String {
+    let text = if home.len() > 3 { text.replace(home, "~") } else { text.to_string() };
+    let text = text.trim();
+    let skip = text.chars().count().saturating_sub(TASK_LOG_CHARS);
+    text.chars().skip(skip).collect()
 }
 
 /// Configuración persistida por el instalador (`config.json` en Windows, `.env` en Linux/macOS).
@@ -287,13 +342,13 @@ fn is_root() -> bool {
 
 /// Atiende la tarea. Si todo va bien el proceso muere al reiniciarse y no llega a devolver nada:
 /// el servidor la da por hecha cuando el nodo vuelve con otra versión.
-pub async fn run_task(task: MeshTask) -> TaskReport {
-    let report = |status, detail| TaskReport { id: task.id.clone(), status, detail };
+pub async fn run_task(task: MeshTask, journal: Option<UpdateJournal>) -> TaskReport {
+    let report = |status, detail, log: String| TaskReport { id: task.id.clone(), status, detail, log };
     if task.kind != "update" {
-        return report("failed", "not_supported");
+        return report("failed", "not_supported", String::new());
     }
     let Some(cli) = installed_cli() else {
-        return report("failed", "not_supported");
+        return report("failed", "not_supported", String::new());
     };
     let repo = std::env::var("NIVELA_GITHUB_REPO")
         .ok()
@@ -302,39 +357,59 @@ pub async fn run_task(task: MeshTask) -> TaskReport {
     match latest_release_tag(&repo).await {
         Err(e) => {
             warn!(error = %e, "could not check the latest Nivela Mesh release");
-            return report("failed", "download");
+            return report("failed", "download", shareable_log(&format!("Error consultando GitHub: {e}"), &home_dir()));
         }
         Ok(tag) if !is_newer(tag.strip_prefix("mesh-v").unwrap_or(&tag), env!("CARGO_PKG_VERSION")) => {
             info!(%tag, "already running the latest version");
-            return report("done", "up_to_date");
+            return report("done", "up_to_date", String::new());
         }
         Ok(tag) => info!(%tag, "updating Nivela Mesh"),
     }
-    match updater(&cli).status().await {
-        Ok(st) if st.success() => report("done", ""),
+    let output = journal.as_ref().and_then(|j| match j.begin(&task.id) {
+        Ok(file) => Some(file),
+        Err(e) => {
+            warn!(error = %e, "could not save the update log");
+            None
+        }
+    });
+    let result = run_updater(updater(&cli), output).await;
+    let log = journal.map(|j| j.finish()).unwrap_or_default();
+    match result {
+        Ok(st) if st.success() => report("done", "", String::new()),
         Ok(st) => {
-            warn!(status = %st, "`nivela update` failed; this version keeps running");
-            report("failed", "installer")
+            warn!(status = %st, %log, "`nivela update` failed; this version keeps running");
+            report("failed", "installer", format!("{log}\nEl actualizador terminó con error ({st}).").trim().to_string())
         }
         Err(e) => {
             warn!(error = %e, "could not launch `nivela update`");
-            report("failed", "installer")
+            report("failed", "installer", format!("No se pudo abrir el actualizador: {e}"))
         }
     }
+}
+
+/// La salida va a un archivo, nunca heredada ni por tubería. En Windows el nodo soltó su consola, y heredar esa salida
+/// impide que el actualizador arranque; una tubería se rompería en cuanto el actualizador detiene al nodo.
+async fn run_updater(mut cmd: Command, output: Option<fs::File>) -> std::io::Result<std::process::ExitStatus> {
+    use std::process::Stdio;
+    let (out, err) = match output {
+        Some(file) => (Stdio::from(file.try_clone()?), Stdio::from(file)),
+        None => (Stdio::null(), Stdio::null()),
+    };
+    cmd.stdin(Stdio::null()).stdout(out).stderr(err).status().await
 }
 
 /// El actualizador reinicia este servicio, así que tiene que vivir fuera de él para no morir a medias.
 #[cfg(target_os = "linux")]
 fn updater(cli: &Path) -> Command {
     let mut cmd = Command::new("systemd-run");
-    cmd.args(["--quiet", "--wait", "--collect", "--unit=nivela-mesh-update"]).arg(cli).arg("update");
+    cmd.args(["--quiet", "--wait", "--collect", "--pipe", "--unit=nivela-mesh-update"]).arg(cli).arg("update");
     cmd
 }
 
 #[cfg(all(unix, not(target_os = "linux")))]
 fn updater(cli: &Path) -> Command {
     let mut cmd = Command::new(cli);
-    cmd.arg("update").process_group(0).stdin(std::process::Stdio::null());
+    cmd.arg("update").process_group(0);
     cmd
 }
 
@@ -343,9 +418,7 @@ fn updater(cli: &Path) -> Command {
     const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
     let mut cmd = Command::new(cli);
-    cmd.arg("update")
-        .stdin(std::process::Stdio::null())
-        .creation_flags(CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW);
+    cmd.arg("update").creation_flags(CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW);
     cmd
 }
 
@@ -1214,6 +1287,8 @@ pub async fn run_deactivate() -> i32 {
             "nivela-mesh.exe.old",
             "node.lock",
             "node.pid",
+            "update.log",
+            "update-task",
             "run-hidden.vbs",
             "start-node.cmd",
             "nivela-cli.ps1",
@@ -1271,6 +1346,37 @@ mod tests {
         assert!(!is_newer("0.2.1", "0.2.1"));
         assert!(!is_newer("0.2.0", "0.2.1"));
         assert!(!is_newer("basura", "0.2.1"));
+    }
+
+    #[test]
+    fn the_shared_log_keeps_the_end_and_hides_the_home_folder() {
+        let log = shareable_log("No se pudo escribir C:\\Users\\ana\\nodo.new\n", "C:\\Users\\ana");
+        assert_eq!(log, "No se pudo escribir ~\\nodo.new");
+        let long = format!("{}ñ final", "a".repeat(5_000));
+        let log = shareable_log(&long, "");
+        assert_eq!(log.chars().count(), TASK_LOG_CHARS);
+        assert!(log.ends_with("ñ final"));
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn the_updater_output_survives_in_the_journal() {
+        let dir = std::env::temp_dir().join(format!("nivela-journal-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let journal = UpdateJournal::new(&dir);
+        assert_eq!(journal.take_interrupted(), None);
+
+        let mut cmd = Command::new("sh");
+        cmd.args(["-c", "echo Descargando; echo 'falló el disco' >&2; exit 1"]);
+        let st = run_updater(cmd, Some(journal.begin("t1").unwrap())).await.unwrap();
+        assert_eq!(st.code(), Some(1));
+
+        // El nodo murió antes de contarlo: lo cuenta el siguiente, una sola vez
+        let report = journal.take_interrupted().unwrap();
+        assert_eq!((report.id.as_str(), report.status), ("t1", "failed"));
+        assert_eq!(report.log, "Descargando\nfalló el disco");
+        assert_eq!(journal.take_interrupted(), None);
+        fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
@@ -1337,7 +1443,7 @@ mod tests {
 
     #[tokio::test]
     async fn unknown_tasks_are_refused() {
-        let r = run_task(MeshTask { id: "t".into(), kind: "shell".into() }).await;
+        let r = run_task(MeshTask { id: "t".into(), kind: "shell".into() }, None).await;
         assert_eq!((r.status, r.detail), ("failed", "not_supported"));
     }
 }
