@@ -535,20 +535,17 @@ buildTypes {
 //    buildToolsVersion '37.0.0'
        sourceSets {
        mobileLibre3SiDexGoogle {
-            java.srcDirs = ['src/mobileSi/java', 'src/mobileSiGoogle/java']
+            java.srcDirs = ['src/mobileSi/java']
             jniLibs.srcDirs = [ 'src/mobileSi/jniLibs']
             manifest { srcFile 'src/mobileSi/AndroidManifest.xml' }
-            res.srcDirs= ['src/mobileSi/res']
             }
        mobileLibre3SiDexNogoogle {
-            java.srcDirs = ['src/mobileSi/java', 'src/mobileSiNogoogle/java']
+            java.srcDirs = ['src/mobileSi/java']
             jniLibs.srcDirs = [ 'src/mobileSi/jniLibs']
             manifest { srcFile 'src/mobileSi/AndroidManifest.xml' }
-            res.srcDirs= ['src/mobileSi/res', 'src/mobileSiNogoogle/res']
             }
            mobileLibreOldNosiNodexNogoogle {
                java.srcDirs = ['src/mobileNosi/java']
-               res.srcDirs= ['src/mobileNosi/res']
                if (independentLibre2Eu) manifest.srcFile 'src/libreEu/AndroidManifest.xml'
            }
          }
