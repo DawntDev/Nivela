@@ -67,7 +67,7 @@ El nodo cuenta el resultado en el siguiente heartbeat:
 
 - `status`: `done` o `failed`. `detail`: `up_to_date`, `download`, `installer` o `not_supported`.
 - `log` (opcional): lo que escribió el actualizador al fallar, hasta 4000 caracteres. El servidor solo lo devuelve, dentro de `task`, a un administrador.
-- Si el nodo se reinicia con otra versión, el servidor da la tarea por terminada sin necesidad de aviso.
+- Si el nodo se reinicia con otra versión, el servidor da la tarea por terminada sin necesidad de aviso, también si antes había fallado.
 - Tras 10 minutos sin noticias, la tarea aparece como `failed` con `detail: "timeout"`.
 
 ---
