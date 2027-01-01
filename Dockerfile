@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# Nivela server image: back/ (Rust) and web/ (React) in a single container.
+# Nivela server image: back/ and core/glucose/ (Rust) and web/ (React) in a single container.
 # Build from the repository root: docker build -t dawntdev/nivela .
 # For amd64 and arm64 together, see docker/publish.sh.
 
@@ -37,6 +37,8 @@ RUN set -eu; \
       echo "export CC_$(echo "$triple" | tr - _)=$gnu-gcc"; \
     } > /cross.env
 
+# What the server calculates in the same way as the app. Only this part of core/: no sensors and no network
+COPY core/glucose /core/glucose
 # Dependencies first, so code changes do not rebuild them
 COPY back/Cargo.toml back/Cargo.lock ./
 RUN . /cross.env && mkdir src && echo 'fn main() {}' > src/main.rs && cargo build --release --locked && rm -rf src

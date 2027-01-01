@@ -31,7 +31,9 @@ back/src/
 ### Núcleo nativo de Nivela (`src/api/nivela.rs` — siempre activo)
 - `GET /health`
 - `POST /api/nivela/entries` — Ingesta **push** nativa.
-- `GET /api/nivela/overview?hours=24&low=70&high=180&token=...` — Última lectura, historial, eventos, métricas clínicas (TIR/GMI/CV), AGP 24 h, sensores activos y nodos Mesh.
+- `GET /api/nivela/overview?hours=24&low=70&high=180&token=...` — Última lectura, historial, eventos, métricas clínicas (TIR/GMI/CV), AGP 24 h, sensores activos, nodos Mesh y predicción (`forecast`, con `line: false` donde solo hay margen).
+- `GET / PUT /api/nivela/settings` — `{"personalForecast": true}`: predecir con los últimos 30 días. Lo comparten la web y los teléfonos; con `changedMs` gana el cambio más reciente. Un nodo Mesh no puede cambiarlo.
+- `PUT /api/nivela/calibrations` — Calibraciones del teléfono para las lecturas de los nodos (ver [MESH_API.md](MESH_API.md)).
 - `GET /api/nivela/stream?token=...` — **Server-Sent Events (SSE)** en tiempo real.
 - `GET /api/nivela/entries`, `GET /api/nivela/sensors`, `GET /api/nivela/report`, `GET /api/nivela/export.{csv,json}` — Consultas, reportes y exportaciones.
 - `GET / POST /api/nivela/treatments`, `DELETE /api/nivela/treatments/{id}` — Comidas, insulina, ejercicio, notas y capilares.

@@ -267,6 +267,7 @@ fn parse_juggluco_stream_tsv(tsv: &str) -> Vec<GlucoseEntry> {
             .unwrap_or_else(|| "NONE".to_string());
 
         out.push(GlucoseEntry {
+            raw_sgv: None,
             id: format!("jg_{}_{}", ts_ms, idx),
             entry_type: "sgv".into(),
             sgv: raw_val.round() as i32,

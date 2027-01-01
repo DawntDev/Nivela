@@ -10,6 +10,7 @@ use tower_http::services::{ServeDir, ServeFile};
 
 use crate::adapters;
 use crate::db::Db;
+use crate::forecast::Forecasts;
 use crate::push::PushService;
 
 #[derive(Clone)]
@@ -22,6 +23,7 @@ pub struct AppState {
     pub low_limit: i32,
     pub high_limit: i32,
     pub tz_offset_secs: i32,
+    pub forecasts: Forecasts,
 }
 
 #[derive(Clone, Debug)]
@@ -137,6 +139,11 @@ pub fn check_device_secret(state: &AppState, headers: &HeaderMap, query_secret: 
         && matches!(state.db.validate_device_token(candidate), Ok(Some(_)))
 }
 
+/// Como [`check_device_secret`], pero sin los nodos Mesh: solo traen lecturas, no deciden cómo se ven.
+pub fn check_person_secret(state: &AppState, headers: &HeaderMap, query_secret: Option<&str>) -> bool {
+    check_device_secret(state, headers, query_secret) && authenticate_mesh_node(state, headers, query_secret).is_none()
+}
+
 pub fn authorize_read(
     state: &AppState,
     headers: &HeaderMap,
@@ -186,6 +193,7 @@ mod tests {
             low_limit: 70,
             high_limit: 180,
             tz_offset_secs: -6 * 3600,
+            forecasts: Forecasts::default(),
         };
         let flags = AdapterFlags {
             enable_nightscout: true,
@@ -1263,6 +1271,113 @@ mod tests {
             .unwrap();
         assert_eq!(resp.status(), StatusCode::UNAUTHORIZED);
 
+        cleanup(&db_path);
+    }
+
+    async fn call(app: &Router, method: Method, uri: &str, secret: &str, body: Value) -> (StatusCode, Value) {
+        let mut request = Request::builder().method(method).uri(uri).header("content-type", "application/json");
+        if !secret.is_empty() {
+            request = request.header("api-secret", secret);
+        }
+        let body = if body.is_null() { Body::empty() } else { Body::from(body.to_string()) };
+        let resp = app.clone().oneshot(request.body(body).unwrap()).await.unwrap();
+        let status = resp.status();
+        (status, serde_json::from_slice(&read_body(resp).await).unwrap_or(Value::Null))
+    }
+
+    async fn token(app: &Router, role: &str) -> String {
+        let (_, code) = call(app, Method::POST, "/api/nivela/devices/pair-code", ADMIN, json!({"role": role})).await;
+        let (_, device) = call(app, Method::POST, "/api/nivela/devices/redeem", "", json!({"code": code["code"]})).await;
+        device["deviceToken"].as_str().unwrap().to_string()
+    }
+
+    const ADMIN: &str = "super-secret-key";
+    const SETTINGS: &str = "/api/nivela/settings";
+
+    #[tokio::test]
+    async fn the_server_sends_the_forecast_and_one_setting_changes_it_for_everyone() {
+        let (app, db_path) = test_router(true);
+        let (phone, node) = (token(&app, "phone").await, token(&app, "mesh-node").await);
+        let now = chrono::Utc::now().timestamp_millis();
+        let days = |from: i64, to: i64| -> Value {
+            (from..to).map(|i| json!({"sgv": 120 + (i % 60 - 30).abs(), "date": now - 60_000 - i * 300_000, "sensorId": "S1"})).collect()
+        };
+        call(&app, Method::POST, "/api/nivela/entries", &phone, days(0, 288 * 12)).await;
+
+        let (_, seen) = call(&app, Method::GET, "/api/nivela/overview?hours=2", "", Value::Null).await;
+        assert_eq!(seen["personalForecast"], false);
+        let points = seen["forecast"].as_array().unwrap();
+        assert_eq!(points.len(), 7, "media hora");
+        assert_eq!(points[0]["date"], seen["latest"]["date"]);
+        assert_eq!(points[0]["mgdl"].as_f64(), seen["latest"]["sgv"].as_f64());
+
+        // Ni quien solo mira ni un nodo lo pueden cambiar
+        let on = json!({"personalForecast": true});
+        for secret in ["", node.as_str(), "wrong"] {
+            assert_eq!(call(&app, Method::PUT, SETTINGS, secret, on.clone()).await.0, StatusCode::UNAUTHORIZED);
+        }
+        let (status, kept) = call(&app, Method::PUT, SETTINGS, ADMIN, on).await;
+        assert_eq!((status, &kept["personalForecast"]), (StatusCode::OK, &json!(true)));
+        let (_, seen) = call(&app, Method::GET, "/api/nivela/overview?hours=2", "", Value::Null).await;
+        assert_eq!(seen["personalForecast"], true);
+        let points = seen["forecast"].as_array().unwrap();
+        assert_eq!(points.len(), 25, "margen a dos horas");
+        assert!(points[12]["line"] == true && points[13]["line"] == false);
+
+        // El teléfono que no sabía del cambio recibe el más reciente; con uno posterior, gana el suyo
+        let old = json!({"personalForecast": false, "changedMs": now - 1000});
+        assert_eq!(call(&app, Method::PUT, SETTINGS, &phone, old).await.1, kept);
+        let newer = json!({"personalForecast": false, "changedMs": kept["changedMs"].as_i64().unwrap() + 1});
+        tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+        assert_eq!(call(&app, Method::PUT, SETTINGS, &phone, newer).await.1["personalForecast"], false);
+
+        // Sigue ahí al reiniciar
+        assert!(Db::open(&db_path).unwrap().settings().changed_ms > kept["changedMs"].as_i64().unwrap());
+        cleanup(&db_path);
+    }
+
+    #[tokio::test]
+    async fn an_old_reading_has_no_forecast() {
+        let (app, db_path) = test_router(true);
+        let now = chrono::Utc::now().timestamp_millis();
+        let entries: Value = (0..12).map(|i| json!({"sgv": 120, "date": now - 660_000 - i * 300_000, "sensorId": "S1"})).collect();
+        call(&app, Method::POST, "/api/nivela/entries", ADMIN, entries).await;
+        let (_, seen) = call(&app, Method::GET, "/api/nivela/overview", "", Value::Null).await;
+        assert_eq!(seen["forecast"], json!([]));
+        cleanup(&db_path);
+    }
+
+    #[tokio::test]
+    async fn mesh_readings_take_the_calibration_of_the_phone() {
+        let (app, db_path) = test_router(true);
+        let (phone, node) = (token(&app, "phone").await, token(&app, "mesh-node").await);
+        let now = chrono::Utc::now().timestamp_millis();
+        let minutes = |m: i64| now - m * 60_000;
+        let path = "/api/nivela/calibrations";
+        let calibration = |b: f64| json!([{"sensorId": "s1", "points": [{"timeMs": minutes(60), "a": 1.0, "b": b}]}]);
+
+        call(&app, Method::POST, "/api/nivela/entries", &phone, json!([{"sgv": 130, "date": minutes(10), "sensorId": "S1"}])).await;
+        assert_eq!(call(&app, Method::PUT, path, &node, calibration(30.0)).await.0, StatusCode::UNAUTHORIZED);
+        assert_eq!(call(&app, Method::PUT, path, &phone, calibration(9e9)).await.0, StatusCode::BAD_REQUEST);
+        assert_eq!(call(&app, Method::PUT, path, &phone, calibration(30.0)).await.1["changed"], true);
+        assert_eq!(call(&app, Method::PUT, path, &phone, calibration(30.0)).await.1["changed"], false);
+
+        let ingest = json!({"nodeId": "n1", "rssi": -50, "entries": [{"sgv": 101, "date": minutes(5), "sensorId": "S1"}]});
+        call(&app, Method::POST, "/api/nivela/mesh/ingest", &node, ingest).await;
+        let seen = |v: Value| (v["sgv"].clone(), v["rawSgv"].clone(), v["delta"].clone());
+        let latest = call(&app, Method::GET, "/api/nivela/overview", "", Value::Null).await.1["latest"].clone();
+        assert_eq!(seen(latest), (json!(131), json!(101), json!(1.0)), "el cambio compara valores calibrados");
+
+        let (_, all) = call(&app, Method::GET, "/api/nivela/entries", "", Value::Null).await;
+        assert_eq!(seen(all["entries"][0].clone()).0, 130, "la del teléfono ya venía calibrada");
+        assert!(all["entries"][0]["rawSgv"].is_null());
+        let (_, all) = call(&app, Method::GET, "/api/v1/entries.json?count=1", "", Value::Null).await;
+        assert_eq!(all[0]["sgv"], 131, "también por Nightscout");
+
+        // Al borrarla en el teléfono vuelve el valor del sensor, porque nunca se perdió
+        call(&app, Method::PUT, path, &phone, json!([{"sensorId": "S1", "points": []}])).await;
+        let latest = call(&app, Method::GET, "/api/nivela/overview", "", Value::Null).await.1["latest"].clone();
+        assert_eq!((latest["sgv"].clone(), latest["rawSgv"].is_null()), (json!(101), true));
         cleanup(&db_path);
     }
 }

@@ -621,6 +621,7 @@ mod tests {
             updated_at: String::new(),
         };
         let mk = |sgv: i32, ts: i64| GlucoseEntry {
+            raw_sgv: None,
             id: "e1".into(),
             entry_type: "sgv".into(),
             sgv,

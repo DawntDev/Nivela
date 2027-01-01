@@ -5,16 +5,17 @@ use axum::extract::{Path, Query, State};
 use axum::http::{header, HeaderMap, StatusCode};
 use axum::response::sse::{Event, KeepAlive, Sse};
 use axum::response::{IntoResponse, Response};
-use axum::routing::{delete, get, patch, post};
+use axum::routing::{delete, get, patch, post, put};
 use axum::{Json, Router};
 use chrono::{DateTime, NaiveDate, Utc};
+use nivela_glucose::{SensorCalibration, SettingsChange};
 use serde::Deserialize;
 use serde_json::{json, Value};
 use tokio_stream::wrappers::BroadcastStream;
 use tokio_stream::StreamExt;
 
 use crate::api::{
-    authorize_read, authenticate_mesh_node, check_device_secret, check_master_admin, AppState,
+    authorize_read, authenticate_mesh_node, check_device_secret, check_master_admin, check_person_secret, AppState,
 };
 use crate::db::random_hex;
 use crate::mesh::{
@@ -34,6 +35,8 @@ pub fn routes() -> Router<AppState> {
         .route("/health", get(handle_health))
         .route("/api/nivela/overview", get(handle_overview))
         .route("/api/nivela/entries", get(handle_get_entries).post(handle_push_entries))
+        .route("/api/nivela/settings", get(handle_get_settings).put(handle_put_settings))
+        .route("/api/nivela/calibrations", put(handle_put_calibrations))
         .route("/api/nivela/sensors", get(handle_list_sensors))
         .route("/api/nivela/report", get(handle_report))
         .route("/api/nivela/export.csv", get(handle_export_csv))
@@ -205,6 +208,13 @@ async fn handle_overview(
 
     let stats = compute_stats(&entries, low, high);
     let agp = compute_agp(&agp_entries, state.tz_offset_secs);
+    let personal_forecast = state.db.settings().personal_forecast;
+    // Aprender de 30 días tarda: no en un hilo que atiende peticiones
+    let forecast = tokio::task::spawn_blocking(move || {
+        state.forecasts.current(&state.db, now_ms, personal_forecast, state.tz_offset_secs)
+    })
+    .await
+    .unwrap_or_default();
 
     Json(OverviewResponse {
         server_time: now_ms,
@@ -219,8 +229,63 @@ async fn handle_overview(
         agp,
         active_sensors,
         mesh_nodes,
+        forecast,
+        personal_forecast,
     })
     .into_response()
+}
+
+async fn handle_get_settings(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<QueryParams>,
+) -> Response {
+    match authorize_read(&state, &headers, q.token.as_deref(), q.secret.as_deref()) {
+        Ok(_) => Json(state.db.settings()).into_response(),
+        Err(code) => (code, Json(json!({"error": "unauthorized"}))).into_response(),
+    }
+}
+
+/// Responde con lo que queda: si otro equipo lo cambió después, lo suyo.
+async fn handle_put_settings(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<QueryParams>,
+    Json(change): Json<SettingsChange>,
+) -> Response {
+    if !check_person_secret(&state, &headers, q.secret.as_deref()) {
+        return (StatusCode::UNAUTHORIZED, Json(json!({"error": "invalid api-secret"}))).into_response();
+    }
+    match state.db.change_settings(change) {
+        Ok((settings, changed)) => {
+            if changed {
+                let _ = state.tx.send("settings".into());
+            }
+            Json(settings).into_response()
+        }
+        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"error": e.to_string()}))).into_response(),
+    }
+}
+
+async fn handle_put_calibrations(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<QueryParams>,
+    Json(sensors): Json<Vec<SensorCalibration>>,
+) -> Response {
+    if !check_person_secret(&state, &headers, q.secret.as_deref()) {
+        return (StatusCode::UNAUTHORIZED, Json(json!({"error": "invalid api-secret"}))).into_response();
+    }
+    match state.db.set_calibrations(sensors) {
+        Ok(changed) => {
+            if changed {
+                state.forecasts.forget();
+                let _ = state.tx.send("calibrations".into());
+            }
+            Json(json!({"ok": true, "changed": changed})).into_response()
+        }
+        Err(e) => (StatusCode::BAD_REQUEST, Json(json!({"error": e}))).into_response(),
+    }
 }
 
 async fn handle_get_entries(

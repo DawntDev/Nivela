@@ -937,6 +937,7 @@ dependencies = [
  "hex",
  "hkdf",
  "http-body-util",
+ "nivela-glucose",
  "p256",
  "rand 0.9.5",
  "reqwest",
@@ -952,6 +953,13 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "url",
+]
+
+[[package]]
+name = "nivela-glucose"
+version = "0.1.0"
+dependencies = [
+ "serde",
 ]
 
 [[package]]

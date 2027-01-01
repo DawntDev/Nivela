@@ -21,12 +21,12 @@ errors: list[str] = []
 warnings: list[str] = []
 
 IMAGE_FILES = {"Dockerfile", ".dockerignore", "docker-compose.yml", ".env.example"}
-SCOPE = ("back/", "web/", "docker/")
+SCOPE = ("back/", "core/glucose/", "web/", "docker/")
 WORKFLOW = ".github/workflows/server-image.yml"
 
 # They decide what runs on people's servers
 REVIEW = IMAGE_FILES | {
-    "docker/publish.sh", "back/scripts/backup.sh", "back/Dockerfile", "back/Cargo.toml", "back/Cargo.lock",
+    "docker/publish.sh", "back/scripts/backup.sh", "back/Dockerfile", "back/Cargo.toml", "back/Cargo.lock", "core/glucose/Cargo.toml",
     "back/src/main.rs", "back/src/health.rs", "web/package.json", "web/pnpm-lock.yaml", "web/pnpm-workspace.yaml", "web/vite.config.ts", "web/index.html",
     "web/public/sw.js",
 }
@@ -193,7 +193,7 @@ def check_settings(root: Path) -> None:
             errors.append(f"docker-compose.yml has a line that is not allowed: {show(line)}")
 
     ignored = [s.strip() for s in text(".dockerignore").splitlines() if s.strip() and not s.startswith("#")]
-    allowed = {"!back/Cargo.toml", "!back/Cargo.lock", "!back/src", "!web", "!LICENSE.txt"}
+    allowed = {"!back/Cargo.toml", "!back/Cargo.lock", "!back/src", "!core/glucose/Cargo.toml", "!core/glucose/src", "!web", "!LICENSE.txt"}
     if ignored[:1] != ["*"] or {s for s in ignored if s.startswith("!")} - allowed or not {"web/.env", "web/.env.*", "web/node_modules", "web/dist"} <= set(ignored):
         errors.append(".dockerignore lets other files into the image")
 
@@ -202,9 +202,9 @@ def check_settings(root: Path) -> None:
 
     try:
         package = json.loads(text("web/package.json") or "{}")
-        cargo = tomllib.loads(text("back/Cargo.toml"))
+        manifests = {name: tomllib.loads(text(name)) for name in ("back/Cargo.toml", "core/glucose/Cargo.toml")}
     except ValueError as e:
-        errors.append(f"web/package.json or back/Cargo.toml cannot be read: {show(str(e))}")
+        errors.append(f"web/package.json or a Cargo.toml cannot be read: {show(str(e))}")
         return
     if package.get("scripts") != NPM_SCRIPTS:
         errors.append("web/package.json changes the commands that run while installing or building")
@@ -214,12 +214,16 @@ def check_settings(root: Path) -> None:
         for name, version in package.get(group, {}).items():
             if not re.fullmatch(r"[\^~]?\d+(\.\d+){0,2}(-[\w.]+)?", str(version)):
                 errors.append(f"web/package.json: {show(name)} does not come from the npm registry: {show(str(version))}")
-    if extra := cargo.keys() - {"package", "dependencies", "dev-dependencies"}:
-        errors.append(f"back/Cargo.toml has sections that are not allowed: {show(', '.join(sorted(extra)))}")
-    for group in ("dependencies", "dev-dependencies"):
-        for name, spec in cargo.get(group, {}).items():
-            if isinstance(spec, dict) and spec.keys() - {"version", "features", "default-features", "optional"}:
-                errors.append(f"back/Cargo.toml: {show(name)} does not come from crates.io or uses another name")
+    for manifest, cargo in manifests.items():
+        if extra := cargo.keys() - {"package", "dependencies", "dev-dependencies"}:
+            errors.append(f"{manifest} has sections that are not allowed: {show(', '.join(sorted(extra)))}")
+        for group in ("dependencies", "dev-dependencies"):
+            for name, spec in cargo.get(group, {}).items():
+                # The only crate of this repository, audited like the rest of the server
+                if (manifest, group, name) == ("back/Cargo.toml", "dependencies", "nivela-glucose") and spec == {"path": "../core/glucose"}:
+                    continue
+                if isinstance(spec, dict) and spec.keys() - {"version", "features", "default-features", "optional"}:
+                    errors.append(f"{manifest}: {show(name)} does not come from crates.io or uses another name")
 
     scripts, rest = set(), []
     for line in text("web/pnpm-workspace.yaml").splitlines():
@@ -236,7 +240,7 @@ def crates(root: Path) -> set[str]:
         return found
     for p in tomllib.loads(path.read_text(encoding="utf-8")).get("package", []):
         source = p.get("source")
-        if source != "registry+https://github.com/rust-lang/crates.io-index" and not (p["name"] == "nivela-back" and source is None):
+        if source != "registry+https://github.com/rust-lang/crates.io-index" and not (p["name"] in {"nivela-back", "nivela-glucose"} and source is None):
             errors.append(f"The crate {show(p['name'])} does not come from crates.io: {show(str(source))}")
         found.add(f"{p['name']} {p['version']} (crates.io)")
     return found

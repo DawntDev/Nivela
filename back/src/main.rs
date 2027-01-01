@@ -1,6 +1,7 @@
 mod adapters;
 mod api;
 mod db;
+mod forecast;
 mod health;
 mod mesh;
 mod model;
@@ -127,6 +128,7 @@ async fn main() {
         low_limit,
         high_limit,
         tz_offset_secs,
+        forecasts: Default::default(),
     };
 
     let app = build_router(state, flags.clone(), web_dist.clone());

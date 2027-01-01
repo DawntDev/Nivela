@@ -3,6 +3,8 @@
 !back/Cargo.toml
 !back/Cargo.lock
 !back/src
+!core/glucose/Cargo.toml
+!core/glucose/src
 !web
 web/node_modules
 web/dist

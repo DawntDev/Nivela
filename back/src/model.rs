@@ -1,6 +1,7 @@
 use std::collections::BTreeMap;
 
 use chrono::{DateTime, FixedOffset};
+use nivela_glucose::forecast::ForecastPoint;
 use serde::{Deserialize, Serialize};
 
 /// Sensor-agnostic CGM reading (Nightscout-compatible JSON shape).
@@ -13,6 +14,9 @@ pub struct GlucoseEntry {
     #[serde(rename = "type", default = "default_entry_type")]
     pub entry_type: String,
     pub sgv: i32,
+    /// Lo que dio el sensor, cuando `sgv` ya lleva la calibración del teléfono. Nunca se recibe ni se guarda.
+    #[serde(rename = "rawSgv", skip_deserializing, skip_serializing_if = "Option::is_none")]
+    pub raw_sgv: Option<i32>,
     #[serde(default)]
     pub date: i64, // epoch ms
     #[serde(rename = "dateString", default)]
@@ -274,6 +278,11 @@ pub struct OverviewResponse {
     pub active_sensors: Vec<String>,
     #[serde(rename = "meshNodes")]
     pub mesh_nodes: Vec<MeshNode>,
+    /// Vacía si la última lectura es vieja o no hay de dónde sacar una tendencia.
+    pub forecast: Vec<ForecastPoint>,
+    /// Si la predicción usa el historial de la persona.
+    #[serde(rename = "personalForecast")]
+    pub personal_forecast: bool,
 }
 
 pub fn direction_from_rate(mgdl_per_min: f64) -> &'static str {
@@ -516,6 +525,7 @@ mod tests {
 
     fn mk(ts: i64, sgv: i32) -> GlucoseEntry {
         GlucoseEntry {
+            raw_sgv: None,
             id: format!("e_{ts}"),
             entry_type: "sgv".into(),
             sgv,

@@ -17,7 +17,7 @@ for stream in (sys.stdout, sys.stderr):
     stream.reconfigure(encoding="utf-8")
 
 REPO = "DawntDev/Nivela"
-OWN_CRATES = {"nivela-mesh", "nivela-mesh-esp32", "nivela-core"}
+OWN_CRATES = {"nivela-mesh", "nivela-mesh-esp32", "nivela-core", "nivela-glucose"}
 errors: list[str] = []
 warnings: list[str] = []
 
@@ -69,7 +69,7 @@ RULES = [
     ("abre conexiones", r"\b(EspHttpConnection|EspWebSocketClient|EspMqttClient|EspTls|EspHttpServer|esp_http_client\w*)\b", {"mesh/esp32/src/net.rs"}),
     ("abre un puerto", r"\bTcpListener\b", {"mesh/src/relay.rs", PHONE_SERVER}),
     ("usa sockets directos", r"\blibc::(socket|connect|sendto|sendmsg)\b", {"mesh/src/hci_monitor.rs"}),
-    ("usa código de otra carpeta", r"\bpath\s*=\s*\"(?!(\.\./)?\.\./core\"|(src/)?\w+(/\w+)?\.rs\")", set()),
+    ("usa código de otra carpeta", r"\bpath\s*=\s*\"(?!(\.\./)?\.\./core\"|glucose\"|(src/)?\w+(/\w+)?\.rs\")", set()),
     ("mete contenido de otro archivo", r"\binclude(_bytes|_str)?!|proc-macro\s*=|^\s*build\s*=\s*\"", {"core/src/clarity/tests.rs"}),
     ("ejecuta programas o carga código", r"getRuntime\(|ProcessBuilder|DexClassLoader|PathClassLoader|System\.load|\bWebView\b|\bSocket\(", set()),
     ("abre conexiones", r"HttpURLConnection|okhttp|java\.net\.http", {

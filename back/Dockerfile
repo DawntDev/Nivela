@@ -1,13 +1,16 @@
+# Server only, without the web. From the repository root, because it also uses core/glucose/:
+#   docker build -f back/Dockerfile -t nivela-back .
 FROM rust:1-slim-bookworm AS builder
 WORKDIR /src
+COPY core/glucose /core/glucose
 
 # Build dependencies first for layer caching
-COPY Cargo.toml ./
-RUN mkdir -p src && echo "fn main() {}" > src/main.rs && cargo build --release && rm -rf src
+COPY back/Cargo.toml back/Cargo.lock ./
+RUN mkdir -p src && echo "fn main() {}" > src/main.rs && cargo build --release --locked && rm -rf src
 
 # Build real application and run unit tests
-COPY src ./src
-RUN touch src/main.rs && cargo test --release && cargo build --release
+COPY back/src ./src
+RUN touch src/main.rs && cargo test --release --locked && cargo build --release --locked
 
 FROM debian:bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates tzdata && rm -rf /var/lib/apt/lists/*

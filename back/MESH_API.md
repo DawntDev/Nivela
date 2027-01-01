@@ -82,7 +82,23 @@ Envía lecturas de glucosa (`entries[]`, mismo formato agnóstico que `/api/nive
 - El valor que manda el teléfono tiene prioridad sobre el de un nodo, llegue antes o después.
 - Si varios nodos reportan la misma lectura, se conserva la primera, con el `node_id` y `rssi` de mejor señal.
 - Con `400`, `413`, `422` o `500` el nodo parte el lote para encontrar la lectura que falla. Con cualquier otro error espera y reintenta.
+- La lectura se guarda como la dio el sensor. Si el teléfono mandó su calibración, `sgv` la lleva aplicada en todas las respuestas y `rawSgv` trae el valor original.
 - Emite evento SSE `"entries"` (o `"mesh"` si solo hubo cambios de señal).
+
+---
+
+### Calibraciones del teléfono
+
+`PUT /api/nivela/calibrations` (administrador o teléfono; un nodo recibe `401`)
+
+```json
+[{ "sensorId": "x22000DEMO1", "past": false, "points": [{ "timeMs": 1766966400000, "a": 1.05, "b": -4.0 }] }]
+```
+
+- `valor · a + b`, en mg/dL. Pierde fuerza con el tiempo igual que en el teléfono: a los 5,5 días cuenta la mitad.
+- Cada lectura usa la última calibración anterior a ella; con `past: true`, la última vale para todas.
+- Sustituye las de los sensores que vienen. Con `points: []` se borran. Responde `{"ok":true,"changed":true}`.
+- La cuenta está en `core/glucose/src/calibration.rs`, y el servidor del teléfono tiene la misma ruta.
 
 ---
 

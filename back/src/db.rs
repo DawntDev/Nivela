@@ -1,9 +1,13 @@
 use std::path::Path;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, RwLock};
 
 use chrono::{DateTime, Duration, Utc};
+use nivela_glucose::forecast::ForecastReading;
+use nivela_glucose::{Calibrations, SensorCalibration, SettingsChange, SharedSettings};
 use rand::RngCore;
 use rusqlite::{params, Connection, OptionalExtension};
+use serde::de::DeserializeOwned;
+use serde::Serialize;
 use sha2::{Digest, Sha256};
 
 use crate::mesh::{
@@ -25,7 +29,18 @@ const SAME_ID_WINDOW_MS: i64 = 10 * 60_000;
 #[derive(Clone)]
 pub struct Db {
     conn: Arc<Mutex<Connection>>,
+    /// Lo que el teléfono comparte con este servidor. Está también en `server_meta`.
+    shared: Arc<RwLock<Shared>>,
 }
+
+#[derive(Default)]
+struct Shared {
+    settings: SharedSettings,
+    calibrations: Calibrations,
+}
+
+const SETTINGS_KEY: &str = "shared_settings";
+const CALIBRATIONS_KEY: &str = "calibrations";
 
 impl Db {
     pub fn open(path: &Path) -> rusqlite::Result<Self> {
@@ -173,9 +188,80 @@ impl Db {
 
         ensure_mesh_node_columns(&conn)?;
 
-        Ok(Self {
+        let db = Self {
             conn: Arc::new(Mutex::new(conn)),
-        })
+            shared: Arc::default(),
+        };
+        {
+            let mut shared = db.shared.write().expect("shared settings poisoned");
+            shared.settings = db.read_json(SETTINGS_KEY)?;
+            shared.calibrations = db.read_json(CALIBRATIONS_KEY)?;
+        }
+        Ok(db)
+    }
+
+    fn read_json<T: DeserializeOwned + Default>(&self, key: &str) -> rusqlite::Result<T> {
+        Ok(self.get_meta(key)?.and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default())
+    }
+
+    fn write_json(&self, key: &str, value: &impl Serialize) -> rusqlite::Result<()> {
+        let text = serde_json::to_string(value).map_err(|e| rusqlite::Error::ToSqlConversionFailure(e.into()))?;
+        self.set_meta(key, &text)
+    }
+
+    pub fn settings(&self) -> SharedSettings {
+        self.shared.read().expect("shared settings poisoned").settings
+    }
+
+    /// Devuelve lo que queda guardado, que puede ser un cambio más reciente, y si algo cambió.
+    pub fn change_settings(&self, change: SettingsChange) -> rusqlite::Result<(SharedSettings, bool)> {
+        let mut shared = self.shared.write().expect("shared settings poisoned");
+        let mut settings = shared.settings;
+        let changed = settings.receive(change, Utc::now().timestamp_millis());
+        if changed {
+            self.write_json(SETTINGS_KEY, &settings)?;
+            shared.settings = settings;
+        }
+        Ok((settings, changed))
+    }
+
+    /// Las calibraciones que el teléfono tiene de sus sensores. Cierto si algo cambió.
+    pub fn set_calibrations(&self, incoming: Vec<SensorCalibration>) -> Result<bool, String> {
+        let mut shared = self.shared.write().expect("shared settings poisoned");
+        let mut calibrations = shared.calibrations.clone();
+        let changed = calibrations.set(incoming)?;
+        if changed {
+            self.write_json(CALIBRATIONS_KEY, &calibrations).map_err(|e| e.to_string())?;
+            shared.calibrations = calibrations;
+        }
+        Ok(changed)
+    }
+
+    /// Las lecturas de los nodos se guardan como las dio el sensor y se calibran al leerlas: así un cambio en el
+    /// teléfono vale también para las anteriores. Las del teléfono ya vienen calibradas.
+    fn calibrated(&self, mut entries: Vec<GlucoseEntry>) -> Vec<GlucoseEntry> {
+        let shared = self.shared.read().expect("shared settings poisoned");
+        for e in entries.iter_mut().filter(|e| e.source == "mesh") {
+            if let Some(sgv) = shared.calibrations.apply(&e.sensor_id, e.date, e.sgv) {
+                e.raw_sgv = Some(std::mem::replace(&mut e.sgv, sgv));
+            }
+        }
+        entries
+    }
+
+    /// Lo justo de cada lectura para la predicción: el sensor, la hora y el valor calibrado.
+    pub fn forecast_readings(&self, since_ms: i64) -> rusqlite::Result<Vec<(String, ForecastReading)>> {
+        let shared = self.shared.read().expect("shared settings poisoned");
+        let conn = self.conn.lock().expect("db mutex poisoned");
+        let mut stmt = conn.prepare_cached(
+            "SELECT sensor_id, timestamp_ms, sgv, source = 'mesh' FROM glucose_entries WHERE timestamp_ms >= ?1 ORDER BY timestamp_ms",
+        )?;
+        let rows = stmt.query_map(params![since_ms], |row| {
+            let (sensor, time_ms, sgv): (String, i64, i32) = (row.get(0)?, row.get(1)?, row.get(2)?);
+            let seen = if row.get(3)? { shared.calibrations.apply(&sensor, time_ms, sgv) } else { None };
+            Ok((sensor, ForecastReading { time_ms, mgdl: seen.unwrap_or(sgv).into() }))
+        })?;
+        rows.collect()
     }
 
     pub fn upsert_entries(&self, mut incoming: Vec<GlucoseEntry>) -> rusqlite::Result<usize> {
@@ -184,6 +270,10 @@ impl Db {
         }
         incoming.sort_by_key(|e| e.date);
 
+        let shared = self.shared.read().expect("shared settings poisoned");
+        let seen = |mesh: bool, sensor: &str, time_ms: i64, sgv: i32| {
+            mesh.then(|| shared.calibrations.apply(sensor, time_ms, sgv)).flatten().unwrap_or(sgv)
+        };
         let mut conn = self.conn.lock().expect("db mutex poisoned");
         let tx = conn.transaction()?;
         let mut inserted = 0usize;
@@ -235,31 +325,36 @@ impl Db {
             // point only when less than 3 minutes of sensor history exists.
             if e.delta == 0.0 || e.direction.is_empty() || e.direction == "NONE" {
                 let target_5m = e.date - 5 * 60_000;
+                // Con la calibración puesta, para no comparar un valor calibrado con otro que no lo está
+                let to_prev = |row: &rusqlite::Row<'_>| {
+                    let (ts, sgv): (i64, i32) = (row.get(0)?, row.get(1)?);
+                    Ok((ts, seen(row.get(2)?, &e.sensor_id, ts, sgv)))
+                };
                 let prev_5m: Option<(i64, i32)> = tx
                     .query_row(
-                        "SELECT timestamp_ms, sgv FROM glucose_entries
+                        "SELECT timestamp_ms, sgv, source = 'mesh' FROM glucose_entries
                          WHERE sensor_id = ?1 AND timestamp_ms <= ?2 AND timestamp_ms >= ?3
                          ORDER BY ABS(timestamp_ms - ?4) ASC LIMIT 1",
                         params![e.sensor_id, e.date - 3 * 60_000, e.date - 15 * 60_000, target_5m],
-                        |row| Ok((row.get(0)?, row.get(1)?)),
+                        to_prev,
                     )
                     .optional()?;
                 let prev = match prev_5m {
                     Some(p) => Some(p),
                     None => tx
                         .query_row(
-                            "SELECT timestamp_ms, sgv FROM glucose_entries
+                            "SELECT timestamp_ms, sgv, source = 'mesh' FROM glucose_entries
                              WHERE sensor_id = ?1 AND timestamp_ms <= ?2 AND timestamp_ms >= ?3
                              ORDER BY timestamp_ms DESC LIMIT 1",
                             params![e.sensor_id, e.date - SAME_READING_MS, e.date - 15 * 60_000],
-                            |row| Ok((row.get(0)?, row.get(1)?)),
+                            to_prev,
                         )
                         .optional()?,
                 };
                 if let Some((prev_ts, prev_sgv)) = prev {
                     let dt_min = (e.date - prev_ts) as f64 / 60_000.0;
                     if dt_min > 0.0 {
-                        let diff = f64::from(e.sgv - prev_sgv);
+                        let diff = f64::from(seen(e.source == "mesh", &e.sensor_id, e.date, e.sgv) - prev_sgv);
                         if e.delta == 0.0 {
                             e.delta = (diff * 10.0).round() / 10.0;
                         }
@@ -320,7 +415,9 @@ impl Db {
             .query_map(params![since_ms, limit as i64], row_to_entry)?
             .collect::<rusqlite::Result<_>>()?;
         entries.reverse();
-        Ok(entries)
+        drop(stmt);
+        drop(conn);
+        Ok(self.calibrated(entries))
     }
 
     pub fn get_entries_range(
@@ -331,7 +428,7 @@ impl Db {
         limit: usize,
     ) -> rusqlite::Result<Vec<GlucoseEntry>> {
         let conn = self.conn.lock().expect("db mutex poisoned");
-        if let Some(sensor) = sensor_id.filter(|s| !s.trim().is_empty()) {
+        let entries: rusqlite::Result<Vec<_>> = if let Some(sensor) = sensor_id.filter(|s| !s.trim().is_empty()) {
             let mut stmt = conn.prepare(
                 r#"
                 SELECT id, timestamp_ms, sgv, direction, delta, device,
@@ -358,8 +455,11 @@ impl Db {
             )?;
             let rows = stmt.query_map(params![from_ms, to_ms, limit as i64], row_to_entry)?;
             rows.collect()
-        }
+        };
+        drop(conn);
+        Ok(self.calibrated(entries?))
     }
+
 
     pub fn list_sensors(&self, since_ms: Option<i64>) -> rusqlite::Result<Vec<SensorSummary>> {
         let conn = self.conn.lock().expect("db mutex poisoned");
@@ -464,7 +564,10 @@ impl Db {
             "#,
         )?;
         let rows = stmt.query_map(params![count as i64], row_to_entry)?;
-        rows.collect()
+        let entries = rows.collect::<rusqlite::Result<_>>()?;
+        drop(stmt);
+        drop(conn);
+        Ok(self.calibrated(entries))
     }
 
     pub fn latest_entry(&self) -> rusqlite::Result<Option<GlucoseEntry>> {
@@ -1574,6 +1677,7 @@ fn row_to_push_sub(row: &rusqlite::Row<'_>) -> rusqlite::Result<PushSubscription
 
 fn row_to_entry(row: &rusqlite::Row<'_>) -> rusqlite::Result<GlucoseEntry> {
     Ok(GlucoseEntry {
+        raw_sgv: None,
         id: row.get(0)?,
         entry_type: "sgv".into(),
         date: row.get(1)?,
@@ -1614,6 +1718,7 @@ mod tests {
 
         let base = 1_798_519_000_000_i64;
         let e1 = GlucoseEntry {
+            raw_sgv: None,
             id: "x22000DEMO1#1".into(),
             entry_type: "sgv".into(),
             sgv: 110,
@@ -1668,6 +1773,7 @@ mod tests {
 
         let base = 1_798_519_000_000_i64;
         let mk = |id: &str, sid: &str, ts: i64, sgv: i32| GlucoseEntry {
+            raw_sgv: None,
             id: id.into(),
             entry_type: "sgv".into(),
             sgv,
@@ -1733,6 +1839,7 @@ mod tests {
             .iter()
             .enumerate()
             .map(|(i, &sgv)| GlucoseEntry {
+                raw_sgv: None,
                 id: format!("t_{i}"),
                 entry_type: "sgv".into(),
                 sgv,
@@ -1762,6 +1869,7 @@ mod tests {
 
     fn entry(id: &str, date: i64, sgv: i32, node: &str, source: &str, rssi: Option<i32>) -> GlucoseEntry {
         GlucoseEntry {
+            raw_sgv: None,
             id: id.into(),
             entry_type: "sgv".into(),
             sgv,
