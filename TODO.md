@@ -148,7 +148,23 @@
   - [ ] Conectar el resto de familias ya portadas en `core/src/drivers/` (Libre 2/2+/3/3+ con NFC en Kotlin, Dexcom G7/ONE+, Sibionics GS1/2/3, Accu-Chek, CareSens Air y drivers abiertos).
 - [ ] **Almacenamiento local nativo de lecturas:** reemplazar el formato binario C++ (`SensorGlucoseData`) por SQLite / `nivela-core` con migración automática del historial existente en el teléfono.
 - [ ] **Reemplazar las últimas 4 pantallas clásicas de `NivelaBridge.Screen`:** asistente nativo de emparejado QR/NFC para sensores no-AiDEX, calibración capilar nativa, vista técnica de sensores y compatibilidad avanzada.
-- [ ] **Definir futuro de Wear OS (`wear`)** (reescribir en Wear Compose o separar) y retirar definitivamente `tk.glucodata.*` Java + C++ `libg.so`.
+- [x] **Quitar el chat de ChatGPT de Juggluco y su servidor de consola** (`cpp/jgchat/`, `cpp/cmdline/`): ~296 000 líneas de C/C++ y Java menos (de 604 000 a 308 000). El lector de JSON de terceros se queda en `net/clarity/vendor/` hasta borrar el C++ de Clarity.
+- [x] **Rutas de Nightscout del motor de Juggluco, en el servidor embebido** (`core/src/embedded_server/nightscout.rs`), solo para leer: clave en SHA-1, diario como *treatments*, filtros de fecha, `/pebble`, API v2 y v3.
+- [ ] **Idea: consultar los datos de Nivela desde una IA (MCP / *code mode*).** Sustituye al chat retirado sin meter un asistente dentro de la app:
+  - Servidor MCP de solo lectura sobre `/api/nivela/*` (en `back/` y, si cabe, en el servidor embebido), para usarlo con el asistente que cada quien elija. Nada sale del servidor sin que el usuario lo conecte.
+  - Con *code mode*, la IA escribe código contra una API tipada en vez de pedir las lecturas una a una.
+  - Funciones del chat anterior que valen como referencia: lecturas por intervalo, línea de tiempo con comidas e insulina, estadísticas, huecos sin lecturas, calibraciones, gráficas y archivos. El código sigue en el historial de git (`4eb6f5d7`, `app/Common/src/main/cpp/jgchat/src/tools.cpp`).
+- [ ] **App de reloj propia (Wear OS):** la estructura está en `app/Watch/` (compila y se abre, aún no recibe datos). Qué falta y en qué orden: `app/Watch/README.md`. Después, retirar `wear` y `small` de Juggluco.
+- [x] **Dexcom Clarity en Rust y Kotlin** (`core/src/clarity/`, `data/ClarityUploader.kt`, Ajustes → Avanzado). Las claves de la app Dexcom G7 van dentro del APK, como en Juggluco: se ponen en `app/Common/src/mobile/assets/clarity.mat` antes de compilar (git lo ignora, nunca van al repo). Sin ese archivo, la app lo pide.
+- [ ] **Poner las claves de Clarity en la app.** Falta el archivo `clarity.mat` (3 368 bytes). Guía: [formato y claves](https://github.com/ctqvva/JugglucoNG/blob/main/docs/dexcom-clarity.md) y [cómo sacarlo](https://github.com/ctqvva/JugglucoNG/blob/main/docs/reverse-engineering/clarity.md).
+  1. Sacar `lib/arm64-v8a/liblibre_receiver_skb.so` del APK de Juggluco 11.5.6 (la 11.4.1 no la trae) y comprobar que su SHA-256 es el que da la guía.
+  2. Compilar `tools/clarity-material.cpp` de JugglucoNG con el NDK (`aarch64-linux-android26-clang++`; la orden completa está en la guía).
+  3. Copiar el programa y la librería a `/data/local/tmp/` de un teléfono o emulador ARM64, ejecutarlo y traer `clarity.mat` con `adb pull`.
+  4. Dejarlo en `app/Common/src/mobile/assets/clarity.mat` y compilar. En Ajustes → Avanzado → Dexcom Clarity ya no debe aparecer la fila «Claves».
+  - Ni la librería ni `clarity.mat` van al repo (están en `.gitignore`). Las claves son de Dexcom y se pueden sacar de cualquier APK que las lleve: tenerlo en cuenta antes de publicar uno.
+- [ ] **Confirmar Clarity con una subida real** (con las claves puestas y una cuenta de Dexcom): entrar, subir lecturas y registros, y verlos en la web de Clarity. Después, borrar el C++ de `net/clarity/`, `ClarityLogin.java` y su ajuste clásico.
+- [ ] **LibreView (`net/libreview/`):** solo sube lecturas de sensores Libre 2 y 3; las de AiDEX, Dexcom y las demás familias no. Para el médico, el reporte en PDF sirve con cualquier sensor.
+- [ ] Retirar definitivamente `tk.glucodata.*` Java + C++ `libg.so`.
 
 ### 🍎 Fase 5 — App nativa de iOS (`ios/`)
 > **Objetivo:** app nativa en **Swift + SwiftUI** reutilizando `nivela-core` (Rust `staticlib` → `NivelaCore.xcframework` vía UniFFI, cuyos bindings Swift ya genera `.github/workflows/core-ci.yml`).
