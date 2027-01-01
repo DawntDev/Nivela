@@ -32,3 +32,7 @@ mesh/android/.kotlin/
 .DS_Store
 .idea/
 *.swp
+
+# Claves de Dexcom: nunca al repositorio
+clarity.mat
+liblibre_receiver_skb.so

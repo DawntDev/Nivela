@@ -66,15 +66,6 @@
         android:theme="@style/AppTheme.Base"
         tools:replace="android:icon,android:label">
         <service android:name=".ActivityImportJob" android:exported="true" android:permission="android.permission.BIND_JOB_SERVICE" />
-        <provider
-            android:name="tk.glucodata.JugglucoChat$ExportProvider"
-            android:authorities="${applicationId}.chat.exports"
-            android:exported="false"
-            android:grantUriPermissions="true">
-            <meta-data
-                android:name="android.support.FILE_PROVIDER_PATHS"
-                android:resource="@xml/juggluco_chat_export_paths" />
-        </provider>
 
         <receiver
             android:name=".GlucoseWidget"
@@ -142,6 +133,15 @@
             </intent-filter>
         </activity>
         <!-- Alarma a pantalla completa. Tarea propia y fuera de recientes: al cerrarla no arrastra el panel. -->
+        <activity
+            android:name="dev.dawnt.nivela.ClarityLoginActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:label="@string/nivela_name"
+            android:taskAffinity="${applicationId}.nivela"
+            android:theme="@style/Theme.Nivela"
+            android:windowSoftInputMode="adjustResize" />
         <activity
             android:name="dev.dawnt.nivela.alarm.NivelaAlarmActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"

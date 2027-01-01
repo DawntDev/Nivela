@@ -136,6 +136,29 @@ const headings = [
 
   <VideoWalkthrough client:visible video={WALKTHROUGHS.find((v) => v.id === 'app-servidor-embebido')!} compact />
 
+  <h2 id="clarity">Dexcom Clarity</h2>
+  <p>
+    Sube tus lecturas a tu cuenta de <strong>Dexcom Clarity</strong>, para que tu clínica las vea ahí. Está en
+    <strong>Ajustes → Avanzado → Dexcom Clarity</strong> y funciona con cualquier sensor conectado a este teléfono.
+  </p>
+  <p>
+    Entra con tu cuenta en la página de Dexcom. Nivela no guarda tu contraseña.
+  </p>
+  <p>
+    Si además te pide un archivo de claves, tu versión de Nivela se compiló sin ellas. Dexcom solo acepta lecturas firmadas
+    con las claves de su app: elige un <code>clarity.mat</code> con el formato de
+    <a href="https://github.com/ctqvva/JugglucoNG/blob/main/docs/dexcom-clarity.md">JugglucoNG</a>, que explica de dónde salen.
+  </p>
+  <p>
+    Al encender <strong>Subir lecturas</strong> se mandan las últimas dos semanas y después las nuevas, una cada 5 minutos.
+    Si quieres, también sube la comida, la insulina, los pinchazos y las notas que registras.
+  </p>
+  <p>
+    <strong>No es un servicio oficial de Dexcom</strong> y puede dejar de funcionar. En Clarity las lecturas aparecen como
+    de un Dexcom G7 aunque uses otro sensor: díselo a tu médico. Si solo necesitas llevarle tus datos, el reporte en PDF de
+    <strong>Historial</strong> sirve con cualquier sensor y no pide claves.
+  </p>
+
   <h2 id="widgets">Widgets</h2>
   <p>Hay dos para la pantalla de inicio: uno de <strong>2×1</strong> con la cifra y otro de <strong>4×2</strong> con la curva.</p>
 </DocsLayout>

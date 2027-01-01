@@ -15,9 +15,11 @@ path = "src/bin/uniffi_bindgen.rs"
 required-features = ["bindgen"]
 
 [features]
-default = ["embedded-server", "bindgen"]
+default = ["embedded-server", "clarity", "bindgen"]
 # Servidor HTTP que lleva dentro la app del teléfono
 embedded-server = ["dep:sha1"]
+# Subida a Dexcom Clarity desde la app del teléfono
+clarity = ["dep:base64ct", "dep:flate2", "dep:hmac"]
 # Generador del código para Kotlin y Swift
 bindgen = ["uniffi/cli", "uniffi/cargo-metadata"]
 # Lo que comparten los nodos Mesh de computadora (`mesh/src`) y de Android (`mesh/android`)
@@ -27,8 +29,11 @@ libre3-whitebox-ffi = []
 
 [dependencies]
 aes = "0.8"
+base64ct = { version = "1", features = ["alloc"], optional = true }
 cfb-mode = "0.8"
 chrono = { version = "0.4", features = ["serde"] }
+flate2 = { version = "1", optional = true }
+hmac = { version = "0.12", optional = true }
 md-5 = "0.10"
 p256 = { version = "0.13", features = ["arithmetic"] }
 serde = { version = "1", features = ["derive"] }

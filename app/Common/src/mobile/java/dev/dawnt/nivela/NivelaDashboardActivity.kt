@@ -7,6 +7,7 @@ import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
@@ -90,6 +91,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
+import java.io.InputStream
 import java.io.OutputStream
 import tk.glucodata.NivelaBridge
 import tk.glucodata.NivelaBridge.Screen
@@ -354,6 +356,23 @@ class NivelaDashboardActivity : ComponentActivity(), NivelaActions {
     override suspend fun updateMeshNode(nodeId: String): ServerProblem? =
         graph.updateMeshNode(nodeId)
 
+    override fun clarityLogin() = startActivity(Intent(this, ClarityLoginActivity::class.java))
+
+    override fun clarityLogout() {
+        update { it.copy(clarity = false) }
+        graph.scope.launch { graph.clarity.signOut() }
+    }
+
+    override fun clarityKeys(file: Uri) {
+        graph.scope.launch {
+            // Un archivo de claves pesa 3 kB: de uno enorme elegido por error basta el principio para rechazarlo
+            val bytes = withContext(Dispatchers.IO) {
+                runCatching { contentResolver.openInputStream(file)?.use { input -> ByteArray(64 * 1024).let { it.copyOf(maxOf(0, input.readFully(it))) } } }.getOrNull()
+            }
+            graph.clarity.importKeys(bytes ?: ByteArray(0))
+        }
+    }
+
     override fun requestWifiLocationPermission() {
         asking = null
         ask.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
@@ -387,6 +406,17 @@ class NivelaDashboardActivity : ComponentActivity(), NivelaActions {
         /** Abre Nivela directo en el modo mesita (usado por todas las alarmas). */
         fun bedside(context: Context): Intent = Intent(context, NivelaDashboardActivity::class.java).setAction(BEDSIDE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
+}
+
+/** Llena [into] hasta donde alcance y dice cuánto leyó. */
+private fun InputStream.readFully(into: ByteArray): Int {
+    var size = 0
+    while (size < into.size) {
+        val n = read(into, size, into.size - size)
+        if (n < 0) break
+        size += n
+    }
+    return size
 }
 
 /** Lo que la pantalla pide, con la cámara de verdad detrás de [readLabel]. */

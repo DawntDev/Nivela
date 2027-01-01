@@ -37,3 +37,8 @@
 #	void summaryready() ;
 #}
 
+
+# nivela-core (Rust) is called through JNA, which finds classes, fields and callbacks by name.
+-keep class com.sun.jna.** { *; }
+-keep class * implements com.sun.jna.** { *; }
+-dontwarn java.awt.**
