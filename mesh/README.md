@@ -120,6 +120,8 @@ Si no indicas `--relay-key`, el instalador crea una y la muestra al terminar. Lo
 
 Para actualizar, descarga el APK nuevo de GitHub Releases. Si Android no deja instalarlo encima, desinstala el anterior y vincula el nodo otra vez.
 
+Desde la versión siguiente a la 0.2.6 la app se llama `com.dawnt.nivela.mesh` por dentro y Android la instala aparte. Desinstala la vieja, o el teléfono tendrá dos nodos a la vez, y vincula la nueva.
+
 ### ESP32
 Consulta [esp32/README.md](esp32/README.md) para preparar una placa como nodo.
 

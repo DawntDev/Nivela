@@ -11,7 +11,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "dev.dawnt.nivela.mesh"
+        applicationId = "com.dawnt.nivela.mesh"
         minSdk = 26
         targetSdk = 35
         versionCode = 7

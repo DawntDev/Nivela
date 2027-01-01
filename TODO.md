@@ -98,7 +98,7 @@
 - [x] Leer la glucosa de AiDEX X / LinX desde su anuncio, sin conectarse al sensor, en computadoras y Android.
 - [x] Comando `nivela` en cada nodo (`status` con PID, CPU, RAM y red, `log`, `capture`, `start`, `stop`, `restart`, `update`, `deactivate`) y botón **Actualizar** a distancia en la app y la web, con comprobación SHA-256.
 - [x] Revisión de seguridad de las PR en `mesh/` y `core/`: direcciones nuevas, programas que se ejecutan, dependencias, texto oculto, órdenes a asistentes de IA y conexiones fuera del servidor (`mesh_audit.py` y `mesh_network.py`).
-- [ ] Guardar una clave de firma fija para el APK de Mesh en los secretos de GitHub. Hoy cada versión sale con una distinta y hay que desinstalar la anterior para actualizar.
+- [ ] Guardar una clave de firma fija para el APK de Mesh en los secretos de GitHub. Hoy cada versión sale con una distinta y hay que desinstalar la anterior para actualizar. Hacerlo antes de publicar la próxima: esa ya cambia el identificador a `com.dawnt.nivela.mesh` y obliga a desinstalar una última vez.
 - [x] Actualizar a la 0.2.3 un Windows real con el botón **Actualizar**: volvió en línea y entrega lecturas.
 - [ ] Probar el arranque automático de la 0.2.3 tras reiniciar Windows, y la actualización en un Mac real.
 - [x] Explorar y documentar nodos dedicados de bajo costo en **ESP32 (`esp-rs`)** por habitación (`mesh/esp32/README.md`: BoM ESP32-C3/S3, pila NimBLE pasiva y puente LAN → HTTPS).
