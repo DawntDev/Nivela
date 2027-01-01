@@ -51,6 +51,9 @@ WHAT_IS_INSTALLED = {
 
 # El servidor que lleva dentro la app del teléfono. Los nodos se compilan sin él
 PHONE_SERVER = "core/src/embedded_server.rs"
+# La subida a Dexcom Clarity, también solo de la app. Puede nombrar direcciones porque check_node_features
+# comprueba que los nodos no la lleven; las demás reglas le valen igual
+PHONE_CLARITY = ("core/src/clarity.rs", "core/src/clarity/")
 
 # Lo que puede ejecutar programas, abrir conexiones o traer código, y los únicos archivos donde se espera
 CODE = {".rs", ".kt", ".kts", ".java", ".sh", ".ps1", ".toml", ".yml", ".yaml", ".service", ".py", ".xml", ".properties", ".gradle", ""}
@@ -61,7 +64,7 @@ RULES = [
     ("abre un puerto", r"\bTcpListener\b", {"mesh/src/relay.rs", PHONE_SERVER}),
     ("usa sockets directos", r"\blibc::(socket|connect|sendto|sendmsg)\b", {"mesh/src/hci_monitor.rs"}),
     ("usa código de otra carpeta", r"\bpath\s*=\s*\"(?!\.\./core\"|(src/)?\w+(/\w+)?\.rs\")", set()),
-    ("mete contenido de otro archivo", r"\binclude(_bytes|_str)?!|proc-macro\s*=|^\s*build\s*=\s*\"", set()),
+    ("mete contenido de otro archivo", r"\binclude(_bytes|_str)?!|proc-macro\s*=|^\s*build\s*=\s*\"", {"core/src/clarity/tests.rs"}),
     ("ejecuta programas o carga código", r"getRuntime\(|ProcessBuilder|DexClassLoader|PathClassLoader|System\.load|\bWebView\b|\bSocket\(", set()),
     ("abre conexiones", r"HttpURLConnection|okhttp|java\.net\.http", {
         "mesh/android/app/src/main/java/dev/dawnt/nivela/mesh/MeshNodeService.kt",
@@ -126,11 +129,29 @@ def check_code(name: str, path: Path, text: str | None) -> None:
         for host, rest in URL.findall(line):
             host = host.lower().split(":")[0]
             github = host in {"github.com", "api.github.com"} and GITHUB_PATHS.match(rest)
-            if host not in HOSTS and not github and not (name == PHONE_SERVER and host == "{}"):
+            if host not in HOSTS and not github and not (name == PHONE_SERVER and host == "{}") and not name.startswith(PHONE_CLARITY):
                 errors.append(f"{where} apunta a una dirección que no está permitida: {show(line)}")
         repo = re.search(r"\b(?:DEFAULT_)?REPO\b[^=\n]*=\s*\"([\w.-]+/[\w.-]+)\"", line, re.I)
         if repo and repo[1] != REPO:
             errors.append(f"{where} cambia el repositorio de donde se descargan las versiones: {show(line)}")
+
+
+def check_node_features(root: Path) -> None:
+    """Los nodos solo llevan la parte «mesh» de core/: ni el servidor del teléfono ni Clarity."""
+    def toml(name: str) -> dict:
+        path = root / name
+        return tomllib.loads(path.read_text(encoding="utf-8")) if path.is_file() and not path.is_symlink() else {}
+
+    core = toml("mesh/Cargo.toml").get("dependencies", {}).get("nivela-core", {})
+    if core.get("default-features") is not False or core.get("features") != ["mesh"]:
+        errors.append("mesh/Cargo.toml mete en los nodos partes de core/ que son solo de la app")
+    if any(not f.startswith("dep:") for f in toml("core/Cargo.toml").get("features", {}).get("mesh", ["falta"])):
+        errors.append("core/Cargo.toml: «mesh» activa otras partes de core/")
+    lib = root / "core/src/lib.rs"
+    text = lib.read_text(encoding="utf-8") if lib.is_file() and not lib.is_symlink() else ""
+    for feature, module in (("clarity", "clarity"), ("embedded-server", "embedded_server")):
+        if len(re.findall(rf"\bmod\s+{module}\b", text)) != 1 or f'#[cfg(feature = "{feature}")]\npub mod {module};' not in text:
+            errors.append(f"core/src/lib.rs: {module} ya no es solo de la app")
 
 
 def check_workflow(name: str, text: str) -> None:
@@ -195,6 +216,7 @@ def main() -> int:
         # core-ci.yml no publica nada ni tiene permiso de escritura en las PR
         if name.startswith(".github/workflows/") and text and name != ".github/workflows/core-ci.yml":
             check_workflow(name, text)
+    check_node_features(root)
     if "--base" in sys.argv:
         check_pull_request(root, Path(sys.argv[sys.argv.index("--base") + 1]).resolve(), now)
     else:
