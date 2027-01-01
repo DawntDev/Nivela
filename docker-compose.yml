@@ -1,20 +1,12 @@
 services:
   nivela:
-    build:
-      context: ./back
-      dockerfile: Dockerfile
-    image: nivela-back:latest
+    image: dawntdev/nivela:latest
     container_name: nivela
     restart: unless-stopped
     network_mode: bridge
     env_file:
       - .env
-    environment:
-      - NIVELA_ADDR=0.0.0.0:8080
-      - NIVELA_DB_PATH=/data/nivela.db
-      - NIVELA_WEB_DIST=/app/web
     ports:
       - "${NIVELA_PORT:-8088}:8080"
     volumes:
       - ./data:/data
-      - ./web/dist:/app/web:ro
