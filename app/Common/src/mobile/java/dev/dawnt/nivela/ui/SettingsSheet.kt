@@ -106,6 +106,7 @@ fun SettingsSheet(ui: NivelaUi, state: DashboardState, nav: Nav, actions: Nivela
         Setting.Bluetooth.takeIf { ui.sensors.isEmpty() },
         Setting.Mirror.takeIf { ui.settings.server == null },
         Setting.Link.takeIf { ui.settings.server != null },
+        Setting.Clarity.takeIf { !ui.clarity.available },
     )
     val found = remember(query, config) { searchSettings(query) { context.getString(it) } } - hidden
     SearchField(query, { query = it })
@@ -123,7 +124,7 @@ fun SettingsSheet(ui: NivelaUi, state: DashboardState, nav: Nav, actions: Nivela
             SettingGroup.Appearance -> Appearance(ui.settings, state.unit, actions, found)
             SettingGroup.Permissions -> Permissions(ui, actions, found)
             SettingGroup.Server -> Server(ui, state, nav, actions, found)
-            SettingGroup.Advanced -> Advanced(actions, found, searching)
+            SettingGroup.Advanced -> Advanced(nav, actions, found, searching)
         }
     }
 }
@@ -578,7 +579,7 @@ private const val CREDITS_DOCS = "https://github.com/DawntDev/Nivela#licencia"
 
 /** Plegado de entrada; una búsqueda que encuentra algo aquí dentro lo abre. */
 @Composable
-private fun Advanced(actions: NivelaActions, found: Set<Setting>, searching: Boolean) {
+private fun Advanced(nav: Nav, actions: NivelaActions, found: Set<Setting>, searching: Boolean) {
     val colors = NivelaTheme.colors
     var open by rememberSaveable { mutableStateOf(false) }
     Fold(
@@ -591,6 +592,10 @@ private fun Advanced(actions: NivelaActions, found: Set<Setting>, searching: Boo
             SettingRow(R.drawable.nivela_ic_link, stringResource(R.string.nivela_compat), stringResource(R.string.nivela_compat_note), tint = colors.muted) {
                 SmallButton(openText, { actions.open(Screen.Compat) })
             }
+        }
+        if (Setting.Clarity in found) {
+            Divider()
+            OpenRow(R.drawable.nivela_ic_share, stringResource(R.string.nivela_clarity), stringResource(R.string.nivela_clarity_note), { nav.show(Sheet.Clarity) }, tint = colors.muted)
         }
         if (Setting.Classic in found) {
             Divider()

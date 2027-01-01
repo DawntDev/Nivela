@@ -31,6 +31,9 @@ fun carbsLeft(minutes: Double): Double = if (minutes < 0) 0.0 else (1 - minutes 
 /** La insulina lenta cubre el día entero: contarla con la curva de una rápida daría una cifra falsa. */
 private val SLOW = Regex("basal|lenta|long.?acting|glargin|lantus|toujeo|basaglar|semglee|degludec|tresiba|detemir|levemir|\\bnph\\b", RegexOption.IGNORE_CASE)
 
+/** Por el nombre que la persona le puso. */
+fun isSlowInsulin(name: String?): Boolean = name?.contains(SLOW) == true
+
 /** Lo que queda activo de lo registrado, o null si se redondea a nada: entonces no hay nada que enseñar. */
 fun activeDoses(events: List<DiaryEvent>, nowMs: Long): ActiveDoses? {
     var insulin = 0.0
@@ -39,7 +42,7 @@ fun activeDoses(events: List<DiaryEvent>, nowMs: Long): ActiveDoses? {
         val amount = event.amount?.takeIf { it > 0 && it.isFinite() } ?: continue
         val minutes = (nowMs - event.timeMs) / 60_000.0
         when (event.kind) {
-            EventKind.Insulin -> if (event.name?.contains(SLOW) != true) insulin += amount * insulinLeft(minutes)
+            EventKind.Insulin -> if (!isSlowInsulin(event.name)) insulin += amount * insulinLeft(minutes)
             EventKind.Carbs -> carbs += amount * carbsLeft(minutes)
             else -> Unit
         }

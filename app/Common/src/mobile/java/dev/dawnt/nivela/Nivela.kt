@@ -14,6 +14,7 @@ import dev.dawnt.nivela.alarm.AlarmPlayer
 import dev.dawnt.nivela.alarm.DeviceAlarmOutput
 import dev.dawnt.nivela.alarm.NivelaAlarmEngine
 import dev.dawnt.nivela.alarm.Notifications
+import dev.dawnt.nivela.data.ClarityUploader
 import dev.dawnt.nivela.data.EmbeddedServerController
 import dev.dawnt.nivela.data.EmbeddedServerStatus
 import dev.dawnt.nivela.data.EventStore
@@ -40,9 +41,11 @@ import dev.dawnt.nivela.domain.ConnectionLog
 import dev.dawnt.nivela.domain.DiaryEvent
 import dev.dawnt.nivela.domain.FoodCountry
 import dev.dawnt.nivela.domain.LinkEvent
+import dev.dawnt.nivela.domain.SensorFamily
 import dev.dawnt.nivela.domain.SensorInfo
 import dev.dawnt.nivela.domain.familyOf
 import dev.dawnt.nivela.domain.sensorEndNotice
+import dev.dawnt.nivela.ui.label
 import dev.dawnt.nivela.widget.Widgets
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -61,6 +64,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import tk.glucodata.NivelaBridge
+import uniffi.nivela_core.ClarityReading
+import uniffi.nivela_core.ClaritySensor
 import java.io.File
 
 /** Lo que comparten la pantalla, el servicio y las alarmas. Una sola copia por proceso, creada al usarla. */
@@ -84,6 +89,11 @@ class NivelaGraph(
     val events = EventStore(File(context.filesDir, "nivela-events.json"), scope)
     val foods = FoodStore(context.filesDir, scope, settings.settings.map { FoodCountry.of(it.foodCountry) ?: FoodCountry.detect() }.distinctUntilChanged())
     val wifiMonitor = TrustedWifiMonitor(context)
+    val clarity = ClarityUploader(
+        File(context.noBackupFilesDir, "clarity"), scope, settings, events,
+        bundledKeys = { runCatching { context.assets.open("clarity.mat").use { it.readBytes() } }.getOrNull() },
+        label = { context.getString(it.label) }, sensors = ::sensorsForClarity,
+    )
     private val embeddedStateFile = File(context.filesDir, "nivela-embedded-mesh.json")
     val notifications = Notifications(context)
     val player = AlarmPlayer(context)
@@ -134,6 +144,24 @@ class NivelaGraph(
         return sensors
     }
 
+    /** Los que no saben cuándo empezaron se quedan fuera: Clarity ordena las lecturas por su sensor. */
+    private suspend fun sensorsForClarity(fromMs: Long): List<ClaritySensor> {
+        if (!NivelaBridge.ready) return emptyList()
+        val (pointers, sensors) = withContext(Dispatchers.Main.immediate) {
+            NivelaBridge.activeSensors().filter { it != 0L }.associateBy(NivelaBridge::nameOf) to NivelaBridge.sensors()
+        }
+        return sensors.filter { it.startMs > 0 }.mapNotNull { s ->
+            val history = NivelaBridge.history(pointers[s.name] ?: return@mapNotNull null, fromMs / 1000)
+            ClaritySensor(
+                name = s.name,
+                start = s.startMs / 1000,
+                length = if (s.endMs > s.startMs) (s.endMs - s.startMs) / 1000 else 10 * 86_400L,
+                warmup = if (familyOf(s.generation) == SensorFamily.Dexcom) 1800 else 3600,
+                readings = history.timesMs.zip(history.mgdl.asIterable()) { time, mgdl -> ClarityReading(time / 1000, mgdl) },
+            )
+        }
+    }
+
     /** Con dos sensores puestos solo importa el que dura más: el otro ya tiene relevo. */
     @VisibleForTesting
     fun warnSensorEnd(sensors: List<SensorInfo>, nowMs: Long) {
@@ -153,6 +181,7 @@ class NivelaGraph(
             lock?.acquire(5_000)
             repository.refresh()
             hub.poke()
+            clarity.poke()
             scope.launch { checkSensors() }
         }
         // Al recuperar la red, si el sensor lleva >5 min sin datos (o dejó un hueco), se piden enseguida al servidor

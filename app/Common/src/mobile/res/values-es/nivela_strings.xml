@@ -613,4 +613,44 @@
     <string name="nivela_alarm_ended">Terminó a las %1$s</string>
     <string name="nivela_alarm_ended_with">Terminó a las %1$s, con %2$s</string>
     <string name="nivela_alarm_again">Nadie la detuvo. Vuelve a sonar a las %1$s</string>
+
+    <!-- Dexcom Clarity -->
+    <string name="nivela_clarity">Dexcom Clarity</string>
+    <string name="nivela_clarity_note">Para que tu clínica vea tus lecturas</string>
+    <string name="nivela_clarity_intro">Sube tus lecturas a tu cuenta de Dexcom Clarity. Hacen falta un archivo de claves y tu cuenta de Dexcom.</string>
+    <string name="nivela_clarity_intro_ready">Sube tus lecturas a tu cuenta de Dexcom Clarity. Entra con ella para empezar.</string>
+    <string name="nivela_clarity_keys">Claves</string>
+    <string name="nivela_clarity_keys_note">Archivo clarity.mat</string>
+    <string name="nivela_clarity_keys_ok">Guardadas en este teléfono</string>
+    <string name="nivela_clarity_choose">Elegir</string>
+    <string name="nivela_clarity_account">Cuenta de Dexcom</string>
+    <string name="nivela_clarity_account_note">Entras en la página de Dexcom</string>
+    <string name="nivela_clarity_sign_in">Entrar</string>
+    <string name="nivela_clarity_sign_out">Salir</string>
+    <string name="nivela_clarity_upload">Subir lecturas</string>
+    <string name="nivela_clarity_upload_note">Las últimas dos semanas y las que vayan llegando</string>
+    <string name="nivela_clarity_uploading">Subiendo</string>
+    <string name="nivela_clarity_diary">Subir también lo registrado</string>
+    <string name="nivela_clarity_diary_note">Comida, insulina, pinchazos y notas</string>
+    <plurals name="nivela_clarity_sent">
+        <item quantity="one">%1$d lectura en Clarity</item>
+        <item quantity="many">%1$d lecturas en Clarity</item>
+        <item quantity="other">%1$d lecturas en Clarity</item>
+    </plurals>
+    <string name="nivela_clarity_warning">No es un servicio oficial de Dexcom y puede dejar de funcionar. En Clarity las lecturas aparecen como de un Dexcom G7 aunque uses otro sensor: díselo a tu médico.</string>
+    <string name="nivela_clarity_docs">Cómo funciona</string>
+    <string name="nivela_clarity_no_keys">Falta el archivo de claves.</string>
+    <string name="nivela_clarity_bad_keys">Ese archivo no tiene las claves de Clarity.</string>
+    <string name="nivela_clarity_signed_out">Entra otra vez con tu cuenta de Dexcom.</string>
+    <string name="nivela_clarity_login_failed">No se pudo entrar. Inténtalo de nuevo.</string>
+    <string name="nivela_clarity_offline">Sin conexión con Dexcom. Se reintenta solo.</string>
+    <string name="nivela_clarity_rejected">Dexcom no aceptó el envío. Se reintenta solo.</string>
+    <string name="nivela_clarity_changed">Dexcom respondió algo inesperado. Puede que haya cambiado su servicio.</string>
+    <string name="nivela_clarity_storage">No se pudo guardar en este teléfono.</string>
+    <string name="nivela_clarity_said">(%1$s)</string>
+    <string name="nivela_clarity_sign_in_title">Tu cuenta de Dexcom</string>
+    <string name="nivela_clarity_opening">Abriendo la página de Dexcom…</string>
+    <string name="nivela_clarity_finishing">Conectando tu cuenta…</string>
+    <string name="nivela_clarity_page_failed">No se pudo abrir la página de Dexcom.</string>
+    <string name="nivela_retry">Reintentar</string>
 </resources>

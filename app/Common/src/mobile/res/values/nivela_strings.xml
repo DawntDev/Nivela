@@ -606,4 +606,43 @@
     <string name="nivela_alarm_ended">It ended at %1$s</string>
     <string name="nivela_alarm_ended_with">It ended at %1$s, at %2$s</string>
     <string name="nivela_alarm_again">Nobody stopped it. It rings again at %1$s</string>
+
+    <!-- Dexcom Clarity -->
+    <string name="nivela_clarity">Dexcom Clarity</string>
+    <string name="nivela_clarity_note">So your clinic can see your readings</string>
+    <string name="nivela_clarity_intro">Uploads your readings to your Dexcom Clarity account. You need a key file and your Dexcom account.</string>
+    <string name="nivela_clarity_intro_ready">Uploads your readings to your Dexcom Clarity account. Sign in to start.</string>
+    <string name="nivela_clarity_keys">Keys</string>
+    <string name="nivela_clarity_keys_note">clarity.mat file</string>
+    <string name="nivela_clarity_keys_ok">Saved on this phone</string>
+    <string name="nivela_clarity_choose">Choose</string>
+    <string name="nivela_clarity_account">Dexcom account</string>
+    <string name="nivela_clarity_account_note">You sign in on Dexcom’s page</string>
+    <string name="nivela_clarity_sign_in">Sign in</string>
+    <string name="nivela_clarity_sign_out">Sign out</string>
+    <string name="nivela_clarity_upload">Upload readings</string>
+    <string name="nivela_clarity_upload_note">The last two weeks and new ones as they arrive</string>
+    <string name="nivela_clarity_uploading">Uploading</string>
+    <string name="nivela_clarity_diary">Also upload what you log</string>
+    <string name="nivela_clarity_diary_note">Food, insulin, fingersticks and notes</string>
+    <plurals name="nivela_clarity_sent">
+        <item quantity="one">%1$d reading in Clarity</item>
+        <item quantity="other">%1$d readings in Clarity</item>
+    </plurals>
+    <string name="nivela_clarity_warning">This isn’t an official Dexcom service and may stop working. In Clarity your readings show as coming from a Dexcom G7 even if you use another sensor: tell your doctor.</string>
+    <string name="nivela_clarity_docs">How it works</string>
+    <string name="nivela_clarity_no_keys">The key file is missing.</string>
+    <string name="nivela_clarity_bad_keys">That file doesn’t have the Clarity keys.</string>
+    <string name="nivela_clarity_signed_out">Sign in to your Dexcom account again.</string>
+    <string name="nivela_clarity_login_failed">Couldn’t sign in. Try again.</string>
+    <string name="nivela_clarity_offline">Can’t reach Dexcom. It will try again on its own.</string>
+    <string name="nivela_clarity_rejected">Dexcom didn’t accept the upload. It will try again on its own.</string>
+    <string name="nivela_clarity_changed">Dexcom gave an unexpected answer. It may have changed its service.</string>
+    <string name="nivela_clarity_storage">Couldn’t save on this phone.</string>
+    <string name="nivela_clarity_said">(%1$s)</string>
+    <string name="nivela_clarity_sign_in_title">Your Dexcom account</string>
+    <string name="nivela_clarity_opening">Opening Dexcom’s page…</string>
+    <string name="nivela_clarity_finishing">Connecting your account…</string>
+    <string name="nivela_clarity_page_failed">Couldn’t open Dexcom’s page.</string>
+    <string name="nivela_retry">Try again</string>
 </resources>

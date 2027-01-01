@@ -1,3 +1,5 @@
+#[cfg(feature = "clarity")]
+pub mod clarity;
 pub mod drivers;
 #[cfg(feature = "embedded-server")]
 pub mod embedded_server;

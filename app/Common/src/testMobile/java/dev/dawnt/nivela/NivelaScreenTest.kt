@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dev.dawnt.nivela
 
+import dev.dawnt.nivela.data.ClarityProblem
+import dev.dawnt.nivela.data.ClarityState
+import org.junit.Assert.assertFalse
 import android.app.Activity
 import android.app.Application
 import android.content.Intent
@@ -197,11 +200,13 @@ class NivelaScreenTest {
             meshProblem?.let { Result.failure(ServerException(it)) } ?: Result.success(listOf(PairedDevice("dev_1", "Laptop", "mesh-node", "Juegos", "", null, true)))
         override suspend fun revokeMeshDevice(deviceId: String) = meshProblem
         override suspend fun updateMeshNode(nodeId: String) = meshProblem.also { updatedNodes += nodeId }
+        override fun clarityLogin() { clarityLogins++ }
         override fun shareText(text: String) { shared += text }
         override fun shareFile(name: String, type: String, write: (OutputStream) -> Unit) {
             shared += "$name\n${ByteArrayOutputStream().also(write).toString("UTF-8")}"
         }
     }
+    private var clarityLogins = 0
     private var meshProblem: ServerProblem? = null
     private val updatedNodes = mutableListOf<String>()
     private val pairs = mutableListOf<PairCode>()
@@ -955,6 +960,41 @@ class NivelaScreenTest {
         rule.onAllNodesWithText("142 mg/dL", substring = true).assertCountEquals(1)
         scrollAndTap(R.string.nivela_sensor_use)
         assertEquals(other.name, ui.settings.mainSensor)
+    }
+
+    @Test
+    fun `Clarity pide las claves y la cuenta antes de poder subir`() {
+        ui = ui.copy(clarity = ClarityState(available = true))
+        show()
+        nav.show(Sheet.Clarity)
+        settle()
+        val upload = rule.onNodeWithText(text(R.string.nivela_clarity_upload))
+        upload.performScrollTo().assertIsNotEnabled()
+        tap(R.string.nivela_clarity_sign_in)
+        assertEquals(1, clarityLogins)
+        ui = ui.copy(clarity = ClarityState(available = true, hasKeys = true, signedIn = true))
+        settle()
+        upload.performScrollTo().performClick()
+        settle()
+        assertTrue(ui.settings.clarity && ui.settings.claritySinceMs > 0)
+        // Dexcom retiró el permiso: se explica y se puede apagar
+        ui = ui.copy(clarity = ClarityState(available = true, hasKeys = true, problem = ClarityProblem.SignedOut))
+        settle()
+        rule.onNodeWithText(text(R.string.nivela_clarity_signed_out)).assertIsDisplayed()
+        upload.performScrollTo().performClick()
+        settle()
+        assertFalse(ui.settings.clarity)
+    }
+
+    @Test
+    fun `con las claves dentro de la app Clarity solo pide la cuenta`() {
+        ui = ui.copy(clarity = ClarityState(available = true, hasKeys = true, bundledKeys = true))
+        show()
+        nav.show(Sheet.Clarity)
+        settle()
+        rule.onNodeWithText(text(R.string.nivela_clarity_keys)).assertDoesNotExist()
+        tap(R.string.nivela_clarity_sign_in)
+        assertEquals(1, clarityLogins)
     }
 
     @Test

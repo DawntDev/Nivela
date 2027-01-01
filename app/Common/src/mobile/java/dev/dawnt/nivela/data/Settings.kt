@@ -57,6 +57,11 @@ data class Settings(
     val mainSensor: String? = null,
     /** Ya pasó por la bienvenida, donde se elige entre emparejar un sensor y conectar un servidor. */
     val welcomed: Boolean = false,
+    /** Subir las lecturas a la cuenta de Dexcom Clarity, y también lo registrado a mano. */
+    val clarity: Boolean = false,
+    val clarityDiary: Boolean = false,
+    /** Desde cuándo se suben. Se fija la primera vez que se enciende y ya no se mueve. */
+    val claritySinceMs: Long = 0,
 )
 
 /** Único lugar donde viven los ajustes de Nivela. Los lee también el servicio, aunque no haya pantalla. */
@@ -116,6 +121,9 @@ class SettingsStore(context: Context) {
             chartHours = prefs.getInt("chart.hours", default.chartHours).takeIf { it in CHART_HOURS } ?: default.chartHours,
             mainSensor = prefs.getString("sensor.main", null),
             welcomed = prefs.getBoolean("welcomed", default.welcomed),
+            clarity = prefs.getBoolean("clarity", default.clarity),
+            clarityDiary = prefs.getBoolean("clarity.diary", default.clarityDiary),
+            claritySinceMs = prefs.getLong("clarity.since", default.claritySinceMs),
         )
     }
 
@@ -148,6 +156,9 @@ class SettingsStore(context: Context) {
         putInt("chart.hours", s.chartHours)
         putString("sensor.main", s.mainSensor)
         putBoolean("welcomed", s.welcomed)
+        putBoolean("clarity", s.clarity)
+        putBoolean("clarity.diary", s.clarityDiary)
+        putLong("clarity.since", s.claritySinceMs)
         if (s.server == null) {
             remove("server.url")
             remove("server.secret")

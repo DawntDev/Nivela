@@ -5,6 +5,7 @@ import android.util.AtomicFile
 import android.util.Log
 import dev.dawnt.nivela.domain.DiaryEvent
 import dev.dawnt.nivela.domain.EventKind
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,6 +25,8 @@ class EventStore(file: File, private val scope: CoroutineScope) {
     private val file = AtomicFile(file)
     private val state = MutableStateFlow<List<DiaryEvent>>(emptyList())
     private val writing = Mutex()
+    private val damaged = File(file.path + ".damaged")
+    private val readWell = CompletableDeferred<Boolean>()
     val events: StateFlow<List<DiaryEvent>> = state.asStateFlow()
 
     init {
@@ -32,9 +35,13 @@ class EventStore(file: File, private val scope: CoroutineScope) {
             writing.withLock {
                 val saved = read()
                 state.update { (saved + it).distinctBy(DiaryEvent::id).sortedBy(DiaryEvent::timeMs) }
+                readWell.complete(!damaged.exists())
             }
         }
     }
+
+    /** Espera a que se lea lo guardado. Falso si alguna vez se dañó: lo que falte no es que se haya borrado. */
+    suspend fun complete(): Boolean = readWell.await()
 
     fun add(kind: EventKind, amount: Double?, name: String?, timeMs: Long = System.currentTimeMillis()): DiaryEvent {
         val event = DiaryEvent(UUID.randomUUID().toString(), timeMs, kind, amount, name)
@@ -69,7 +76,7 @@ class EventStore(file: File, private val scope: CoroutineScope) {
             decode(file.readFully().decodeToString())
         } catch (e: Exception) {
             // Se aparta en vez de sobrescribirlo: puede recuperarse a mano
-            file.baseFile.renameTo(File(file.baseFile.path + ".damaged"))
+            file.baseFile.renameTo(damaged)
             Log.e("Nivela", "events file is damaged", e)
             emptyList()
         }
