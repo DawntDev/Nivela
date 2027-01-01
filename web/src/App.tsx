@@ -411,7 +411,7 @@ export function App() {
             <AgpChart points={points} now={now} buckets={agp} unit={unit} lowLimit={low} highLimit={high} />
             <button type="button" onClick={report.show} className="btn-quiet no-print mt-6 flex items-center gap-2 text-left">
               <FileText aria-hidden="true" className="h-5 w-5 shrink-0" />
-              Ver reporte de 7, 14 o 30 días
+              Ver el reporte de tus últimos días
             </button>
           </div>
 

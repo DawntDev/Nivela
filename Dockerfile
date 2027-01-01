@@ -1,7 +1,19 @@
 # syntax=docker/dockerfile:1
-# Nivela server image: back/ and core/glucose/ (Rust) and web/ (React) in a single container.
+# Nivela server image: back/, core/glucose/ and core/report/ (Rust) and web/ (React) in a single container.
 # Build from the repository root: docker build -t dawntdev/nivela .
 # For amd64 and arm64 together, see docker/publish.sh.
+
+# --- Report engine for the web app (WebAssembly): architecture independent, built only once
+FROM --platform=$BUILDPLATFORM rust:1-slim-bookworm AS report
+WORKDIR /core
+RUN rustup target add wasm32-unknown-unknown
+# The same lock file as the app. Only the report is built; the empty file stands for the rest of core/
+COPY core/Cargo.toml core/Cargo.lock ./
+COPY core/glucose ./glucose
+COPY core/report ./report
+RUN mkdir src && touch src/lib.rs \
+    && cargo rustc --release --locked -p nivela-report --lib --crate-type cdylib --target wasm32-unknown-unknown -- -C strip=symbols \
+    && gzip -9nc target/wasm32-unknown-unknown/release/nivela_report.wasm > /report.wasm.gz
 
 # --- Web: architecture independent, built only once
 FROM --platform=$BUILDPLATFORM node:22-bookworm-slim AS web
@@ -10,6 +22,7 @@ RUN npm install --global pnpm@11.12.0
 COPY web/package.json web/pnpm-lock.yaml web/pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY web/ ./
+COPY --from=report /report.wasm.gz ./src/report.wasm.gz
 # No NIVELA_URL: the web app talks to the server that serves it
 RUN pnpm build
 

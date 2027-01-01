@@ -714,89 +714,47 @@ dialog[open]::backdrop {
 }
 
 /* ---------- Reporte ---------- */
-.report-logo {
-  color: var(--accent);
-}
 .report-note {
   margin-top: 1.5rem;
   padding: 1rem 1.25rem;
   border-radius: 24px;
   background: var(--surface-subtle);
 }
-.report-block {
-  margin-top: 1.25rem;
-  padding: clamp(20px, 4vw, 36px);
+/* Comparte renglón con el número de páginas y sigue a la vista al bajar */
+.report-zoom {
+  position: sticky;
+  z-index: 1;
+  top: max(12px, env(safe-area-inset-top, 0px));
+  display: flex;
+  gap: 0.5rem;
+  width: fit-content;
+  margin: -3rem 0 0 auto;
 }
-.report-figures {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
-  gap: 1.25rem 1.5rem;
-  margin-top: 2rem;
+.report-zoom .round-button {
+  box-shadow: 0 2px 10px rgba(6, 11, 38, 0.18);
 }
-.report-days {
-  container-type: inline-size;
+.report-zoom [aria-disabled='true'] svg {
+  opacity: 0.4;
 }
-.report-days table {
+.report-sheets {
+  margin-top: 1rem;
+  overflow-x: auto;
+  border-radius: 12px;
+}
+/* El papel es blanco también con el tema oscuro */
+.report-sheet {
+  overflow: hidden;
+  border-radius: 12px;
+  background: #ffffff;
+}
+.report-sheet + .report-sheet {
+  margin-top: 1rem;
+}
+.report-sheet svg {
+  display: block;
   width: 100%;
-  border-collapse: collapse;
-  font-variant-numeric: tabular-nums;
-}
-.report-days caption {
-  margin-bottom: 0.75rem;
-  text-align: left;
-}
-.report-days :is(th, td) {
-  padding: 0.625rem 0 0.625rem 1rem;
-  text-align: right;
-  white-space: nowrap;
-}
-.report-days :is(th:first-child, td.day-bar, th:nth-child(2)) {
-  text-align: left;
-}
-.report-days th:first-child {
-  padding-left: 0;
-}
-.report-days thead th {
-  color: var(--muted);
-  font-size: 0.9375rem;
-  font-weight: 500;
-}
-.report-days tbody th {
-  font-weight: 600;
-}
-.report-days tbody tr {
-  border-top: 1px solid var(--border);
-}
-.report-days .day-bar {
-  width: 34%;
-}
-/* Sin sitio para siete columnas, cada día pasa a ser un bloque con sus cifras rotuladas */
-@container (width < 38rem) {
-  .report-days thead {
-    display: none;
-  }
-  .report-days tbody tr {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 5rem), 1fr));
-    gap: 0.5rem 0.75rem;
-    padding: 0.875rem 0;
-  }
-  .report-days tbody :is(th, td) {
-    padding: 0;
-    text-align: left;
-    white-space: normal;
-  }
-  .report-days tbody th,
-  .report-days .day-bar {
-    grid-column: 1 / -1;
-    width: auto;
-  }
-  .report-days td[data-label]::before {
-    content: attr(data-label);
-    display: block;
-    color: var(--muted);
-    font-size: 0.875rem;
-  }
+  height: auto;
+  text-rendering: geometricPrecision;
 }
 @page {
   margin: 14mm;
@@ -1058,32 +1016,21 @@ dialog[open]::backdrop {
   .report {
     max-width: none;
     padding: 0;
-    font-size: 11pt;
   }
-  .report-body {
-    margin-top: 0;
+  .report-sheets {
+    margin: 0;
+    overflow: visible;
   }
-  .report .panel {
-    border-radius: 0;
+  .report-sheets > div {
+    width: 100% !important;
   }
-  .report-block {
-    margin-top: 7mm;
-    padding: 0;
+  .report-sheet {
     break-inside: avoid;
+    margin: 0 !important;
   }
-  .report-note {
-    margin-top: 5mm;
-  }
-  .report-days {
-    margin-top: 0;
-    break-inside: auto;
-    break-before: page;
-  }
-  .report-days :is(th, td) {
-    padding-block: 1.6mm;
-  }
-  .report-days tr {
-    break-inside: avoid;
+  /* Cada página en una hoja, también en tamaño carta */
+  .report-sheet svg {
+    max-height: 98vh;
   }
 }
 

@@ -5,6 +5,11 @@
 !back/src
 !core/glucose/Cargo.toml
 !core/glucose/src
+!core/Cargo.toml
+!core/Cargo.lock
+!core/report/Cargo.toml
+!core/report/src
+!core/report/fonts
 !web
 web/node_modules
 web/dist
@@ -12,4 +17,5 @@ web/.vite
 web/.env
 web/.env.*
 web/*.tsbuildinfo
+web/src/report.wasm.gz
 !LICENSE.txt

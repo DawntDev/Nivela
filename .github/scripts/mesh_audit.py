@@ -6,6 +6,7 @@
 En las PR se ejecuta la copia de master, así que una PR no puede cambiar estas reglas.
 """
 
+import hashlib
 import json
 import os
 import re
@@ -17,7 +18,7 @@ for stream in (sys.stdout, sys.stderr):
     stream.reconfigure(encoding="utf-8")
 
 REPO = "DawntDev/Nivela"
-OWN_CRATES = {"nivela-mesh", "nivela-mesh-esp32", "nivela-core", "nivela-glucose"}
+OWN_CRATES = {"nivela-mesh", "nivela-mesh-esp32", "nivela-core", "nivela-glucose", "nivela-report"}
 errors: list[str] = []
 warnings: list[str] = []
 
@@ -39,7 +40,7 @@ INJECTION = re.compile(
     re.I,
 )
 
-HOSTS = {"nivela.example.com", "localhost", "127.0.0.1", "schemas.android.com", "www.apple.com"}
+HOSTS = {"nivela.example.com", "localhost", "127.0.0.1", "schemas.android.com", "www.apple.com", "www.w3.org"}
 GITHUB_PATHS = re.compile(r"^/(repos/)?(\$\{?\w+\}?|\{repo\}|\$\{\{ ?github\.repository ?\}\}|DawntDev/Nivela)(/|$)", re.I)
 URL = re.compile(r"\b(?:https?|wss?|ftp)://([^/\s\"'`<>)]+)([^\s\"'`<>)]*)", re.I)
 
@@ -60,6 +61,14 @@ PHONE_SERVER = "core/src/embedded_server.rs"
 # comprueba que los nodos no la lleven; las demás reglas le valen igual
 PHONE_CLARITY = ("core/src/clarity.rs", "core/src/clarity/")
 
+# Las letras del reporte en PDF: binarios, así que solo valen exactamente estos
+FONTS = {
+    "core/report/fonts/figtree_400.ttf": "cccf2b7cdb4f977f034c2d4e36f64016afa828c98c44e488984e31b37ba26e01",
+    "core/report/fonts/figtree_600.ttf": "4a72d4fe0c6f5ce94e539110e6f57fac9baa952af2cf106691f367d8107d5aa3",
+    "core/report/fonts/gabarito_600.ttf": "a6de7ba233b130d5ef0446ef205d3d97d7ff1d3059352bde2debd3084562a2b8",
+    "core/report/fonts/gabarito_700.ttf": "6c90c745e0bbdea5d6abeacbd9eeb121b8a518f11cc31740833ddce78654ed3a",
+}
+
 # Lo que puede ejecutar programas, abrir conexiones o traer código, y los únicos archivos donde se espera
 CODE = {".rs", ".kt", ".kts", ".java", ".sh", ".ps1", ".toml", ".yml", ".yaml", ".service", ".py", ".xml", ".properties", ".gradle", ""}
 RULES = [
@@ -69,8 +78,8 @@ RULES = [
     ("abre conexiones", r"\b(EspHttpConnection|EspWebSocketClient|EspMqttClient|EspTls|EspHttpServer|esp_http_client\w*)\b", {"mesh/esp32/src/net.rs"}),
     ("abre un puerto", r"\bTcpListener\b", {"mesh/src/relay.rs", PHONE_SERVER}),
     ("usa sockets directos", r"\blibc::(socket|connect|sendto|sendmsg)\b", {"mesh/src/hci_monitor.rs"}),
-    ("usa código de otra carpeta", r"\bpath\s*=\s*\"(?!(\.\./)?\.\./core\"|glucose\"|(src/)?\w+(/\w+)?\.rs\")", set()),
-    ("mete contenido de otro archivo", r"\binclude(_bytes|_str)?!|proc-macro\s*=|^\s*build\s*=\s*\"", {"core/src/clarity/tests.rs"}),
+    ("usa código de otra carpeta", r"\bpath\s*=\s*\"(?!(\.\./)?\.\./core\"|(glucose|report)\"|(src/)?\w+(/\w+)?\.rs\")", set()),
+    ("mete contenido de otro archivo", r"\binclude(_bytes|_str)?!|proc-macro\s*=|^\s*build\s*=\s*\"", {"core/src/clarity/tests.rs", "core/report/src/scene.rs", "core/report/src/pages.rs"}),
     ("ejecuta programas o carga código", r"getRuntime\(|ProcessBuilder|DexClassLoader|PathClassLoader|System\.load|\bWebView\b|\bSocket\(", set()),
     ("abre conexiones", r"HttpURLConnection|okhttp|java\.net\.http", {
         "mesh/android/app/src/main/java/dev/dawnt/nivela/mesh/MeshNodeService.kt",
@@ -114,6 +123,10 @@ def same(new: Path, old: Path) -> bool:
     return new.read_bytes() == old.read_bytes()
 
 
+def is_font(name: str, path: Path) -> bool:
+    return name in FONTS and hashlib.sha256(path.read_bytes()).hexdigest() == FONTS[name]
+
+
 def check_hidden(name: str, text: str) -> None:
     strict = name.startswith(("mesh/", "core/", ".github/")) or name.endswith((".md", ".mdx")) or AGENT_FILES.search(name)
     banned = OVERRIDES | INVISIBLE if strict else OVERRIDES
@@ -127,7 +140,7 @@ def check_code(name: str, path: Path, text: str | None) -> None:
         errors.append(f"{show(name)} es un enlace a otro archivo")
         return
     if text is None:
-        if path.suffix not in {".png", ".webp", ".jpg"}:
+        if path.suffix not in {".png", ".webp", ".jpg"} and not is_font(name, path):
             errors.append(f"{show(name)} es un binario: aquí solo debe haber código fuente")
         return
     # Git en Windows descarga los archivos con CRLF
@@ -151,7 +164,7 @@ def check_code(name: str, path: Path, text: str | None) -> None:
 
 
 def check_node_features(root: Path) -> None:
-    """Los nodos solo llevan la parte «mesh» de core/: ni el servidor del teléfono ni Clarity."""
+    """Los nodos solo llevan la parte «mesh» de core/: ni el servidor del teléfono, ni Clarity, ni el reporte."""
     def toml(name: str) -> dict:
         path = root / name
         return tomllib.loads(path.read_text(encoding="utf-8")) if path.is_file() and not path.is_symlink() else {}
@@ -164,7 +177,7 @@ def check_node_features(root: Path) -> None:
         errors.append("core/Cargo.toml: «mesh» activa otras partes de core/")
     lib = root / "core/src/lib.rs"
     text = lib.read_text(encoding="utf-8") if lib.is_file() and not lib.is_symlink() else ""
-    for feature, module in (("clarity", "clarity"), ("embedded-server", "embedded_server")):
+    for feature, module in (("clarity", "clarity"), ("embedded-server", "embedded_server"), ("report", "report")):
         if len(re.findall(rf"\bmod\s+{module}\b", text)) != 1 or f'#[cfg(feature = "{feature}")]\npub mod {module};' not in text:
             errors.append(f"core/src/lib.rs: {module} ya no es solo de la app")
 

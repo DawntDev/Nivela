@@ -1,7 +1,5 @@
 import type { ConnectionConfig, GlucosePoint, TreatmentEvent } from '../types';
-import type { ReportData } from './report';
 import { ENTERED_BY, eventName } from './events';
-import { STANDARD } from './glucose';
 import { normalizePoints, parseDirection, type FetchResult } from './juggluco';
 
 /** El servidor respondió, pero no es un backend de Nivela (p. ej. nginx devolviendo la SPA). */
@@ -88,16 +86,26 @@ async function send(src: Source, method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DEL
 }
 const request = async <T>(...args: Parameters<typeof send>) => (await (await send(...args)).json()) as T;
 
-export const fetchReport = (src: Source, days: number) =>
-  request<ReportData>(src, 'GET', `report?days=${days}&low=${STANDARD.low}&high=${STANDARD.high}`);
+/** Lo de unas fechas, desde `from` hasta antes de `to`. Un servidor anterior solo manda los registros de los últimos 30 días. */
+export async function fetchPeriod(src: Source, from: number, to: number): Promise<{ points: GlucosePoint[]; treatments: TreatmentEvent[] }> {
+  const range = `from=${from}&to=${to - 1}`;
+  const [{ entries }, treatments] = await Promise.all([
+    request<{ entries: ApiEntry[] }>(src, 'GET', `entries?${range}&limit=100000`),
+    request<ApiTreatment[]>(src, 'GET', `treatments?${range}&hours=720&count=10000`),
+  ]);
+  return {
+    points: entries.filter((e) => e.sgv > 0).map(toPoint),
+    treatments: treatments.filter((t) => t.timestamp >= from && t.timestamp < to).map(toTreatment),
+  };
+}
 
 /** Se pide con fetch y no con un enlace para que el secreto vaya en la cabecera y no en la dirección. */
-export async function downloadExport(src: Source, format: 'csv' | 'json', days: number): Promise<void> {
-  const blob = await (await send(src, 'GET', `export.${format}?days=${days}`)).blob();
+export async function downloadExport(src: Source, format: 'csv' | 'json', query: string, name: string): Promise<void> {
+  const blob = await (await send(src, 'GET', `export.${format}?${query}`)).blob();
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `nivela-${days}-dias-${new Date().toLocaleDateString('sv-SE')}.${format}`;
+  a.download = `${name}.${format}`;
   a.click();
   window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }

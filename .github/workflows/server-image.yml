@@ -6,6 +6,9 @@ on:
     paths:
       - "back/**"
       - "core/glucose/**"
+      - "core/report/**"
+      - "core/Cargo.toml"
+      - "core/Cargo.lock"
       - "web/**"
       - "docker/**"
       - "Dockerfile"
@@ -21,6 +24,9 @@ on:
     paths:
       - "back/**"
       - "core/glucose/**"
+      - "core/report/**"
+      - "core/Cargo.toml"
+      - "core/Cargo.lock"
       - "web/**"
       - "docker/**"
       - "Dockerfile"

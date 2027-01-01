@@ -8,8 +8,8 @@ IMAGE="${IMAGE:-dawntdev/nivela}"
 VERSION="$(sed -n 's/^version *= *"\([^"]*\)".*/\1/p' back/Cargo.toml | head -n1)"
 
 # The published image must match what is in git
-if [[ -n "$(git status --porcelain -- back core/glucose web docker Dockerfile .dockerignore)" ]]; then
-  echo "Uncommitted changes in back/, core/glucose/, web/ or the image files. Commit them before publishing." >&2
+if [[ -n "$(git status --porcelain -- back core/Cargo.toml core/Cargo.lock core/glucose core/report web docker Dockerfile .dockerignore)" ]]; then
+  echo "Uncommitted changes in back/, core/, web/ or the image files. Commit them before publishing." >&2
   exit 1
 fi
 
