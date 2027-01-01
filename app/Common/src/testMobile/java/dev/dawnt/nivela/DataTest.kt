@@ -36,6 +36,8 @@ import dev.dawnt.nivela.domain.EventKind
 import dev.dawnt.nivela.domain.GlucoseReading
 import dev.dawnt.nivela.domain.GlucoseUnit
 import dev.dawnt.nivela.domain.TargetRange
+import dev.dawnt.nivela.ui.MeshLedState
+import dev.dawnt.nivela.ui.meshLedState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -283,6 +285,23 @@ class DataTest {
         assertTrue(isNewerVersion("0.2.2", "0.2.1"))
         assertFalse(isNewerVersion("0.2.2", "0.2.2"))
         assertFalse(isNewerVersion("0.2.1", "0.2.2"))
+    }
+
+    @Test
+    fun `un nodo encendido que no oye el sensor no se hace pasar por uno que manda datos`() {
+        fun node(extra: String) =
+            parseTopology("""{"nodes":[{"nodeId":"pc","online":true,"ageSeconds":5,"lastRssi":-93$extra}],"sensors":[]}""").single()
+        val deaf = node(""","sensorAgeSeconds":148000""")
+        assertEquals(MeshLedState.Deaf, meshLedState(deaf))
+        assertEquals(null, deaf.rssi)
+        assertEquals(148_000L, deaf.sensorAgeSeconds)
+        assertEquals(MeshLedState.Deaf, meshLedState(node(""","sensorAgeSeconds":null""")))
+        val hearing = node(""","sensorAgeSeconds":60""")
+        assertEquals(MeshLedState.Sending, meshLedState(hearing))
+        assertEquals(-93, hearing.rssi)
+        // Servidor anterior: no dice si oye, así que tampoco se acusa al nodo
+        assertEquals(MeshLedState.Online, meshLedState(node("")))
+        assertEquals(MeshLedState.Offline, meshLedState(deaf.copy(online = false)))
     }
 
     /** Un servidor de verdad, de una sola respuesta. Devuelve la petición que recibió. */

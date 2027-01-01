@@ -839,6 +839,28 @@ class NivelaScreenTest {
     }
 
     @Test
+    fun `un nodo que no oye el sensor lo dice en Hogar y en la hoja`() {
+        val pc = MeshNode("pc", "Oficina", "Windows", true, 3, null, false, "0.2.4", sensorAgeSeconds = 41 * 3600, deaf = true)
+        val nodes = listOf(
+            pc.copy(id = "sala", name = "Sala", rssi = -58, leader = true, sensorAgeSeconds = 20, deaf = false),
+            pc,
+            pc.copy(id = "pi", name = "Cocina", platform = "Raspberry Pi", sensorAgeSeconds = null),
+            pc.copy(id = "off", name = "Bodega", online = false, ageSeconds = 90_000),
+        )
+        ui = ui.copy(settings = ui.settings.copy(server = ServerConfig("https://casa.example", "niv_dev_1")), nodes = nodes)
+        nav.tab = Tab.Home
+        show()
+        val since = text(R.string.nivela_node_deaf_since, text(R.string.nivela_days_ago, 1))
+        rule.onNodeWithText(since).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.nivela_node_deaf_never)).performScrollTo().assertIsDisplayed()
+        rule.onAllNodesWithContentDescription(text(R.string.nivela_node_state_deaf), substring = true).assertCountEquals(2)
+        shoot("mesh-home-deaf")
+        scrollAndTap(R.string.nivela_mesh_manage)
+        rule.onAllNodesWithText(since).onFirst().assertExists()
+        shoot("mesh-deaf")
+    }
+
+    @Test
     fun `se agrega otro sensor y se elige cual da la cifra`() {
         nav.tab = Tab.Sensor
         val other = libre.copy(name = "3MH00ZZZZZZ", startMs = NOW - 60 * MIN, endMs = NOW + 14 * DAY, lastReadingMs = NOW - MIN)

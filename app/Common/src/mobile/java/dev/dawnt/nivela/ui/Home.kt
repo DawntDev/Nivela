@@ -139,13 +139,22 @@ private fun SourceStatusCard(ui: NivelaUi, state: DashboardState) {
 
 private data class Quad(val title: String, val note: String, val pill: String, val ok: Boolean)
 
-internal enum class MeshLedState { Sending, Online, Warning, Offline }
+internal enum class MeshLedState { Sending, Online, Deaf, Warning, Offline }
 
 internal fun meshLedState(node: MeshNode): MeshLedState = when {
     !node.online -> MeshLedState.Offline
     node.update == NodeUpdate.Failed || node.ageSeconds > 45 -> MeshLedState.Warning
-    node.leader -> MeshLedState.Sending
+    node.deaf -> MeshLedState.Deaf
+    node.leader || node.sensorAgeSeconds != null -> MeshLedState.Sending
     else -> MeshLedState.Online
+}
+
+/** Desde cuándo un nodo encendido no oye el sensor, o `null` si lo oye. */
+@Composable
+internal fun deafText(node: MeshNode): String? = when {
+    !node.online || !node.deaf -> null
+    node.sensorAgeSeconds == null -> stringResource(R.string.nivela_node_deaf_never)
+    else -> stringResource(R.string.nivela_node_deaf_since, ageText(0, node.sensorAgeSeconds * 1000))
 }
 
 @Composable
@@ -155,6 +164,7 @@ internal fun MeshLed(state: MeshLedState, modifier: Modifier = Modifier) {
         when (state) {
             MeshLedState.Sending -> R.string.nivela_node_state_sending
             MeshLedState.Online -> R.string.nivela_node_state_online
+            MeshLedState.Deaf -> R.string.nivela_node_state_deaf
             MeshLedState.Warning -> R.string.nivela_node_state_warning
             MeshLedState.Offline -> R.string.nivela_node_state_offline
         },
@@ -162,7 +172,7 @@ internal fun MeshLed(state: MeshLedState, modifier: Modifier = Modifier) {
     val dotColor by animateColorAsState(
         targetValue = when (state) {
             MeshLedState.Sending, MeshLedState.Online -> colors.zones.inRange
-            MeshLedState.Warning -> colors.zones.high
+            MeshLedState.Deaf, MeshLedState.Warning -> colors.zones.high
             MeshLedState.Offline -> colors.muted.copy(alpha = 0.45f)
         },
         animationSpec = tween(200, easing = Motion.EaseOut),
@@ -277,6 +287,7 @@ private fun Nodes(ui: NivelaUi) {
                             node.version?.let { "v$it" },
                         ).joinToString(" · ")
                         if (detail.isNotEmpty()) Text(detail, NivelaType.small, colors.muted, maxLines = 1)
+                        deafText(node)?.let { Text(it, NivelaType.smallStrong, colors.ink, Modifier.padding(top = 2.dp)) }
                     }
                     Column(horizontalAlignment = Alignment.End) {
                         Row(

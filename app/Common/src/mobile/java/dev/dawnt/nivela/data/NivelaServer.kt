@@ -54,6 +54,10 @@ data class MeshNode(
     /** Sabe actualizarse solo cuando se lo piden. */
     val canUpdate: Boolean = false,
     val update: NodeUpdate? = null,
+    /** Hace cuánto oyó un sensor por última vez; `null` si nunca o si el servidor no lo dice. */
+    val sensorAgeSeconds: Long? = null,
+    /** Encendido, pero sin oír el sensor: no aporta lecturas. */
+    val deaf: Boolean = false,
 ) {
     val signal: Signal
         get() = when {
@@ -525,6 +529,9 @@ private fun parseEvent(json: JSONObject): DiaryEvent? {
     return DiaryEvent(json.text("_id") ?: "server-$time", time, kind, amount, json.text("notes"))
 }
 
+/** El sensor se anuncia cada minuto: pasados tres sin oírlo, el nodo no aporta lecturas. */
+private const val HEARD_SECONDS = 180L
+
 internal fun parseTopology(body: String): List<MeshNode> {
     val json = JSONObject(body)
     val leaders = json.optJSONArray("sensors").objects().mapNotNull { sensor ->
@@ -534,17 +541,23 @@ internal fun parseTopology(body: String): List<MeshNode> {
     return json.getJSONArray("nodes").objects().map {
         val id = it.getString("nodeId")
         val name = it.text("name") ?: id
+        val sensorAge = it.number("sensorAgeSeconds")?.toLong()
+        // Un servidor anterior no manda este dato: entonces no se afirma nada
+        val deaf = it.has("sensorAgeSeconds") && (sensorAge == null || sensorAge > HEARD_SECONDS)
         MeshNode(
             id = id,
             name = it.text("room") ?: name,
             platform = platformName(it.text("platform")) ?: name,
             online = it.optBoolean("online"),
             ageSeconds = it.optLong("ageSeconds"),
-            rssi = it.number("lastRssi")?.toInt(),
+            // La señal es la de la última vez que lo oyó: si ya no lo oye, no dice nada de ahora
+            rssi = it.number("lastRssi")?.toInt()?.takeUnless { deaf },
             leader = id in leaders,
             version = it.text("version"),
             canUpdate = it.optString("capabilities").split(',').any { cap -> cap.trim() == "update" },
             update = it.optJSONObject("task")?.let(::nodeUpdate),
+            sensorAgeSeconds = sensorAge,
+            deaf = deaf,
         )
     }.sortedWith(
         compareByDescending<MeshNode> { it.online }

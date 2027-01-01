@@ -877,6 +877,8 @@ internal interface UniffiForeignFutureCompleteVoid : com.sun.jna.Callback {
 
 
 
+
+
 // A JNA Library to expose the extern-C FFI definitions.
 // This is an implementation detail which will be called internally by the public API.
 
@@ -915,6 +917,8 @@ internal interface UniffiLib : Library {
     fun uniffi_nivela_core_fn_func_aidex_derive_ask_key(`serial`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     fun uniffi_nivela_core_fn_func_aidex_derive_iv(`serial`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nivela_core_fn_func_aidex_diagnose_mfg_payload(`mfgPayload`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     fun uniffi_nivela_core_fn_func_aidex_parse_current_glucose(`plaintext`: RustBuffer.ByValue,`sensorStartSecs`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
@@ -1194,6 +1198,8 @@ internal interface UniffiLib : Library {
     ): Short
     fun uniffi_nivela_core_checksum_func_aidex_derive_iv(
     ): Short
+    fun uniffi_nivela_core_checksum_func_aidex_diagnose_mfg_payload(
+    ): Short
     fun uniffi_nivela_core_checksum_func_aidex_parse_current_glucose(
     ): Short
     fun uniffi_nivela_core_checksum_func_aidex_parse_history_word(
@@ -1389,10 +1395,13 @@ private fun uniffiCheckApiChecksums(lib: UniffiLib) {
     if (lib.uniffi_nivela_core_checksum_func_aidex_derive_iv() != 9514.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_nivela_core_checksum_func_aidex_diagnose_mfg_payload() != 50050.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_nivela_core_checksum_func_aidex_parse_current_glucose() != 16894.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_nivela_core_checksum_func_aidex_parse_history_word() != 4078.toShort()) {
+    if (lib.uniffi_nivela_core_checksum_func_aidex_parse_history_word() != 60470.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_nivela_core_checksum_func_aidex_parse_mfg_data() != 26155.toShort()) {
@@ -5084,6 +5093,19 @@ public object FfiConverterSequenceTypeSibionicsRecord: FfiConverterRustBuffer<Li
     
 
         /**
+         * Human-readable diagnostic line for a raw Nordic `0x0059` AiDEX X / LinX payload
+         * (exported to both Kotlin/Android and Swift/iOS via UniFFI).
+         */ fun `aidexDiagnoseMfgPayload`(`mfgPayload`: kotlin.ByteArray): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_func_aidex_diagnose_mfg_payload(
+        FfiConverterByteArray.lower(`mfgPayload`),_status)
+}
+    )
+    }
+    
+
+        /**
          * Decode a decrypted `CurrentGlucose` GATT frame (15 bytes, `struct CurrentGlucose` in `glucose.h`).
          */ fun `aidexParseCurrentGlucose`(`plaintext`: kotlin.ByteArray, `sensorStartSecs`: kotlin.Long): AidexReading? {
             return FfiConverterOptionalTypeAidexReading.lift(
@@ -5097,6 +5119,9 @@ public object FfiConverterSequenceTypeSibionicsRecord: FfiConverterRustBuffer<Li
 
         /**
          * Decode a 2-byte `HistoryGlucose` word (`glucose:10, warmup:1, unknown:4, valid:1`).
+         *
+         * Newer AiDEX X / LinX 3.0V hardware leaves bit 15 (`0x8000`) at 0 on valid readings, so validity
+         * follows Juggluco's physiological range check (`18..=800`, rejecting `0` and `1023` sentinels).
          */ fun `aidexParseHistoryWord`(`rawLe16`: kotlin.UShort): AidexHistoryPoint {
             return FfiConverterTypeAidexHistoryPoint.lift(
     uniffiRustCall() { _status ->

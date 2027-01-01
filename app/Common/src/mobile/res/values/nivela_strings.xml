@@ -162,6 +162,9 @@
     <string name="nivela_node_leader">%1$s, connected to the sensor</string>
     <string name="nivela_node_state_sending">Sending data</string>
     <string name="nivela_node_state_online">Active</string>
+    <string name="nivela_node_state_deaf">Can\'t hear the sensor</string>
+    <string name="nivela_node_deaf_since">Can\'t hear the sensor. Last heard %1$s.</string>
+    <string name="nivela_node_deaf_never">Hasn\'t heard any sensor yet.</string>
     <string name="nivela_node_state_warning">Issue detected</string>
     <string name="nivela_node_state_offline">Offline</string>
     <string name="nivela_no_sensor_near">no sensor nearby</string>
