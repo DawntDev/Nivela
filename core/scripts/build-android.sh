@@ -3,8 +3,8 @@ set -euo pipefail
 
 # Cross-compile nivela-core (Rust) into Android native libraries (64 and 32-bit ARM) + UniFFI Kotlin bindings.
 # Outputs:
-#   app/Common/src/mobile/jniLibs/{arm64-v8a,armeabi-v7a}/libnivela_core.so
-#   app/Common/src/mobile/java/uniffi/nivela_core/nivela_core.kt
+#   app/phone/src/mobile/jniLibs/{arm64-v8a,armeabi-v7a}/libnivela_core.so
+#   app/phone/src/mobile/java/uniffi/nivela_core/nivela_core.kt
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 NDK_DIR="${ANDROID_NDK_HOME:-${ANDROID_HOME:-$HOME/Android/Sdk}/ndk/30.0.16248370}"
@@ -14,8 +14,8 @@ if [[ ! -d "$NDK_DIR" ]]; then
   exit 1
 fi
 
-OUT_JNI="$REPO_ROOT/app/Common/src/mobile/jniLibs"
-OUT_KT="$REPO_ROOT/app/Common/src/mobile/java"
+OUT_JNI="$REPO_ROOT/app/phone/src/mobile/jniLibs"
+OUT_KT="$REPO_ROOT/app/phone/src/mobile/java"
 mkdir -p "$OUT_JNI"/{arm64-v8a,armeabi-v7a} "$OUT_KT"
 
 docker run --rm \

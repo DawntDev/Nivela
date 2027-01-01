@@ -1,0 +1,61 @@
+// App de Nivela para Wear OS. Aparte de `:phone` a propósito: aquí no entra nada del motor de Juggluco.
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.plugin.compose'
+}
+
+android {
+    namespace = 'dev.dawnt.nivela.watch'
+    compileSdk = 36
+
+    defaultConfig {
+        // Wear OS solo deja hablar a las dos apps si comparten este nombre y la firma
+        applicationId = 'com.dawnt.nivela'
+        minSdk = 30 // Wear OS 3
+        targetSdk = 36
+        versionCode = 941 // Distinto al del teléfono y por encima del 940, que usó la app clásica del reloj
+        versionName = '0.1.0'
+    }
+
+    buildFeatures { compose = true }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    // La misma firma que `:phone`, también en debug: con otra, Wear OS no deja que se hablen
+    signingConfigs {
+        nivela {
+            def own = project.hasProperty('thekeypassword') && "$thekeypassword" != ''
+            storeFile = own ? project(':phone').file("$thekeyfile") : project(':phone').file('everyone.keystore')
+            storePassword = own ? "$thepassword" : 'IDontKnow'
+            keyAlias = own ? "$thekeyalias" : 'thealias'
+            keyPassword = own ? "$thekeypassword" : 'IDontKnow'
+        }
+    }
+    buildTypes {
+        debug { signingConfig = signingConfigs.nivela }
+        release {
+            signingConfig = signingConfigs.nivela
+            minifyEnabled = true
+            shrinkResources = true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+        }
+    }
+}
+
+dependencies {
+    implementation 'androidx.activity:activity-compose:1.11.0'
+    // Compose para reloj; no mezclar con androidx.compose.material3. La 1.7 pide compileSdk 37
+    implementation 'androidx.wear.compose:compose-foundation:1.6.2'
+    implementation 'androidx.wear.compose:compose-material3:1.6.2'
+    implementation 'androidx.wear:wear-input:1.2.0' // Teclado y dictado del reloj
+    // La misma versión que `:phone`
+    implementation 'com.google.android.gms:play-services-wearable:19.0.0'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2'
+    implementation 'androidx.wear.watchface:watchface-complications-data-source-ktx:1.3.0'
+    implementation 'androidx.lifecycle:lifecycle-runtime-compose:2.9.4'
+
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20240303' // El de Android no existe fuera del teléfono
+}

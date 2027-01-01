@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! La calibración que la persona hizo en su teléfono, para las lecturas que trae un nodo Mesh: el sensor las anuncia
-//! sin calibrar. Es la misma cuenta que `app/Common/src/main/cpp/calibrate/` (`calibrateValue` y `calibrateONE`).
+//! sin calibrar. Es la misma cuenta que `app/phone/src/main/cpp/calibrate/` (`calibrateValue` y `calibrateONE`).
 
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;

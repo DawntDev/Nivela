@@ -1,5 +1,5 @@
 //! Accu-Chek SmartGuide BLE protocol decoder ported directly from Juggluco
-//! (`app/Common/src/main/cpp/accu/{shortfloat.hpp, java.cpp}`).
+//! (`app/phone/src/main/cpp/accu/{shortfloat.hpp, java.cpp}`).
 
 use crate::model::direction_from_rate;
 
@@ -204,7 +204,7 @@ mod tests {
             other => panic!("unexpected outcome: {other:?}"),
         }
 
-        // Exact captured error frame from app/Common/src/main/cpp/accu/java.cpp line 118
+        // Exact captured error frame from app/phone/src/main/cpp/accu/java.cpp line 118
         let err_frame = vec![
             0x0E, 0xC3, 0xFF, 0x07, 0xAF, 0x46, 0x08, 0x02, 0xFF, 0x07, 0xFF, 0x07, 0xEA, 0x5C,
         ];

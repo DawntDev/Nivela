@@ -6,11 +6,11 @@ App del teléfono, app del reloj y su esfera. El motor que habla con los sensore
 
 | Carpeta | Qué es |
 |---|---|
-| `Common/` | App del teléfono (`com.dawnt.nivela`) |
-| `Watch/` | App para Wear OS. Ver [Watch/README.md](Watch/README.md) |
-| `Face/` | Esfera del reloj, solo recursos |
+| `phone/` | App del teléfono (`com.dawnt.nivela`) |
+| `watch/` | App para Wear OS. Ver [watch/README.md](watch/README.md) |
+| `face/` | Esfera del reloj, solo recursos |
 
-## Dónde está cada cosa en `Common/src`
+## Dónde está cada cosa en `phone/src`
 
 | Carpeta | Qué tiene |
 |---|---|
@@ -25,15 +25,15 @@ App del teléfono, app del reloj y su esfera. El motor que habla con los sensore
 
 ## Compilar
 
-Hacen falta el SDK de Android con el NDK y el CMake que indica `Common/build.gradle`, ICU instalado en la computadora y los submódulos:
+Hacen falta el SDK de Android con el NDK y el CMake que indica `phone/build.gradle`, ICU instalado en la computadora y los submódulos:
 
 ```sh
 git submodule update --init
 cd app
-./gradlew :Common:assembleMobileLibre3SiDexGoogleDebug    # la que se instala en el teléfono
-./gradlew :Common:testMobileLibre3SiDexGoogleDebugUnitTest    # pruebas; compila core/ con Docker
+./gradlew :phone:assembleMobileLibre3SiDexGoogleDebug    # la que se instala en el teléfono
+./gradlew :phone:testMobileLibre3SiDexGoogleDebugUnitTest    # pruebas; compila core/ con Docker
 ```
 
 `-Pabi=arm64-v8a` compila solo para 64 bits y tarda menos.
 
-El repositorio no incluye las bibliotecas cerradas de los fabricantes que usa Juggluco para algunos sensores (`libcalibrate.so`, `libcalibrat2.so`, `libCALCULATION.so` y `libnative-*.so`). La app compila sin ellas. Salen del APK de Juggluco y van en `Common/src/main/jniLibs/<abi>/` las dos primeras y en `Common/src/mobileSi/jniLibs/<abi>/` las demás.
+El repositorio no incluye las bibliotecas cerradas de los fabricantes que usa Juggluco para algunos sensores (`libcalibrate.so`, `libcalibrat2.so`, `libCALCULATION.so` y `libnative-*.so`). La app compila sin ellas. Salen del APK de Juggluco y van en `phone/src/main/jniLibs/<abi>/` las dos primeras y en `phone/src/mobileSi/jniLibs/<abi>/` las demás.

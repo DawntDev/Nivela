@@ -5,7 +5,7 @@ on:
     branches: [master]
     paths:
       - 'docs/**'
-      - 'app/Common/build.gradle'
+      - 'app/phone/build.gradle'
       - 'back/Cargo.toml'
       - 'mesh/Cargo.toml'
       - 'docker-compose.yml'

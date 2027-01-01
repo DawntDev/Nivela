@@ -35,7 +35,7 @@ export const REPO = 'https://github.com/DawntDev/Nivela';
 export const RAW = 'https://raw.githubusercontent.com/DawntDev/Nivela/master';
 
 export const VERSIONS = {
-  app: find('app/Common/build.gradle', /^\s*versionName\s+'([^']+)'/m),
+  app: find('app/phone/build.gradle', /^\s*versionName\s+'([^']+)'/m),
   mesh,
   meshTag: `mesh-v${mesh}`,
   server: cargo('back/Cargo.toml'),

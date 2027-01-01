@@ -1,5 +1,5 @@
---- a/app/Common/src/mobile/java/dev/dawnt/nivela/data/SensorScanner.kt
-+++ b/app/Common/src/mobile/java/dev/dawnt/nivela/data/SensorScanner.kt
+--- a/app/phone/src/mobile/java/dev/dawnt/nivela/data/SensorScanner.kt
++++ b/app/phone/src/mobile/java/dev/dawnt/nivela/data/SensorScanner.kt
 @@ -84,7 +84,19 @@
   * Si falta permiso o Bluetooth está apagado, emite [SensorScanState.NeedsBluetooth].
   */
@@ -21,8 +21,8 @@
      if (!canBleScan(context)) {
          trySend(SensorScanState.NeedsBluetooth)
          close()
---- a/app/Common/src/mobile/java/tk/glucodata/DemoSensor.kt
-+++ b/app/Common/src/mobile/java/tk/glucodata/DemoSensor.kt
+--- a/app/phone/src/mobile/java/tk/glucodata/DemoSensor.kt
++++ b/app/phone/src/mobile/java/tk/glucodata/DemoSensor.kt
 @@ -0,0 +1,65 @@
 +// SPDX-License-Identifier: GPL-3.0-or-later
 +package tk.glucodata
@@ -89,8 +89,8 @@
 +        NivelaBridge.Sensor(NAME, 0x50, startMs, startMs + 15 * DAY, -58, lastMs, pairedMs, 0),
 +    )
 +}
---- a/app/Common/src/mobile/java/tk/glucodata/NivelaBridge.kt
-+++ b/app/Common/src/mobile/java/tk/glucodata/NivelaBridge.kt
+--- a/app/phone/src/mobile/java/tk/glucodata/NivelaBridge.kt
++++ b/app/phone/src/mobile/java/tk/glucodata/NivelaBridge.kt
 @@ -62,7 +62,10 @@
  
      /** Sensores activos, en el orden del motor: del más nuevo al más viejo. Hilo principal, como [activeSensors]. */

@@ -1,5 +1,5 @@
 //! CareSens Air BLE packet framing & history record mapping ported from Juggluco
-//! (`app/Common/src/main/cpp/air/{air.hpp, java.cpp}`).
+//! (`app/phone/src/main/cpp/air/{air.hpp, java.cpp}`).
 
 /// Decoded CareSens Air 30-sample ADC measurement packet (`struct n` / `struct m` in `air.hpp`).
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]

@@ -1,5 +1,5 @@
 //! Sibionics GS3 V3 BLE packet codec & crypto ported directly from Juggluco
-//! (`app/Common/src/main/cpp/sibionics3/v3protocol.hpp`).
+//! (`app/phone/src/main/cpp/sibionics3/v3protocol.hpp`).
 //!
 //! Pure Rust (uses `aes::Aes128` block cipher in per-packet OFB mode).
 

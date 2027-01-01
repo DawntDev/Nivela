@@ -11,5 +11,5 @@ rsync -a --delete --exclude target "$repo/core/" "$copy/core/"
 patch -d "$copy" -p1 < "$here/demo-sensor.patch"
 
 cd "$copy/app"
-./gradlew -Pabi=arm64-v8a :Common:assembleMobileLibre3SiDexGoogleDebug
-find "$copy/app/Common/build/outputs/apk" -name '*mobile-libre3-si-dex-google-debug.apk'
+./gradlew -Pabi=arm64-v8a :phone:assembleMobileLibre3SiDexGoogleDebug
+find "$copy/app/phone/build/outputs/apk" -name '*mobile-libre3-si-dex-google-debug.apk'

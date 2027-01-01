@@ -1,5 +1,5 @@
 //! Sibionics GS1 / GS2 BLE RC4 transport & glucose packet codec ported directly
-//! from Juggluco (`app/Common/src/main/cpp/sibionics/interpret_data.cpp`).
+//! from Juggluco (`app/phone/src/main/cpp/sibionics/interpret_data.cpp`).
 
 pub const SIBIONICS_RC4_KEY: [u8; 16] = [
     0x01, 0x38, 0x0b, 0x9a, 0x00, 0x5b, 0x02, 0x5d, 0xcd, 0x9e, 0xc3, 0x99, 0x09, 0x37, 0xaa, 0xe8,

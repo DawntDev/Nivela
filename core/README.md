@@ -10,7 +10,7 @@ Librería compartida en **Rust puro** (cero dependencias OpenSSL) con modelos cl
 | `sensors.rs` | Clasificador BLE multi-sensor (**13 familias CGM**) | 100 % Rust puro |
 | `embedded_server.rs` | **Servidor HTTP embebido** para usar Nivela sin homelab (`/health`, `/api/nivela/overview`, `/api/nivela/entries`, `/api/nivela/export.csv`, rutas de Nightscout de solo lectura en `embedded_server/nightscout.rs` (`/sgv.json`, `/pebble`, `/api/v1`, `/api/v2/properties`, `/api/v3`), HTML en vivo en `/`, `api-secret` opcional y CORS) | 100 % Rust puro (`std::net`) |
 | `glucose/` | **Lo que la app y los dos servidores calculan igual**: predicción (`forecast/engine.rs` y, con el historial, `forecast/personal.rs`), calibración de lo que leen los nodos y el ajuste que comparten. Es un paquete aparte, sin red ni UniFFI, y lo único de `core/` que entra en la imagen del servidor | 100 % Rust puro |
-| `clarity.rs`, `clarity/` | **Subida a Dexcom Clarity**: inicio de sesión, certificado del teléfono, firma y cifrado de cada envío, y qué falta por mandar. Las claves de Dexcom no están aquí: van en el APK si al compilar existe `app/Common/src/mobile/assets/clarity.mat` (fuera de git), y si no, las importa la persona. `golden.json` compara la salida con la del C++ original, hecha con claves inventadas | 100 % Rust puro; la red y el TLS los pone la app (`ClarityPlatform`) |
+| `clarity.rs`, `clarity/` | **Subida a Dexcom Clarity**: inicio de sesión, certificado del teléfono, firma y cifrado de cada envío, y qué falta por mandar. Las claves de Dexcom no están aquí: van en el APK si al compilar existe `app/phone/src/mobile/assets/clarity.mat` (fuera de git), y si no, las importa la persona. `golden.json` compara la salida con la del C++ original, hecha con claves inventadas | 100 % Rust puro; la red y el TLS los pone la app (`ClarityPlatform`) |
 | `mesh/` | Lo común a los nodos Mesh de computadora y de Android: lectura del anuncio, hora, cola, entrega y mensajes al servidor (`--features mesh`) | 100 % Rust puro |
 | `drivers/accu_chek.rs` | **Accu-Chek SmartGuide** (`ShortFloat`, mediciones, errores, baja `<40`, comandos) | 100 % Rust puro |
 | `drivers/aidex_x.rs` | **AiDEX X / LinX** (CRC8/16/32, derivación MD5 128-bit, AES-128-CFB128, Op 101 y anuncios pasivos Nordic `0x0059`) | 100 % Rust puro |
@@ -32,7 +32,7 @@ Librería compartida en **Rust puro** (cero dependencias OpenSSL) con modelos cl
 docker build --progress=plain ./core
 ```
 
-Para compilar `libnivela_core.so` (`arm64-v8a` y `armeabi-v7a`) y regenerar `nivela_core.kt` directo en `app/Common/src/mobile/`:
+Para compilar `libnivela_core.so` (`arm64-v8a` y `armeabi-v7a`) y regenerar `nivela_core.kt` directo en `app/phone/src/mobile/`:
 
 ```bash
 ./core/scripts/build-android.sh

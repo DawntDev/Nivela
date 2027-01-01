@@ -1,5 +1,5 @@
 //! FreeStyle Libre 3 / 3+ & Lingo BLE realtime packet decoders ported from Juggluco
-//! (`app/Common/src/main/cpp/libre3/{bluetooth.cpp, lingo_realtime.c}`),
+//! (`app/phone/src/main/cpp/libre3/{bluetooth.cpp, lingo_realtime.c}`),
 //! plus C-FFI bindings for wrapping the white-box security tables (`libre3/process/libre3_app_core.h`).
 
 use crate::model::direction_from_rate;
@@ -219,7 +219,7 @@ mod tests {
 
     #[test]
     fn golden_lingo_realtime_matches_all_10_real_captured_vectors() {
-        // 4 real warm-up frames from app/Common/src/main/cpp/libre3/lingo_realtime_test.c
+        // 4 real warm-up frames from app/phone/src/main/cpp/libre3/lingo_realtime_test.c
         let warmup = [
             ("01000000008000800000ffff00800800800080208000800000ffff0080082080008010000000806d00110cba49680f00080000", 1u16),
             ("02000000008000800000ffff00800800800080208000800000ffff00800820800080100000008070000807b1494f0e00000000", 2),

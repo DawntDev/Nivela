@@ -1,5 +1,5 @@
 //! FreeStyle Libre 2 / 2+ (EU & US14Day) NFC and BLE stream cryptography & framing
-//! ported directly from Juggluco (`app/Common/src/main/cpp/libre2_imp/processing/{eu_crypto.hpp, persistent_state.hpp, nfc_payload.hpp}`).
+//! ported directly from Juggluco (`app/phone/src/main/cpp/libre2_imp/processing/{eu_crypto.hpp, persistent_state.hpp, nfc_payload.hpp}`).
 
 /// Decrypted 44-byte Libre 2 EU BLE stream packet with CRC-16 validity flag.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]

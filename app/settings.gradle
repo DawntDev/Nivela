@@ -14,7 +14,7 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "Glucodata"
-include ':Common'
-include ':Watch' // App de Nivela para Wear OS (ver Watch/README.md)
-include ':Face' // Su esfera, solo recursos
+rootProject.name = "Nivela"
+include ':phone'
+include ':watch' // App de Nivela para Wear OS (ver watch/README.md)
+include ':face' // Su esfera, solo recursos

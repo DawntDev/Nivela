@@ -1,5 +1,5 @@
 //! Dexcom G7 / ONE+ BLE glucose packet decoder & pure-Rust P-256 EC-JPAKE Schnorr ZKP crypto
-//! ported from Juggluco (`app/Common/src/main/cpp/dexcom/{java.cpp, ecJPake.cpp}`).
+//! ported from Juggluco (`app/phone/src/main/cpp/dexcom/{java.cpp, ecJPake.cpp}`).
 
 use p256::elliptic_curve::ops::Reduce;
 use p256::elliptic_curve::sec1::{FromEncodedPoint, ToEncodedPoint};

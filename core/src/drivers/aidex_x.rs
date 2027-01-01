@@ -1,5 +1,5 @@
 //! AiDEX X / LinX BLE crypto, CRC, GATT packet, and passive advertisement decoder
-//! ported directly from Juggluco (`app/Common/src/main/cpp/aidexx/`).
+//! ported directly from Juggluco (`app/phone/src/main/cpp/aidexx/`).
 //!
 //! Pure Rust (zero OpenSSL): uses `aes` + `cfb-mode` + `md-5`.
 
@@ -401,7 +401,7 @@ mod tests {
 
     #[test]
     fn golden_crc8_and_crc16_match_cpp_vectors() {
-        // Exact vector from app/Common/src/main/cpp/aidexx/crc.cpp line 65
+        // Exact vector from app/phone/src/main/cpp/aidexx/crc.cpp line 65
         let v1 = vec![
             0xdd, 0x3f, 0xa6, 0x5f, 0xed, 0x53, 0x0f, 0x30, 0x73, 0x3d, 0x2c, 0x04, 0x59, 0x7b,
             0x02, 0x78,
