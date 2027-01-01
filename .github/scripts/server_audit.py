@@ -14,7 +14,8 @@ import tomllib
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I leaves this folder out
-from mesh_audit import INVISIBLE, OVERRIDES, files, read, show  # noqa: E402
+sys.dont_write_bytecode = True  # a cache file next to the rules would look like a change
+from mesh_audit import INVISIBLE, OVERRIDES, files, read, same, show  # noqa: E402
 
 errors: list[str] = []
 warnings: list[str] = []
@@ -264,7 +265,7 @@ def check_pull_request(root: Path, base: Path, now: dict[str, Path]) -> None:
     before = files(base)
     for name in sorted(now.keys() | before.keys()):
         new, old = now.get(name), before.get(name)
-        if new and old and not new.is_symlink() and not old.is_symlink() and new.read_bytes() == old.read_bytes():
+        if new and old and same(new, old):
             continue
         if name in REVIEW:
             warnings.append(f"{show(name)} decides what runs on people's servers: review it line by line")
