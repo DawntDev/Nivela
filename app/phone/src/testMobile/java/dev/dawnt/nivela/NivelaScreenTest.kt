@@ -1064,7 +1064,7 @@ class NivelaScreenTest {
         rule.onNodeWithText(text(R.string.nivela_credits)).assertIsDisplayed()
         shoot("settings-credits")
         rule.onNodeWithText(text(R.string.nivela_credits)).performClick()
-        assertEquals("github.com", shadowOf(rule.activity).nextStartedActivity.data!!.host)
+        assertEquals("https://dawntdev.github.io/nivela/app/", shadowOf(rule.activity).nextStartedActivity.dataString)
         field.performTextReplacement("zzz")
         settle()
         rule.onNodeWithText(text(R.string.nivela_search_none, "zzz")).assertIsDisplayed()

@@ -574,8 +574,8 @@ private fun Server(ui: NivelaUi, state: DashboardState, nav: Nav, actions: Nivel
     if (Setting.Embedded in found) EmbeddedCard(ui, nav, actions)
 }
 
-/** Licencia, autores y proyectos en los que se apoya Nivela. */
-private const val CREDITS_DOCS = "https://github.com/DawntDev/Nivela#licencia"
+/** Documentación de la app. GitHub Pages distingue mayúsculas: `nivela` va en minúscula. */
+internal const val APP_DOCS = "https://dawntdev.github.io/nivela/app/"
 
 /** Plegado de entrada; una búsqueda que encuentra algo aquí dentro lo abre. */
 @Composable
@@ -614,7 +614,7 @@ private fun Advanced(settings: Settings, nav: Nav, actions: NivelaActions, found
         if (Setting.Credits in found) {
             Divider()
             val browser = LocalUriHandler.current
-            OpenRow(R.drawable.nivela_ic_info, stringResource(R.string.nivela_credits), stringResource(R.string.nivela_credits_note), { runCatching { browser.openUri(CREDITS_DOCS) } }, tint = colors.muted)
+            OpenRow(R.drawable.nivela_ic_info, stringResource(R.string.nivela_credits), stringResource(R.string.nivela_credits_note), { runCatching { browser.openUri(APP_DOCS) } }, tint = colors.muted)
             Divider()
             Text(stringResource(R.string.nivela_medical_note), NivelaType.small, colors.muted, Modifier.padding(vertical = 12.dp))
         }
