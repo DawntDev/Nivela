@@ -27,7 +27,7 @@ WORKFLOW = ".github/workflows/server-image.yml"
 # They decide what runs on people's servers
 REVIEW = IMAGE_FILES | {
     "docker/entrypoint.sh", "docker/publish.sh", "back/scripts/backup.sh", "back/Dockerfile", "back/Cargo.toml", "back/Cargo.lock",
-    "back/src/main.rs", "web/package.json", "web/pnpm-lock.yaml", "web/pnpm-workspace.yaml", "web/vite.config.ts", "web/index.html",
+    "back/src/main.rs", "back/src/health.rs", "web/package.json", "web/pnpm-lock.yaml", "web/pnpm-workspace.yaml", "web/vite.config.ts", "web/index.html",
     "web/public/sw.js",
 }
 
@@ -38,6 +38,9 @@ AUTORUN = re.compile(r"(^|/)(build\.rs|\.cargo|\.npmrc|\.yarnrc.*|\.pnpmfile\.[c
 PUSH = "back/src/push.rs"
 JUGGLUCO = "back/src/adapters/juggluco_legacy.rs"
 MAIN = "back/src/main.rs"
+HEALTH = "back/src/health.rs"
+# The health check is the only code that may open a raw connection, and only with these two lines: to the server itself
+HEALTH_LINES = {"use std::net::TcpStream;", "let mut stream = TcpStream::connect_timeout(&([127, 0, 0, 1], 8080).into(), TIMEOUT)?;"}
 SHELL = {"docker/publish.sh", "back/scripts/backup.sh"}
 
 # (where it applies, what it does, pattern, the only files where it is expected)
@@ -46,7 +49,8 @@ RULES = [
     (RUST, "runs programs", r"\bCommand\b|\bprocess::(Command|\*)|\b(tokio|std)::process::\{|\bexecv\w*|\bposix_spawn\w*", set()),
     (RUST, "uses unsafe or foreign code", r"\bunsafe\b|\bextern\s+\"|\blibc::|\blibloading\b|\bglobal_asm!|\basm!", set()),
     (RUST, "opens connections", r"\breqwest\b", {PUSH, JUGGLUCO, "back/Cargo.toml"}),
-    (RUST, "opens connections or forwards traffic", r"\b(TcpStream|TcpSocket|UdpSocket|UnixStream|UnixListener|UnixDatagram|ToSocketAddrs|lookup_host)\b"
+    (RUST, "opens connections", r"\bTcpStream\b", {HEALTH}),
+    (RUST, "opens connections or forwards traffic", r"\b(TcpSocket|UdpSocket|UnixStream|UnixListener|UnixDatagram|ToSocketAddrs|lookup_host)\b"
      r"|\bcopy_bidirectional\w*|\bsocket2\b|\b(tokio_)?tungstenite\b|\bhyper(_util)?::|\bureq\b|\bquinn\b|\brussh\b|\bssh2\b|\blibp2p\b", set()),
     (RUST, "hides what it uses of the network", r"\b(tokio|std)::net::\*|\b(tokio|std)::(net|process)\s+as\b|\b(tokio|std)::(net|process)\s*;|\buse\s+(tokio|std)(::\*|\s+as\b)", set()),
     (RUST, "opens a port", r"\bTcpListener\b|\baxum_server\b|\bUPnP\b|\bigd(_next)?\b", {MAIN}),
@@ -80,7 +84,10 @@ COMPOSE = {
     "services:", "nivela:", "image: dawntdev/nivela:latest", "container_name: nivela", "restart: unless-stopped", "network_mode: bridge",
     "env_file:", "- .env", "ports:", '- "${NIVELA_PORT:-8088}:8080"', "volumes:", "- ./data:/data",
 }
-BASES = {"node:22-bookworm-slim", "rust:1-slim-bookworm", "debian:bookworm-slim"}
+BASES = {"node:22-bookworm-slim", "rust:1-slim-bookworm", "debian:bookworm-slim", "gcr.io/distroless/cc-debian13"}
+# The image without a shell starts the server directly and lets it check its own health
+NO_SHELL_ENTRYPOINT = ['["nivela-back"]']
+NO_SHELL_HEALTH = r'(--[\w-]+=\d+s\s+)*CMD \["nivela-back", "health"\]'
 BUILD_SCRIPTS = {"esbuild", "@tailwindcss/oxide"}
 NPM_SCRIPTS = {"dev": "vite --host", "build": "tsc -b && vite build", "preview": "vite preview --host"}
 
@@ -106,6 +113,8 @@ def check_code(name: str, path: Path, text: str | None) -> None:
         return
     for number, line in enumerate(text.splitlines(), 1):
         where = f"{show(name)}:{number}"
+        if name == HEALTH and "TcpStream" in line and line.strip() not in HEALTH_LINES:
+            errors.append(f"{where} connects to something other than the server: {show(line)}")
         for suffixes, what, pattern, allowed in RULES:
             if name not in allowed and (not suffixes or path.suffix in suffixes) and re.search(pattern, line):
                 errors.append(f"{where} {what}: {show(line)}")
@@ -157,11 +166,21 @@ def check_dockerfile(text: str) -> None:
                 bad("does not use the lock files", line)
         elif word not in {"ARG", "ENV", "LABEL", "WORKDIR", "VOLUME", "EXPOSE", "HEALTHCHECK", "ENTRYPOINT"}:
             bad("uses an instruction that is not allowed", line)
-    for word, expected in (("EXPOSE", ["8080"]), ("ENTRYPOINT", ['["nivela-entrypoint"]']), ("VOLUME", ['["/data"]'])):
+    no_shell = seen.get("ENTRYPOINT") == NO_SHELL_ENTRYPOINT
+    entrypoint = NO_SHELL_ENTRYPOINT if no_shell else ['["nivela-entrypoint"]']
+    for word, expected in (("EXPOSE", ["8080"]), ("ENTRYPOINT", entrypoint), ("VOLUME", ['["/data"]'])):
         if seen.get(word) != expected:
             bad(f"no longer has exactly one {word} {expected[0]}", str(seen.get(word)))
     health = seen.get("HEALTHCHECK", [""])
-    if len(health) != 1 or set(re.findall(r"/dev/tcp/(\S+)", health[0])) != {"127.0.0.1/8080"} or re.search(r"\b(curl|wget|nc)\b|https?://", health[0]):
+    if no_shell:
+        if len(health) != 1 or not re.fullmatch(NO_SHELL_HEALTH, health[0]):
+            bad("the health check is not the server's own", str(health))
+        # Without this, a server with no secret treats everyone as an administrator
+        last = max(i for i, s in enumerate(lines) if s.strip().upper().startswith("FROM"))
+        final = [w for s in lines[last:] if s.strip().upper().startswith("ENV") for w in s.split() if "NIVELA_ALLOW_OPEN_ADMIN" in w]
+        if final != ["NIVELA_ALLOW_OPEN_ADMIN=false"]:
+            bad("lets the server start without a secret", str(final))
+    elif len(health) != 1 or set(re.findall(r"/dev/tcp/(\S+)", health[0])) != {"127.0.0.1/8080"} or re.search(r"\b(curl|wget|nc)\b|https?://", health[0]):
         bad("the health check talks to something other than the server", str(health))
 
 
