@@ -109,6 +109,7 @@ docker compose logs --tail 50`}
   <h2 id="nodos">Un nodo no aparece</h2>
   <ol>
     <li>En ese equipo, ejecuta <code>nivela status</code> (en Linux: <code>sudo nivela status</code>). <a href="/comando-nivela#status">Qué significa cada mensaje</a>.</li>
+    <li>Si es un ESP32, conéctalo a una computadora y mira lo que hace con <a href="/mesh#esp32-despues"><code>log</code></a>.</li>
     <li>Si tu teléfono es el servidor, abre Nivela y mira <strong>Hogar</strong>. Si dice «Pausado», no estás en una de tus <a href="/mesh#wifi-seguras">redes seguras</a>.</li>
     <li>Prueba con <code>nivela restart</code> (en Linux: <code>sudo nivela restart</code>) y espera un minuto. Si dice que no arrancó, mira el motivo con <a href="/comando-nivela#log">nivela log</a>.</li>
     <li>Si dice que no hay conexión, abre desde ese equipo la dirección de tu servidor.</li>

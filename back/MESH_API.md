@@ -1,6 +1,6 @@
 # Nivela Mesh Coordinator API Contract
 
-Contrato HTTP entre los nodos domésticos (`mesh/` en Linux/Raspberry Pi, futuros nodos ESP32 `esp-rs`, y apps móviles) y el servidor central (`back/`).
+Contrato HTTP entre los nodos domésticos (`mesh/` en Linux/Raspberry Pi, ESP32, y apps móviles) y el servidor central (`back/`).
 
 Los endpoints operativos de nodos Mesh (`POST /api/nivela/mesh/heartbeat`, `/ingest`, `/lease/acquire`, `/lease/release`) aceptan **únicamente un token revocable de Nodo Mesh** (`niv_dev_*` con rol `mesh-node`, obtenido al canjear un código generado por el administrador en `/api/nivela/devices/pair-code`). El secreto maestro `NIVELA_API_SECRET` y los tokens de teléfono (`role: "phone"`) son rechazados con `401`. Los endpoints administrativos (`PATCH`/`DELETE /api/nivela/mesh/nodes/{node_id}` y `POST .../tasks`) requieren `NIVELA_API_SECRET` o el token de un teléfono con permisos de administrador (`role: "phone-admin"`). Los endpoints de lectura (`GET`) respetan el modo de lectura normal (`NIVELA_PUBLIC_READ`, `?token=`, o `api-secret`).
 

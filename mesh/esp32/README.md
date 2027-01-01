@@ -6,7 +6,9 @@ Probado en un **ESP32 clásico de dos núcleos con 4 MB** (ESP32-D0WDQ6). En C3 
 
 ## Preparar la placa
 
-Necesitas [uv](https://docs.astral.sh/uv/), la placa conectada por USB y dos archivos de la versión publicada: `nivela-mesh-esp32-full.bin` y `nivela-esp32.py`.
+Los pasos explicados están en la [documentación](https://dawntdev.github.io/Nivela/mesh#esp32). En corto:
+
+Necesitas [uv](https://docs.astral.sh/uv/), la placa conectada por USB y dos archivos: `nivela-mesh-esp32-full.bin` y `nivela-esp32.py`. Vienen en las versiones de la Mesh posteriores a la 0.2.5; también puedes [compilarlos](#compilar).
 
 ```
 uv run nivela-esp32.py flash nivela-mesh-esp32-full.bin
@@ -21,7 +23,7 @@ uv run nivela-esp32.py setup
 - `uv run nivela-esp32.py log` muestra lo que va haciendo.
 - En Linux tu usuario necesita permiso para usar el puerto USB.
 
-La clave del Wi-Fi y el token se guardan sin cifrar: quien tenga la placa en la mano puede leerlos. Si la pierdes, quita el nodo desde el panel y cambia la clave del Wi-Fi.
+La clave del Wi-Fi y el token se guardan sin cifrar: quien tenga la placa en la mano puede leerlos. Si la pierdes, revoca su acceso en el panel y cambia la clave del Wi-Fi.
 
 ## Actualizar
 

@@ -4,7 +4,7 @@ import CodeBlock from '../components/CodeBlock.astro';
 import OsCodeBlock from '../components/OsCodeBlock.astro';
 import Note from '../components/Note.astro';
 import { MeshFlowDiagram } from '../components/MeshFlowDiagram';
-import { VERSIONS, meshFile } from '../data/versions';
+import { ESP32_RELEASED, REPO, VERSIONS, meshFile } from '../data/versions';
 
 const headings = [
   { id: 'directa', label: 'Instalación directa' },
@@ -19,7 +19,7 @@ const headings = [
   { id: 'comprobar', label: '3. Comprueba que funciona' },
   { id: 'colores', label: 'Qué significa el punto de color' },
   { id: 'opciones', label: 'Opciones del instalador' },
-  { id: 'esp32', label: 'ESP32' },
+  { id: 'esp32', label: 'Un ESP32' },
 ];
 
 const raw = 'https://raw.githubusercontent.com/DawntDev/Nivela/master/mesh/scripts';
@@ -34,6 +34,11 @@ irm "${raw}/install-windows.ps1" -OutFile "$env:TEMP\\install-windows.ps1"
 & "$env:TEMP\\install-windows.ps1" \`
   -Server "https://nivela.example.com" \`
   -Code "ABC123"`;
+const esp32Build = `git clone ${REPO}.git
+cd Nivela
+bash mesh/esp32/build.sh
+cd mesh/esp32/build
+cp ../nivela-esp32.py .`;
 const server: [string, string] = ['--server', 'La dirección de tu servidor. Si aún no tienes HTTPS, escribe <code>http://</code>, la IP y <code>:8088</code>. Si el servidor es tu teléfono, el puerto es <code>:17580</code>.'];
 const code: [string, string] = ['--code', 'El código de 6 caracteres que generaste. Sirve una vez.'];
 ---
@@ -63,14 +68,15 @@ const code: [string, string] = ['--code', 'El código de 6 caracteres que genera
   />
   <p>
     Al terminar, escribe <code>nivela status</code> (en Linux: <code>sudo nivela status</code>): te dice si ya está en
-    línea. Más abajo está <a href="#instalar">explicado cada comando</a> y cómo usar <a href="#android">un Android viejo</a>.
+    línea. Más abajo está <a href="#instalar">explicado cada comando</a> y cómo usar <a href="#android">un Android viejo</a> o
+    <a href="#esp32">un ESP32</a>.
   </p>
 
   <h2 id="que-es">Cómo funciona una Red Mesh</h2>
   <p>
     El Bluetooth de un sensor alcanza solo unos metros y se debilita al atravesar paredes. Si dejas el teléfono cargando
     en otro cuarto, puedes quedarte sin lecturas. Una <strong>Red Mesh</strong> reparte varios equipos pequeños por tu casa
-    (una PC, una Raspberry Pi o un Android viejo) actuando como «oídos» en cada habitación.
+    (una PC, una Raspberry Pi, un Android viejo o un ESP32) actuando como «oídos» en cada habitación.
   </p>
   <ol>
     <li>
@@ -337,9 +343,101 @@ const code: [string, string] = ['--code', 'El código de 6 caracteres que genera
     <p>Un nodo no acepta el secreto del servidor. Siempre usa un código, o la clave <code>niv_dev_…</code> que recibió con él.</p>
   </Note>
 
-  <h2 id="esp32">ESP32</h2>
+  <h2 id="esp32">Un ESP32</h2>
   <p>
-    Hay un <a href="https://github.com/DawntDev/Nivela/blob/master/mesh/esp32/README.md">diseño para placas ESP32-C3 y ESP32-S3</a>,
-    que cuestan unos dólares. Es para quien sabe programarlas: todavía no hay un programa listo para instalar.
+    Una placa de unos dólares que se queda enchufada en un cuarto. Se prepara una vez desde una computadora y después solo
+    necesita un cargador USB.
   </p>
+
+  <h3 id="esp32-necesitas">Qué necesitas</h3>
+  <ul>
+    <li>
+      Un <strong>ESP32 clásico de dos núcleos con 4 MB</strong>, el de las placas que se venden como ESP32 DevKit. Los modelos
+      C3, S3 y otros todavía no funcionan.
+    </li>
+    <li>Un cable USB <strong>de datos</strong>. Con uno que solo carga, la computadora no ve la placa.</li>
+    <li>Wi-Fi de <strong>2,4 GHz</strong>: el ESP32 no ve las redes de 5 GHz.</li>
+    <li>
+      <a href="https://docs.astral.sh/uv/getting-started/installation/">uv</a> en la computadora, para ejecutar la herramienta
+      que prepara la placa.
+    </li>
+  </ul>
+
+  <h3 id="esp32-archivos">1. Consigue el programa</h3>
+  {
+    ESP32_RELEASED ? (
+      <p>
+        Descarga <a href={meshFile('nivela-mesh-esp32-full.bin')}>nivela-mesh-esp32-full.bin</a> y
+        {' '}<a href={meshFile('nivela-esp32.py')}>nivela-esp32.py</a> en la misma carpeta, y abre una terminal ahí.
+      </p>
+    ) : (
+      <>
+        <p>
+          Aún no hay una versión publicada con el programa del ESP32, así que por ahora se compila. Necesitas Linux, Docker y
+          unos 12 GB libres.
+        </p>
+        <CodeBlock where="PC" label="Compilar el programa" code={esp32Build} />
+      </>
+    )
+  }
+
+  <h3 id="esp32-grabar">2. Grábalo en la placa</h3>
+  <p>Conecta la placa por USB y ejecuta:</p>
+  <CodeBlock
+    where="PC"
+    label="Grabar la placa"
+    code="uv run nivela-esp32.py flash nivela-mesh-esp32-full.bin"
+    expect="Done. Next: uv run nivela-esp32.py setup"
+    expectNote="Si hay varias placas conectadas, elige una con <code>--port</code>. Grabar de nuevo no borra la configuración."
+  />
+  <Note title="Si Linux no te deja usar el puerto">
+    <p>
+      Agrega tu usuario al grupo del puerto y vuelve a iniciar sesión: <code>sudo usermod -aG dialout $USER</code>. En Arch el
+      grupo es <code>uucp</code>.
+    </p>
+  </Note>
+
+  <h3 id="esp32-activar">3. Conéctalo y actívalo</h3>
+  <CodeBlock where="PC" label="Configurar la placa" code="uv run nivela-esp32.py setup" />
+  <p>La herramienta está en inglés. Pregunta esto, en orden:</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Pregunta</th><th>Qué poner</th></tr></thead>
+      <tbody>
+        <tr><td><code>Wi-Fi network</code></td><td>Elige tu red con las flechas. La lista son las que oye la placa.</td></tr>
+        <tr><td><code>Password for…</code></td><td>La clave de esa red.</td></tr>
+        <tr><td><code>Server</code></td><td>La dirección de tu servidor, como <code>https://nivela.example.com</code>.</td></tr>
+        <tr><td><code>Mesh code</code></td><td>El <a href="#codigo">código de nodo</a>. Genéralo cuando llegues aquí, porque dura 5 minutos.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>
+    El nombre y la habitación son los que escribiste al generar el código. Cuando diga
+    <strong>Ready: the node is talking to the server</strong>, desconéctala y enchúfala en su cuarto. Vuelve a estar en línea
+    en unos segundos.
+  </p>
+  <p>
+    Busca un sitio donde la señal del sensor sea de <strong>−80 dBm</strong> o mejor (−70 es mejor que −80). La ves en la web y
+    en la app, junto al nodo.
+  </p>
+
+  <h3 id="esp32-despues">Después de instalarlo</h3>
+  <ul>
+    <li><strong>Cambiar de Wi-Fi:</strong> repite <code>setup</code> y deja el código vacío. Sigue siendo el mismo nodo.</li>
+    <li>
+      <strong>Actualizar:</strong> usa el botón <strong>Actualizar</strong> del nodo. Si la versión nueva no logra hablar con el
+      servidor en 5 minutos, la placa vuelve sola a la anterior.
+    </li>
+    <li><strong>Ver qué hace:</strong> conéctala a la computadora y ejecuta <code>uv run nivela-esp32.py log</code>.</li>
+    <li>
+      <strong>Si se queda sin red:</strong> guarda hasta 64 lecturas, cerca de una hora, y las manda al volver. No se pierden
+      aunque se apague.
+    </li>
+  </ul>
+  <Note kind="warn" title="La clave del Wi-Fi se guarda sin cifrar">
+    <p>
+      Quien tenga la placa en la mano puede leerla, igual que la clave del nodo. Si la pierdes, revoca su acceso en la web o en la
+      app y cambia la clave de tu Wi-Fi.
+    </p>
+  </Note>
 </DocsLayout>
