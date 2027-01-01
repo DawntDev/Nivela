@@ -47,6 +47,8 @@ function prefixHtmlBase() {
 export default defineConfig({
   site: 'https://dawntdev.github.io',
   base,
+  // Desde Astro 7 el valor por defecto quita los espacios entre palabras y etiquetas: «ejecuta<code>git…»
+  compressHTML: true,
   integrations: [react(), prefixHtmlBase()],
   vite: {
     plugins: [tailwindcss()],
