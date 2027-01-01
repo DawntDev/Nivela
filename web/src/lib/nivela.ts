@@ -185,6 +185,8 @@ export interface MeshNode {
   lastSeenMs: number;
   lastSensorId?: string;
   lastRssi?: number;
+  /** Hace cuánto oyó un sensor; `null` si nunca. Falta si el servidor es anterior a este dato. */
+  sensorAgeSeconds?: number | null;
   entriesRelayed?: number;
   sightingsCount?: number;
   version?: string;
@@ -236,14 +238,6 @@ export const getMeshTopology = async (src: Source): Promise<MeshTopology> => {
       sensors: [],
     };
   }
-};
-export const leaderIdsFromTopology = (topo: MeshTopology): Set<string> => {
-  const ids = new Set<string>();
-  for (const s of topo.sensors ?? []) {
-    const leaderId = s.activeLease?.leaderNodeId || s.recommendedNodeId;
-    if (leaderId) ids.add(leaderId);
-  }
-  return ids;
 };
 export const renameMeshNode = (src: Source, nodeId: string, body: { name?: string; room?: string }) =>
   request<MeshNode>(src, 'PATCH', `mesh/nodes/${encodeURIComponent(nodeId)}`, body);

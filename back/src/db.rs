@@ -761,7 +761,8 @@ impl Db {
         conn.query_row(
             r#"
             SELECT node_id, name, room, platform, capabilities, last_seen_ms,
-                   last_sensor_id, last_rssi, entries_relayed, sightings_count, uptime_secs, version, task_json
+                   last_sensor_id, last_rssi, entries_relayed, sightings_count, uptime_secs, version, task_json,
+                   (SELECT MAX(seen_at_ms) FROM mesh_sightings s WHERE s.node_id = mesh_nodes.node_id)
             FROM mesh_nodes
             WHERE node_id = ?1
             "#,
@@ -777,7 +778,8 @@ impl Db {
         let mut stmt = conn.prepare(
             r#"
             SELECT node_id, name, room, platform, capabilities, last_seen_ms,
-                   last_sensor_id, last_rssi, entries_relayed, sightings_count, uptime_secs, version, task_json
+                   last_sensor_id, last_rssi, entries_relayed, sightings_count, uptime_secs, version, task_json,
+                   (SELECT MAX(seen_at_ms) FROM mesh_sightings s WHERE s.node_id = mesh_nodes.node_id)
             FROM mesh_nodes
             ORDER BY last_seen_ms DESC
             "#,
@@ -815,7 +817,8 @@ impl Db {
         conn.query_row(
             r#"
             SELECT node_id, name, room, platform, capabilities, last_seen_ms,
-                   last_sensor_id, last_rssi, entries_relayed, sightings_count, uptime_secs, version, task_json
+                   last_sensor_id, last_rssi, entries_relayed, sightings_count, uptime_secs, version, task_json,
+                   (SELECT MAX(seen_at_ms) FROM mesh_sightings s WHERE s.node_id = mesh_nodes.node_id)
             FROM mesh_nodes
             WHERE node_id = ?1
             "#,
@@ -1510,6 +1513,7 @@ fn row_to_mesh_node(row: &rusqlite::Row<'_>, now_ms: i64) -> rusqlite::Result<Me
         online: age_ms <= ONLINE_WINDOW_MS,
         last_sensor_id: row.get(6)?,
         last_rssi: row.get(7)?,
+        sensor_age_seconds: row.get::<_, Option<i64>>(13)?.map(|seen| (now_ms - seen).max(0) / 1000),
         entries_relayed: row.get(8)?,
         sightings_count: row.get(9)?,
         uptime_secs: row.get(10)?,
@@ -1767,6 +1771,33 @@ mod tests {
     }
 
     const T: i64 = 1_800_000_000_000;
+
+    #[test]
+    fn a_live_node_that_stopped_hearing_says_since_when() {
+        with_db(|db| {
+            let beat = || db.upsert_mesh_node_full("pc", "PC", "", "", "passive", None, None, 1, "", 0, 0).unwrap();
+            beat();
+            assert_eq!(db.get_mesh_node("pc").unwrap().unwrap().sensor_age_seconds, None);
+
+            let now = Utc::now().timestamp_millis();
+            let heard = |id: &str, ago_s: i64| MeshSightingInput {
+                sensor_id: id.into(),
+                sensor_type: String::new(),
+                mac: String::new(),
+                name: String::new(),
+                rssi: -93,
+                connected: false,
+                seen_at_ms: Some(now - ago_s * 1000),
+            };
+            db.upsert_mesh_sightings("pc", &[heard("viejo", 9_000), heard("x22000DEMO1", 3_600)], now).unwrap();
+            db.upsert_mesh_sightings("otro", &[heard("x22000DEMO1", 5)], now).unwrap();
+            beat();
+            // Sigue en línea, pero no se hace pasar por uno que oye: ni con su pulso ni con lo que oye otro nodo
+            let node = db.list_mesh_nodes().unwrap().remove(0);
+            assert!(node.online);
+            assert!((3_600..3_610).contains(&node.sensor_age_seconds.unwrap()), "{:?}", node.sensor_age_seconds);
+        });
+    }
 
     #[test]
     fn repeated_mesh_minute_never_fails_the_batch() {

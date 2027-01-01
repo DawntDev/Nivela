@@ -491,6 +491,7 @@ button:enabled:active {
   background-color: var(--in-range);
   animation: mesh-pulse 1.4s var(--ease-in-out) infinite;
 }
+.mesh-dot-deaf,
 .mesh-dot-warning {
   background-color: var(--high);
 }

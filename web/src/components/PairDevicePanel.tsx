@@ -7,7 +7,6 @@ import {
   fetchLatestMeshVersion,
   getMeshTopology,
   isNewerVersion,
-  leaderIdsFromTopology,
   listPairedDevices,
   requestNodeUpdate,
   revokePairedDevice,
@@ -17,7 +16,7 @@ import {
   type PairedDevice,
   type Source,
 } from '../lib/nivela';
-import { MeshLed, MeshWifiSignal, resolveMeshStatus, type MeshLedState } from './MeshStatus';
+import { MeshLed, MeshWifiSignal, hearsSensor, resolveMeshStatus, type MeshLedState } from './MeshStatus';
 import { SecretField } from './SecretField';
 
 type MeshPlatform = 'windows' | 'linux' | 'macos';
@@ -77,11 +76,17 @@ function formatShortDate(iso?: string): string {
   })}`;
 }
 
+/** Desde cuándo un nodo encendido no oye el sensor, o vacío si lo oye. */
+function deafText(n: MeshNode): string {
+  if (n.sensorAgeSeconds === undefined || hearsSensor(n)) return '';
+  if (n.sensorAgeSeconds === null) return 'Todavía no ha oído ningún sensor.';
+  return `No oye el sensor desde el ${formatShortDate(new Date(Date.now() - n.sensorAgeSeconds * 1000).toISOString())}.`;
+}
+
 /** Genera un QR de un solo uso para vincular la app Android/iOS o un nodo Mesh sin teclear URLs ni secretos. */
 export function PairDevicePanel({ source, onSecret }: { source: Source; onSecret: (secret: string) => void }) {
   const [devices, setDevices] = useState<PairedDevice[] | null>(null);
   const [meshNodes, setMeshNodes] = useState<MeshNode[]>([]);
-  const [leaderIds, setLeaderIds] = useState<Set<string>>(() => new Set());
   const [latestMeshVersion, setLatestMeshVersion] = useState<string | null>(null);
   const [locked, setLocked] = useState(false);
   const [secret, setSecret] = useState('');
@@ -109,7 +114,6 @@ export function PairDevicePanel({ source, onSecret }: { source: Source; onSecret
       ]);
       setDevices(list.filter((d) => d.active));
       setMeshNodes(topo?.nodes ?? []);
-      setLeaderIds(topo ? leaderIdsFromTopology(topo) : new Set());
       setLocked(false);
       setError('');
     } catch (e) {
@@ -135,7 +139,6 @@ export function PairDevicePanel({ source, onSecret }: { source: Source; onSecret
       void getMeshTopology(source).then(
         (topo) => {
           setMeshNodes(topo.nodes);
-          setLeaderIds(leaderIdsFromTopology(topo));
         },
         () => undefined
       );
@@ -176,7 +179,6 @@ export function PairDevicePanel({ source, onSecret }: { source: Source; onSecret
       ]);
       setDevices(list.filter((d) => d.active));
       setMeshNodes(topo?.nodes ?? []);
-      setLeaderIds(topo ? leaderIdsFromTopology(topo) : new Set());
       setLocked(false);
       onSecret(secret.trim());
     } catch (err) {
@@ -250,6 +252,7 @@ export function PairDevicePanel({ source, onSecret }: { source: Source; onSecret
     deviceId?: string;
     canUpdate?: boolean;
     updateText?: string;
+    notice?: string;
   }> = [];
 
   for (const n of meshNodes) {
@@ -266,7 +269,7 @@ export function PairDevicePanel({ source, onSecret }: { source: Source; onSecret
           (d.deviceId === n.nodeId || (norm(d.label) !== '' && norm(d.label) === norm(n.name)))
       );
     if (match) matchedDeviceIds.add(match.deviceId);
-    const status = resolveMeshStatus(n, leaderIds.has(n.nodeId));
+    const status = resolveMeshStatus(n);
     const online = status !== 'offline';
     const title = n.room || n.name || n.nodeId;
     unifiedMeshes.push({
@@ -282,11 +285,12 @@ export function PairDevicePanel({ source, onSecret }: { source: Source; onSecret
         .join(' · '),
       status,
       online,
-      rssi: n.lastRssi,
+      rssi: n.sensorAgeSeconds === undefined || hearsSensor(n) ? n.lastRssi : undefined,
       nodeId: n.nodeId,
       deviceId: match?.deviceId,
       canUpdate: online && needsUpdate(n, latestMeshVersion),
       updateText: updateText(n, online),
+      notice: online ? deafText(n) : undefined,
     });
   }
 
@@ -309,7 +313,7 @@ export function PairDevicePanel({ source, onSecret }: { source: Source; onSecret
     });
   }
 
-  const order: Record<MeshLedState, number> = { sending: 0, online: 1, warning: 2, offline: 3 };
+  const order: Record<MeshLedState, number> = { sending: 0, online: 1, deaf: 2, warning: 3, offline: 4 };
   unifiedMeshes.sort((a, b) => {
     if (order[a.status] !== order[b.status]) return order[a.status] - order[b.status];
     return (b.rssi ?? -999) - (a.rssi ?? -999);
@@ -593,6 +597,7 @@ export function PairDevicePanel({ source, onSecret }: { source: Source; onSecret
                             <p className="text-[0.875rem]" style={{ color: 'var(--muted)' }}>
                               {m.detail}
                             </p>
+                            <p className="text-[0.875rem] font-semibold empty:hidden">{m.notice}</p>
                             <p role="status" className="text-[0.875rem] font-semibold empty:hidden">
                               {m.updateText}
                             </p>

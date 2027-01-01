@@ -1,16 +1,19 @@
 import type { MeshNode } from '../lib/nivela';
 
-export type MeshLedState = 'sending' | 'online' | 'warning' | 'offline';
+export type MeshLedState = 'sending' | 'online' | 'deaf' | 'warning' | 'offline';
 
-export function resolveMeshStatus(node: MeshNode, isLeader: boolean): MeshLedState {
+/** El sensor se anuncia cada minuto: pasados tres sin oírlo, el nodo está encendido pero no aporta lecturas. */
+const HEARD_SECONDS = 180;
+
+export const hearsSensor = (node: MeshNode) => node.sensorAgeSeconds != null && node.sensorAgeSeconds <= HEARD_SECONDS;
+
+export function resolveMeshStatus(node: MeshNode): MeshLedState {
   const ageSec = node.ageSeconds ?? Math.max(0, (Date.now() - node.lastSeenMs) / 1000);
   const online = node.online ?? ageSec < 120;
   if (!online) return 'offline';
   if (node.task?.status === 'failed' || ageSec > 45) return 'warning';
-  const activelySending =
-    isLeader ||
-    (ageSec <= 30 && (Boolean(node.lastSensorId) || (node.entriesRelayed ?? 0) > 0 || (node.sightingsCount ?? 0) > 0));
-  return activelySending ? 'sending' : 'online';
+  if (node.sensorAgeSeconds === undefined) return 'online';
+  return hearsSensor(node) ? 'sending' : 'deaf';
 }
 
 export function meshStatusLabel(status: MeshLedState): string {
@@ -19,6 +22,8 @@ export function meshStatusLabel(status: MeshLedState): string {
       return 'Mandando datos';
     case 'online':
       return 'Activo';
+    case 'deaf':
+      return 'No oye el sensor';
     case 'warning':
       return 'Con problema';
     case 'offline':
