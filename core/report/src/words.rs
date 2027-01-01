@@ -298,6 +298,14 @@ impl Words {
         [self.l("Mediana", "Median"), self.l("La mitad", "Half"), self.l("8 de cada 10", "8 out of 10")]
     }
 
+    pub fn marked(&self, kind: EventKind) -> &'static str {
+        match kind {
+            EventKind::Carbs => self.l("Comida", "Food"),
+            EventKind::Insulin => self.l("Insulina", "Insulin"),
+            _ => self.l("Ejercicio", "Exercise"),
+        }
+    }
+
     // --- Episodios
 
     pub fn lows(&self) -> String {

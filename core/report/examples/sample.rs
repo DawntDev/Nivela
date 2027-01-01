@@ -46,6 +46,10 @@ fn life(first_midnight: i64, days: i64, now: i64) -> (Vec<Reading>, Vec<Event>) 
             events.push(Event { time_ms, kind: EventKind::Carbs, amount: Some((rise / 1.7).round()) });
             events.push(Event { time_ms, kind: EventKind::Insulin, amount: Some((rise / 16.0).round()) });
         }
+        if day % 3 != 1 {
+            let time_ms = start + (dice.around(18.3, 1.5) * 60.0) as i64 * MIN;
+            events.push(Event { time_ms, kind: EventKind::Exercise, amount: Some(dice.around(50.0, 30.0).round()) });
+        }
         let mut drift = 0.0;
         for step in 0..288 {
             // Un día el sensor se cayó y otro se cambió

@@ -7,7 +7,7 @@ use crate::calendar::{HOUR, MINUTE};
 use crate::findings::{Chart, Finding, Tone, FEWEST_DAYS};
 use crate::scene::{measure, Align, Color, Face, Scene, Shape, HEIGHT, WIDTH};
 use crate::words::Words;
-use crate::{Detail, Reading};
+use crate::{Detail, EventKind, Reading};
 use chrono::DateTime;
 use Align::{Center, Left, Right};
 use Face::{Body, Bold, Display, Strong};
@@ -19,6 +19,7 @@ const CARD: Color = Color::hex(0xeef2ff);
 const ACCENT: Color = Color::hex(0x1f3bff);
 const OK: Color = Color::hex(0x0f6344);
 const MISSED: Color = Color::hex(0xa83216);
+const CARBS: Color = Color::hex(0x7a2fd0);
 const WHITE: Color = Color::hex(0xffffff);
 /// En el mapa de la semana: rango estrecho, resto del rango y alta.
 const HEAT: [Color; 3] = [Color::hex(0xc4e6d6), Color::hex(0x6db896), Color::hex(0xdf9a2e)];
@@ -132,13 +133,16 @@ fn summary(s: &mut Scene, a: &Analysis, w: &Words, now: i64) {
     metrics(s, a, w, 276.0);
 
     section(s, if many { w.profile() } else { w.curve() }, 411.0);
-    let frame = Frame { x: L + 28.0, y: 422.0, w: W - 28.0, h: 134.0 };
+    let mut frame = Frame { x: L + 28.0, y: 422.0, w: W - 28.0, h: 134.0 };
     if many {
         legend(s, w, 411.0);
         profile(s, a, w, frame);
     } else {
         let scale = scale(a, a.days[0].readings.iter().map(|r| r.mgdl));
-        axes(s, a, w, frame, scale);
+        marks_legend(s, a, w, None, 411.0);
+        let strip = marks(s, a, &a.days[0], frame, 8.0, 1.5);
+        frame.h -= strip;
+        axes(s, a, w, frame, scale, strip);
         day_curve(s, a, &a.days[0], frame, scale, 5 * MINUTE, 2.0);
     }
 
@@ -271,7 +275,8 @@ impl Frame {
     }
 }
 
-fn axes(s: &mut Scene, a: &Analysis, w: &Words, f: Frame, scale: Scale) {
+/// `strip` es lo que ocupan las marcas entre la curva y las horas.
+fn axes(s: &mut Scene, a: &Analysis, w: &Words, f: Frame, scale: Scale, strip: f32) {
     let (low, high) = (f.at(scale, a.low), f.at(scale, a.high));
     s.rect(f.x, high, f.w, low - high, ZONE[2].alpha(0.10));
     for mgdl in [a.low, a.high, VERY_HIGH, 350.0] {
@@ -285,7 +290,7 @@ fn axes(s: &mut Scene, a: &Analysis, w: &Words, f: Frame, scale: Scale) {
     }
     for hour in (0..=24).step_by(3) {
         let align = if hour == 0 { Left } else if hour == 24 { Right } else { Center };
-        s.write(&format!("{hour:02} h"), f.x + f.w * hour as f32 / 24.0, f.y + f.h + 13.0, 8.5, Body, MUTED, align, 40.0);
+        s.write(&format!("{hour:02} h"), f.x + f.w * hour as f32 / 24.0, f.y + f.h + strip + 13.0, 8.5, Body, MUTED, align, 40.0);
     }
 }
 
@@ -299,10 +304,57 @@ fn legend(s: &mut Scene, w: &Words, y: f32) {
     }
 }
 
+// --- Comida, insulina y ejercicio
+
+/// Cada tipo con su forma y su color, los mismos de la app: impreso en gris también se distinguen.
+fn symbol(s: &mut Scene, kind: EventKind, x: f32, y: f32, size: f32) {
+    match kind {
+        EventKind::Carbs => s.fill(Shape::parse("M0 -2L2.4 2L-2.4 2Z", size, x, y), CARBS),
+        EventKind::Insulin => s.fill(Shape::parse("M0 -2.5C0.9 -1.2 1.8 -0.3 1.8 0.7C1.8 1.7 1 2.5 0 2.5C-1 2.5 -1.8 1.7 -1.8 0.7C-1.8 -0.3 -0.9 -1.2 0 -2.5Z", size, x, y), ACCENT),
+        _ => exercise(s, x - 5.0, x + 5.0, y, size),
+    }
+}
+
+fn exercise(s: &mut Scene, from: f32, to: f32, y: f32, size: f32) {
+    s.fill(Shape::round(from, y - size, to - from, 2.0 * size, size), ZONE[2]);
+}
+
+/// Un renglón por tipo al pie de `f`, para que la comida y su insulina no se encimen. Devuelve el alto que ocupan.
+fn marks(s: &mut Scene, a: &Analysis, day: &Day, f: Frame, row: f32, size: f32) -> f32 {
+    let kinds = a.marked();
+    let strip = kinds.len() as f32 * row;
+    let x = |ms: i64| f.x + f.w * (ms - day.from_ms) as f32 / (day.to_ms - day.from_ms) as f32;
+    for (i, kind) in kinds.iter().enumerate() {
+        let y = f.y + f.h - strip + row * (i as f32 + 0.5) + 1.0;
+        for l in a.logged.iter().filter(|l| l.kind == *kind && l.from_ms < day.to_ms && l.to_ms.max(l.from_ms + 1) > day.from_ms) {
+            if *kind == EventKind::Exercise {
+                // Uno muy corto o sin duración también se tiene que ver
+                let from = x(l.from_ms.max(day.from_ms)).min(f.x + f.w - 3.0 * size);
+                exercise(s, from, x(l.to_ms.min(day.to_ms)).max(from + 3.0 * size), y, size);
+            } else {
+                symbol(s, *kind, x(l.from_ms), y, size);
+            }
+        }
+    }
+    strip
+}
+
+/// Desde `x` hacia la derecha o, sin él, pegada al margen derecho.
+fn marks_legend(s: &mut Scene, a: &Analysis, w: &Words, x: Option<f32>, y: f32) {
+    let kinds = a.marked();
+    let width = |kind: EventKind| 14.0 + measure(w.marked(kind), 8.5, Body);
+    let mut x = x.unwrap_or_else(|| R - kinds.iter().map(|k| width(*k)).sum::<f32>() - 12.0 * kinds.len().saturating_sub(1) as f32);
+    for kind in kinds {
+        symbol(s, kind, x + 5.0, y - 3.0, 1.4);
+        s.write(w.marked(kind), x + 14.0, y, 8.5, Body, MUTED, Left, 60.0);
+        x += width(kind) + 12.0;
+    }
+}
+
 /// El perfil ambulatorio (AGP): todos los días superpuestos en un solo reloj.
 fn profile(s: &mut Scene, a: &Analysis, w: &Words, f: Frame) {
     let scale = scale(a, a.hours.iter().flatten().flat_map(|h| [h.p10, h.p90]));
-    axes(s, a, w, f, scale);
+    axes(s, a, w, f, scale, 0.0);
     type Pick = fn(&Hour) -> f64;
     let middle = |pick: Pick| Some((pick(a.hours[0].as_ref()?) + pick(a.hours[23].as_ref()?)) / 2.0);
     // Una hora sin lecturas corta la curva. Cada tramo se alarga media hora por lado para cubrir sus horas completas,
@@ -556,7 +608,7 @@ fn finding_card(s: &mut Scene, a: &Analysis, w: &Words, finding: &Finding, at: F
         Chart::BestDay => {
             if let Some((day, stats)) = a.best_day().and_then(|d| Some((d, d.stats.as_ref()?))) {
                 let scale = scale(a, [stats.min, stats.max].into_iter());
-                small_axes(s, a, f, scale);
+                small_axes(s, a, f, scale, 0.0);
                 day_curve(s, a, day, f, scale, HOUR / 6, 1.8);
             }
         }
@@ -837,12 +889,12 @@ fn versus(s: &mut Scene, a: &Analysis, w: &Words, y: f32) {
 // --- Cada día
 
 /// El rango y las horas de una gráfica pequeña.
-fn small_axes(s: &mut Scene, a: &Analysis, f: Frame, scale: Scale) {
+fn small_axes(s: &mut Scene, a: &Analysis, f: Frame, scale: Scale, strip: f32) {
     let (low, high) = (f.at(scale, a.low), f.at(scale, a.high));
     s.rect(f.x, high, f.w, low - high, ZONE[2].alpha(0.10));
     s.rect(f.x, high - 0.3, f.w, 0.6, ZONE[2].alpha(0.5));
     s.rect(f.x, low - 0.3, f.w, 0.6, ZONE[2].alpha(0.5));
-    small_hours(s, f);
+    small_hours(s, Frame { h: f.h + strip, ..f });
 }
 
 fn small_hours(s: &mut Scene, f: Frame) {
@@ -858,15 +910,19 @@ fn small_hours(s: &mut Scene, f: Frame) {
 
 fn daily(s: &mut Scene, a: &Analysis, days: &[Day], w: &Words) {
     heading(s, a, w, w.day_by_day());
-    let (gap, row) = (22.0, 98.5);
+    marks_legend(s, a, w, Some(L + measure(w.day_by_day(), 20.0, Display) + 18.0), 55.0);
+    let (gap, row) = (22.0, 99.5);
     let width = (W - gap) / 2.0;
     // La misma escala en todos: una curva más alta es de verdad más alta
     let scale = scale(a, a.days.iter().filter_map(|d| d.stats.as_ref()).flat_map(|st| [st.min, st.max]));
     for (i, day) in days.iter().enumerate() {
         let (x, y) = (L + (i % 2) as f32 * (width + gap), 82.0 + (i / 2) as f32 * row);
         let name = s.write(&w.day(day.date), x, y + 11.0, 10.5, Display, INK, Left, 90.0);
-        let f = Frame { x, y: y + 18.0, w: width, h: 60.0 };
-        small_axes(s, a, f, scale);
+        let strip = 5.0 * a.marked().len() as f32;
+        // Con marcas, la curva cede una parte; el resto sale del aire entre días
+        let f = Frame { x, y: y + 17.0, w: width, h: if strip > 0.0 { 65.0 } else { 60.0 } - strip };
+        small_axes(s, a, f, scale, strip);
+        marks(s, a, day, Frame { h: f.h + strip, ..f }, 5.0, 1.0);
         let Some(st) = &day.stats else {
             s.write(w.no_data(), f.x + f.w / 2.0, f.at(scale, (a.low + a.high) / 2.0) + 3.0, 9.5, Body, MUTED, Center, 100.0);
             continue;

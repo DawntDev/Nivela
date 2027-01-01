@@ -327,6 +327,33 @@ fn writes_a_valid_pdf_and_the_same_every_time() {
 }
 
 #[test]
+fn meals_insulin_and_exercise_are_marked_on_their_day() {
+    let mut input = input(every_five(START, 3, |_| 120.0), "2026-06-01", "2026-06-03");
+    let event = |hour: i64, kind, amount| Event { time_ms: START + hour * HOUR, kind, amount };
+    let pages = |input: &Input| Report::new(input).unwrap().svg();
+    let count = |page: &str, color: &str| page.matches(color).count();
+    let (food, insulin) = ("#7a2fd0", "#1f3bff");
+
+    let plain = pages(&input);
+    assert!(!plain.last().unwrap().contains(food) && !plain.last().unwrap().contains("Comida"));
+
+    input.events = vec![event(8, EventKind::Carbs, Some(45.0)), event(8, EventKind::Insulin, Some(4.0)), event(80, EventKind::Carbs, Some(9.0)), event(9, EventKind::Note, None)];
+    let marked = pages(&input);
+    let days = marked.last().unwrap();
+    // Una en su día y otra en la leyenda; lo de fuera del periodo y las notas, no
+    assert_eq!((count(days, food), count(days, insulin)), (2, 2));
+    assert!(days.contains("Comida") && days.contains("Insulina") && !days.contains("Ejercicio"));
+
+    // El ejercicio que cruza la medianoche sigue en el día siguiente, y sin duración también se ve
+    let bars = |events: Vec<Event>| count(pages(&Input { events, ..input.clone() }).last().unwrap(), "#17805a");
+    let one = bars(vec![event(10, EventKind::Exercise, None)]);
+    assert_eq!(bars(vec![event(23, EventKind::Exercise, Some(120.0))]), one + 1);
+
+    input.to = input.from.clone();
+    assert!(pages(&input)[0].contains("Comida"), "un solo día las lleva en la primera página");
+}
+
+#[test]
 fn a_summary_is_one_page() {
     let mut input = input(every_five(START, 14, |_| 120.0), "2026-06-01", "2026-06-14");
     assert_eq!(Report::new(&input).unwrap().svg().len(), 3);

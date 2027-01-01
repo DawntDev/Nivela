@@ -147,6 +147,18 @@ pub struct Day {
     pub coverage: f64,
 }
 
+/// Comida, insulina o ejercicio, para señalarlo bajo la curva de su día.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Logged {
+    pub kind: EventKind,
+    pub from_ms: i64,
+    /// Solo el ejercicio dura.
+    pub to_ms: i64,
+}
+
+/// Lo que se señala, en el orden de sus renglones.
+pub const MARKED: [EventKind; 3] = [EventKind::Carbs, EventKind::Insulin, EventKind::Exercise];
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Episode {
     pub start_ms: i64,
@@ -260,6 +272,7 @@ pub struct Analysis {
     pub dawn: Option<Dawn>,
     /// Cuántos registros de cada tipo y cuánto suman.
     pub events: Vec<(EventKind, usize, f64)>,
+    pub logged: Vec<Logged>,
 }
 
 fn clean(readings: &[Reading]) -> Vec<Reading> {
@@ -458,6 +471,16 @@ impl Analysis {
             })
             .collect();
 
+        let logged = input
+            .events
+            .iter()
+            .filter(|e| MARKED.contains(&e.kind) && (start..end).contains(&e.time_ms))
+            .map(|e| {
+                let minutes = e.amount.filter(|a| e.kind == EventKind::Exercise && a.is_finite()).unwrap_or(0.0).clamp(0.0, 1_440.0);
+                Logged { kind: e.kind, from_ms: e.time_ms, to_ms: e.time_ms + (minutes * MINUTE as f64) as i64 }
+            })
+            .collect();
+
         Ok(Self {
             from,
             to,
@@ -480,8 +503,14 @@ impl Analysis {
             stats,
             coverage,
             events,
+            logged,
             days,
         })
+    }
+
+    /// Los tipos que hay en el periodo: cada uno lleva su renglón, el mismo en todos los días.
+    pub fn marked(&self) -> Vec<EventKind> {
+        MARKED.into_iter().filter(|kind| self.logged.iter().any(|l| l.kind == *kind)).collect()
     }
 
     pub fn with_data(&self) -> usize {
