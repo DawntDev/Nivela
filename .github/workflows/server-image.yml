@@ -1,0 +1,61 @@
+name: Nivela Server Docker Image
+
+on:
+  # Publish: push a tag that matches the version in back/Cargo.toml, e.g. server-v0.1.0
+  push:
+    tags:
+      - "server-v*"
+  # Pull requests only test and build; they never see the Docker Hub token
+  pull_request:
+    paths:
+      - "back/**"
+      - "web/**"
+      - "docker/**"
+      - "Dockerfile"
+      - ".dockerignore"
+      - ".github/workflows/server-image.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Check that the tag matches the server version
+        if: github.event_name == 'push'
+        run: |
+          version="$(sed -n 's/^version *= *"\([^"]*\)".*/\1/p' back/Cargo.toml | head -n1)"
+          if [ "$GITHUB_REF_NAME" != "server-v$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match back/Cargo.toml ($version)"
+            exit 1
+          fi
+
+      - name: Run the server tests
+        working-directory: back
+        run: |
+          rustup toolchain install stable --profile minimal
+          CARGO_TARGET_DIR="$RUNNER_TEMP/target" cargo +stable test --locked
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build without publishing
+        if: github.event_name == 'pull_request'
+        run: docker buildx build --platform linux/amd64,linux/arm64 .
+
+      - name: Log in to Docker Hub
+        if: github.event_name == 'push'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: dawntdev
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and publish
+        if: github.event_name == 'push'
+        run: bash docker/publish.sh
