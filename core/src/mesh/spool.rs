@@ -7,6 +7,8 @@ use chrono::DateTime;
 use serde::{Deserialize, Serialize};
 use tracing::warn;
 
+use super::limits::MAX_DELIVERED;
+
 /// Sensor-agnostic CGM reading shape matching `nivela-back` (`/api/nivela/mesh/ingest`).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct GlucoseEntry {
@@ -150,7 +152,11 @@ impl EntrySpool {
             }
         }
         let _ = file.flush();
-        let _ = std::fs::rename(&tmp, path);
+        // El disco del ESP32 no deja renombrar un archivo abierto
+        drop(file);
+        if let Err(e) = std::fs::rename(&tmp, path) {
+            warn!(path = %path.display(), error = %e, "failed to save the mesh spool");
+        }
     }
 
     fn enforce_limit(&mut self) {
@@ -243,7 +249,7 @@ impl EntrySpool {
             self.rejections.remove(&key);
             if !self.seen_recent.contains(&key) {
                 self.seen_recent.push_back(key);
-                if self.seen_recent.len() > 2048 {
+                if self.seen_recent.len() > MAX_DELIVERED {
                     self.seen_recent.pop_front();
                 }
             }

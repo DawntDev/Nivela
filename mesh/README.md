@@ -120,8 +120,8 @@ Si no indicas `--relay-key`, el instalador crea una y la muestra al terminar. Lo
 
 Para actualizar, descarga el APK nuevo de GitHub Releases. Si Android no deja instalarlo encima, desinstala el anterior y vincula el nodo otra vez.
 
-### ESP32-C3 / ESP32-S3 (`esp-rs`)
-Consulta [esp32/README.md](esp32/README.md) para nodos dedicados de ~$5 USD por habitación.
+### ESP32
+Consulta [esp32/README.md](esp32/README.md) para preparar una placa como nodo.
 
 ---
 
