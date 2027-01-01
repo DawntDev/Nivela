@@ -1,0 +1,9 @@
+# Dos huecos para el programa: la actualización se escribe en el que no está en uso. Este reparto solo se puede cambiar
+# por USB, no con una actualización.
+# Nombre,   Tipo, Subtipo,  Inicio,   Tamaño
+nvs,        data, nvs,      0x9000,   0x6000
+otadata,    data, ota,      0xf000,   0x2000
+phy_init,   data, phy,      0x11000,  0x1000
+ota_0,      app,  ota_0,    0x20000,  0x1C0000
+ota_1,      app,  ota_1,    0x1E0000, 0x1C0000
+storage,    data, littlefs, 0x3A0000, 0x60000
