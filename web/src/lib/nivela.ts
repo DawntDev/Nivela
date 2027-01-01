@@ -189,6 +189,8 @@ export interface MeshNode {
   sensorAgeSeconds?: number | null;
   entriesRelayed?: number;
   sightingsCount?: number;
+  /** Hace cuánto arrancó el nodo. */
+  uptimeSecs?: number;
   version?: string;
   /** Lista separada por comas; con `update` el nodo sabe actualizarse solo. */
   capabilities?: string;

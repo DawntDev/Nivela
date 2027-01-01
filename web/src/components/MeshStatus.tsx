@@ -7,13 +7,17 @@ const HEARD_SECONDS = 180;
 
 export const hearsSensor = (node: MeshNode) => node.sensorAgeSeconds != null && node.sensorAgeSeconds <= HEARD_SECONDS;
 
+/** Recién encendido todavía no ha tenido tiempo de oír el sensor: no es un problema. */
+const justStarted = (node: MeshNode) => (node.uptimeSecs ?? 0) > 0 && node.uptimeSecs! <= HEARD_SECONDS;
+
+/** Gris: apagado. Verde que parpadea: oye el sensor y manda datos. Verde fijo: encendido. Amarillo: no llega señal. */
 export function resolveMeshStatus(node: MeshNode): MeshLedState {
   const ageSec = node.ageSeconds ?? Math.max(0, (Date.now() - node.lastSeenMs) / 1000);
   const online = node.online ?? ageSec < 120;
   if (!online) return 'offline';
-  if (node.task?.status === 'failed' || ageSec > 45) return 'warning';
-  if (node.sensorAgeSeconds === undefined) return 'online';
-  return hearsSensor(node) ? 'sending' : 'deaf';
+  if (ageSec > 45) return 'warning';
+  if (hearsSensor(node)) return 'sending';
+  return node.sensorAgeSeconds === undefined || justStarted(node) ? 'online' : 'deaf';
 }
 
 export function meshStatusLabel(status: MeshLedState): string {
