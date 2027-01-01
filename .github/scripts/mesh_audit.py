@@ -101,6 +101,13 @@ def read(path: Path) -> str | None:
         return None
 
 
+def same(new: Path, old: Path) -> bool:
+    """Un enlace se compara por su destino, sin seguirlo."""
+    if new.is_symlink() or old.is_symlink():
+        return new.is_symlink() and old.is_symlink() and os.readlink(new) == os.readlink(old)
+    return new.read_bytes() == old.read_bytes()
+
+
 def check_hidden(name: str, text: str) -> None:
     strict = name.startswith(("mesh/", "core/", ".github/")) or name.endswith((".md", ".mdx")) or AGENT_FILES.search(name)
     banned = OVERRIDES | INVISIBLE if strict else OVERRIDES
@@ -188,7 +195,7 @@ def check_pull_request(root: Path, base: Path, now: dict[str, Path]) -> None:
     before = files(base)
     for name in sorted(now.keys() | before.keys()):
         new, old = now.get(name), before.get(name)
-        if new and old and not new.is_symlink() and not old.is_symlink() and new.read_bytes() == old.read_bytes():
+        if new and old and same(new, old):
             continue
         if AGENT_FILES.search(name) or name.startswith(".github/"):
             (warnings if from_owner else errors).append(f"{show(name)} cambia instrucciones de IA o los controles de GitHub")

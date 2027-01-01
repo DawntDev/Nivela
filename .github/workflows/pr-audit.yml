@@ -1,7 +1,7 @@
-name: Nivela Mesh PR Audit
+name: Nivela PR Audit
 
-# pull_request_target usa este archivo y sus scripts tal como están en master: una PR no puede cambiarlos ni saltárselos.
-# A cambio, aquí NUNCA se compila ni se ejecuta nada de la PR. Solo se leen sus archivos.
+# pull_request_target uses this file and its scripts as they are in master: a pull request cannot change or skip them.
+# In return, NOTHING from the pull request is built or run here. Its files are only read.
 on:
   pull_request_target:
     types: [opened, synchronize, reopened, edited]
@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   audit:
-    name: Mesh PR audit
+    name: PR audit
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -29,5 +29,10 @@ jobs:
           path: pr
           persist-credentials: false
 
-      - name: Audit
+      # Each audit runs even if the other one fails, so a single run shows every problem
+      - name: Audit the Mesh nodes and the whole repository
         run: python3 -I base/.github/scripts/mesh_audit.py pr --base base
+
+      - name: Audit the server image
+        if: ${{ !cancelled() }}
+        run: python3 -I base/.github/scripts/server_audit.py pr --base base
