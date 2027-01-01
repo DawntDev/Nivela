@@ -61,16 +61,13 @@ import tk.glucodata.R
 fun Home(ui: NivelaUi, state: DashboardState, nav: Nav, actions: NivelaActions) {
     val colors = NivelaTheme.colors
     Page(stringResource(R.string.nivela_tab_home), nav) {
-        SourceStatusCard(ui, state)
         val server = ui.settings.server
         if (server != null) {
+            StatusCard(server, ui, state) { nav.show(Sheet.Server) }
             Nodes(ui)
-            RowsCard(
-                { ServerRow(server, ui.server, state.nowMs) { nav.show(Sheet.Server) } },
-            )
             WideButton(stringResource(R.string.nivela_mesh_manage), { nav.show(Sheet.Mesh) }, primary = false)
-            if (state.fromHome) Text(stringResource(R.string.nivela_mirroring), NivelaType.small, colors.muted, Modifier.padding(horizontal = 4.dp))
         } else {
+            SourceStatusCard(ui, state)
             if (ui.settings.embeddedServer && ui.embedded is EmbeddedServerStatus.Running) {
                 Nodes(ui)
             }
@@ -89,24 +86,59 @@ fun Home(ui: NivelaUi, state: DashboardState, nav: Nav, actions: NivelaActions) 
     }
 }
 
-/** Explica en una tarjeta cuál es la fuente de la verdad en este teléfono ahora mismo. */
+internal enum class Arrival { Receiving, Waiting, Silent }
+
+/** Lo primero que se quiere saber: si están llegando lecturas ahora. [DashboardState.late] avisa antes que [DashboardState.stale]. */
+internal fun arrivalOf(state: DashboardState): Arrival = when {
+    state.stale -> Arrival.Silent
+    state.late -> Arrival.Waiting
+    else -> Arrival.Receiving
+}
+
+/** Con servidor, una sola tarjeta: arriba si llegan lecturas y de dónde; abajo, el servidor. */
+@Composable
+private fun StatusCard(server: ServerConfig, ui: NivelaUi, state: DashboardState, onEdit: () -> Unit) {
+    val colors = NivelaTheme.colors
+    val arrival = arrivalOf(state)
+    val last = state.latest?.let { stringResource(R.string.nivela_flow_last, ageText(it.timeMs, state.nowMs)) }
+    val note = when {
+        state.loading -> null
+        arrival == Arrival.Receiving -> stringResource(
+            when {
+                !state.fromHome -> R.string.nivela_flow_phone
+                ui.sensors.isEmpty() -> R.string.nivela_flow_server
+                else -> R.string.nivela_flow_server_unheard
+            },
+        )
+        // Un sensor guardado que no se oye casi siempre está lejos; sin conexión, el problema puede ser la red
+        arrival == Arrival.Silent && ui.sensors.isNotEmpty() && ui.server.problem == null -> listOfNotNull(last, stringResource(R.string.nivela_flow_closer)).joinToString(" ")
+        else -> last ?: stringResource(R.string.nivela_flow_none)
+    }
+    RowsCard(
+        {
+            Row(Modifier.fillMaxWidth().padding(vertical = 14.dp).semantics(mergeDescendants = true) { }, verticalAlignment = Alignment.CenterVertically) {
+                val (icon, title) = when {
+                    state.loading -> R.drawable.nivela_ic_clock to R.string.nivela_flow_loading
+                    arrival == Arrival.Receiving -> R.drawable.nivela_ic_check to R.string.nivela_flow_receiving
+                    arrival == Arrival.Waiting -> R.drawable.nivela_ic_clock to R.string.nivela_flow_waiting
+                    else -> R.drawable.nivela_ic_warn to R.string.nivela_flow_silent
+                }
+                IconTile(icon, if (state.loading) colors.muted else if (arrival == Arrival.Receiving) colors.zones.inRange else colors.zones.high)
+                Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                    Text(stringResource(title), NivelaType.title, colors.ink)
+                    note?.let { Text(it, NivelaType.small, colors.muted, Modifier.padding(top = 2.dp)) }
+                }
+            }
+        },
+        { ServerRow(server, ui.server, state.nowMs, tile = false, onEdit = onEdit) },
+    )
+}
+
+/** Sin servidor: cuál es la fuente de la verdad en este teléfono ahora mismo. */
 @Composable
 private fun SourceStatusCard(ui: NivelaUi, state: DashboardState) {
     val colors = NivelaTheme.colors
-    val server = ui.settings.server
     val (title, note, pill, ok) = when {
-        server != null && (state.fromHome || ui.sensors.isEmpty()) -> Quad(
-            stringResource(R.string.nivela_source_reading_server, server.host),
-            stringResource(R.string.nivela_source_reading_server_note),
-            stringResource(if (ui.server.problem == null) R.string.nivela_connected else R.string.nivela_server_offline),
-            ui.server.problem == null,
-        )
-        server != null -> Quad(
-            stringResource(R.string.nivela_source_syncing_server, server.host),
-            stringResource(R.string.nivela_source_syncing_server_note),
-            stringResource(if (ui.server.problem == null) R.string.nivela_connected else R.string.nivela_server_offline),
-            ui.server.problem == null,
-        )
         ui.settings.embeddedServer && ui.embedded is EmbeddedServerStatus.Running -> Quad(
             stringResource(R.string.nivela_source_embedded),
             stringResource(if (state.fromNode) R.string.nivela_source_embedded_node else R.string.nivela_source_embedded_note),
@@ -317,12 +349,12 @@ private fun Nodes(ui: NivelaUi) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ServerRow(server: ServerConfig, status: ServerStatus, nowMs: Long, onEdit: () -> Unit) {
+fun ServerRow(server: ServerConfig, status: ServerStatus, nowMs: Long, tile: Boolean = true, onEdit: () -> Unit) {
     val colors = NivelaTheme.colors
     Column(Modifier.padding(vertical = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconTile(R.drawable.nivela_ic_server, if (status.problem == null) colors.zones.inRange else colors.zones.high)
-            Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+            if (tile) IconTile(R.drawable.nivela_ic_server, if (status.problem == null) colors.zones.inRange else colors.zones.high)
+            Column(Modifier.weight(1f).padding(start = if (tile) 14.dp else 0.dp, end = 14.dp)) {
                 Text(server.host, NivelaType.label, colors.ink)
                 FlowRow(Modifier.padding(top = 4.dp), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                     when {

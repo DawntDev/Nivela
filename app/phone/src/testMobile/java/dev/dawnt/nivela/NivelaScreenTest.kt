@@ -58,6 +58,7 @@ import dev.dawnt.nivela.data.ServerConfig
 import dev.dawnt.nivela.data.PairedDevice
 import dev.dawnt.nivela.data.ServerException
 import dev.dawnt.nivela.data.ServerProblem
+import dev.dawnt.nivela.data.ServerStatus
 import dev.dawnt.nivela.data.Settings
 import dev.dawnt.nivela.data.Tone
 import dev.dawnt.nivela.domain.AlarmKind
@@ -474,7 +475,9 @@ class NivelaScreenTest {
             settings = ui.settings.copy(server = ServerConfig("https://nivela.example.com", "tok")),
         )
         show()
-        rule.onNodeWithText(text(R.string.nivela_source_syncing_server, "nivela.example.com")).assertIsDisplayed()
+        rule.onAllNodesWithText("nivela.example.com").assertCountEquals(1)
+        rule.onNodeWithText(text(R.string.nivela_flow_receiving)).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.nivela_flow_phone)).assertIsDisplayed()
         rule.onNodeWithText(text(R.string.nivela_link_qr)).assertDoesNotExist()
         rule.onNodeWithText(text(R.string.nivela_embedded)).performScrollTo().assertIsNotEnabled()
         rule.onNodeWithText(text(R.string.nivela_embedded_disabled_by_server, "nivela.example.com")).performScrollTo().assertIsDisplayed()
@@ -697,6 +700,41 @@ class NivelaScreenTest {
         settle()
         rule.onNodeWithText(text(R.string.nivela_last_days, 30)).assertExists()
         rule.onNodeWithText(text(R.string.nivela_pattern)).assertDoesNotExist()
+    }
+
+    @Test
+    fun `Hogar dice de un vistazo si llegan lecturas y nombra el servidor una sola vez`() {
+        val all = ui.snapshot!!
+        fun ending(minutesAgo: Int) = (NOW - minutesAgo * MIN - all.readings.last().timeMs).let { shift -> all.copy(readings = all.readings.map { it.copy(timeMs = it.timeMs + shift) }) }
+        ui = ui.copy(
+            sensors = listOf(libre),
+            settings = ui.settings.copy(server = ServerConfig("https://nivela.example.com", "tok")),
+            server = ServerStatus(lastSyncMs = NOW),
+            snapshot = ending(0).copy(origin = Origin.Home),
+        )
+        nav.tab = Tab.Home
+        show()
+        rule.onNodeWithText(text(R.string.nivela_flow_receiving)).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.nivela_flow_server_unheard)).assertIsDisplayed()
+        rule.onAllNodesWithText("nivela.example.com").assertCountEquals(1)
+        shoot("home-receiving")
+
+        ui = ui.copy(snapshot = ending(9))
+        settle()
+        rule.onNodeWithText(text(R.string.nivela_flow_waiting)).assertIsDisplayed()
+        shoot("home-waiting")
+
+        ui = ui.copy(snapshot = ending(40))
+        settle()
+        rule.onNodeWithText(text(R.string.nivela_flow_silent)).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.nivela_flow_closer), substring = true).assertIsDisplayed()
+        shoot("home-silent")
+
+        ui = ui.copy(server = ServerStatus(lastSyncMs = NOW - 10 * MIN, problem = ServerProblem.Unreachable))
+        settle()
+        rule.onNodeWithText(text(R.string.nivela_server_offline)).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.nivela_flow_closer), substring = true).assertDoesNotExist()
+        shoot("home-offline")
     }
 
     private fun scan(content: String?) {
