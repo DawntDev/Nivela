@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dev.dawnt.nivela.data
 
+import dev.dawnt.nivela.domain.DiaryEvent
 import dev.dawnt.nivela.domain.GlucoseReading
 import dev.dawnt.nivela.domain.TargetRange
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,8 +21,8 @@ sealed interface EmbeddedServerStatus {
 
 /**
  * El servidor Rust que corre en este teléfono cuando no hay uno en casa. Cada función corresponde a una de
- * core/src/embedded_server.rs: [start] a `embedded_server_start`, [stop] a `embedded_server_stop` y
- * [publish] a `embedded_server_upsert_readings`.
+ * core/src/embedded_server.rs: [start] a `embedded_server_start`, [stop] a `embedded_server_stop`,
+ * [publish] a `embedded_server_upsert_readings` y [shareDiary] a `embedded_server_set_treatments`.
  *
  * Las llamadas pueden bloquear un instante (abren un puerto o esperan a que termine un hilo): se hacen fuera
  * del hilo principal.
@@ -40,6 +41,9 @@ interface EmbeddedServerController {
     /** Añade o corrige lecturas; repetir una ya enviada no la duplica. */
     fun publish(readings: List<GlucoseReading>, sensor: String?, latestMgdlPerMinute: Float? = null)
 
+    /** El diario completo, para las apps que leen este teléfono como un Nightscout. Lo que falte se da por borrado. */
+    fun shareDiary(events: List<DiaryEvent>)
+
     companion object {
         const val DEFAULT_PORT = 17580
     }
@@ -52,6 +56,7 @@ object MissingEmbeddedServer : EmbeddedServerController {
     override fun stop() = Unit
     override fun pauseUntrustedWifi(currentSsid: String?) = Unit
     override fun publish(readings: List<GlucoseReading>, sensor: String?, latestMgdlPerMinute: Float?) = Unit
+    override fun shareDiary(events: List<DiaryEvent>) = Unit
 }
 
 /** Dirección de este teléfono en la red de casa, o null sin Wi-Fi ni cable. */

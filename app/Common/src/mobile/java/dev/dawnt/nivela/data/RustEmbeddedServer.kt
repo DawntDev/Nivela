@@ -1,13 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dev.dawnt.nivela.data
 
+import android.util.Log
+import dev.dawnt.nivela.domain.DiaryEvent
+import dev.dawnt.nivela.domain.EventKind
 import dev.dawnt.nivela.domain.GlucoseReading
 import dev.dawnt.nivela.domain.TargetRange
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import uniffi.nivela_core.GlucoseReading as CoreReading
+import uniffi.nivela_core.DiaryTreatment
 import uniffi.nivela_core.embeddedServerSetStatePath
+import uniffi.nivela_core.embeddedServerSetTreatments
 import uniffi.nivela_core.embeddedServerStart
 import uniffi.nivela_core.embeddedServerStatus
 import uniffi.nivela_core.embeddedServerStop
@@ -78,6 +83,11 @@ class RustEmbeddedServer private constructor() : EmbeddedServerController {
         }
     }
 
+    override fun shareDiary(events: List<DiaryEvent>) {
+        runCatching { embeddedServerSetTreatments(events.map { it.toTreatment() }) }
+            .onFailure { Log.e("Nivela", "diary not shared", it) }
+    }
+
     companion object {
         /**
          * Carga `libnivela_core.so` si la arquitectura del proceso la soporta (teléfono Android arm64);
@@ -100,3 +110,15 @@ class RustEmbeddedServer private constructor() : EmbeddedServerController {
         }
     }
 }
+
+/** Con los mismos nombres que [HttpNivelaServer.pushEvent] manda al servidor de casa. */
+internal fun DiaryEvent.toTreatment() = DiaryTreatment(
+    id = id,
+    timestampMs = timeMs,
+    eventType = eventTypeOf(kind),
+    carbs = amount.takeIf { kind == EventKind.Carbs },
+    insulin = amount.takeIf { kind == EventKind.Insulin },
+    durationMins = amount.takeIf { kind == EventKind.Exercise }?.roundToInt(),
+    glucoseMgdl = amount.takeIf { kind == EventKind.Fingerstick },
+    notes = name?.takeIf { it.isNotBlank() },
+)

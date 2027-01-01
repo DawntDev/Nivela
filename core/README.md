@@ -8,7 +8,7 @@ Librería compartida en **Rust puro** (cero dependencias OpenSSL) con modelos cl
 |---|---|---|
 | `model.rs` | Modelos, TIR, GMI, CV, AGP 24 h, resúmenes diarios, bucket 15 s | 100 % Rust puro |
 | `sensors.rs` | Clasificador BLE multi-sensor (**13 familias CGM**) | 100 % Rust puro |
-| `embedded_server.rs` | **Servidor HTTP embebido** para usar Nivela sin homelab (`/health`, `/api/nivela/overview`, `/api/nivela/entries`, `/api/nivela/export.csv`, `/sgv.json`, `/api/v1/entries/sgv.json`, HTML en vivo en `/`, `api-secret` opcional y CORS) | 100 % Rust puro (`std::net`) |
+| `embedded_server.rs` | **Servidor HTTP embebido** para usar Nivela sin homelab (`/health`, `/api/nivela/overview`, `/api/nivela/entries`, `/api/nivela/export.csv`, rutas de Nightscout de solo lectura en `embedded_server/nightscout.rs` (`/sgv.json`, `/pebble`, `/api/v1`, `/api/v2/properties`, `/api/v3`), HTML en vivo en `/`, `api-secret` opcional y CORS) | 100 % Rust puro (`std::net`) |
 | `mesh/` | Lo común a los nodos Mesh de computadora y de Android: lectura del anuncio, hora, cola, entrega y mensajes al servidor (`--features mesh`) | 100 % Rust puro |
 | `drivers/accu_chek.rs` | **Accu-Chek SmartGuide** (`ShortFloat`, mediciones, errores, baja `<40`, comandos) | 100 % Rust puro |
 | `drivers/aidex_x.rs` | **AiDEX X / LinX** (CRC8/16/32, derivación MD5 128-bit, AES-128-CFB128, Op 101 y anuncios pasivos Nordic `0x0059`) | 100 % Rust puro |
