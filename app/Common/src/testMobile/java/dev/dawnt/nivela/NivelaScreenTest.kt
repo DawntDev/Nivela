@@ -8,6 +8,7 @@ import android.content.pm.ActivityInfo
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -72,6 +73,10 @@ import dev.dawnt.nivela.domain.TargetRange
 import dev.dawnt.nivela.domain.Trend
 import dev.dawnt.nivela.ui.AlarmScreen
 import dev.dawnt.nivela.ui.Dates
+import dev.dawnt.nivela.ui.HeroColors
+import dev.dawnt.nivela.ui.HeroState
+import dev.dawnt.nivela.ui.animateHero
+import dev.dawnt.nivela.ui.colorsFor
 import dev.dawnt.nivela.ui.Nav
 import dev.dawnt.nivela.ui.NivelaActions
 import dev.dawnt.nivela.ui.NivelaScreen
@@ -256,6 +261,68 @@ class NivelaScreenTest {
         chart.performSemanticsAction(SemanticsActions.SetProgress) { it(0f) }
         settle()
         hint.assertDoesNotExist()
+    }
+
+    @Test
+    fun `al cambiar de zona el texto y el fondo de la cabecera cambian juntos`() {
+        var zone by mutableStateOf(HeroState.High)
+        lateinit var shown: State<HeroColors>
+        rule.setContent { NivelaTheme(dark = false) { shown = animateHero(zone) } }
+        settle()
+        val from = shown.value
+        val to = colorsFor(false).hero(HeroState.Ok)
+        rule.mainClock.autoAdvance = false
+        zone = HeroState.Ok
+        settle()
+        rule.mainClock.advanceTimeByFrame()
+        rule.mainClock.advanceTimeByFrame()
+        assertEquals("el texto no debe adelantarse al fondo", from.ink, shown.value.ink)
+        rule.mainClock.advanceTimeBy(300)
+        for (pick in listOf(HeroColors::background, HeroColors::ink, HeroColors::line, HeroColors::tint)) {
+            assertTrue(pick.name, pick(shown.value) != pick(from) && pick(shown.value) != pick(to))
+        }
+        rule.mainClock.advanceTimeBy(600)
+        assertEquals(to.background, shown.value.background)
+        assertEquals(to.ink, shown.value.ink)
+    }
+
+    @Test
+    fun `las cinco zonas y la falta de senal se distinguen por el color`() {
+        for (night in listOf(false, true)) {
+            val looks = HeroState.entries.map { colorsFor(night).hero(it).run { background to ink } }
+            assertEquals("oscuro: $night", looks.size, looks.toSet().size)
+        }
+    }
+
+    @Test
+    fun `cada zona con su cabecera y el paso de una a otra`() {
+        fun at(mgdl: Double) { ui = ui.copy(snapshot = GlucoseSnapshot(day(mgdl), 1.2f, sensor = "3MH00ABCDEF"), history = day(mgdl)) }
+        show()
+        for (night in listOf(false, true)) {
+            dark = night
+            val theme = if (night) "dark" else "light"
+            for ((name, mgdl, label) in listOf(
+                Triple("very-high", 268.0, R.string.nivela_zone_very_high), Triple("high", 196.0, R.string.nivela_zone_high),
+                Triple("in-range", 118.0, R.string.nivela_zone_in_range), Triple("low", 64.0, R.string.nivela_zone_low),
+                Triple("very-low", 48.0, R.string.nivela_zone_very_low),
+            )) {
+                at(mgdl)
+                settle()
+                rule.onNodeWithText(text(label)).assertIsDisplayed()
+                shoot("zone-$theme-$name")
+            }
+            at(183.0)
+            settle()
+            rule.mainClock.autoAdvance = false
+            at(178.0)
+            settle()
+            for (ms in 0..700 step 100) {
+                shoot("shift-$theme-$ms")
+                rule.mainClock.advanceTimeBy(100)
+            }
+            rule.mainClock.autoAdvance = true
+            settle()
+        }
     }
 
     @Test

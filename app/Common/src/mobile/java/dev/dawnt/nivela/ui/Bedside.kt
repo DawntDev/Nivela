@@ -139,7 +139,7 @@ fun Bedside(
     val mood = moodOf(alarmState)
 
     val moodTransition = updateTransition(targetState = mood, label = "bedsideMood")
-    val colorSpec = tween<Color>(durationMillis = 650, easing = Motion.EaseInOut)
+    val colorSpec = Motion.Shift
     val bgColor = moodTransition.animateColor(transitionSpec = { colorSpec }, label = "bedsideBg") { it.background() }
     val glowColor = moodTransition.animateColor(transitionSpec = { colorSpec }, label = "bedsideGlow") { it.glow() }
     val clockColor by moodTransition.animateColor(transitionSpec = { colorSpec }, label = "bedsideClock") {

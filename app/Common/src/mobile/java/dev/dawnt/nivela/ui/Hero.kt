@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dev.dawnt.nivela.ui
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
@@ -30,6 +29,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,6 +44,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -84,9 +85,10 @@ val PERIODS = listOf(1, 3, 6, 12, 24, 72)
 /** En ventanas más largas, media hora no se distinguiría del borde. */
 private const val FORECAST_HOURS = 12
 
-/** Cabecera: la lectura, su estado y la gráfica. */
+/** Cabecera: la lectura, su estado y la gráfica. Recibe el [State] para que solo ella se recomponga mientras cambia de color. */
 @Composable
-fun Hero(ui: NivelaUi, state: DashboardState, colors: HeroColors, width: Dp, short: Boolean, nav: Nav, actions: NivelaActions, modifier: Modifier = Modifier) {
+fun Hero(ui: NivelaUi, state: DashboardState, hero: State<HeroColors>, width: Dp, short: Boolean, nav: Nav, actions: NivelaActions, modifier: Modifier = Modifier) {
+    val colors = hero.value
     val compact = width < 600.dp
     val latest = state.latest
     Column(modifier) {
@@ -280,7 +282,9 @@ private fun Periods(hours: Int, colors: HeroColors, onHours: (Int) -> Unit, modi
             .semantics { contentDescription = label },
     ) {
         for (h in PERIODS) {
-            val color by animateColorAsState(if (h == hours) colors.background else colors.ink, tween(160), label = "period text")
+            // Se anima la selección y no el color: así no se retrasa cuando cambia el de la cabecera
+            val chosen by animateFloatAsState(if (h == hours) 1f else 0f, tween(160), label = "period text")
+            val color = lerp(colors.ink, colors.background, chosen)
             Box(
                 Modifier
                     .weight(1f)

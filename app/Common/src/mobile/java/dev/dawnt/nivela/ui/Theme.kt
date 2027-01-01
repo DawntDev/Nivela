@@ -1,12 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dev.dawnt.nivela.ui
 
+import androidx.compose.animation.animateColor
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.updateTransition
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
@@ -35,7 +42,7 @@ class ZoneColors(
     }
 }
 
-enum class HeroState { Ok, High, Low, Stale }
+enum class HeroState { Ok, VeryHigh, High, Low, VeryLow, Stale }
 
 /** Cabecera: su fondo o su texto cambian cuando la lectura exige atención. */
 class HeroColors(
@@ -119,10 +126,20 @@ private val Electric = NivelaColors(
             dot = Color.White, tint = Color(0x24FFFFFF), low = Color(0xFF8BE0FF), high = Color(0xFFFFD37A),
             veryHigh = Color(0xFFFFA58A), live = Color(0xFFFF453A),
         ),
+        HeroState.VeryHigh to HeroColors(
+            background = Color(0xFFB83A1B), ink = Color(0xFFFFFFFF), soft = Color(0xFFFFE3DA), line = Color(0xFFFFFFFF),
+            dot = Color(0xFFFFFFFF), tint = Color(0x2E000000), low = Color(0xFF8BE0FF), high = Color(0xFFFFD37A),
+            veryHigh = Color(0xFFFFB59E), live = Color(0xFFFFFFFF),
+        ),
         HeroState.High to HeroColors(
             background = Color(0xFFFFCB66), ink = Color(0xFF0C1452), soft = Color(0xFF2F3463), line = Color(0xFF0C1452),
             dot = Color(0xFF0C1452), tint = Color(0x1A0C1452), low = Color(0xFF1F52D6), high = Color(0xFFB04A00),
             veryHigh = Color(0xFFB3261A), live = Color(0xFFDC2626),
+        ),
+        HeroState.VeryLow to HeroColors(
+            background = Color(0xFF0C1452), ink = Color(0xFFA9E0FB), soft = Color(0xFFB9C9F5), line = Color(0xFFE6F0FF),
+            dot = Color(0xFFA9E0FB), tint = Color(0x26A9E0FB), low = Color(0xFF6EC6FF), high = Color(0xFFFFD37A),
+            veryHigh = Color(0xFFFFA58A), live = Color(0xFFFF453A),
         ),
         HeroState.Low to HeroColors(
             background = Color(0xFFA9E0FB), ink = Color(0xFF0C1452), soft = Color(0xFF2B3570), line = Color(0xFF0C1452),
@@ -158,9 +175,19 @@ private val Midnight = NivelaColors(
             dot = Color(0xFFE6F0FF), tint = Color(0x24FFFFFF), low = Color(0xFF6CC8FF), high = Color(0xFFFFC95C),
             veryHigh = Color(0xFFFF8560), live = Color(0xFFFF453A),
         ),
+        HeroState.VeryHigh to HeroColors(
+            background = Color(0xFF0A1238), ink = Color(0xFFFF8560), soft = Color(0xFFFFC4B0), line = Color(0xFFE6F0FF),
+            dot = Color(0xFFFF8560), tint = Color(0x26FF8560), low = Color(0xFF6CC8FF), high = Color(0xFFFFC95C),
+            veryHigh = Color(0xFFFF8560), live = Color(0xFFFF453A),
+        ),
         HeroState.High to HeroColors(
             background = Color(0xFF0A1238), ink = Color(0xFFFFD37A), soft = Color(0xFFF3DCAE), line = Color(0xFFE6F0FF),
             dot = Color(0xFFFFD37A), tint = Color(0x26FFD37A), low = Color(0xFF6CC8FF), high = Color(0xFFFFC95C),
+            veryHigh = Color(0xFFFF8560), live = Color(0xFFFF453A),
+        ),
+        HeroState.VeryLow to HeroColors(
+            background = Color(0xFF0A1238), ink = Color(0xFF6B9AFF), soft = Color(0xFFA9C2FF), line = Color(0xFFE6F0FF),
+            dot = Color(0xFF6B9AFF), tint = Color(0x266B9AFF), low = Color(0xFF5CC4FF), high = Color(0xFFFFC95C),
             veryHigh = Color(0xFFFF8560), live = Color(0xFFFF453A),
         ),
         HeroState.Low to HeroColors(
@@ -218,6 +245,44 @@ object Motion {
 
     /** Todo lo demás llega sin rebote. */
     val Settle = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 500f)
+
+    /** Cambio de color al cruzar de zona o sonar una alarma. Igual que --hero-shift en la web. */
+    val Shift = tween<Color>(durationMillis = 650, easing = EaseInOut)
+}
+
+/**
+ * La cabecera pasa de un estado a otro con todos sus colores a la vez: si el texto se adelanta al fondo,
+ * deja de leerse. Al cambiar de tema no se anima, porque el resto de la pantalla tampoco lo hace.
+ */
+@Composable
+fun animateHero(state: HeroState): State<HeroColors> {
+    val colors = NivelaTheme.colors
+    return key(colors) {
+        val shift = updateTransition(state, label = "hero")
+
+        @Composable
+        fun color(name: String, pick: (HeroColors) -> Color) =
+            shift.animateColor(transitionSpec = { Motion.Shift }, label = name) { pick(colors.hero(it)) }
+
+        val background = color("background") { it.background }
+        val ink = color("ink") { it.ink }
+        val soft = color("soft") { it.soft }
+        val line = color("line") { it.line }
+        val dot = color("dot") { it.dot }
+        val tint = color("tint") { it.tint }
+        val low = color("low") { it.low }
+        val high = color("high") { it.high }
+        val veryHigh = color("veryHigh") { it.veryHigh }
+        val live = color("live") { it.live }
+        remember {
+            derivedStateOf {
+                HeroColors(
+                    background = background.value, ink = ink.value, soft = soft.value, line = line.value, dot = dot.value,
+                    tint = tint.value, low = low.value, high = high.value, veryHigh = veryHigh.value, live = live.value,
+                )
+            }
+        }
+    }
 }
 
 fun colorsFor(dark: Boolean): NivelaColors = if (dark) Midnight else Electric

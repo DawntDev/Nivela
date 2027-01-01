@@ -3,8 +3,6 @@ package dev.dawnt.nivela.ui
 
 import android.util.Log
 import androidx.annotation.StringRes
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -82,8 +80,7 @@ fun mutingProblems(ui: NivelaUi): Set<Problem> = ui.problems intersect setOf(Pro
 @Composable
 fun Today(ui: NivelaUi, state: DashboardState, nav: Nav, drop: Drop, actions: NivelaActions) {
     val colors = NivelaTheme.colors
-    val hero = colors.hero(state.hero)
-    val heroBackground = animateColorAsState(hero.background, tween(400), label = "hero")
+    val hero = animateHero(state.hero)
     BoxWithConstraints(Modifier.fillMaxSize().background(colors.canvas)) {
         val width = maxWidth
         val short = maxHeight < 440.dp
@@ -91,7 +88,7 @@ fun Today(ui: NivelaUi, state: DashboardState, nav: Nav, drop: Drop, actions: Ni
         val scroll = rememberScrollState()
         if (short) SideEffect { drop.x = Float.NaN } else DropOnScroll(drop, scroll)
         Column(Modifier.verticalScroll(scroll)) {
-            Box(Modifier.fillMaxWidth().drawBehind { drawRect(heroBackground.value) }, Alignment.TopCenter) {
+            Box(Modifier.fillMaxWidth().drawBehind { drawRect(hero.value.background) }, Alignment.TopCenter) {
                 Hero(
                     ui, state, hero, width, short, nav, actions,
                     Modifier.statusBarsPadding().windowInsetsPadding(sideInsets()).widthIn(max = 960.dp).padding(horizontal = gutter),
@@ -127,7 +124,7 @@ fun Today(ui: NivelaUi, state: DashboardState, nav: Nav, drop: Drop, actions: Ni
             }
         }
         // La barra de estado conserva el color de la cabecera al desplazarse, para que la hora se lea
-        Spacer(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).drawBehind { drawRect(heroBackground.value) })
+        Spacer(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).drawBehind { drawRect(hero.value.background) })
         val log = stringResource(R.string.nivela_log)
         val focused by drop.touch.collectIsFocusedAsState()
         // Aquí solo se toca; la gota la dibuja la barra de pestañas, que es donde se mete.
