@@ -29,6 +29,10 @@ use crate::model::{
     compute_agp_24h, compute_clinical_stats, direction_from_rate, mgdl_to_mmol, GlucoseReading,
 };
 
+mod nightscout;
+
+pub use nightscout::DiaryTreatment;
+
 const MAX_READINGS: usize = 25_000;
 /// Dos lecturas del mismo sensor más cerca que esto son la misma medición.
 const SAME_READING_MS: i64 = 30_000;
@@ -364,6 +368,7 @@ struct SharedServerData {
     high_limit: Mutex<i32>,
     tz_offset_secs: Mutex<i32>,
     requests_served: AtomicU64,
+    treatments: Mutex<nightscout::TreatmentLog>,
     mesh: Mutex<MeshState>,
 }
 
@@ -377,6 +382,7 @@ impl SharedServerData {
             high_limit: Mutex::new(180),
             tz_offset_secs: Mutex::new(-6 * 3600),
             requests_served: AtomicU64::new(0),
+            treatments: Mutex::default(),
             mesh: Mutex::new(MeshState::new()),
         }
     }
@@ -568,25 +574,29 @@ fn insert_in_order(store: &mut Vec<GlucoseReading>, r: GlucoseReading) {
     store.insert(at, r);
 }
 
+/// La lectura del mismo sensor más cercana a 5 minutos antes de `r` (entre 3 y 15).
+fn reading_minutes_before<'a>(store: &'a [GlucoseReading], r: &GlucoseReading) -> Option<&'a GlucoseReading> {
+    let minutes = |x: &GlucoseReading| (r.timestamp_ms - x.timestamp_ms) as f64 / 60_000.0;
+    let end = store.partition_point(|x| x.timestamp_ms <= r.timestamp_ms - 3 * 60_000);
+    store[..end]
+        .iter()
+        .rev()
+        .take_while(|x| minutes(x) <= 15.0)
+        .filter(|x| x.sensor_id == r.sensor_id)
+        .min_by(|a, b| (minutes(a) - 5.0).abs().total_cmp(&(minutes(b) - 5.0).abs()))
+}
+
 /// Completa la flecha y el cambio que el nodo no sabe, con la lectura de unos 5 minutos antes. Igual que `back/src/db.rs`.
 fn fill_trend(store: &[GlucoseReading], r: &mut GlucoseReading) {
     let unknown = r.direction.is_empty() || r.direction == "NONE";
     if !unknown && r.delta_mgdl != 0.0 {
         return;
     }
-    let minutes = |x: &GlucoseReading| (r.timestamp_ms - x.timestamp_ms) as f64 / 60_000.0;
-    let end = store.partition_point(|x| x.timestamp_ms <= r.timestamp_ms - 3 * 60_000);
-    let before = store[..end]
-        .iter()
-        .rev()
-        .take_while(|x| minutes(x) <= 15.0)
-        .filter(|x| x.sensor_id == r.sensor_id)
-        .min_by(|a, b| (minutes(a) - 5.0).abs().total_cmp(&(minutes(b) - 5.0).abs()));
-    let Some(before) = before else {
+    let Some(before) = reading_minutes_before(store, r) else {
         return;
     };
     let delta = f64::from(r.sgv_mgdl - before.sgv_mgdl);
-    let elapsed = minutes(before);
+    let elapsed = (r.timestamp_ms - before.timestamp_ms) as f64 / 60_000.0;
     if unknown {
         r.direction = direction_from_rate(delta / elapsed);
     }
@@ -805,7 +815,8 @@ fn handle_connection(mut stream: TcpStream, data: &SharedServerData) {
     }
 
     let (path, query) = target.split_once('?').unwrap_or((target, ""));
-    let q_secret = query_param(query, "secret").unwrap_or_default();
+    // `token` es como lo mandan en la dirección los clientes de Nightscout
+    let q_secret = query_param(query, "secret").or_else(|| query_param(query, "token")).map(|s| percent_decode(&s)).unwrap_or_default();
     let credential = if !device_token_hdr.is_empty() {
         device_token_hdr.as_str()
     } else if !api_secret_hdr.is_empty() {
@@ -1115,40 +1126,9 @@ fn handle_connection(mut stream: TcpStream, data: &SharedServerData) {
             }
             write_response(&mut stream, 200, "text/csv; charset=utf-8", &csv);
         }
-        ("GET" | "HEAD", "/sgv.json" | "/api/v1/entries/sgv.json" | "/api/v1/entries.json") => {
-            if !check_read_auth(data, credential) {
-                write_response(&mut stream, 401, "application/json", r#"{"error":"unauthorized"}"#);
-                return;
-            }
-            let count = query_param(query, "count")
-                .and_then(|s| s.parse::<usize>().ok())
-                .unwrap_or(288)
-                .clamp(1, 5000);
-            let all = data.readings.guard();
-            let items: Vec<_> = all
-                .iter()
-                .rev()
-                .take(count)
-                .map(reading_to_api_json)
-                .collect();
-            let body = serde_json::to_string(&items).unwrap_or_else(|_| "[]".into());
-            write_response(&mut stream, 200, "application/json; charset=utf-8", &body);
-        }
-        ("GET" | "HEAD", "/api/v1/status.json") => {
-            if !check_read_auth(data, credential) {
-                write_response(&mut stream, 401, "application/json", r#"{"error":"unauthorized"}"#);
-                return;
-            }
-            let body = json!({
-                "status": "ok",
-                "name": "Nivela Embedded",
-                "version": env!("CARGO_PKG_VERSION"),
-                "serverTime": Utc::now().to_rfc3339(),
-                "apiEnabled": true,
-                "settings": { "units": "mg/dl" }
-            })
-            .to_string();
-            write_response(&mut stream, 200, "application/json; charset=utf-8", &body);
+        ("GET" | "HEAD", _) => {
+            let (code, body) = nightscout::handle(data, path, query, credential).unwrap_or_else(|| (404, json!({ "error": "not found" })));
+            write_response(&mut stream, code, "application/json; charset=utf-8", &body.to_string());
         }
         _ => {
             write_response(&mut stream, 404, "application/json", r#"{"error":"not found"}"#);
@@ -2185,7 +2165,7 @@ fn write_response(stream: &mut TcpStream, status: u16, content_type: &str, body:
 mod tests {
     use super::*;
 
-    fn http_req(port: u16, method: &str, path: &str, secret: Option<&str>, body: Option<&str>) -> (u16, String) {
+    pub(super) fn http_req(port: u16, method: &str, path: &str, secret: Option<&str>, body: Option<&str>) -> (u16, String) {
         let mut s = TcpStream::connect(("127.0.0.1", port)).unwrap();
         let auth = secret
             .map(|k| format!("api-secret: {k}\r\n"))
@@ -2418,7 +2398,7 @@ mod tests {
     }
 
     /// Un servidor propio para cada prueba: el de verdad es único en el proceso.
-    fn serve(data: &Arc<SharedServerData>) -> u16 {
+    pub(super) fn serve(data: &Arc<SharedServerData>) -> u16 {
         *data.api_secret.guard() = "clave".into();
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let port = listener.local_addr().unwrap().port();
@@ -2427,7 +2407,7 @@ mod tests {
         port
     }
 
-    fn pair_node(port: u16) -> String {
+    pub(super) fn pair_node(port: u16) -> String {
         let (_, raw) = http_req(port, "POST", "/api/nivela/devices/pair-code", Some("clave"), Some(r#"{"role":"mesh-node"}"#));
         let code = serde_json::from_str::<Value>(&raw).unwrap()["code"].clone();
         let (_, raw) = http_req(port, "POST", "/api/nivela/devices/redeem", None, Some(&json!({ "code": code }).to_string()));

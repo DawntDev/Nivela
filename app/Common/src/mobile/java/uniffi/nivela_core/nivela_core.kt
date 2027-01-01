@@ -30,6 +30,7 @@ import java.nio.CharBuffer
 import java.nio.charset.CodingErrorAction
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
 
 // This is a helper for safely working with byte buffers returned from the Rust code.
 // A rust-owned buffer is represented by its capacity, its current length, and a
@@ -653,6 +654,61 @@ internal open class UniffiForeignFutureStructVoid(
 internal interface UniffiForeignFutureCompleteVoid : com.sun.jna.Callback {
     fun callback(`callbackData`: Long,`result`: UniffiForeignFutureStructVoid.UniffiByValue,)
 }
+internal interface UniffiCallbackInterfaceClarityPlatformMethod0 : com.sun.jna.Callback {
+    fun callback(`uniffiHandle`: Long,`url`: RustBuffer.ByValue,`headers`: RustBuffer.ByValue,`body`: RustBuffer.ByValue,`client`: RustBuffer.ByValue,`uniffiOutReturn`: RustBuffer,uniffiCallStatus: UniffiRustCallStatus,)
+}
+internal interface UniffiCallbackInterfaceClarityPlatformMethod1 : com.sun.jna.Callback {
+    fun callback(`uniffiHandle`: Long,`client`: RustBuffer.ByValue,`uniffiOutReturn`: RustBuffer,uniffiCallStatus: UniffiRustCallStatus,)
+}
+internal interface UniffiCallbackInterfaceClarityPlatformMethod2 : com.sun.jna.Callback {
+    fun callback(`uniffiHandle`: Long,`time`: Long,`uniffiOutReturn`: IntByReference,uniffiCallStatus: UniffiRustCallStatus,)
+}
+@Structure.FieldOrder("post", "check", "utcOffset", "uniffiFree")
+internal open class UniffiVTableCallbackInterfaceClarityPlatform(
+    @JvmField internal var `post`: UniffiCallbackInterfaceClarityPlatformMethod0? = null,
+    @JvmField internal var `check`: UniffiCallbackInterfaceClarityPlatformMethod1? = null,
+    @JvmField internal var `utcOffset`: UniffiCallbackInterfaceClarityPlatformMethod2? = null,
+    @JvmField internal var `uniffiFree`: UniffiCallbackInterfaceFree? = null,
+) : Structure() {
+    class UniffiByValue(
+        `post`: UniffiCallbackInterfaceClarityPlatformMethod0? = null,
+        `check`: UniffiCallbackInterfaceClarityPlatformMethod1? = null,
+        `utcOffset`: UniffiCallbackInterfaceClarityPlatformMethod2? = null,
+        `uniffiFree`: UniffiCallbackInterfaceFree? = null,
+    ): UniffiVTableCallbackInterfaceClarityPlatform(`post`,`check`,`utcOffset`,`uniffiFree`,), Structure.ByValue
+
+   internal fun uniffiSetValue(other: UniffiVTableCallbackInterfaceClarityPlatform) {
+        `post` = other.`post`
+        `check` = other.`check`
+        `utcOffset` = other.`utcOffset`
+        `uniffiFree` = other.`uniffiFree`
+    }
+
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -889,11 +945,38 @@ internal interface UniffiLib : Library {
             .also { lib: UniffiLib ->
                 uniffiCheckContractApiVersion(lib)
                 uniffiCheckApiChecksums(lib)
+                uniffiCallbackInterfaceClarityPlatform.register(lib)
                 }
         }
         
+        // The Cleaner for the whole library
+        internal val CLEANER: UniffiCleaner by lazy {
+            UniffiCleaner.create()
+        }
     }
 
+    fun uniffi_nivela_core_fn_clone_clarity(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): Pointer
+    fun uniffi_nivela_core_fn_free_clarity(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    fun uniffi_nivela_core_fn_constructor_clarity_new(`folder`: RustBuffer.ByValue,`platform`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    ): Pointer
+    fun uniffi_nivela_core_fn_method_clarity_begin_login(`ptr`: Pointer,`country`: RustBuffer.ByValue,`locale`: RustBuffer.ByValue,`device`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nivela_core_fn_method_clarity_finish_login(`ptr`: Pointer,`callback`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    fun uniffi_nivela_core_fn_method_clarity_forget_keys(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    fun uniffi_nivela_core_fn_method_clarity_import_keys(`ptr`: Pointer,`file`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    fun uniffi_nivela_core_fn_method_clarity_sign_out(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    fun uniffi_nivela_core_fn_method_clarity_status(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nivela_core_fn_method_clarity_sync(`ptr`: Pointer,`sensors`: RustBuffer.ByValue,`diary`: RustBuffer.ByValue,`since`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nivela_core_fn_init_callback_vtable_clarityplatform(`vtable`: UniffiVTableCallbackInterfaceClarityPlatform,
+    ): Unit
     fun uniffi_nivela_core_fn_func_accu_build_ask_values_cmd(`lastIndex`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     fun uniffi_nivela_core_fn_func_accu_decode_measurement(`payload`: RustBuffer.ByValue,`sensorStartSecs`: Long,`nowSecs`: Long,`lastIndex`: RustBuffer.ByValue,`lastMgdl`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -965,6 +1048,8 @@ internal interface UniffiLib : Library {
     fun uniffi_nivela_core_fn_func_embedded_server_clear_readings(uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
     fun uniffi_nivela_core_fn_func_embedded_server_set_state_path(`path`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    fun uniffi_nivela_core_fn_func_embedded_server_set_treatments(`treatments`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
     fun uniffi_nivela_core_fn_func_embedded_server_start(`bindAddr`: RustBuffer.ByValue,`apiSecret`: RustBuffer.ByValue,`lowLimit`: Int,`highLimit`: Int,`tzOffsetSecs`: Int,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
@@ -1246,6 +1331,8 @@ internal interface UniffiLib : Library {
     ): Short
     fun uniffi_nivela_core_checksum_func_embedded_server_set_state_path(
     ): Short
+    fun uniffi_nivela_core_checksum_func_embedded_server_set_treatments(
+    ): Short
     fun uniffi_nivela_core_checksum_func_embedded_server_start(
     ): Short
     fun uniffi_nivela_core_checksum_func_embedded_server_status(
@@ -1341,6 +1428,28 @@ internal interface UniffiLib : Library {
     fun uniffi_nivela_core_checksum_func_sibionics_parse_packet(
     ): Short
     fun uniffi_nivela_core_checksum_func_sibionics_rc4_xor(
+    ): Short
+    fun uniffi_nivela_core_checksum_method_clarity_begin_login(
+    ): Short
+    fun uniffi_nivela_core_checksum_method_clarity_finish_login(
+    ): Short
+    fun uniffi_nivela_core_checksum_method_clarity_forget_keys(
+    ): Short
+    fun uniffi_nivela_core_checksum_method_clarity_import_keys(
+    ): Short
+    fun uniffi_nivela_core_checksum_method_clarity_sign_out(
+    ): Short
+    fun uniffi_nivela_core_checksum_method_clarity_status(
+    ): Short
+    fun uniffi_nivela_core_checksum_method_clarity_sync(
+    ): Short
+    fun uniffi_nivela_core_checksum_constructor_clarity_new(
+    ): Short
+    fun uniffi_nivela_core_checksum_method_clarityplatform_post(
+    ): Short
+    fun uniffi_nivela_core_checksum_method_clarityplatform_check(
+    ): Short
+    fun uniffi_nivela_core_checksum_method_clarityplatform_utc_offset(
     ): Short
     fun ffi_nivela_core_uniffi_contract_version(
     ): Int
@@ -1465,6 +1574,9 @@ private fun uniffiCheckApiChecksums(lib: UniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_nivela_core_checksum_func_embedded_server_set_state_path() != 16393.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_func_embedded_server_set_treatments() != 9521.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_nivela_core_checksum_func_embedded_server_start() != 33368.toShort()) {
@@ -1609,6 +1721,39 @@ private fun uniffiCheckApiChecksums(lib: UniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_nivela_core_checksum_func_sibionics_rc4_xor() != 62084.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_method_clarity_begin_login() != 42074.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_method_clarity_finish_login() != 45880.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_method_clarity_forget_keys() != 13796.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_method_clarity_import_keys() != 26938.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_method_clarity_sign_out() != 54704.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_method_clarity_status() != 57440.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_method_clarity_sync() != 60358.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_constructor_clarity_new() != 54786.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_method_clarityplatform_post() != 423.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_method_clarityplatform_check() != 10974.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_method_clarityplatform_utc_offset() != 5372.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
 }
@@ -1984,6 +2129,432 @@ public object FfiConverterByteArray: FfiConverterRustBuffer<ByteArray> {
     override fun write(value: ByteArray, buf: ByteBuffer) {
         buf.putInt(value.size)
         buf.put(value)
+    }
+}
+
+
+// This template implements a class for working with a Rust struct via a Pointer/Arc<T>
+// to the live Rust struct on the other side of the FFI.
+//
+// Each instance implements core operations for working with the Rust `Arc<T>` and the
+// Kotlin Pointer to work with the live Rust struct on the other side of the FFI.
+//
+// There's some subtlety here, because we have to be careful not to operate on a Rust
+// struct after it has been dropped, and because we must expose a public API for freeing
+// theq Kotlin wrapper object in lieu of reliable finalizers. The core requirements are:
+//
+//   * Each instance holds an opaque pointer to the underlying Rust struct.
+//     Method calls need to read this pointer from the object's state and pass it in to
+//     the Rust FFI.
+//
+//   * When an instance is no longer needed, its pointer should be passed to a
+//     special destructor function provided by the Rust FFI, which will drop the
+//     underlying Rust struct.
+//
+//   * Given an instance, calling code is expected to call the special
+//     `destroy` method in order to free it after use, either by calling it explicitly
+//     or by using a higher-level helper like the `use` method. Failing to do so risks
+//     leaking the underlying Rust struct.
+//
+//   * We can't assume that calling code will do the right thing, and must be prepared
+//     to handle Kotlin method calls executing concurrently with or even after a call to
+//     `destroy`, and to handle multiple (possibly concurrent!) calls to `destroy`.
+//
+//   * We must never allow Rust code to operate on the underlying Rust struct after
+//     the destructor has been called, and must never call the destructor more than once.
+//     Doing so may trigger memory unsafety.
+//
+//   * To mitigate many of the risks of leaking memory and use-after-free unsafety, a `Cleaner`
+//     is implemented to call the destructor when the Kotlin object becomes unreachable.
+//     This is done in a background thread. This is not a panacea, and client code should be aware that
+//      1. the thread may starve if some there are objects that have poorly performing
+//     `drop` methods or do significant work in their `drop` methods.
+//      2. the thread is shared across the whole library. This can be tuned by using `android_cleaner = true`,
+//         or `android = true` in the [`kotlin` section of the `uniffi.toml` file](https://mozilla.github.io/uniffi-rs/kotlin/configuration.html).
+//
+// If we try to implement this with mutual exclusion on access to the pointer, there is the
+// possibility of a race between a method call and a concurrent call to `destroy`:
+//
+//    * Thread A starts a method call, reads the value of the pointer, but is interrupted
+//      before it can pass the pointer over the FFI to Rust.
+//    * Thread B calls `destroy` and frees the underlying Rust struct.
+//    * Thread A resumes, passing the already-read pointer value to Rust and triggering
+//      a use-after-free.
+//
+// One possible solution would be to use a `ReadWriteLock`, with each method call taking
+// a read lock (and thus allowed to run concurrently) and the special `destroy` method
+// taking a write lock (and thus blocking on live method calls). However, we aim not to
+// generate methods with any hidden blocking semantics, and a `destroy` method that might
+// block if called incorrectly seems to meet that bar.
+//
+// So, we achieve our goals by giving each instance an associated `AtomicLong` counter to track
+// the number of in-flight method calls, and an `AtomicBoolean` flag to indicate whether `destroy`
+// has been called. These are updated according to the following rules:
+//
+//    * The initial value of the counter is 1, indicating a live object with no in-flight calls.
+//      The initial value for the flag is false.
+//
+//    * At the start of each method call, we atomically check the counter.
+//      If it is 0 then the underlying Rust struct has already been destroyed and the call is aborted.
+//      If it is nonzero them we atomically increment it by 1 and proceed with the method call.
+//
+//    * At the end of each method call, we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+//    * When `destroy` is called, we atomically flip the flag from false to true.
+//      If the flag was already true we silently fail.
+//      Otherwise we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+// Astute readers may observe that this all sounds very similar to the way that Rust's `Arc<T>` works,
+// and indeed it is, with the addition of a flag to guard against multiple calls to `destroy`.
+//
+// The overall effect is that the underlying Rust struct is destroyed only when `destroy` has been
+// called *and* all in-flight method calls have completed, avoiding violating any of the expectations
+// of the underlying Rust code.
+//
+// This makes a cleaner a better alternative to _not_ calling `destroy()` as
+// and when the object is finished with, but the abstraction is not perfect: if the Rust object's `drop`
+// method is slow, and/or there are many objects to cleanup, and it's on a low end Android device, then the cleaner
+// thread may be starved, and the app will leak memory.
+//
+// In this case, `destroy`ing manually may be a better solution.
+//
+// The cleaner can live side by side with the manual calling of `destroy`. In the order of responsiveness, uniffi objects
+// with Rust peers are reclaimed:
+//
+// 1. By calling the `destroy` method of the object, which calls `rustObject.free()`. If that doesn't happen:
+// 2. When the object becomes unreachable, AND the Cleaner thread gets to call `rustObject.free()`. If the thread is starved then:
+// 3. The memory is reclaimed when the process terminates.
+//
+// [1] https://stackoverflow.com/questions/24376768/can-java-finalize-an-object-when-it-is-still-in-scope/24380219
+//
+
+
+/**
+ * The cleaner interface for Object finalization code to run.
+ * This is the entry point to any implementation that we're using.
+ *
+ * The cleaner registers objects and returns cleanables, so now we are
+ * defining a `UniffiCleaner` with a `UniffiClenaer.Cleanable` to abstract the
+ * different implmentations available at compile time.
+ *
+ * @suppress
+ */
+interface UniffiCleaner {
+    interface Cleanable {
+        fun clean()
+    }
+
+    fun register(value: Any, cleanUpTask: Runnable): UniffiCleaner.Cleanable
+
+    companion object
+}
+
+// The fallback Jna cleaner, which is available for both Android, and the JVM.
+private class UniffiJnaCleaner : UniffiCleaner {
+    private val cleaner = com.sun.jna.internal.Cleaner.getCleaner()
+
+    override fun register(value: Any, cleanUpTask: Runnable): UniffiCleaner.Cleanable =
+        UniffiJnaCleanable(cleaner.register(value, cleanUpTask))
+}
+
+private class UniffiJnaCleanable(
+    private val cleanable: com.sun.jna.internal.Cleaner.Cleanable,
+) : UniffiCleaner.Cleanable {
+    override fun clean() = cleanable.clean()
+}
+
+// We decide at uniffi binding generation time whether we were
+// using Android or not.
+// There are further runtime checks to chose the correct implementation
+// of the cleaner.
+private fun UniffiCleaner.Companion.create(): UniffiCleaner =
+    try {
+        // For safety's sake: if the library hasn't been run in android_cleaner = true
+        // mode, but is being run on Android, then we still need to think about
+        // Android API versions.
+        // So we check if java.lang.ref.Cleaner is there, and use that…
+        java.lang.Class.forName("java.lang.ref.Cleaner")
+        JavaLangRefCleaner()
+    } catch (e: ClassNotFoundException) {
+        // … otherwise, fallback to the JNA cleaner.
+        UniffiJnaCleaner()
+    }
+
+private class JavaLangRefCleaner : UniffiCleaner {
+    val cleaner = java.lang.ref.Cleaner.create()
+
+    override fun register(value: Any, cleanUpTask: Runnable): UniffiCleaner.Cleanable =
+        JavaLangRefCleanable(cleaner.register(value, cleanUpTask))
+}
+
+private class JavaLangRefCleanable(
+    val cleanable: java.lang.ref.Cleaner.Cleanable
+) : UniffiCleaner.Cleanable {
+    override fun clean() = cleanable.clean()
+}
+/**
+ * Una sola copia por proceso. Todo menos [`Self::status`] puede tardar lo que tarde la red.
+ */
+public interface ClarityInterface {
+    
+    /**
+     * La dirección de Dexcom donde la persona entra con su cuenta.
+     */
+    fun `beginLogin`(`country`: kotlin.String, `locale`: kotlin.String, `device`: ClarityDevice): kotlin.String
+    
+    /**
+     * [callback] es la dirección `dexcomg7://` a la que vuelve la página. Sirve una sola vez.
+     */
+    fun `finishLogin`(`callback`: kotlin.String)
+    
+    fun `forgetKeys`()
+    
+    fun `importKeys`(`file`: kotlin.ByteArray)
+    
+    /**
+     * Olvida la cuenta. Lo que ya se mandó se recuerda, por si vuelve a entrar.
+     */
+    fun `signOut`()
+    
+    fun `status`(): ClarityStatus
+    
+    /**
+     * Manda un lote: el que quedó pendiente o el siguiente. Hay que llamarla otra vez mientras `more` sea cierto.
+     * Sin [diary], lo registrado no se toca.
+     */
+    fun `sync`(`sensors`: List<ClaritySensor>, `diary`: ClarityDiary?, `since`: kotlin.Long): ClarityUpload
+    
+    companion object
+}
+
+/**
+ * Una sola copia por proceso. Todo menos [`Self::status`] puede tardar lo que tarde la red.
+ */
+open class Clarity: Disposable, AutoCloseable, ClarityInterface {
+
+    constructor(pointer: Pointer) {
+        this.pointer = pointer
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(pointer))
+    }
+
+    /**
+     * This constructor can be used to instantiate a fake object. Only used for tests. Any
+     * attempt to actually use an object constructed this way will fail as there is no
+     * connected Rust object.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    constructor(noPointer: NoPointer) {
+        this.pointer = null
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(pointer))
+    }
+    /**
+     * [folder] tiene que ser privada de la app y quedar fuera de las copias de seguridad.
+     */
+    constructor(`folder`: kotlin.String, `platform`: ClarityPlatform) :
+        this(
+    uniffiRustCallWithError(ClarityException) { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_constructor_clarity_new(
+        FfiConverterString.lower(`folder`),FfiConverterTypeClarityPlatform.lower(`platform`),_status)
+}
+    )
+
+    protected val pointer: Pointer?
+    protected val cleanable: UniffiCleaner.Cleanable
+
+    private val wasDestroyed = AtomicBoolean(false)
+    private val callCounter = AtomicLong(1)
+
+    override fun destroy() {
+        // Only allow a single call to this method.
+        // TODO: maybe we should log a warning if called more than once?
+        if (this.wasDestroyed.compareAndSet(false, true)) {
+            // This decrement always matches the initial count of 1 given at creation time.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    @Synchronized
+    override fun close() {
+        this.destroy()
+    }
+
+    internal inline fun <R> callWithPointer(block: (ptr: Pointer) -> R): R {
+        // Check and increment the call counter, to keep the object alive.
+        // This needs a compare-and-set retry loop in case of concurrent updates.
+        do {
+            val c = this.callCounter.get()
+            if (c == 0L) {
+                throw IllegalStateException("${this.javaClass.simpleName} object has already been destroyed")
+            }
+            if (c == Long.MAX_VALUE) {
+                throw IllegalStateException("${this.javaClass.simpleName} call counter would overflow")
+            }
+        } while (! this.callCounter.compareAndSet(c, c + 1L))
+        // Now we can safely do the method call without the pointer being freed concurrently.
+        try {
+            return block(this.uniffiClonePointer())
+        } finally {
+            // This decrement always matches the increment we performed above.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    // Use a static inner class instead of a closure so as not to accidentally
+    // capture `this` as part of the cleanable's action.
+    private class UniffiCleanAction(private val pointer: Pointer?) : Runnable {
+        override fun run() {
+            pointer?.let { ptr ->
+                uniffiRustCall { status ->
+                    UniffiLib.INSTANCE.uniffi_nivela_core_fn_free_clarity(ptr, status)
+                }
+            }
+        }
+    }
+
+    fun uniffiClonePointer(): Pointer {
+        return uniffiRustCall() { status ->
+            UniffiLib.INSTANCE.uniffi_nivela_core_fn_clone_clarity(pointer!!, status)
+        }
+    }
+
+    
+    /**
+     * La dirección de Dexcom donde la persona entra con su cuenta.
+     */
+    @Throws(ClarityException::class)override fun `beginLogin`(`country`: kotlin.String, `locale`: kotlin.String, `device`: ClarityDevice): kotlin.String {
+            return FfiConverterString.lift(
+    callWithPointer {
+    uniffiRustCallWithError(ClarityException) { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_method_clarity_begin_login(
+        it, FfiConverterString.lower(`country`),FfiConverterString.lower(`locale`),FfiConverterTypeClarityDevice.lower(`device`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * [callback] es la dirección `dexcomg7://` a la que vuelve la página. Sirve una sola vez.
+     */
+    @Throws(ClarityException::class)override fun `finishLogin`(`callback`: kotlin.String)
+        = 
+    callWithPointer {
+    uniffiRustCallWithError(ClarityException) { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_method_clarity_finish_login(
+        it, FfiConverterString.lower(`callback`),_status)
+}
+    }
+    
+    
+
+    
+    @Throws(ClarityException::class)override fun `forgetKeys`()
+        = 
+    callWithPointer {
+    uniffiRustCallWithError(ClarityException) { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_method_clarity_forget_keys(
+        it, _status)
+}
+    }
+    
+    
+
+    
+    @Throws(ClarityException::class)override fun `importKeys`(`file`: kotlin.ByteArray)
+        = 
+    callWithPointer {
+    uniffiRustCallWithError(ClarityException) { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_method_clarity_import_keys(
+        it, FfiConverterByteArray.lower(`file`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * Olvida la cuenta. Lo que ya se mandó se recuerda, por si vuelve a entrar.
+     */
+    @Throws(ClarityException::class)override fun `signOut`()
+        = 
+    callWithPointer {
+    uniffiRustCallWithError(ClarityException) { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_method_clarity_sign_out(
+        it, _status)
+}
+    }
+    
+    
+
+    override fun `status`(): ClarityStatus {
+            return FfiConverterTypeClarityStatus.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_method_clarity_status(
+        it, _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Manda un lote: el que quedó pendiente o el siguiente. Hay que llamarla otra vez mientras `more` sea cierto.
+     * Sin [diary], lo registrado no se toca.
+     */
+    @Throws(ClarityException::class)override fun `sync`(`sensors`: List<ClaritySensor>, `diary`: ClarityDiary?, `since`: kotlin.Long): ClarityUpload {
+            return FfiConverterTypeClarityUpload.lift(
+    callWithPointer {
+    uniffiRustCallWithError(ClarityException) { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_method_clarity_sync(
+        it, FfiConverterSequenceTypeClaritySensor.lower(`sensors`),FfiConverterOptionalTypeClarityDiary.lower(`diary`),FfiConverterLong.lower(`since`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+
+    
+    
+    companion object
+    
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeClarity: FfiConverter<Clarity, Pointer> {
+
+    override fun lower(value: Clarity): Pointer {
+        return value.uniffiClonePointer()
+    }
+
+    override fun lift(value: Pointer): Clarity {
+        return Clarity(value)
+    }
+
+    override fun read(buf: ByteBuffer): Clarity {
+        // The Rust code always writes pointers as 8 bytes, and will
+        // fail to compile if they don't fit.
+        return lift(Pointer(buf.getLong()))
+    }
+
+    override fun allocationSize(value: Clarity) = 8UL
+
+    override fun write(value: Clarity, buf: ByteBuffer) {
+        // The Rust code always expects pointers written as 8 bytes,
+        // and will fail to compile if they don't fit.
+        buf.putLong(Pointer.nativeValue(lower(value)))
     }
 }
 
@@ -2387,6 +2958,441 @@ public object FfiConverterTypeCareSensRawPacket: FfiConverterRustBuffer<CareSens
 
 
 
+/**
+ * Con qué se presenta el teléfono al abrir la conexión. Todo en DER; la clave, en PKCS#8.
+ */
+data class ClarityClientCertificate (
+    var `certificate`: kotlin.ByteArray, 
+    var `issuer`: kotlin.ByteArray, 
+    var `privateKey`: kotlin.ByteArray
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeClarityClientCertificate: FfiConverterRustBuffer<ClarityClientCertificate> {
+    override fun read(buf: ByteBuffer): ClarityClientCertificate {
+        return ClarityClientCertificate(
+            FfiConverterByteArray.read(buf),
+            FfiConverterByteArray.read(buf),
+            FfiConverterByteArray.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: ClarityClientCertificate) = (
+            FfiConverterByteArray.allocationSize(value.`certificate`) +
+            FfiConverterByteArray.allocationSize(value.`issuer`) +
+            FfiConverterByteArray.allocationSize(value.`privateKey`)
+    )
+
+    override fun write(value: ClarityClientCertificate, buf: ByteBuffer) {
+            FfiConverterByteArray.write(value.`certificate`, buf)
+            FfiConverterByteArray.write(value.`issuer`, buf)
+            FfiConverterByteArray.write(value.`privateKey`, buf)
+    }
+}
+
+
+
+data class ClarityDevice (
+    var `manufacturer`: kotlin.String, 
+    var `model`: kotlin.String, 
+    var `osVersion`: kotlin.String
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeClarityDevice: FfiConverterRustBuffer<ClarityDevice> {
+    override fun read(buf: ByteBuffer): ClarityDevice {
+        return ClarityDevice(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: ClarityDevice) = (
+            FfiConverterString.allocationSize(value.`manufacturer`) +
+            FfiConverterString.allocationSize(value.`model`) +
+            FfiConverterString.allocationSize(value.`osVersion`)
+    )
+
+    override fun write(value: ClarityDevice, buf: ByteBuffer) {
+            FfiConverterString.write(value.`manufacturer`, buf)
+            FfiConverterString.write(value.`model`, buf)
+            FfiConverterString.write(value.`osVersion`, buf)
+    }
+}
+
+
+
+data class ClarityDiary (
+    var `events`: List<ClarityEvent>, 
+    /**
+     * Falso si no se pudo leer entero: entonces lo que falte no se borra de Clarity.
+     */
+    var `complete`: kotlin.Boolean
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeClarityDiary: FfiConverterRustBuffer<ClarityDiary> {
+    override fun read(buf: ByteBuffer): ClarityDiary {
+        return ClarityDiary(
+            FfiConverterSequenceTypeClarityEvent.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: ClarityDiary) = (
+            FfiConverterSequenceTypeClarityEvent.allocationSize(value.`events`) +
+            FfiConverterBoolean.allocationSize(value.`complete`)
+    )
+
+    override fun write(value: ClarityDiary, buf: ByteBuffer) {
+            FfiConverterSequenceTypeClarityEvent.write(value.`events`, buf)
+            FfiConverterBoolean.write(value.`complete`, buf)
+    }
+}
+
+
+
+data class ClarityEvent (
+    var `id`: kotlin.String, 
+    var `time`: kotlin.Long, 
+    var `kind`: ClarityEventKind, 
+    /**
+     * Unidades, gramos o mg/dL.
+     */
+    var `amount`: kotlin.Double?, 
+    var `text`: kotlin.String
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeClarityEvent: FfiConverterRustBuffer<ClarityEvent> {
+    override fun read(buf: ByteBuffer): ClarityEvent {
+        return ClarityEvent(
+            FfiConverterString.read(buf),
+            FfiConverterLong.read(buf),
+            FfiConverterTypeClarityEventKind.read(buf),
+            FfiConverterOptionalDouble.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: ClarityEvent) = (
+            FfiConverterString.allocationSize(value.`id`) +
+            FfiConverterLong.allocationSize(value.`time`) +
+            FfiConverterTypeClarityEventKind.allocationSize(value.`kind`) +
+            FfiConverterOptionalDouble.allocationSize(value.`amount`) +
+            FfiConverterString.allocationSize(value.`text`)
+    )
+
+    override fun write(value: ClarityEvent, buf: ByteBuffer) {
+            FfiConverterString.write(value.`id`, buf)
+            FfiConverterLong.write(value.`time`, buf)
+            FfiConverterTypeClarityEventKind.write(value.`kind`, buf)
+            FfiConverterOptionalDouble.write(value.`amount`, buf)
+            FfiConverterString.write(value.`text`, buf)
+    }
+}
+
+
+
+data class ClarityHeader (
+    var `name`: kotlin.String, 
+    var `value`: kotlin.String
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeClarityHeader: FfiConverterRustBuffer<ClarityHeader> {
+    override fun read(buf: ByteBuffer): ClarityHeader {
+        return ClarityHeader(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: ClarityHeader) = (
+            FfiConverterString.allocationSize(value.`name`) +
+            FfiConverterString.allocationSize(value.`value`)
+    )
+
+    override fun write(value: ClarityHeader, buf: ByteBuffer) {
+            FfiConverterString.write(value.`name`, buf)
+            FfiConverterString.write(value.`value`, buf)
+    }
+}
+
+
+
+/**
+ * Horas en segundos UTC, como todas las de este módulo.
+ */
+data class ClarityReading (
+    var `time`: kotlin.Long, 
+    var `mgdl`: kotlin.Int
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeClarityReading: FfiConverterRustBuffer<ClarityReading> {
+    override fun read(buf: ByteBuffer): ClarityReading {
+        return ClarityReading(
+            FfiConverterLong.read(buf),
+            FfiConverterInt.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: ClarityReading) = (
+            FfiConverterLong.allocationSize(value.`time`) +
+            FfiConverterInt.allocationSize(value.`mgdl`)
+    )
+
+    override fun write(value: ClarityReading, buf: ByteBuffer) {
+            FfiConverterLong.write(value.`time`, buf)
+            FfiConverterInt.write(value.`mgdl`, buf)
+    }
+}
+
+
+
+data class ClarityResponse (
+    /**
+     * 0 si no hubo respuesta.
+     */
+    var `status`: kotlin.UShort, 
+    var `body`: kotlin.String, 
+    var `location`: kotlin.String?
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeClarityResponse: FfiConverterRustBuffer<ClarityResponse> {
+    override fun read(buf: ByteBuffer): ClarityResponse {
+        return ClarityResponse(
+            FfiConverterUShort.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterOptionalString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: ClarityResponse) = (
+            FfiConverterUShort.allocationSize(value.`status`) +
+            FfiConverterString.allocationSize(value.`body`) +
+            FfiConverterOptionalString.allocationSize(value.`location`)
+    )
+
+    override fun write(value: ClarityResponse, buf: ByteBuffer) {
+            FfiConverterUShort.write(value.`status`, buf)
+            FfiConverterString.write(value.`body`, buf)
+            FfiConverterOptionalString.write(value.`location`, buf)
+    }
+}
+
+
+
+data class ClaritySensor (
+    var `name`: kotlin.String, 
+    var `start`: kotlin.Long, 
+    /**
+     * Lo que dura y lo que tarda en calentar, en segundos.
+     */
+    var `length`: kotlin.Long, 
+    var `warmup`: kotlin.Long, 
+    var `readings`: List<ClarityReading>
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeClaritySensor: FfiConverterRustBuffer<ClaritySensor> {
+    override fun read(buf: ByteBuffer): ClaritySensor {
+        return ClaritySensor(
+            FfiConverterString.read(buf),
+            FfiConverterLong.read(buf),
+            FfiConverterLong.read(buf),
+            FfiConverterLong.read(buf),
+            FfiConverterSequenceTypeClarityReading.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: ClaritySensor) = (
+            FfiConverterString.allocationSize(value.`name`) +
+            FfiConverterLong.allocationSize(value.`start`) +
+            FfiConverterLong.allocationSize(value.`length`) +
+            FfiConverterLong.allocationSize(value.`warmup`) +
+            FfiConverterSequenceTypeClarityReading.allocationSize(value.`readings`)
+    )
+
+    override fun write(value: ClaritySensor, buf: ByteBuffer) {
+            FfiConverterString.write(value.`name`, buf)
+            FfiConverterLong.write(value.`start`, buf)
+            FfiConverterLong.write(value.`length`, buf)
+            FfiConverterLong.write(value.`warmup`, buf)
+            FfiConverterSequenceTypeClarityReading.write(value.`readings`, buf)
+    }
+}
+
+
+
+data class ClarityStatus (
+    var `hasKeys`: kotlin.Boolean, 
+    var `signedIn`: kotlin.Boolean, 
+    /**
+     * Lecturas que Clarity ya confirmó, y la hora de la última.
+     */
+    var `sent`: kotlin.UInt, 
+    var `lastReading`: kotlin.Long?, 
+    /**
+     * Lecturas y registros guardados que esperan respuesta.
+     */
+    var `pending`: kotlin.UInt, 
+    var `lastUpload`: kotlin.Long?
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeClarityStatus: FfiConverterRustBuffer<ClarityStatus> {
+    override fun read(buf: ByteBuffer): ClarityStatus {
+        return ClarityStatus(
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterOptionalLong.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterOptionalLong.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: ClarityStatus) = (
+            FfiConverterBoolean.allocationSize(value.`hasKeys`) +
+            FfiConverterBoolean.allocationSize(value.`signedIn`) +
+            FfiConverterUInt.allocationSize(value.`sent`) +
+            FfiConverterOptionalLong.allocationSize(value.`lastReading`) +
+            FfiConverterUInt.allocationSize(value.`pending`) +
+            FfiConverterOptionalLong.allocationSize(value.`lastUpload`)
+    )
+
+    override fun write(value: ClarityStatus, buf: ByteBuffer) {
+            FfiConverterBoolean.write(value.`hasKeys`, buf)
+            FfiConverterBoolean.write(value.`signedIn`, buf)
+            FfiConverterUInt.write(value.`sent`, buf)
+            FfiConverterOptionalLong.write(value.`lastReading`, buf)
+            FfiConverterUInt.write(value.`pending`, buf)
+            FfiConverterOptionalLong.write(value.`lastUpload`, buf)
+    }
+}
+
+
+
+data class ClarityUpload (
+    var `readings`: kotlin.UInt, 
+    var `events`: kotlin.UInt, 
+    /**
+     * Cierto si se mandó algo: puede quedar más.
+     */
+    var `more`: kotlin.Boolean
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeClarityUpload: FfiConverterRustBuffer<ClarityUpload> {
+    override fun read(buf: ByteBuffer): ClarityUpload {
+        return ClarityUpload(
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: ClarityUpload) = (
+            FfiConverterUInt.allocationSize(value.`readings`) +
+            FfiConverterUInt.allocationSize(value.`events`) +
+            FfiConverterBoolean.allocationSize(value.`more`)
+    )
+
+    override fun write(value: ClarityUpload, buf: ByteBuffer) {
+            FfiConverterUInt.write(value.`readings`, buf)
+            FfiConverterUInt.write(value.`events`, buf)
+            FfiConverterBoolean.write(value.`more`, buf)
+    }
+}
+
+
+
+data class ClarityValidity (
+    var `from`: kotlin.Long, 
+    var `until`: kotlin.Long
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeClarityValidity: FfiConverterRustBuffer<ClarityValidity> {
+    override fun read(buf: ByteBuffer): ClarityValidity {
+        return ClarityValidity(
+            FfiConverterLong.read(buf),
+            FfiConverterLong.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: ClarityValidity) = (
+            FfiConverterLong.allocationSize(value.`from`) +
+            FfiConverterLong.allocationSize(value.`until`)
+    )
+
+    override fun write(value: ClarityValidity, buf: ByteBuffer) {
+            FfiConverterLong.write(value.`from`, buf)
+            FfiConverterLong.write(value.`until`, buf)
+    }
+}
+
+
+
 data class ClassifiedSensor (
     var `sensorId`: kotlin.String, 
     var `sensorType`: kotlin.String, 
@@ -2647,6 +3653,65 @@ public object FfiConverterTypeDexcomReading: FfiConverterRustBuffer<DexcomReadin
             FfiConverterInt.write(value.`predictedMgdl`, buf)
             FfiConverterUByte.write(value.`info`, buf)
             FfiConverterBoolean.write(value.`valid`, buf)
+    }
+}
+
+
+
+/**
+ * Algo que la persona registró en el diario, ya con los nombres de Nightscout.
+ */
+data class DiaryTreatment (
+    var `id`: kotlin.String, 
+    var `timestampMs`: kotlin.Long, 
+    var `eventType`: kotlin.String, 
+    var `carbs`: kotlin.Double?, 
+    var `insulin`: kotlin.Double?, 
+    var `durationMins`: kotlin.Int?, 
+    var `glucoseMgdl`: kotlin.Double?, 
+    var `notes`: kotlin.String?
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeDiaryTreatment: FfiConverterRustBuffer<DiaryTreatment> {
+    override fun read(buf: ByteBuffer): DiaryTreatment {
+        return DiaryTreatment(
+            FfiConverterString.read(buf),
+            FfiConverterLong.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterOptionalDouble.read(buf),
+            FfiConverterOptionalDouble.read(buf),
+            FfiConverterOptionalInt.read(buf),
+            FfiConverterOptionalDouble.read(buf),
+            FfiConverterOptionalString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: DiaryTreatment) = (
+            FfiConverterString.allocationSize(value.`id`) +
+            FfiConverterLong.allocationSize(value.`timestampMs`) +
+            FfiConverterString.allocationSize(value.`eventType`) +
+            FfiConverterOptionalDouble.allocationSize(value.`carbs`) +
+            FfiConverterOptionalDouble.allocationSize(value.`insulin`) +
+            FfiConverterOptionalInt.allocationSize(value.`durationMins`) +
+            FfiConverterOptionalDouble.allocationSize(value.`glucoseMgdl`) +
+            FfiConverterOptionalString.allocationSize(value.`notes`)
+    )
+
+    override fun write(value: DiaryTreatment, buf: ByteBuffer) {
+            FfiConverterString.write(value.`id`, buf)
+            FfiConverterLong.write(value.`timestampMs`, buf)
+            FfiConverterString.write(value.`eventType`, buf)
+            FfiConverterOptionalDouble.write(value.`carbs`, buf)
+            FfiConverterOptionalDouble.write(value.`insulin`, buf)
+            FfiConverterOptionalInt.write(value.`durationMins`, buf)
+            FfiConverterOptionalDouble.write(value.`glucoseMgdl`, buf)
+            FfiConverterOptionalString.write(value.`notes`, buf)
     }
 }
 
@@ -3635,6 +4700,241 @@ public object FfiConverterTypeAccuPacketOutcome : FfiConverterRustBuffer<AccuPac
 
 
 
+
+sealed class ClarityException: kotlin.Exception() {
+    
+    /**
+     * Falta el archivo de claves.
+     */
+    class MissingKeys(
+        ) : ClarityException() {
+        override val message
+            get() = ""
+    }
+    
+    /**
+     * El archivo elegido no es de claves de Clarity, o está incompleto.
+     */
+    class InvalidKeys(
+        ) : ClarityException() {
+        override val message
+            get() = ""
+    }
+    
+    /**
+     * No hay cuenta, o Dexcom ya no acepta sus permisos.
+     */
+    class SignedOut(
+        ) : ClarityException() {
+        override val message
+            get() = ""
+    }
+    
+    class Login(
+        
+        val `detail`: kotlin.String
+        ) : ClarityException() {
+        override val message
+            get() = "detail=${ `detail` }"
+    }
+    
+    class Offline(
+        ) : ClarityException() {
+        override val message
+            get() = ""
+    }
+    
+    /**
+     * Dexcom respondió con un error.
+     */
+    class Rejected(
+        
+        val `status`: kotlin.UShort, 
+        
+        val `detail`: kotlin.String
+        ) : ClarityException() {
+        override val message
+            get() = "status=${ `status` }, detail=${ `detail` }"
+    }
+    
+    /**
+     * La respuesta no es la que se espera: probablemente Dexcom cambió su servicio.
+     */
+    class Protocol(
+        
+        val `detail`: kotlin.String
+        ) : ClarityException() {
+        override val message
+            get() = "detail=${ `detail` }"
+    }
+    
+    class Storage(
+        
+        val `detail`: kotlin.String
+        ) : ClarityException() {
+        override val message
+            get() = "detail=${ `detail` }"
+    }
+    
+
+    companion object ErrorHandler : UniffiRustCallStatusErrorHandler<ClarityException> {
+        override fun lift(error_buf: RustBuffer.ByValue): ClarityException = FfiConverterTypeClarityError.lift(error_buf)
+    }
+
+    
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeClarityError : FfiConverterRustBuffer<ClarityException> {
+    override fun read(buf: ByteBuffer): ClarityException {
+        
+
+        return when(buf.getInt()) {
+            1 -> ClarityException.MissingKeys()
+            2 -> ClarityException.InvalidKeys()
+            3 -> ClarityException.SignedOut()
+            4 -> ClarityException.Login(
+                FfiConverterString.read(buf),
+                )
+            5 -> ClarityException.Offline()
+            6 -> ClarityException.Rejected(
+                FfiConverterUShort.read(buf),
+                FfiConverterString.read(buf),
+                )
+            7 -> ClarityException.Protocol(
+                FfiConverterString.read(buf),
+                )
+            8 -> ClarityException.Storage(
+                FfiConverterString.read(buf),
+                )
+            else -> throw RuntimeException("invalid error enum value, something is very wrong!!")
+        }
+    }
+
+    override fun allocationSize(value: ClarityException): ULong {
+        return when(value) {
+            is ClarityException.MissingKeys -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+            )
+            is ClarityException.InvalidKeys -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+            )
+            is ClarityException.SignedOut -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+            )
+            is ClarityException.Login -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+                + FfiConverterString.allocationSize(value.`detail`)
+            )
+            is ClarityException.Offline -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+            )
+            is ClarityException.Rejected -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+                + FfiConverterUShort.allocationSize(value.`status`)
+                + FfiConverterString.allocationSize(value.`detail`)
+            )
+            is ClarityException.Protocol -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+                + FfiConverterString.allocationSize(value.`detail`)
+            )
+            is ClarityException.Storage -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+                + FfiConverterString.allocationSize(value.`detail`)
+            )
+        }
+    }
+
+    override fun write(value: ClarityException, buf: ByteBuffer) {
+        when(value) {
+            is ClarityException.MissingKeys -> {
+                buf.putInt(1)
+                Unit
+            }
+            is ClarityException.InvalidKeys -> {
+                buf.putInt(2)
+                Unit
+            }
+            is ClarityException.SignedOut -> {
+                buf.putInt(3)
+                Unit
+            }
+            is ClarityException.Login -> {
+                buf.putInt(4)
+                FfiConverterString.write(value.`detail`, buf)
+                Unit
+            }
+            is ClarityException.Offline -> {
+                buf.putInt(5)
+                Unit
+            }
+            is ClarityException.Rejected -> {
+                buf.putInt(6)
+                FfiConverterUShort.write(value.`status`, buf)
+                FfiConverterString.write(value.`detail`, buf)
+                Unit
+            }
+            is ClarityException.Protocol -> {
+                buf.putInt(7)
+                FfiConverterString.write(value.`detail`, buf)
+                Unit
+            }
+            is ClarityException.Storage -> {
+                buf.putInt(8)
+                FfiConverterString.write(value.`detail`, buf)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+
+}
+
+
+
+
+enum class ClarityEventKind {
+    
+    RAPID_INSULIN,
+    LONG_INSULIN,
+    CARBS,
+    FINGERSTICK,
+    NOTE;
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeClarityEventKind: FfiConverterRustBuffer<ClarityEventKind> {
+    override fun read(buf: ByteBuffer) = try {
+        ClarityEventKind.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: ClarityEventKind) = 4UL
+
+    override fun write(value: ClarityEventKind, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+
 enum class MedtrumPhase {
     
     SETUP,
@@ -3840,6 +5140,135 @@ public object FfiConverterTypeSibionicsPacket : FfiConverterRustBuffer<Sibionics
 }
 
 
+
+
+
+
+
+/**
+ * Lo que pone el teléfono. Ninguna de estas funciones debe lanzar excepciones.
+ */
+public interface ClarityPlatform {
+    
+    /**
+     * Un solo POST, sin seguir redirecciones.
+     */
+    fun `post`(`url`: kotlin.String, `headers`: List<ClarityHeader>, `body`: kotlin.String, `client`: ClarityClientCertificate?): ClarityResponse
+    
+    /**
+     * Vigencia del certificado, o None si no lo firmó [issuer], no va con su clave o no sirve para presentarse.
+     */
+    fun `check`(`client`: ClarityClientCertificate): ClarityValidity?
+    
+    /**
+     * Diferencia de la hora local con UTC en ese momento, en segundos.
+     */
+    fun `utcOffset`(`time`: kotlin.Long): kotlin.Int
+    
+    companion object
+}
+
+// Magic number for the Rust proxy to call using the same mechanism as every other method,
+// to free the callback once it's dropped by Rust.
+internal const val IDX_CALLBACK_FREE = 0
+// Callback return codes
+internal const val UNIFFI_CALLBACK_SUCCESS = 0
+internal const val UNIFFI_CALLBACK_ERROR = 1
+internal const val UNIFFI_CALLBACK_UNEXPECTED_ERROR = 2
+
+/**
+ * @suppress
+ */
+public abstract class FfiConverterCallbackInterface<CallbackInterface: Any>: FfiConverter<CallbackInterface, Long> {
+    internal val handleMap = UniffiHandleMap<CallbackInterface>()
+
+    internal fun drop(handle: Long) {
+        handleMap.remove(handle)
+    }
+
+    override fun lift(value: Long): CallbackInterface {
+        return handleMap.get(value)
+    }
+
+    override fun read(buf: ByteBuffer) = lift(buf.getLong())
+
+    override fun lower(value: CallbackInterface) = handleMap.insert(value)
+
+    override fun allocationSize(value: CallbackInterface) = 8UL
+
+    override fun write(value: CallbackInterface, buf: ByteBuffer) {
+        buf.putLong(lower(value))
+    }
+}
+
+// Put the implementation in an object so we don't pollute the top-level namespace
+internal object uniffiCallbackInterfaceClarityPlatform {
+    internal object `post`: UniffiCallbackInterfaceClarityPlatformMethod0 {
+        override fun callback(`uniffiHandle`: Long,`url`: RustBuffer.ByValue,`headers`: RustBuffer.ByValue,`body`: RustBuffer.ByValue,`client`: RustBuffer.ByValue,`uniffiOutReturn`: RustBuffer,uniffiCallStatus: UniffiRustCallStatus,) {
+            val uniffiObj = FfiConverterTypeClarityPlatform.handleMap.get(uniffiHandle)
+            val makeCall = { ->
+                uniffiObj.`post`(
+                    FfiConverterString.lift(`url`),
+                    FfiConverterSequenceTypeClarityHeader.lift(`headers`),
+                    FfiConverterString.lift(`body`),
+                    FfiConverterOptionalTypeClarityClientCertificate.lift(`client`),
+                )
+            }
+            val writeReturn = { value: ClarityResponse -> uniffiOutReturn.setValue(FfiConverterTypeClarityResponse.lower(value)) }
+            uniffiTraitInterfaceCall(uniffiCallStatus, makeCall, writeReturn)
+        }
+    }
+    internal object `check`: UniffiCallbackInterfaceClarityPlatformMethod1 {
+        override fun callback(`uniffiHandle`: Long,`client`: RustBuffer.ByValue,`uniffiOutReturn`: RustBuffer,uniffiCallStatus: UniffiRustCallStatus,) {
+            val uniffiObj = FfiConverterTypeClarityPlatform.handleMap.get(uniffiHandle)
+            val makeCall = { ->
+                uniffiObj.`check`(
+                    FfiConverterTypeClarityClientCertificate.lift(`client`),
+                )
+            }
+            val writeReturn = { value: ClarityValidity? -> uniffiOutReturn.setValue(FfiConverterOptionalTypeClarityValidity.lower(value)) }
+            uniffiTraitInterfaceCall(uniffiCallStatus, makeCall, writeReturn)
+        }
+    }
+    internal object `utcOffset`: UniffiCallbackInterfaceClarityPlatformMethod2 {
+        override fun callback(`uniffiHandle`: Long,`time`: Long,`uniffiOutReturn`: IntByReference,uniffiCallStatus: UniffiRustCallStatus,) {
+            val uniffiObj = FfiConverterTypeClarityPlatform.handleMap.get(uniffiHandle)
+            val makeCall = { ->
+                uniffiObj.`utcOffset`(
+                    FfiConverterLong.lift(`time`),
+                )
+            }
+            val writeReturn = { value: kotlin.Int -> uniffiOutReturn.setValue(FfiConverterInt.lower(value)) }
+            uniffiTraitInterfaceCall(uniffiCallStatus, makeCall, writeReturn)
+        }
+    }
+
+    internal object uniffiFree: UniffiCallbackInterfaceFree {
+        override fun callback(handle: Long) {
+            FfiConverterTypeClarityPlatform.handleMap.remove(handle)
+        }
+    }
+
+    internal var vtable = UniffiVTableCallbackInterfaceClarityPlatform.UniffiByValue(
+        `post`,
+        `check`,
+        `utcOffset`,
+        uniffiFree,
+    )
+
+    // Registers the foreign callback with the Rust side.
+    // This method is generated for each callback interface.
+    internal fun register(lib: UniffiLib) {
+        lib.uniffi_nivela_core_fn_init_callback_vtable_clarityplatform(vtable)
+    }
+}
+
+/**
+ * The ffiConverter which transforms the Callbacks in to handles to pass to Rust.
+ *
+ * @suppress
+ */
+public object FfiConverterTypeClarityPlatform: FfiConverterCallbackInterface<ClarityPlatform>()
 
 
 
@@ -4221,6 +5650,102 @@ public object FfiConverterOptionalTypeCareSensRawPacket: FfiConverterRustBuffer<
         } else {
             buf.put(1)
             FfiConverterTypeCareSensRawPacket.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeClarityClientCertificate: FfiConverterRustBuffer<ClarityClientCertificate?> {
+    override fun read(buf: ByteBuffer): ClarityClientCertificate? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeClarityClientCertificate.read(buf)
+    }
+
+    override fun allocationSize(value: ClarityClientCertificate?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeClarityClientCertificate.allocationSize(value)
+        }
+    }
+
+    override fun write(value: ClarityClientCertificate?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeClarityClientCertificate.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeClarityDiary: FfiConverterRustBuffer<ClarityDiary?> {
+    override fun read(buf: ByteBuffer): ClarityDiary? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeClarityDiary.read(buf)
+    }
+
+    override fun allocationSize(value: ClarityDiary?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeClarityDiary.allocationSize(value)
+        }
+    }
+
+    override fun write(value: ClarityDiary?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeClarityDiary.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeClarityValidity: FfiConverterRustBuffer<ClarityValidity?> {
+    override fun read(buf: ByteBuffer): ClarityValidity? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeClarityValidity.read(buf)
+    }
+
+    override fun allocationSize(value: ClarityValidity?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeClarityValidity.allocationSize(value)
+        }
+    }
+
+    override fun write(value: ClarityValidity?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeClarityValidity.write(value, buf)
         }
     }
 }
@@ -4783,6 +6308,118 @@ public object FfiConverterSequenceTypeAnytimeRawRecord: FfiConverterRustBuffer<L
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypeClarityEvent: FfiConverterRustBuffer<List<ClarityEvent>> {
+    override fun read(buf: ByteBuffer): List<ClarityEvent> {
+        val len = buf.getInt()
+        return List<ClarityEvent>(len) {
+            FfiConverterTypeClarityEvent.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<ClarityEvent>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeClarityEvent.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<ClarityEvent>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeClarityEvent.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeClarityHeader: FfiConverterRustBuffer<List<ClarityHeader>> {
+    override fun read(buf: ByteBuffer): List<ClarityHeader> {
+        val len = buf.getInt()
+        return List<ClarityHeader>(len) {
+            FfiConverterTypeClarityHeader.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<ClarityHeader>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeClarityHeader.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<ClarityHeader>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeClarityHeader.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeClarityReading: FfiConverterRustBuffer<List<ClarityReading>> {
+    override fun read(buf: ByteBuffer): List<ClarityReading> {
+        val len = buf.getInt()
+        return List<ClarityReading>(len) {
+            FfiConverterTypeClarityReading.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<ClarityReading>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeClarityReading.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<ClarityReading>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeClarityReading.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeClaritySensor: FfiConverterRustBuffer<List<ClaritySensor>> {
+    override fun read(buf: ByteBuffer): List<ClaritySensor> {
+        val len = buf.getInt()
+        return List<ClaritySensor>(len) {
+            FfiConverterTypeClaritySensor.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<ClaritySensor>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeClaritySensor.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<ClaritySensor>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeClaritySensor.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeDailySummary: FfiConverterRustBuffer<List<DailySummary>> {
     override fun read(buf: ByteBuffer): List<DailySummary> {
         val len = buf.getInt()
@@ -4801,6 +6438,34 @@ public object FfiConverterSequenceTypeDailySummary: FfiConverterRustBuffer<List<
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeDailySummary.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeDiaryTreatment: FfiConverterRustBuffer<List<DiaryTreatment>> {
+    override fun read(buf: ByteBuffer): List<DiaryTreatment> {
+        val len = buf.getInt()
+        return List<DiaryTreatment>(len) {
+            FfiConverterTypeDiaryTreatment.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<DiaryTreatment>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeDiaryTreatment.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<DiaryTreatment>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeDiaryTreatment.write(it, buf)
         }
     }
 }
@@ -5381,6 +7046,17 @@ public object FfiConverterSequenceTypeSibionicsRecord: FfiConverterRustBuffer<Li
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_nivela_core_fn_func_embedded_server_set_state_path(
         FfiConverterString.lower(`path`),_status)
+}
+    
+    
+
+        /**
+         * Sustituye el diario que comparte el servidor embebido. Se manda entero: así también se entera de lo borrado.
+         */ fun `embeddedServerSetTreatments`(`treatments`: List<DiaryTreatment>)
+        = 
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_func_embedded_server_set_treatments(
+        FfiConverterSequenceTypeDiaryTreatment.lower(`treatments`),_status)
 }
     
     

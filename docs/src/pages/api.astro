@@ -193,4 +193,17 @@ const blob = 'https://github.com/DawntDev/Nivela/blob/master/back';
     <li><code>GET</code> en <code>/sgv.json</code> y <code>/api/v1/status.json</code></li>
   </ul>
   <p>No es un Nightscout completo: sus informes y complementos no están. Se apaga con <code>ENABLE_NIGHTSCOUT_ADAPTER=false</code>.</p>
+
+  <h3 id="nightscout-telefono">Cuando el servidor es tu teléfono</h3>
+  <p>
+    Solo se puede leer. Usa la dirección y la clave que aparecen en <a href="/app#embebido">Servidor en este teléfono</a>. La clave
+    vale tal cual o como su SHA-1, que es como la mandan las apps de Nightscout.
+  </p>
+  <ul>
+    <li><code>/sgv.json</code>, <code>/pebble</code> y <code>/api/v1/status.json</code></li>
+    <li><code>/api/v1/entries</code>, <code>/api/v1/entries/current</code> y <code>/api/v1/treatments</code>, con <code>count</code> y <code>find[date][$gte]</code></li>
+    <li><code>/api/v2/properties</code>: última lectura, cambio y flecha</li>
+    <li><code>/api/v3/entries</code>, <code>/api/v3/treatments</code>, <code>/api/v3/treatments/history/…</code>, <code>/api/v3/lastModified</code> y <code>/api/v3/status</code></li>
+  </ul>
+  <p>Los carbohidratos, la insulina, el ejercicio y las notas salen de lo que registras con el botón <strong>+</strong>.</p>
 </DocsLayout>

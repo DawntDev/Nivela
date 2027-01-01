@@ -507,7 +507,7 @@ internal fun buildPushEntriesPayload(
     return array
 }
 
-private fun eventTypeOf(kind: EventKind): String = when (kind) {
+internal fun eventTypeOf(kind: EventKind): String = when (kind) {
     EventKind.Carbs -> "Meal Bolus"
     EventKind.Insulin -> "Correction Bolus"
     EventKind.Exercise -> "Exercise"

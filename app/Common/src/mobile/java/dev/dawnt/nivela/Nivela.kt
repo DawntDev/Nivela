@@ -47,6 +47,7 @@ import dev.dawnt.nivela.widget.Widgets
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -303,10 +304,13 @@ class NivelaGraph(
                     )
                 }
             }
-            // Lo que leyó un nodo no se vuelve a publicar como propio
-            if (key.enabled && key.trusted) hub.own.collect { snapshot ->
-                if (snapshot != null) withContext(Dispatchers.IO) {
-                    embeddedServer.publish(snapshot.readings, snapshot.sensor, snapshot.mgdlPerMinute)
+            if (key.enabled && key.trusted) coroutineScope {
+                launch(Dispatchers.IO) { events.events.collect(embeddedServer::shareDiary) }
+                // Lo que leyó un nodo no se vuelve a publicar como propio
+                hub.own.collect { snapshot ->
+                    if (snapshot != null) withContext(Dispatchers.IO) {
+                        embeddedServer.publish(snapshot.readings, snapshot.sensor, snapshot.mgdlPerMinute)
+                    }
                 }
             }
         }
