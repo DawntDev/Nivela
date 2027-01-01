@@ -1,0 +1,14 @@
+# Only what the build needs. In particular, never .env files or data/
+*
+!back/Cargo.toml
+!back/Cargo.lock
+!back/src
+!web
+web/node_modules
+web/dist
+web/.vite
+web/.env
+web/.env.*
+web/*.tsbuildinfo
+!docker/entrypoint.sh
+!LICENSE.txt
