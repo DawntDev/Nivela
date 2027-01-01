@@ -5,35 +5,27 @@ import OsCodeBlock from '../components/OsCodeBlock.astro';
 import Note from '../components/Note.astro';
 import { VideoWalkthrough } from '../components/VideoWalkthrough';
 import { WALKTHROUGHS } from '../data/nav';
-import { COMPOSE, REPO, VERSIONS } from '../data/versions';
+import { COMPOSE, RAW, VERSIONS } from '../data/versions';
 
 const headings = [
   { id: 'requisitos', label: 'Antes de empezar' },
   { id: 'directa', label: 'Instalación directa' },
-  { id: 'descargar', label: '1. Descarga Nivela' },
+  { id: 'descargar', label: '1. Prepara la carpeta' },
   { id: 'secreto', label: '2. Genera tu secreto' },
-  { id: 'web', label: '3. Compila la web' },
-  { id: 'arrancar', label: '4. Arranca el servidor' },
-  { id: 'comprobar', label: '5. Comprueba que responde' },
-  { id: 'desbloquear', label: '6. Desbloquea la web' },
-  { id: 'vincular', label: '7. Vincula tu teléfono' },
+  { id: 'arrancar', label: '3. Arranca el servidor' },
+  { id: 'comprobar', label: '4. Comprueba que responde' },
+  { id: 'desbloquear', label: '5. Desbloquea la web' },
+  { id: 'vincular', label: '6. Vincula tu teléfono' },
   { id: 'permisos', label: 'Qué puede hacer cada quien' },
 ];
 
-const check = `docker compose version
-git --version
-node --version
-pnpm --version`;
+const prepare = `mkdir -p ~/Nivela && cd ~/Nivela
+curl -fsSLO ${RAW}/docker-compose.yml`;
 
-const clone = `git clone ${REPO}.git
-cd Nivela`;
-
-const direct = `git clone ${REPO}.git && \\
-cd Nivela && \\
+const direct = `mkdir -p ~/Nivela && cd ~/Nivela && \\
+curl -fsSLO ${RAW}/docker-compose.yml && \\
 (umask 077; set -C; echo "NIVELA_API_SECRET=$(openssl rand -hex 32)" > .env) && \\
-pnpm --dir web install && \\
-pnpm --dir web build && \\
-docker compose up -d --build`;
+docker compose up -d`;
 
 const powershell = `$b = New-Object byte[] 32
 [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b)
@@ -41,9 +33,6 @@ const powershell = `$b = New-Object byte[] 32
 
 const writeEnv = `(umask 077; set -C; echo "NIVELA_API_SECRET=PEGA_AQUI_TU_SECRETO" > .env)`;
 const oneStep = `(umask 077; set -C; echo "NIVELA_API_SECRET=$(openssl rand -hex 32)" > .env)`;
-
-const buildWeb = `pnpm --dir web install
-pnpm --dir web build`;
 ---
 
 <DocsLayout
@@ -55,22 +44,15 @@ pnpm --dir web build`;
 >
   <h2 id="requisitos">Antes de empezar</h2>
   <p>
-    Necesitas un equipo que se quede encendido: un servidor casero, una PC con Linux o una Raspberry Pi de 64 bits. En
-    ese equipo deben estar instalados:
+    Necesitas un equipo que se quede encendido: un servidor casero, una PC con Linux o una Raspberry Pi de 64 bits. Solo
+    debe tener instalado <a href="https://docs.docker.com/engine/install/">Docker</a> con Compose.
   </p>
-  <ul>
-    <li><a href="https://docs.docker.com/engine/install/">Docker</a> con Compose, para ejecutar el servidor.</li>
-    <li><a href="https://git-scm.com/downloads">Git</a>, para descargar Nivela.</li>
-    <li>
-      <a href="https://nodejs.org">Node.js</a> 20 o más nuevo y <a href="https://pnpm.io/installation">pnpm</a>, para compilar la
-      web. Solo se usan al instalar y al actualizar.
-    </li>
-  </ul>
   <CodeBlock
     where="Servidor"
-    label="Comprobar lo instalado"
-    code={check}
-    expectNote="Cuatro números de versión. Si alguno responde «command not found», instala ese programa antes de seguir."
+    label="Comprobar Docker"
+    code="docker compose version"
+    expect="Docker Compose version v2…"
+    expectNote="Sirve cualquier versión 2 o más nueva. Si responde con un error, instala Docker antes de seguir."
   />
   <Note>
     <p>
@@ -79,7 +61,7 @@ pnpm --dir web build`;
   </Note>
 
   <h2 id="directa">Instalación directa</h2>
-  <p>En Linux y macOS puedes descargar Nivela, crear tu secreto, compilar la web y arrancar el servidor de una vez. Si un paso falla, se detiene ahí:</p>
+  <p>En Linux y macOS puedes crear tu secreto y arrancar el servidor de una vez. Si un paso falla, se detiene ahí:</p>
   <CodeBlock
     where="Servidor (Linux / macOS)"
     label="Instalar todo"
@@ -87,16 +69,17 @@ pnpm --dir web build`;
     expect="Container nivela  Started"
     expectNote="Abre <code>http://IP-DEL-SERVIDOR:8088</code>. Tu secreto está en <code>.env</code>: míralo con <code>cat .env</code>, guárdalo en tu gestor de contraseñas y sigue en <a href='#desbloquear'>Desbloquea la web</a>."
   />
-  <p>¿Prefieres ir paso a paso o ajustar tu zona horaria y privacidad desde el principio? Sigue los pasos 1 a 5.</p>
+  <p>¿Prefieres ir paso a paso o ajustar tu zona horaria y privacidad desde el principio? Sigue los pasos 1 a 4.</p>
 
-  <h2 id="descargar">1. Descarga Nivela</h2>
+  <h2 id="descargar">1. Prepara la carpeta</h2>
   <CodeBlock
     where="Servidor"
-    label="Descargar el proyecto"
-    code={clone}
+    label="Crear la carpeta y descargar docker-compose.yml"
+    code={prepare}
     parts={[
-      ['git clone …', 'Descarga Nivela en una carpeta nueva llamada <code>Nivela</code>.'],
-      ['cd Nivela', 'Entra en esa carpeta. Los pasos siguientes se ejecutan desde aquí.'],
+      ['mkdir -p ~/Nivela', 'Crea la carpeta donde vivirán tu configuración y tu historial.'],
+      ['cd ~/Nivela', 'Entra en ella. Los pasos siguientes se ejecutan desde aquí.'],
+      ['curl -fsSLO …', 'Descarga <code>docker-compose.yml</code>, el archivo que le dice a Docker cómo arrancar Nivela.'],
     ]}
   />
 
@@ -167,35 +150,18 @@ pnpm --dir web build`;
     expectNote="Nada. Para copiar el secreto a tu gestor de contraseñas, míralo con <code>cat .env</code>."
   />
   <p>
-    También puedes empezar copiando la plantilla con <code>cp .env.example .env</code> y editarla con <code>nano .env</code>
-    para poner tu secreto, tu zona horaria (<code>NIVELA_TZ_OFFSET_HOURS</code>), el puerto o <code>NIVELA_PUBLIC_READ=false</code>.
+    En el mismo archivo puedes poner tu zona horaria (<code>NIVELA_TZ_OFFSET_HOURS</code>), el puerto o
+    <code>NIVELA_PUBLIC_READ=false</code>, una opción por línea. Ábrelo con <code>nano .env</code>.
     Todas las opciones están en <a href="/configuracion">Configuración</a>.
   </p>
   <Note kind="warn" title="No dejes el secreto vacío">
     <p>
-      Con <code>NIVELA_API_SECRET</code> vacío, cualquiera que llegue a tu servidor es administrador. Tampoco lo subas a
-      GitHub ni lo mandes por chat.
+      Sin <code>NIVELA_API_SECRET</code> el servidor no arranca. No lo subas a GitHub ni lo mandes por chat.
     </p>
   </Note>
 
-  <h2 id="web">3. Compila la web</h2>
-  <CodeBlock
-    where="Servidor"
-    label="Preparar la página web"
-    code={buildWeb}
-    parts={[
-      ['pnpm --dir web install', 'Descarga lo que necesita la web, solo dentro de la carpeta <code>web</code>.'],
-      ['pnpm --dir web build', 'La compila en <code>web/dist</code>, que es la carpeta que lee el servidor.'],
-    ]}
-    expect="✓ built in 1.22s"
-    expectNote="Debe quedar <code>web/dist/index.html</code>. No hace falta crear <code>web/.env</code>: la web usa la misma dirección desde la que se abre."
-  />
-
-  <h2 id="arrancar">4. Arranca el servidor</h2>
-  <p>
-    Docker Compose lee el archivo <code>docker-compose.yml</code>, que ya viene en la carpeta <code>Nivela</code>, y con él
-    crea el contenedor. No tienes que escribirlo.
-  </p>
+  <h2 id="arrancar">3. Arranca el servidor</h2>
+  <p>Docker descarga la imagen de Nivela, que ya trae el servidor y la web. No tienes que compilar nada.</p>
 
   <h3 id="compose">Qué dice el archivo</h3>
   <CodeBlock
@@ -203,27 +169,24 @@ pnpm --dir web build`;
     label="docker-compose.yml"
     code={COMPOSE}
     parts={[
-      ['build', 'Construye el servidor con el código de <code>back/</code>. No se descarga una imagen ya hecha.'],
-      ['image, container_name', 'Los nombres de la imagen y del contenedor. Con <code>nivela</code> lo verás en <code>docker ps</code>.'],
+      ['image', 'La imagen de Nivela en <a href="https://hub.docker.com/r/dawntdev/nivela">Docker Hub</a>, para PC y Raspberry Pi de 64 bits.'],
+      ['container_name', 'El nombre del contenedor. Lo verás como <code>nivela</code> en <code>docker ps</code>.'],
       ['restart: unless-stopped', 'Vuelve a arrancar si falla o si reinicias el equipo, salvo que lo hayas apagado tú.'],
       ['network_mode: bridge', 'Usa la red normal de Docker. Solo se entra por el puerto de abajo.'],
       ['env_file: .env', 'Lee tu secreto y cualquier ajuste que pongas en <code>.env</code> (zona horaria, privacidad, adaptadores). Si falta el archivo, no arranca.'],
-      ['environment', 'Solo rutas internas del contenedor. No necesitas tocarlas.'],
       ['ports: "${NIVELA_PORT:-8088}:8080"', 'Expone el servidor en el puerto 8088 de tu equipo. Si está ocupado, pon <code>NIVELA_PORT=8089</code> en <code>.env</code>.'],
       ['./data:/data', 'Tu historial queda en la carpeta <code>data</code> de tu equipo. Sobrevive aunque borres el contenedor.'],
-      ['./web/dist:/app/web:ro', 'La web que compilaste en el paso 3. <code>ro</code>: el contenedor puede leerla, no cambiarla.'],
     ]}
   />
 
   <h3 id="levantar">Arráncalo</h3>
   <CodeBlock
     where="Servidor"
-    label="Construir y arrancar"
-    code="docker compose up -d --build"
+    label="Descargar y arrancar"
+    code="docker compose up -d"
     parts={[
-      ['up', 'Crea y arranca el contenedor <code>nivela</code>.'],
+      ['up', 'Descarga la imagen la primera vez, y crea y arranca el contenedor <code>nivela</code>.'],
       ['-d', 'Lo deja en segundo plano: puedes cerrar la terminal.'],
-      ['--build', 'Lo construye con el código que descargaste. La primera vez tarda varios minutos.'],
     ]}
     expect="Container nivela  Started"
     expectNote="Tus datos quedan en <code>data/</code>, fuera del contenedor. Arranca solo al encender el equipo."
@@ -245,7 +208,7 @@ pnpm --dir web build`;
     </table>
   </div>
 
-  <h2 id="comprobar">5. Comprueba que responde</h2>
+  <h2 id="comprobar">4. Comprueba que responde</h2>
   <CodeBlock
     where="Servidor"
     label="Preguntarle si está bien"
@@ -264,14 +227,14 @@ pnpm --dir web build`;
     </p>
   </Note>
 
-  <h2 id="desbloquear">6. Desbloquea la web</h2>
+  <h2 id="desbloquear">5. Desbloquea la web</h2>
   <ol>
     <li>Abre la web y entra a <strong>Configuración</strong>.</li>
     <li>En <strong>Desbloquear este dispositivo</strong>, pega tu secreto y pulsa <strong>Desbloquear</strong>.</li>
     <li>Ese navegador lo recuerda. Para quitarlo, pulsa <strong>Olvidar clave</strong>.</li>
   </ol>
 
-  <h2 id="vincular">7. Vincula tu teléfono</h2>
+  <h2 id="vincular">6. Vincula tu teléfono</h2>
   <ol>
     <li>En la web, ve a <strong>Configuración → Conectar teléfono o nodo</strong> y elige <strong>Teléfono</strong>.</li>
     <li>
