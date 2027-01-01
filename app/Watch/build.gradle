@@ -1,0 +1,51 @@
+// App de Nivela para Wear OS. Aparte de `:Common` a propósito: aquí no entra nada del motor de Juggluco.
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.plugin.compose'
+}
+
+android {
+    namespace = 'dev.dawnt.nivela.watch'
+    compileSdk = 36
+
+    defaultConfig {
+        // Wear OS solo deja hablar a las dos apps si comparten este nombre y la firma
+        applicationId = 'com.dawnt.nivela'
+        minSdk = 30 // Wear OS 3
+        targetSdk = 36
+        versionCode = 941 // Distinto al del teléfono y por encima de las variantes clásicas `wear` y `small` (940)
+        versionName = '0.1.0'
+    }
+
+    buildFeatures { compose = true }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    // La misma firma que `:Common`. En debug las dos usan la de Android Studio
+    signingConfigs {
+        nivela {
+            def own = project.hasProperty('thekeypassword') && "$thekeypassword" != ''
+            storeFile = own ? project(':Common').file("$thekeyfile") : project(':Common').file('everyone.keystore')
+            storePassword = own ? "$thepassword" : 'IDontKnow'
+            keyAlias = own ? "$thekeyalias" : 'thealias'
+            keyPassword = own ? "$thekeypassword" : 'IDontKnow'
+        }
+    }
+    buildTypes {
+        release {
+            signingConfig = signingConfigs.nivela
+            minifyEnabled = true
+            shrinkResources = true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+        }
+    }
+}
+
+dependencies {
+    implementation 'androidx.activity:activity-compose:1.11.0'
+    // Compose para reloj; no mezclar con androidx.compose.material3. La 1.7 pide compileSdk 37
+    implementation 'androidx.wear.compose:compose-foundation:1.6.2'
+    implementation 'androidx.wear.compose:compose-material3:1.6.2'
+}

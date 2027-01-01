@@ -16,3 +16,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "Glucodata"
 include ':Common'
+include ':Watch' // App de Nivela para Wear OS (ver Watch/README.md)
