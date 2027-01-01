@@ -273,52 +273,6 @@ flavorDimensions = ['wearos','libreVersion','SiBionics', 'DexCom','Google']
                  }
         }
 
-        wear {
-          // targetSdk 26
-//           targetSdk 31
-
-            // targetSdk 30
-
-           targetSdk 35
-            dimension 'wearos'
-        minSdk = 26
-        buildConfigField 'int', 'minSDK', '26'
-        manifestPlaceholders["minSDK"] = '26'
-        versionCode 940 //WATCH
-    //******  Zet op rollout op 100% ******
-        //versionName '12.0.4-wear'
-        versionNameSuffix '-wear'
-        signingConfig signingConfigs.alg
-
-//            buildConfigField 'int', 'targetSDK', "$targetSdk"
-           buildConfigField 'int', 'isWear', '1'
-            externalNativeBuild.cmake {
-            arguments "-DWEAROS=TRUE"
-                arguments "-DCLARITY=OFF"
-                cppFlags " -DWEAROS=1  -DUSEDIN=1   "
-                cFlags " -DWEAROS=1  -DUSEDIN=1   "
-
-                }
-        }
-
-        small {
-
-//        minSdk 19
-            dimension 'wearos'
-        versionCode 940 //WATCH
-        //versionName '12.0.4-small'
-        versionNameSuffix '-small'
-        signingConfig signingConfigs.alg
-
-           buildConfigField 'int', 'isWear', '1'
-            externalNativeBuild.cmake {
-                arguments "-DWEAROS=TRUE"
-                arguments "-DCLARITY=OFF"
-                cppFlags " -DWEAROS=1  -DUSEDIN=1   "
-                cFlags " -DWEAROS=1  -DUSEDIN=1   "
-
-                }
-        }
        mobile {
 //        minSdk 19
             dimension 'wearos'
@@ -597,27 +551,11 @@ buildTypes {
                res.srcDirs= ['src/mobileNosi/res']
                if (independentLibre2Eu) manifest.srcFile 'src/libreEu/AndroidManifest.xml'
            }
-
-           wearLibre3SiDexNogoogle{
-               manifest.srcFile 'src/wearNogoogle/AndroidManifest.xml'
-               java.srcDirs = ['src/wearSi/java']
-               jniLibs.srcDirs = [ 'src/wearSi/jniLibs']
-           }
-           wearLibre3SiDexGoogle{
-               java.srcDirs = ['src/wearSi/java']
-               jniLibs.srcDirs = [ 'src/wearSi/jniLibs']
-           }
-
-
-
          }
    androidComponents {
         // Callback before variants are built.
         beforeVariants(selector().all(), { variant ->
-            if( variant.name.contains("LibreOldNosiNodexGoogle")|| !(variant.name.contains("Libre3SiDex")||variant.name.contains("LibreOldNosiNodex"))|| (variant.name.contains("small")&&!variant.name.contains("LibreOldNosiNodexNogoogle")) ||
-(variant.name.contains("wear")&&variant.name.contains("LibreOldNosiNodex"))
-
-            ) {
+            if( variant.name.contains("LibreOldNosiNodexGoogle")|| !(variant.name.contains("Libre3SiDex")||variant.name.contains("LibreOldNosiNodex"))) {
                 variant.enable = false
             }
         })
@@ -716,10 +654,6 @@ implementation "androidx.appcompat:appcompat:1.6.1"
     mobileImplementation 'net.java.dev.jna:jna:5.17.0@aar'
     // Lee la tabla nutrimental dentro del teléfono: el modelo va en el APK y no necesita Play Services ni red.
     mobileImplementation 'com.google.mlkit:text-recognition:16.0.1'
-    // El compilador de Compose actúa en todo el módulo y exige encontrar su runtime. En el reloj es
-    // compileOnly: hace falta para compilar, pero no entra en su APK.
-    wearCompileOnly 'androidx.compose.runtime:runtime:1.8.3'
-    smallCompileOnly 'androidx.compose.runtime:runtime:1.8.3'
 
     testImplementation 'junit:junit:4.13.2'
     testMobileImplementation 'org.robolectric:robolectric:4.16'
@@ -732,41 +666,9 @@ implementation "androidx.appcompat:appcompat:1.6.1"
     implementation "com.google.android.gms:play-services-wearable:$GMSWEAR"
   // implementation 'com.google.android.gms:play-services-wearable:10.2.0' Needed for China? https://developer.android.com/training/wearables/creating-app-china#data-layer
 
-
-
-    wearImplementation 'androidx.activity:activity-ktx:1.11.0'
-    wearImplementation 'androidx.constraintlayout:constraintlayout:2.2.1'
-    wearImplementation 'com.google.android.material:material:1.13.0'
-    wearImplementation 'androidx.databinding:viewbinding:9.2.0'
-    wearImplementation 'androidx.core:core-ktx:1.18.0'
-
-
-    wearImplementation 'androidx.wear:wear:1.4.0'
-
-    wearImplementation 'androidx.percentlayout:percentlayout:1.0.0'
-    wearImplementation 'androidx.legacy:legacy-support-v4:1.0.0'
-
-    //wearImplementation "androidx.wear.watchface:watchface-client-guava:1.2.1"
-    //wearImplementation "com.google.guava:guava:31.1-android"
-    wearImplementation "androidx.wear.watchfacepush:watchfacepush:1.0.0"
-//    wearImplementation "androidx.wear.watchfacepush:watchfacepush-guava:1.0.0-rc01"
-    
-    // This is the bridge you need to use Kotlin suspend from Java
-    wearImplementation "org.jetbrains.kotlinx:kotlinx-coroutines-guava:1.10.2"
-
 //    implementation("com.ibm.icu:icu4j:78.3")
 
 //    mobileImplementation "androidx.gridlayout:gridlayout:1.0.0"
-    wearImplementation("androidx.wear.protolayout:protolayout-expression:1.4.0")
-    wearImplementation 'androidx.wear.watchface:watchface-style:1.2.1'
-    wearImplementation 'androidx.wear.watchface:watchface-complications:1.3.0'
-    wearImplementation 'androidx.wear.watchface:watchface-editor:1.2.1'
-    wearImplementation 'androidx.wear.watchface:watchface-client:1.2.1'
-    wearImplementation 'androidx.wear.watchface:watchface:1.2.1'
-    wearImplementation 'androidx.wear.watchface:watchface-complications-rendering:1.2.1'
-    wearImplementation 'androidx.wear.watchface:watchface-complications-data-source-ktx:1.3.0'
-     wearImplementation 'androidx.core:core-splashscreen:1.2.0'
-     wearImplementation 'androidx.wear.protolayout:protolayout-external-protobuf:1.4.0'
     mobileLibre3SiNodexImplementation 'com.google.android.gms:play-services-code-scanner:16.1.0'
     mobileLibre3SiNodexImplementation 'com.journeyapps:zxing-android-embedded:4.3.0'
     mobileLibreOldSiNodexImplementation 'com.google.android.gms:play-services-code-scanner:16.1.0'
@@ -777,7 +679,6 @@ implementation "androidx.appcompat:appcompat:1.6.1"
 
     mobileLibre3SiDexGoogleImplementation 'com.google.zxing:core:3.5.4'
     mobileLibre3SiDexNogoogleImplementation 'com.google.zxing:core:3.5.4'
-
 
     mobileLibre3SiDexGoogleImplementation 'com.journeyapps:zxing-android-embedded:4.3.0'
     mobileLibre3SiDexNogoogleImplementation 'com.journeyapps:zxing-android-embedded:4.3.0'

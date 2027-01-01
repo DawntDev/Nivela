@@ -243,29 +243,48 @@ fun LogSheet(foods: FoodLibrary, state: DashboardState, nav: Nav, actions: Nivel
     }
 }
 
+/** El nombre es lo que distingue una de otra: `isSlowInsulin` no cuenta la basal como insulina activa. */
+private enum class InsulinType(@param:StringRes val label: Int, @param:StringRes val logged: Int) {
+    Rapid(R.string.nivela_insulin_rapid_short, R.string.nivela_fav_insulin),
+    Basal(R.string.nivela_insulin_basal_short, R.string.nivela_insulin_basal),
+}
+
+/** Una entre varias. */
 @OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun <T> Options(all: List<T>, chosen: T?, label: @Composable (T) -> String, pick: (T) -> Unit) {
+    val colors = NivelaTheme.colors
+    FlowRow(Modifier.selectableGroup(), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) {
+        for (option in all) {
+            val selected = option == chosen
+            Box(
+                Modifier.clip(CircleShape).background(if (selected) colors.accent else colors.surfaceSubtle)
+                    .selectable(selected, role = Role.RadioButton) { pick(option) }
+                    .heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 12.dp),
+                Alignment.Center,
+            ) { Text(label(option), NivelaType.smallStrong, if (selected) colors.onAccent else colors.ink) }
+        }
+    }
+}
+
 @Composable
 private fun CustomEvent(unit: GlucoseUnit, initial: EventKind?, log: (EventKind, Double?, String?) -> Unit) {
     val colors = NivelaTheme.colors
     var kind by rememberSaveable(initial) { mutableStateOf(initial) }
     Text(stringResource(R.string.nivela_log_other), NivelaType.label, colors.ink, Modifier.padding(top = 4.dp).semantics { heading() })
-    FlowRow(Modifier.selectableGroup(), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) {
-        for (option in EventKind.entries) {
-            val selected = option == kind
-            Box(
-                Modifier.clip(CircleShape).background(if (selected) colors.accent else colors.surfaceSubtle)
-                    .selectable(selected, role = Role.RadioButton) { kind = option }
-                    .heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 12.dp),
-                Alignment.Center,
-            ) { Text(stringResource(option.label), NivelaType.smallStrong, if (selected) colors.onAccent else colors.ink) }
-        }
-    }
+    Options(EventKind.entries, kind, { stringResource(it.label) }) { kind = it }
     val chosen = kind ?: return
     key(chosen) {
         val rules = amountOf(chosen, unit)
         var text by rememberSaveable { mutableStateOf(rules?.let { plain(it.start) }.orEmpty()) }
         val value = text.replace(',', '.').toDoubleOrNull()
         val valid = if (rules == null) text.isNotBlank() else value != null && value in rules.limits
+        var type by rememberSaveable { mutableStateOf(InsulinType.Rapid) }
+        val typeName = stringResource(type.logged)
+        if (chosen == EventKind.Insulin) {
+            Text(stringResource(R.string.nivela_insulin_type), NivelaType.label, colors.ink, Modifier.padding(top = 4.dp).semantics { heading() })
+            Options(InsulinType.entries, type, { stringResource(it.label) }) { type = it }
+        }
         if (rules == null) {
             Field(stringResource(R.string.nivela_event_note), text, { text = it.take(200) }, stringResource(R.string.nivela_note_hint))
         } else {
@@ -284,7 +303,7 @@ private fun CustomEvent(unit: GlucoseUnit, initial: EventKind?, log: (EventKind,
         }
         WideButton(stringResource(R.string.nivela_save), {
             if (rules == null) log(chosen, null, text.trim())
-            else log(chosen, if (chosen == EventKind.Fingerstick && unit == GlucoseUnit.MmolL) value!! * MGDL_PER_MMOL else value, null)
+            else log(chosen, if (chosen == EventKind.Fingerstick && unit == GlucoseUnit.MmolL) value!! * MGDL_PER_MMOL else value, typeName.takeIf { chosen == EventKind.Insulin })
         }, enabled = valid)
     }
 }

@@ -119,6 +119,7 @@ class NivelaMonitorService : Service() {
                         NivelaBridge.shareNotification(Notifications.READING_ID, it)
                     }
                     shown = content
+                    graph.watch.show(snapshot, settings)
                     graph.checkSensors()
                     holdForMirror(snapshot, settings)
                     schedule()

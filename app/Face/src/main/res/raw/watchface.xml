@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Medidas sobre 480, como el resto del reloj. El aro y la cifra los dibuja Ring.kt en app/Watch. -->
+<WatchFace width="480" height="480" clipShape="CIRCLE">
+    <Metadata key="CLOCK_TYPE" value="DIGITAL" />
+    <Metadata key="PREVIEW_TIME" value="10:42:00" />
+    <Scene backgroundColor="#ff000000">
+        <ComplicationSlot slotId="1" name="ring" displayName="face" x="0" y="0" width="480" height="480" supportedTypes="SMALL_IMAGE EMPTY" isCustomizable="TRUE">
+            <DefaultProviderPolicy
+                defaultSystemProvider="EMPTY" defaultSystemProviderType="EMPTY"
+                primaryProvider="com.dawnt.nivela/dev.dawnt.nivela.watch.RingSource" primaryProviderType="SMALL_IMAGE" />
+            <BoundingOval x="0" y="0" width="480" height="480" />
+            <Complication type="SMALL_IMAGE">
+                <PartImage x="0" y="0" width="480" height="480">
+                    <Variant mode="AMBIENT" target="alpha" value="0" />
+                    <Image resource="[COMPLICATION.SMALL_IMAGE]" />
+                </PartImage>
+                <PartImage x="0" y="0" width="480" height="480" alpha="0">
+                    <Variant mode="AMBIENT" target="alpha" value="255" />
+                    <Image resource="[COMPLICATION.SMALL_IMAGE_AMBIENT]" />
+                </PartImage>
+            </Complication>
+        </ComplicationSlot>
+
+        <PartText x="140" y="76" width="200" height="38">
+            <Text align="CENTER" ellipsis="FALSE">
+                <Font family="nivela_figtree_600" size="28" color="#ffa9b9e6">
+                    <Template>%s %d<Parameter expression="[DAY_OF_WEEK_S]" /><Parameter expression="[DAY]" /></Template>
+                </Font>
+            </Text>
+        </PartText>
+
+        <DigitalClock x="60" y="112" width="360" height="130">
+            <TimeText x="0" y="0" width="360" height="130" format="h:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER">
+                <Variant mode="AMBIENT" target="alpha" value="0" />
+                <Font family="nivela_gabarito_600" size="124" color="#ffe6f0ff" />
+            </TimeText>
+        </DigitalClock>
+        <DigitalClock x="60" y="112" width="360" height="130">
+            <TimeText x="0" y="0" width="360" height="130" format="h:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" alpha="0">
+                <Variant mode="AMBIENT" target="alpha" value="255" />
+                <Font family="nivela_gabarito_600" size="124" color="#ffa9b9e6" />
+            </TimeText>
+        </DigitalClock>
+
+        <PartText x="400" y="226" width="40" height="28"><Text align="CENTER"><Font family="nivela_figtree_600" size="22" color="#ffa9b9e6">3</Font></Text></PartText>
+        <PartText x="220" y="404" width="40" height="28"><Text align="CENTER"><Font family="nivela_figtree_600" size="22" color="#ffa9b9e6">6</Font></Text></PartText>
+        <PartText x="40" y="226" width="40" height="28"><Text align="CENTER"><Font family="nivela_figtree_600" size="22" color="#ffa9b9e6">9</Font></Text></PartText>
+    </Scene>
+</WatchFace>
