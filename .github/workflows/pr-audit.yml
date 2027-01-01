@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   audit:
-    name: PR audit
+    name: PR Audit
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -28,6 +28,9 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
           path: pr
           persist-credentials: false
+          # Needed for PRs from forks. Safe only because this job reads those files and has no secrets:
+          # never add a step here that builds, installs or runs anything from "pr"
+          allow-unsafe-pr-checkout: true
 
       # Each audit runs even if the other one fails, so a single run shows every problem
       - name: Audit the Mesh nodes and the whole repository
