@@ -1,6 +1,7 @@
 mod adapters;
 mod api;
 mod db;
+mod health;
 mod mesh;
 mod model;
 mod push;
@@ -42,6 +43,11 @@ fn env_i32(key: &str, default: i32) -> i32 {
 
 #[tokio::main]
 async fn main() {
+    // Docker health check: `nivela-back health`
+    if env::args().nth(1).as_deref() == Some("health") {
+        std::process::exit(if health::is_healthy() { 0 } else { 1 });
+    }
+
     tracing_subscriber::fmt()
         .with_env_filter(
             tracing_subscriber::EnvFilter::try_from_default_env()
@@ -67,6 +73,11 @@ async fn main() {
 
     let addr_str = env_or("NIVELA_ADDR", "0.0.0.0:8080");
     let api_secret = env_or("NIVELA_API_SECRET", "");
+    // Without a secret everyone is an administrator. The Docker image turns this off, so it refuses to start that way
+    if api_secret.is_empty() && !env_bool("NIVELA_ALLOW_OPEN_ADMIN", true) {
+        eprintln!("NIVELA_API_SECRET is not set. Generate one with: openssl rand -hex 32");
+        std::process::exit(1);
+    }
     let public_read = env_bool("NIVELA_PUBLIC_READ", true);
     let low_limit = env_i32("NIVELA_LOW_LIMIT", 70);
     let high_limit = env_i32("NIVELA_HIGH_LIMIT", 180);

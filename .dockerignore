@@ -10,5 +10,4 @@ web/.vite
 web/.env
 web/.env.*
 web/*.tsbuildinfo
-!docker/entrypoint.sh
 !LICENSE.txt

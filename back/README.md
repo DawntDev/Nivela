@@ -52,6 +52,7 @@ back/src/
 | `NIVELA_ADDR` | `0.0.0.0:8080` | Dirección de escucha HTTP |
 | `NIVELA_DB_PATH` | `./data/nivela.db` | Archivo SQLite (modo WAL) |
 | `NIVELA_API_SECRET` | *(vacío)* | Secreto maestro de administración (texto o SHA-1) |
+| `NIVELA_ALLOW_OPEN_ADMIN` | `true` | Si no hay secreto, cualquiera es administrador. Con `false` el servidor no arranca sin secreto; la imagen de Docker lo trae así |
 | `NIVELA_PUBLIC_READ` | `true` | Lectura sin token en red local |
 | `NIVELA_WEB_DIST` | *(vacío)* | Ruta opcional a `web/dist` para servir el frontend |
 | `NIVELA_TZ_OFFSET_HOURS` | `-6` | Zona horaria para agrupar el perfil AGP 24 h |

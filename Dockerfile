@@ -44,23 +44,22 @@ COPY back/src ./src
 RUN . /cross.env && touch src/main.rs && cargo build --release --locked \
     && cp "target/$CARGO_BUILD_TARGET/release/nivela-back" /nivela-back
 
-# --- Final image: COPY only, so the other architecture never needs emulation
-FROM debian:bookworm-slim
+# --- Final image: COPY only, so the other architecture never needs emulation.
+# Distroless has only what the server needs to start: no shell, package manager or perl
+FROM gcr.io/distroless/cc-debian13
 LABEL org.opencontainers.image.title="Nivela" \
       org.opencontainers.image.description="Self-hosted Nivela server and web app for continuous glucose monitoring" \
       org.opencontainers.image.source="https://github.com/DawntDev/Nivela" \
       org.opencontainers.image.licenses="GPL-3.0-or-later"
-COPY --from=server /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 COPY --from=server /nivela-back /usr/local/bin/nivela-back
-COPY --chmod=755 docker/entrypoint.sh /usr/local/bin/nivela-entrypoint
 COPY --from=web /web/dist /app/web
 COPY LICENSE.txt /app/LICENSE.txt
 WORKDIR /app
 ENV NIVELA_ADDR=0.0.0.0:8080 \
     NIVELA_DB_PATH=/data/nivela.db \
-    NIVELA_WEB_DIST=/app/web
+    NIVELA_WEB_DIST=/app/web \
+    NIVELA_ALLOW_OPEN_ADMIN=false
 VOLUME ["/data"]
 EXPOSE 8080
-HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --start-interval=1s \
-  CMD ["bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /health HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && head -n1 <&3 | grep -q ' 200 '"]
-ENTRYPOINT ["nivela-entrypoint"]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --start-interval=1s CMD ["nivela-back", "health"]
+ENTRYPOINT ["nivela-back"]

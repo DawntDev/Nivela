@@ -17,10 +17,12 @@ docker run -d --name nivela --restart unless-stopped \
 Open `http://SERVER-IP:8088`. To see the secret you need to unlock the settings:
 
 ```bash
-docker exec nivela printenv NIVELA_API_SECRET
+docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' nivela | grep NIVELA_API_SECRET
 ```
 
 Save it in your password manager: pass the same value if you recreate the container.
+
+The image has no shell, so `docker exec -it nivela bash` does not work. Use `docker logs nivela` to see what the server is doing.
 
 ## Docker Compose
 

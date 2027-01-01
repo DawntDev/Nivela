@@ -26,7 +26,7 @@ WORKFLOW = ".github/workflows/server-image.yml"
 
 # They decide what runs on people's servers
 REVIEW = IMAGE_FILES | {
-    "docker/entrypoint.sh", "docker/publish.sh", "back/scripts/backup.sh", "back/Dockerfile", "back/Cargo.toml", "back/Cargo.lock",
+    "docker/publish.sh", "back/scripts/backup.sh", "back/Dockerfile", "back/Cargo.toml", "back/Cargo.lock",
     "back/src/main.rs", "back/src/health.rs", "web/package.json", "web/pnpm-lock.yaml", "web/pnpm-workspace.yaml", "web/vite.config.ts", "web/index.html",
     "web/public/sw.js",
 }
@@ -84,10 +84,9 @@ COMPOSE = {
     "services:", "nivela:", "image: dawntdev/nivela:latest", "container_name: nivela", "restart: unless-stopped", "network_mode: bridge",
     "env_file:", "- .env", "ports:", '- "${NIVELA_PORT:-8088}:8080"', "volumes:", "- ./data:/data",
 }
-BASES = {"node:22-bookworm-slim", "rust:1-slim-bookworm", "debian:bookworm-slim", "gcr.io/distroless/cc-debian13"}
-# The image without a shell starts the server directly and lets it check its own health
-NO_SHELL_ENTRYPOINT = ['["nivela-back"]']
-NO_SHELL_HEALTH = r'(--[\w-]+=\d+s\s+)*CMD \["nivela-back", "health"\]'
+BASES = {"node:22-bookworm-slim", "rust:1-slim-bookworm", "gcr.io/distroless/cc-debian13"}
+# The image has no shell: the server starts directly and checks its own health
+HEALTHCHECK = r'(--[\w-]+=\d+s\s+)*CMD \["nivela-back", "health"\]'
 BUILD_SCRIPTS = {"esbuild", "@tailwindcss/oxide"}
 NPM_SCRIPTS = {"dev": "vite --host", "build": "tsc -b && vite build", "preview": "vite preview --host"}
 
@@ -166,22 +165,17 @@ def check_dockerfile(text: str) -> None:
                 bad("does not use the lock files", line)
         elif word not in {"ARG", "ENV", "LABEL", "WORKDIR", "VOLUME", "EXPOSE", "HEALTHCHECK", "ENTRYPOINT"}:
             bad("uses an instruction that is not allowed", line)
-    no_shell = seen.get("ENTRYPOINT") == NO_SHELL_ENTRYPOINT
-    entrypoint = NO_SHELL_ENTRYPOINT if no_shell else ['["nivela-entrypoint"]']
-    for word, expected in (("EXPOSE", ["8080"]), ("ENTRYPOINT", entrypoint), ("VOLUME", ['["/data"]'])):
+    for word, expected in (("EXPOSE", ["8080"]), ("ENTRYPOINT", ['["nivela-back"]']), ("VOLUME", ['["/data"]'])):
         if seen.get(word) != expected:
             bad(f"no longer has exactly one {word} {expected[0]}", str(seen.get(word)))
     health = seen.get("HEALTHCHECK", [""])
-    if no_shell:
-        if len(health) != 1 or not re.fullmatch(NO_SHELL_HEALTH, health[0]):
-            bad("the health check is not the server's own", str(health))
-        # Without this, a server with no secret treats everyone as an administrator
-        last = max(i for i, s in enumerate(lines) if s.strip().upper().startswith("FROM"))
-        final = [w for s in lines[last:] if s.strip().upper().startswith("ENV") for w in s.split() if "NIVELA_ALLOW_OPEN_ADMIN" in w]
-        if final != ["NIVELA_ALLOW_OPEN_ADMIN=false"]:
-            bad("lets the server start without a secret", str(final))
-    elif len(health) != 1 or set(re.findall(r"/dev/tcp/(\S+)", health[0])) != {"127.0.0.1/8080"} or re.search(r"\b(curl|wget|nc)\b|https?://", health[0]):
-        bad("the health check talks to something other than the server", str(health))
+    if len(health) != 1 or not re.fullmatch(HEALTHCHECK, health[0]):
+        bad("the health check is not the server's own", str(health))
+    # Without this, a server with no secret treats everyone as an administrator
+    last = max((i for i, s in enumerate(lines) if s.strip().upper().startswith("FROM")), default=0)
+    final = [w for s in lines[last:] if s.strip().upper().startswith("ENV") for w in s.split() if "NIVELA_ALLOW_OPEN_ADMIN" in w]
+    if final != ["NIVELA_ALLOW_OPEN_ADMIN=false"]:
+        bad("lets the server start without a secret", str(final))
 
 
 def check_settings(root: Path) -> None:
@@ -199,7 +193,7 @@ def check_settings(root: Path) -> None:
             errors.append(f"docker-compose.yml has a line that is not allowed: {show(line)}")
 
     ignored = [s.strip() for s in text(".dockerignore").splitlines() if s.strip() and not s.startswith("#")]
-    allowed = {"!back/Cargo.toml", "!back/Cargo.lock", "!back/src", "!web", "!docker/entrypoint.sh", "!LICENSE.txt"}
+    allowed = {"!back/Cargo.toml", "!back/Cargo.lock", "!back/src", "!web", "!LICENSE.txt"}
     if ignored[:1] != ["*"] or {s for s in ignored if s.startswith("!")} - allowed or not {"web/.env", "web/.env.*", "web/node_modules", "web/dist"} <= set(ignored):
         errors.append(".dockerignore lets other files into the image")
 
