@@ -111,7 +111,7 @@ strsepconcat text;
 #endif
     histgegs(const SensorGlucoseData *hist): hist(hist)/*,glu(glu),tim(tim)*/,nu(time(nullptr))
 #ifndef DONTTALK
-    ,text(getsensorhelp(usedtext->menustr0[3],": ","\n","\n"," "))
+    ,text(getsensorhelp(usedtext->menustr0[2],": ","\n","\n"," "))
 #endif
     {
 
@@ -361,13 +361,13 @@ int64_t JCurve::doehier(int menu,int item,bool right) {
         case 0: 
             switch(item) {
                 case 0 :  nrmenu=0;return 1LL*0x10+1;                
-                case 1 : nrmenu=0;return 3LL*0x10;
+                case 1 : nrmenu=0;return 2LL*0x10;
                 case 2: 
 
                     nrmenu=0;
-                    return menuel(0,2);
-                case 3: nrmenu=0; return 4LL*0x10;
-                case 4: nrmenu=0; return menuel(0,7);
+                    return menuel(0,1);
+                case 3: nrmenu=0; return 3LL*0x10;
+                case 4: nrmenu=0; return menuel(0,6);
 
                 };break;
         case 1: 
@@ -395,12 +395,7 @@ int64_t JCurve::doehier(int menu,int item,bool right) {
     switch(menu) {
         case 0: 
             switch(item) {
-  //              case 0: 
-//                    showui=!showui;
- //                   settings->setui(showui);
-
-   //                 break;
-                case 1:
+                case 0:
                      if(androidSDK<24) 
                         return -1LL;
                         
@@ -2099,7 +2094,7 @@ void setfloatptr() {
     }
 #else
 int menus=0;
-const int *menuopt0[]={nullptr,&menus,nullptr,nullptr,nullptr,nullptr,nullptr,nullptr};
+const int *menuopt0[]={&menus,nullptr,nullptr,nullptr,nullptr,nullptr,nullptr};
 
 
 const int *menuopt0b[]={nullptr,nullptr,nullptr,nullptr,nullptr,nullptr,nullptr};
@@ -2122,8 +2117,8 @@ void setfloatptr() {
 //void setnewamount() { }
 
 void      removemenus(const jugglucotext* text) {
-       menuopt0[1]=nullptr;
-      const_cast<jugglucotext* >(text)->menustr0[1]=""sv;
+       menuopt0[0]=nullptr;
+      const_cast<jugglucotext* >(text)->menustr0[0]=""sv;
         }
 #endif
 

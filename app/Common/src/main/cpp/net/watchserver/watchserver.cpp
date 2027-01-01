@@ -2844,10 +2844,8 @@ static  bool consume_encoded_secret(std::string_view& target, std::string_view s
     target.remove_prefix(slash + 1);
     return true;
    }
-static bool watchcommands_impl(char *rbuf,int len,recdata *outdata,bool secure,std::string_view probe_target) {
-   if(probe_target.empty()) {
-      LOGGERWEB("watchcommands len=%d %.*s",len,len,rbuf);
-      }
+bool watchcommands(char *rbuf,int len,recdata *outdata,bool secure) {
+   LOGGERWEB("watchcommands len=%d %.*s",len,len,rbuf);
    const char *start=rbuf;
    const char *ends=rbuf+len;
    const char *nl;
@@ -2977,18 +2975,6 @@ extern uint16_t choose_language( std::string_view accept_language, const std::un
    size_t seclen=settings->data()->apisecretlength;
    bool encoded_secret_path=false;
    encoded_secret_path=consume_encoded_secret(toget,{settings->data()->apisecret,seclen});
-   if(!probe_target.empty()) {
-      // The browser leaves ordinary path characters unescaped.
-      if(seclen&&!encoded_secret_path&&toget.size()>seclen&&toget[seclen]=='/'&&
-         toget.substr(0,seclen)==std::string_view(settings->data()->apisecret,seclen)) {
-         toget.remove_prefix(seclen+1);
-         encoded_secret_path=true;
-         }
-      if((seclen&&!encoded_secret_path)||toget.substr(0,toget.find(' '))!=probe_target) {
-         nosecret(""sv,outdata);
-         return false;
-         }
-      }
    if(seclen&&!encoded_secret_path) {
 
             static constexpr const char token[]="token=";
@@ -3117,14 +3103,6 @@ if(showviewer(toget,outdata))
    return true;
    }
 
-
-bool watchcommands(char *rbuf,int len,recdata *outdata,bool secure) {
-   return watchcommands_impl(rbuf,len,outdata,secure,{});
-   }
-
-bool watchcommands_probe(char *rbuf,int len,recdata *outdata,std::string_view target) {
-   return !target.empty()&&watchcommands_impl(rbuf,len,outdata,false,target);
-   }
 
 void wrongpath(std::string_view toget, recdata *outdata) {
    const char notfoundtxt[]="HTTP/1.1 400 Bad Request\r\nAccess-Control-Allow-Origin: *\r\nContent-Type: text/plain\r\nContent-Length: ";

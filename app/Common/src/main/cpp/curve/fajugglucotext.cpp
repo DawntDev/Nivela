@@ -69,7 +69,7 @@ const jugglucotext fatext {
  .GMI=RTLFMT("شاخص مدیریت گلوکز (GMI): %.1f%% (%d mmol/mol)"),
  .SD=RTLFMT("انحراف معیار: %.2f"),
  .glucose_variability=RTLFMT("تغییرپذیری گلوکز: %.1f%%"),
- .menustr0={"ChatGPT", RTL("منوها"), RTL("ساعت"), RTL("حسگر"), RTL("تنظیمات"),
+ .menustr0={RTL("منوها"), RTL("ساعت"), RTL("حسگر"), RTL("تنظیمات"),
 #if defined(SIBIONICS)
  RTL("عکس"),
 #else

@@ -80,13 +80,6 @@ int hostselect(std::string_view name) {
     return hash;
     }
 int port{6789};
-// Select from this installation's private host list, using the existing CRC32 rule.
-// Dedicated ChatGPT sessions do not create or alter mirror hosts.
-std::string jgice_signal_hostname(std::string_view label) {
-    if(nrhostnames == 0) return {};
-    return std::string(hostnames[hashfunc(label.data(),static_cast<int>(label.size())) % nrhostnames]);
-}
-int jgice_signal_port() { return port; }
 
 #ifndef LOGGER
 #define LOGGER(...) fprintf(stderr,__VA_ARGS__)
