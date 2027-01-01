@@ -56,8 +56,10 @@ data class MeshNode(
     val update: NodeUpdate? = null,
     /** Hace cuánto oyó un sensor por última vez; `null` si nunca o si el servidor no lo dice. */
     val sensorAgeSeconds: Long? = null,
-    /** Encendido, pero sin oír el sensor: no aporta lecturas. */
+    /** Sin oír el sensor: no aporta lecturas. Un nodo recién encendido todavía no cuenta. */
     val deaf: Boolean = false,
+    /** Oyó el sensor hace poco: está mandando datos. */
+    val heard: Boolean = false,
 ) {
     val signal: Signal
         get() = when {
@@ -543,7 +545,8 @@ internal fun parseTopology(body: String): List<MeshNode> {
         val name = it.text("name") ?: id
         val sensorAge = it.number("sensorAgeSeconds")?.toLong()
         // Un servidor anterior no manda este dato: entonces no se afirma nada
-        val deaf = it.has("sensorAgeSeconds") && (sensorAge == null || sensorAge > HEARD_SECONDS)
+        val silent = it.has("sensorAgeSeconds") && (sensorAge == null || sensorAge > HEARD_SECONDS)
+        val justStarted = it.optLong("uptimeSecs") in 1..HEARD_SECONDS
         MeshNode(
             id = id,
             name = it.text("room") ?: name,
@@ -551,13 +554,14 @@ internal fun parseTopology(body: String): List<MeshNode> {
             online = it.optBoolean("online"),
             ageSeconds = it.optLong("ageSeconds"),
             // La señal es la de la última vez que lo oyó: si ya no lo oye, no dice nada de ahora
-            rssi = it.number("lastRssi")?.toInt()?.takeUnless { deaf },
+            rssi = it.number("lastRssi")?.toInt()?.takeUnless { silent },
             leader = id in leaders,
             version = it.text("version"),
             canUpdate = it.optString("capabilities").split(',').any { cap -> cap.trim() == "update" },
             update = it.optJSONObject("task")?.let(::nodeUpdate),
             sensorAgeSeconds = sensorAge,
-            deaf = deaf,
+            deaf = silent && !justStarted,
+            heard = it.has("sensorAgeSeconds") && !silent,
         )
     }.sortedWith(
         compareByDescending<MeshNode> { it.online }
