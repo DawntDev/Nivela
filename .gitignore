@@ -19,6 +19,7 @@ app/build/
 app/Common/build/
 app/Common/.cxx/
 app/Watch/build/
+app/Face/build/
 *.apk
 *.aab
 

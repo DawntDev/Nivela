@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Nivela" parent="@android:style/Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowBackground">@android:color/black</item>
+    </style>
+
+    <!-- Un gesto sin querer no puede quitar de en medio una alarma -->
+    <style name="Nivela.Alarm">
+        <item name="android:windowSwipeToDismiss">false</item>
+    </style>
+
+    <!-- El gesto de volver retrocede un paso; lo lleva la propia pantalla -->
+    <style name="Nivela.Log">
+        <item name="android:windowSwipeToDismiss">false</item>
+    </style>
+</resources>

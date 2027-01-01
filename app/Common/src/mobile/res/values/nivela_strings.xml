@@ -98,6 +98,10 @@
     <string name="nivela_note_hint">What happened?</string>
     <string name="nivela_fav_coffee">Coffee</string>
     <string name="nivela_fav_insulin">Rapid insulin</string>
+    <string name="nivela_insulin_type">Insulin type</string>
+    <string name="nivela_insulin_rapid_short">Rapid</string>
+    <string name="nivela_insulin_basal_short">Basal</string>
+    <string name="nivela_insulin_basal">Basal insulin</string>
     <string name="nivela_fav_snack">Snack</string>
     <string name="nivela_fav_walk">Walk</string>
     <string name="nivela_event_carbs">Carbs</string>
