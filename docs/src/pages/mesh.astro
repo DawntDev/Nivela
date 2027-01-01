@@ -10,12 +10,14 @@ const headings = [
   { id: 'directa', label: 'Instalación directa' },
   { id: 'que-es', label: 'Cómo funciona una Red Mesh' },
   { id: 'sensores-mesh', label: 'Qué sensores funcionan en la Mesh' },
+  { id: 'lecturas-perdidas', label: 'Qué lecturas no recupera' },
   { id: 'telefono', label: 'Con tu teléfono como servidor' },
   { id: 'relevo', label: 'Cómo se reparten los nodos' },
   { id: 'codigo', label: '1. Genera un código' },
   { id: 'instalar', label: '2. Instala el nodo' },
   { id: 'android', label: 'Un Android viejo' },
   { id: 'comprobar', label: '3. Comprueba que funciona' },
+  { id: 'colores', label: 'Qué significa el punto de color' },
   { id: 'opciones', label: 'Opciones del instalador' },
   { id: 'esp32', label: 'ESP32' },
 ];
@@ -82,7 +84,7 @@ const code: [string, string] = ['--code', 'El código de 6 caracteres que genera
     </li>
     <li>
       <strong>Elección del mejor nodo y deduplicación:</strong> el servidor compara la señal de todos los nodos para elegir
-      cuál oye mejor el sensor (su LED verde pulsa en la app y la web). Si dos nodos escuchan la misma lectura, se guarda una
+      cuál oye mejor el sensor. Si dos nodos escuchan la misma lectura, se guarda una
       sola vez.
     </li>
   </ol>
@@ -124,6 +126,27 @@ const code: [string, string] = ['--code', 'El código de 6 caracteres que genera
     el anuncio público: requieren abrir una conexión <strong>GATT cifrada</strong>. Sus drivers de protocolo ya están portados
     en <code>core/</code> y el sistema de relevo exclusivo entre nodos (para que solo uno se conecte a la vez) ya existe, pero
     falta conectar el cliente GATT real (pendiente en la Fase 4.5).
+  </p>
+
+  <h2 id="lecturas-perdidas">Qué lecturas no recupera</h2>
+  <Note kind="warn" title="La Mesh solo obtiene la lectura del momento">
+    <p>
+      El anuncio del sensor trae la lectura actual y las dos anteriores, de un minuto cada una. Un nodo no puede pedirle al
+      sensor nada más antiguo. Si ningún nodo lo oyó durante un rato, la Mesh no recupera esas lecturas.
+    </p>
+  </Note>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Qué pasó</th><th>Qué pasa con las lecturas</th></tr></thead>
+      <tbody>
+        <tr><td>El nodo estuvo apagado o lejos del sensor</td><td>Se pierden para la Mesh, salvo las dos últimas antes de volver a oírlo.</td></tr>
+        <tr><td>El nodo oía el sensor, pero no había Wi-Fi o servidor</td><td>El nodo las guarda y las manda cuando vuelve la conexión.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>
+    Un hueco de la Mesh solo se llena con tu teléfono: al conectarse al sensor, la app puede leer el historial que el sensor
+    guarda y mandarlo al servidor. Por eso la Mesh acompaña a tu teléfono, pero no lo reemplaza.
   </p>
 
   <h2 id="telefono">Con tu teléfono como servidor</h2>
@@ -272,6 +295,24 @@ const code: [string, string] = ['--code', 'El código de 6 caracteres que genera
   Lecturas    14 enviadas`}
     expectNote="En Linux, ejecuta <code>sudo nivela status</code>. El nodo también aparece en la web y en la pestaña <strong>Hogar</strong> de la app. Todo lo demás está en <a href='/comando-nivela'>Comando nivela</a>."
   />
+
+  <h3 id="colores">Qué significa el punto de color</h3>
+  <p>En la web y en la app, cada nodo lleva un punto junto a su nombre.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Punto</th><th>Qué significa</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Verde que parpadea</strong></td><td>Oyó el sensor en los últimos 3 minutos.</td></tr>
+        <tr><td><strong>Verde fijo</strong></td><td>Se encendió hace menos de 3 minutos y todavía no oye el sensor.</td></tr>
+        <tr><td><strong>Amarillo</strong></td><td>Lleva más de 3 minutos sin oír el sensor, o más de 45 segundos sin avisar al servidor.</td></tr>
+        <tr><td><strong>Gris</strong></td><td>Está apagado o sin conexión.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>
+    Si una actualización falla, el nodo lo dice con un texto, pero el punto no cambia: sigue trabajando con la versión que
+    tenía.
+  </p>
 
   <h2 id="opciones">Opciones del instalador</h2>
   <p>Son opcionales. El nombre y la habitación se toman del código.</p>

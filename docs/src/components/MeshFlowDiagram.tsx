@@ -23,11 +23,11 @@ const SCENARIOS: Scenario[] = [
   {
     id: 'oficina',
     label: 'Oficina',
-    reason: 'Oficina oye el sensor con −52 dBm (3 arcos): su LED verde pulsa mientras manda. Los demás quedan en verde sólido.',
+    reason: 'Los tres oyen el sensor, así que su punto verde parpadea. Oficina es el que mejor lo oye (−52 dBm, 3 arcos).',
     nodes: [
       { room: 'Oficina', device: 'Laptop Oficina', platform: 'windows-winrt', version: 'v0.2.2', rssi: -52, status: 'sending' },
-      { room: 'Recámara', device: 'Raspberry Pi', platform: 'linux-aarch64', version: 'v0.2.2', rssi: -71, status: 'online' },
-      { room: 'Sala', device: 'Android Sala', platform: 'android', version: 'v0.2.2', rssi: -83, status: 'online' },
+      { room: 'Recámara', device: 'Raspberry Pi', platform: 'linux-aarch64', version: 'v0.2.2', rssi: -71, status: 'sending' },
+      { room: 'Sala', device: 'Android Sala', platform: 'android', version: 'v0.2.2', rssi: -83, status: 'sending' },
     ],
   },
   {
@@ -36,27 +36,28 @@ const SCENARIOS: Scenario[] = [
     reason: 'Caminas a la Recámara: ahora la Raspberry Pi lo oye más de 8 dB mejor (−49 dBm) y toma el relevo.',
     nodes: [
       { room: 'Recámara', device: 'Raspberry Pi', platform: 'linux-aarch64', version: 'v0.2.2', rssi: -49, status: 'sending' },
-      { room: 'Sala', device: 'Android Sala', platform: 'android', version: 'v0.2.2', rssi: -72, status: 'online' },
-      { room: 'Oficina', device: 'Laptop Oficina', platform: 'windows-winrt', version: 'v0.2.2', rssi: -82, status: 'online' },
+      { room: 'Sala', device: 'Android Sala', platform: 'android', version: 'v0.2.2', rssi: -72, status: 'sending' },
+      { room: 'Oficina', device: 'Laptop Oficina', platform: 'windows-winrt', version: 'v0.2.2', rssi: -82, status: 'sending' },
     ],
   },
   {
     id: 'sala',
     label: 'Sala',
-    reason: 'Bajas a la Sala: el Android antiguo pasa a mandar (−54 dBm) y sus 3 arcos de Wi-Fi se encienden.',
+    reason: 'Bajas a la Sala: el Android antiguo pasa a ser el que mejor lo oye (−54 dBm) y se encienden sus 3 arcos.',
     nodes: [
       { room: 'Sala', device: 'Android Sala', platform: 'android', version: 'v0.2.2', rssi: -54, status: 'sending' },
-      { room: 'Recámara', device: 'Raspberry Pi', platform: 'linux-aarch64', version: 'v0.2.2', rssi: -74, status: 'online' },
-      { room: 'Oficina', device: 'Laptop Oficina', platform: 'windows-winrt', version: 'v0.2.2', rssi: -86, status: 'online' },
+      { room: 'Recámara', device: 'Raspberry Pi', platform: 'linux-aarch64', version: 'v0.2.2', rssi: -74, status: 'sending' },
+      { room: 'Oficina', device: 'Laptop Oficina', platform: 'windows-winrt', version: 'v0.2.2', rssi: -86, status: 'sending' },
     ],
   },
   {
     id: 'estados',
-    label: 'Problema / apagado',
-    reason: 'Si un nodo falla al actualizar o se atrasa su pulso, su LED pasa a amarillo; si se apaga, queda gris y otro sigue mandando.',
+    label: 'Sin señal / apagado',
+    reason: 'Si un nodo deja de oír el sensor o de avisar al servidor, su punto pasa a amarillo; si se apaga, queda gris. Uno recién encendido queda en verde fijo hasta que lo oye.',
     nodes: [
       { room: 'Oficina', device: 'Laptop Oficina', platform: 'windows-winrt', version: 'v0.2.2', rssi: -56, status: 'sending' },
-      { room: 'Recámara', device: 'Raspberry Pi', platform: 'linux-aarch64', version: 'v0.2.1', rssi: -79, status: 'warning', note: 'Sin pulso reciente' },
+      { room: 'Recámara', device: 'Raspberry Pi', platform: 'linux-aarch64', version: 'v0.2.2', rssi: null, status: 'warning', note: 'No oye el sensor' },
+      { room: 'Cocina', device: 'Mac mini', platform: 'macos-corebluetooth', version: 'v0.2.2', rssi: null, status: 'online', note: 'Recién encendido' },
       { room: 'Sala', device: 'Android Sala', platform: 'android', version: 'v0.2.2', rssi: null, status: 'offline', note: 'Apagado' },
     ],
   },
@@ -65,7 +66,7 @@ const SCENARIOS: Scenario[] = [
 const STATUS_LABEL: Record<LedStatus, string> = {
   sending: 'Mandando datos',
   online: 'Activo',
-  warning: 'Con problema',
+  warning: 'Sin señal',
   offline: 'Apagado',
 };
 
@@ -131,7 +132,7 @@ export function MeshFlowDiagram() {
             Prueba el relevo
           </h3>
           <p className="mt-1 text-sm" style={{ color: 'var(--muted)', margin: '0.2rem 0 0' }}>
-            Cambia de habitación para ver cómo cambian el LED y la señal Wi-Fi en la web y la app.
+            Cambia de habitación para ver cómo cambian el punto y la señal Wi-Fi en la web y la app.
           </p>
         </div>
 
@@ -207,7 +208,7 @@ export function MeshFlowDiagram() {
         </span>
         <span className="inline-flex items-center gap-2">
           <span className="mesh-dot mesh-dot-warning" aria-hidden="true" />
-          <span style={{ color: 'var(--ink)' }}>Problema</span>
+          <span style={{ color: 'var(--ink)' }}>Sin señal</span>
         </span>
         <span className="inline-flex items-center gap-2">
           <span className="mesh-dot mesh-dot-offline" aria-hidden="true" />

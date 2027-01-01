@@ -19,6 +19,8 @@ Reconocer el sensor, leer su glucosa, guardar la cola y preparar los mensajes al
    - Opcionalmente levanta un *hub* HTTP local (`--relay-addr 0.0.0.0:17585 --relay-key CLAVE`) con buffer offline en disco (`--spool-path`) y deduplicación por `(sensorId, bucket_15s)`. Ver [Relay para otros dispositivos](#relay-para-otros-dispositivos).
 3. **Glucosa sin conectarse al sensor (`core/src/mesh/aidex.rs`):**
    - Los AiDEX X / LinX publican su valor en el anuncio Bluetooth. El nodo lo lee sin conectarse y lo manda al servidor.
+   - Cada anuncio trae la lectura actual y las dos anteriores (una por minuto). El nodo no puede pedir nada más antiguo: si ninguno oyó el sensor durante un rato, la Mesh no recupera ese hueco. Solo lo llena el teléfono, al leer el historial del sensor.
+   - Lo que el nodo sí oyó y no pudo entregar queda en su cola, hasta 10 000 lecturas (5 000 en Android), y se manda al volver la conexión.
    - No se usan los valores de la primera hora del sensor, porque todavía se está asentando.
    - Si el teléfono y un nodo leen el mismo minuto, el servidor conserva el valor del teléfono.
    - En Linux hace falta el permiso `CAP_NET_RAW` para no perder lecturas. El servicio instalado ya lo tiene porque corre como root.
@@ -96,6 +98,7 @@ La web (*Configuración → Conectar teléfono o nodo → Nodo Mesh*) y la app (
 
 - El botón aparece en los nodos de Windows, Linux y macOS instalados con estos scripts, a partir de la v0.2.1. Para pasar de una versión anterior a la v0.2.1, ejecuta `nivela update` una vez en ese equipo.
 - El servidor solo avisa al nodo. El nodo descarga la versión publicada en GitHub y comprueba su suma SHA-256 antes de cambiar nada. Si la descarga falla, sigue con la que tenía. Si la versión nueva no arranca, `nivela update` lo dice.
+- Si falla, la web y la app lo dicen con un texto, pero el punto del nodo no cambia de color. El texto se quita cuando el nodo vuelve con otra versión, o en una hora.
 - Los nodos Android muestran su versión, pero se actualizan instalando el APK nuevo.
 
 ### Relay para otros dispositivos
