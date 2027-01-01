@@ -55,13 +55,13 @@ function readHours(): number {
   return 6;
 }
 
-/** La dirección viene de web/.env al compilar. Sin ella, la web publicada lee del servidor que la sirve. */
+/** La dirección viene de web/.env al compilar. Sin ella, la web compilada lee del servidor que la sirve; en desarrollo, demo. */
 function serverUrl(): string {
-  const { origin, protocol, hostname } = window.location;
-  const hosted = protocol === 'https:' && hostname !== 'localhost';
+  const { origin, protocol } = window.location;
   // El navegador bloquea http:// dentro de una página https://
-  const blocked = hosted && __NIVELA_URL__.startsWith('http://');
-  return __NIVELA_URL__ && !blocked ? __NIVELA_URL__ : hosted ? origin : '';
+  const blocked = protocol === 'https:' && __NIVELA_URL__.startsWith('http://');
+  if (__NIVELA_URL__ && !blocked) return __NIVELA_URL__;
+  return import.meta.env.PROD ? origin : '';
 }
 
 function loadInitialConfig(): { config: ConnectionConfig; unit: GlucoseUnit } {
