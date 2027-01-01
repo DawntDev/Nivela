@@ -492,10 +492,16 @@ async fn handle_get_treatments(
     if let Err(code) = authorize_read(&state, &headers, q.token.as_deref(), q.secret.as_deref()) {
         return (code, Json(json!({"error": "unauthorized"}))).into_response();
     }
-    let hours = q.hours.unwrap_or(168).clamp(1, 720);
-    let count = q.count.unwrap_or(200).clamp(1, 1000);
-    let since_ms = Utc::now().timestamp_millis() - hours * 3600 * 1000;
-    match state.db.get_treatments_window(since_ms, count) {
+    // Con fechas, para el reporte de un periodo; sin ellas, las últimas horas
+    let found = if q.from.is_some() {
+        let (from_ms, to_ms, _) = resolve_range(&q, 7, 365);
+        state.db.get_treatments_range(from_ms, to_ms, q.count.unwrap_or(1_000).clamp(1, 10_000))
+    } else {
+        let hours = q.hours.unwrap_or(168).clamp(1, 720);
+        let since_ms = Utc::now().timestamp_millis() - hours * 3600 * 1000;
+        state.db.get_treatments_window(since_ms, q.count.unwrap_or(200).clamp(1, 1000))
+    };
+    match found {
         Ok(list) => Json(list).into_response(),
         Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"error": e.to_string()}))).into_response(),
     }

@@ -213,6 +213,44 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn treatments_can_be_asked_by_dates_or_by_hours() {
+        let (app, db_path) = test_router(true);
+        let now_ms = chrono::Utc::now().timestamp_millis();
+        let day = 86_400_000;
+        let ask = |method: Method, uri: String, body: String| {
+            let request = Request::builder()
+                .method(method)
+                .uri(uri)
+                .header("content-type", "application/json")
+                .header("api-secret", "super-secret-key")
+                .body(Body::from(body))
+                .unwrap();
+            let app = app.clone();
+            async move {
+                let resp = app.oneshot(request).await.unwrap();
+                assert_eq!(resp.status(), StatusCode::OK);
+                serde_json::from_slice::<Value>(&read_body(resp).await).unwrap()
+            }
+        };
+        let meals: Vec<Value> = [1, 45, 100]
+            .iter()
+            .map(|ago| json!({"_id": format!("meal-{ago}"), "eventType": "Carb Correction", "timestamp": now_ms - ago * day, "carbs": 45}))
+            .collect();
+        ask(Method::POST, "/api/nivela/treatments".into(), json!(meals).to_string()).await;
+        let found = |query: String| {
+            let asked = ask(Method::GET, format!("/api/nivela/treatments?{query}"), String::new());
+            async move { asked.await.as_array().unwrap().iter().map(|t| t["_id"].as_str().unwrap().to_string()).collect::<Vec<_>>() }
+        };
+
+        // Older than the 30 days that hours can reach, and nothing outside the dates
+        assert_eq!(found(format!("from={}&to={}&hours=720&count=10000", now_ms - 90 * day, now_ms - 2 * day)).await, ["meal-45"]);
+        assert_eq!(found(format!("from={}", now_ms - 90 * day)).await, ["meal-1", "meal-45"]);
+        // Without dates nothing changes
+        assert_eq!(found("hours=9999".into()).await, ["meal-1"]);
+        cleanup(&db_path);
+    }
+
+    #[tokio::test]
     async fn full_api_lifecycle_entries_reports_export_treatments_shares_mesh_and_backup() {
         let (app, db_path) = test_router(false);
         let now_ms = chrono::Utc::now().timestamp_millis();
