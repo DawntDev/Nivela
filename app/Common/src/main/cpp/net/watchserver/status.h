@@ -1,4 +1,4 @@
-#include "cmdline/version.h"
+#include "net/watchserver/version.h"
 const char statusformat[]=R"({
   "status": "ok",
   "name": "juggluco",

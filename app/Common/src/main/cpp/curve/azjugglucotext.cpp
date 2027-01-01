@@ -75,7 +75,7 @@ const jugglucotext aztext {
     .SD="Standart sapma: %.2f",
     .glucose_variability="Qlükoza dəyişkənliyi: %.1f%%",
     .menustr0={
-        "ChatGPT", "Menyular", "Saat", "Sensor", "Tənzimləmələr",
+        "Menyular", "Saat", "Sensor", "Tənzimləmələr",
 #if defined(SIBIONICS)
         "Foto",
 #else
