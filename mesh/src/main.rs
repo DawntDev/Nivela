@@ -29,7 +29,7 @@ use crate::ble::{keep_scanning, platform_tag, run_passive_scanner, ScanPatience}
 use crate::handoff::HandoffManager;
 use crate::relay::{run_local_relay_server, CoordinatorClient, LocalRelayState};
 use crate::traffic::TrafficLog;
-use crate::update::TaskReport;
+use crate::update::{TaskReport, UpdateJournal};
 
 #[derive(Subcommand, Debug)]
 enum SubCmd {
@@ -596,7 +596,19 @@ async fn main() {
     let mut ticker = tokio::time::interval(heartbeat_interval);
     ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
 
-    let task_report: Arc<Mutex<Option<TaskReport>>> = Arc::new(Mutex::new(None));
+    #[cfg(not(target_os = "linux"))]
+    let default_dir = update::daemon_dir();
+    #[cfg(target_os = "linux")]
+    let default_dir: Option<PathBuf> = None;
+    let update_journal = cli
+        .spool_path
+        .as_ref()
+        .and_then(|p| p.parent().map(PathBuf::from))
+        .or(default_dir)
+        .filter(|dir| !cli.scan_only && dir.is_dir())
+        .map(|dir| UpdateJournal::new(&dir));
+    let interrupted = update_journal.as_ref().and_then(UpdateJournal::take_interrupted);
+    let task_report: Arc<Mutex<Option<TaskReport>>> = Arc::new(Mutex::new(interrupted));
 
     let shutdown_fut = shutdown_signal();
     tokio::pin!(shutdown_fut);
@@ -641,8 +653,9 @@ async fn main() {
                         for task in resp.tasks {
                             info!(kind = %task.kind, "task received from server");
                             let slot = task_report.clone();
+                            let journal = update_journal.clone();
                             tokio::spawn(async move {
-                                let result = update::run_task(task).await;
+                                let result = update::run_task(task, journal).await;
                                 *slot.lock().await = Some(result);
                             });
                         }
