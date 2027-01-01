@@ -99,7 +99,8 @@
 - [x] Comando `nivela` en cada nodo (`status` con PID, CPU, RAM y red, `log`, `capture`, `start`, `stop`, `restart`, `update`, `deactivate`) y botón **Actualizar** a distancia en la app y la web, con comprobación SHA-256.
 - [x] Revisión de seguridad de las PR en `mesh/` y `core/`: direcciones nuevas, programas que se ejecutan, dependencias, texto oculto, órdenes a asistentes de IA y conexiones fuera del servidor (`mesh_audit.py` y `mesh_network.py`).
 - [ ] Guardar una clave de firma fija para el APK de Mesh en los secretos de GitHub. Hoy cada versión sale con una distinta y hay que desinstalar la anterior para actualizar.
-- [ ] Probar `nivela update` y el arranque automático de la 0.2.3 en un Windows y un Mac reales.
+- [x] Actualizar a la 0.2.3 un Windows real con el botón **Actualizar**: volvió en línea y entrega lecturas.
+- [ ] Probar el arranque automático de la 0.2.3 tras reiniciar Windows, y la actualización en un Mac real.
 - [x] Explorar y documentar nodos dedicados de bajo costo en **ESP32 (`esp-rs`)** por habitación (`mesh/esp32/README.md`: BoM ESP32-C3/S3, pila NimBLE pasiva y puente LAN → HTTPS).
 
 ### 📱 Fase 4 — Núcleo compartido (`core/` en Rust) y modernización de `app/` (Kotlin + Compose) *(en progreso avanzado)*
@@ -127,7 +128,7 @@
     - [x] Dejar en cada sistema solo la escucha Bluetooth, los permisos y el segundo plano. Android entrega a Rust los bytes completos del anuncio.
     - [x] Compilar Rust para el APK de Mesh (UniFFI, como `app/`), con 32 bits (`armeabi-v7a`) para teléfonos viejos.
     - [x] Mismas pruebas y capturas de anuncios para todos.
-    - [ ] Comprobar la escucha en cada sistema. Android: hecho en el emulador con un sensor simulado. Faltan con esta versión un teléfono de 32 bits, Windows, Linux y macOS con un sensor real.
+    - [ ] Comprobar la escucha en cada sistema. Android: hecho en el emulador con un sensor simulado. Windows: hecho con un AiDEX X real. Faltan con esta versión un teléfono de 32 bits, Linux y macOS con un sensor real.
 - [x] Portar **13 familias de drivers BLE/protocolo y desencriptación** a `nivela-core` (8 de Juggluco + 5 más: **Sinocare iCan**, **Yuwell Anytime**, **Medtrum Nano**, **Ottai/SyAi** y **Glutec MQ**, `23/23` tests en verde + `libnivela_core.so` 16 KB en `app/`):
   - [x] Accu-Chek SmartGuide (`accu/`, `core/src/drivers/accu_chek.rs` — `ShortFloat`, mediciones, errores, baja `<40` y comandos)
   - [x] Sibionics GS3 V3 (`sibionics3/`, `core/src/drivers/sibionics3.rs` — AES-128-OFB, auth, historial y registros)
