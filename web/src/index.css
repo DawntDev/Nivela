@@ -7,6 +7,63 @@
   --spring: linear(0, 0.085, 0.27, 0.479, 0.668, 0.819, 0.926, 0.993, 1.03, 1.044, 1.045, 1.039, 1.029, 1.02, 1.012, 1.006, 1.002, 1);
 }
 
+/* Registrados como color para que la cabecera pueda animarlos (ver .hero) */
+@property --hero {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+@property --hero-ink {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+@property --hero-soft {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+@property --hero-line {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+@property --hero-dot {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+@property --hero-on-dot {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+@property --hero-high {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+@property --hero-low {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+@property --hero-tint {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+@property --hero-very-high {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+@property --hero-live {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
 /* Identidad Pico: Eléctrico en claro, Medianoche en oscuro.
    Los colores clínicos (--in-range, --high, --low…) nunca se usan como marca. */
 @layer base {
@@ -90,6 +147,8 @@
 
   /* En claro, la cabecera cambia de color cuando la lectura exige atención: cálido si está alta, celeste
      si está baja. El celeste se aleja a propósito del azul de marca, que significa "en rango".
+     Los extremos van más allá: rojo si está muy alta y azul marino casi negro si está muy baja, nunca
+     un azul vivo, que se confundiría con el de marca.
      En oscuro el fondo es siempre Medianoche y lo que se tiñe es el texto. */
   [data-state='high'] {
     --hero: #ffcb66;
@@ -116,6 +175,32 @@
     --hero-very-high: #b3261a;
     --hero-tint: rgba(12, 20, 82, 0.1);
     --hero-live: #dc2626;
+  }
+  [data-state='very-high'] {
+    --hero: #b83a1b;
+    --hero-ink: #ffffff;
+    --hero-soft: #ffe3da;
+    --hero-line: #ffffff;
+    --hero-dot: #ffffff;
+    --hero-tint: rgba(0, 0, 0, 0.18);
+    --hero-low: #8be0ff;
+    --hero-high: #ffd37a;
+    --hero-very-high: #ffb59e;
+    --hero-live: #ffffff;
+    --hero-on-dot: #b83a1b;
+  }
+  [data-state='very-low'] {
+    --hero: #0c1452;
+    --hero-ink: #a9e0fb;
+    --hero-soft: #b9c9f5;
+    --hero-line: #e6f0ff;
+    --hero-dot: #a9e0fb;
+    --hero-tint: rgba(169, 224, 251, 0.15);
+    --hero-low: #6ec6ff;
+    --hero-high: #ffd37a;
+    --hero-very-high: #ffa58a;
+    --hero-live: #ff453a;
+    --hero-on-dot: #0c1452;
   }
   [data-state='stale'] {
     --hero: #3f4770;
@@ -147,6 +232,32 @@
     --hero-high: #ffc95c;
     --hero-very-high: #ff8560;
     --hero-live: #ff453a;
+  }
+  .dark [data-state='very-high'] {
+    --hero: #0a1238;
+    --hero-ink: #ff8560;
+    --hero-soft: #ffc4b0;
+    --hero-line: #e6f0ff;
+    --hero-dot: #ff8560;
+    --hero-tint: rgba(255, 133, 96, 0.15);
+    --hero-low: #6cc8ff;
+    --hero-high: #ffc95c;
+    --hero-very-high: #ff8560;
+    --hero-live: #ff453a;
+    --hero-on-dot: #0a1238;
+  }
+  .dark [data-state='very-low'] {
+    --hero: #0a1238;
+    --hero-ink: #6b9aff;
+    --hero-soft: #a9c2ff;
+    --hero-line: #e6f0ff;
+    --hero-dot: #6b9aff;
+    --hero-tint: rgba(107, 154, 255, 0.15);
+    --hero-low: #5cc4ff;
+    --hero-high: #ffc95c;
+    --hero-very-high: #ff8560;
+    --hero-live: #ff453a;
+    --hero-on-dot: #0a1238;
   }
   .dark [data-state='stale'] {
     --hero: #1a2145;
@@ -203,7 +314,24 @@
   --focus: var(--hero-ink);
   background: var(--hero);
   color: var(--hero-ink);
-  transition: background-color 400ms ease;
+  /* Todos los colores cambian a la vez, como en el modo mesita: si el texto se adelanta al fondo, no se lee */
+  --hero-shift: 650ms var(--ease-in-out);
+  transition:
+    --hero var(--hero-shift),
+    --hero-ink var(--hero-shift),
+    --hero-soft var(--hero-shift),
+    --hero-line var(--hero-shift),
+    --hero-dot var(--hero-shift),
+    --hero-on-dot var(--hero-shift),
+    --hero-high var(--hero-shift),
+    --hero-low var(--hero-shift),
+    --hero-tint var(--hero-shift),
+    --hero-very-high var(--hero-shift),
+    --hero-live var(--hero-shift);
+}
+/* Al cambiar de tema, la cabecera cambia de golpe como el resto de la página */
+.theme-swap .hero {
+  transition: none;
 }
 
 @layer components {
@@ -341,6 +469,10 @@ button {
     transform 160ms var(--ease-out),
     background-color 160ms ease,
     opacity 160ms ease;
+}
+/* Su fondo ya lo anima la cabecera; con una segunda transición encima iría retrasado */
+.hero button {
+  transition-property: transform, opacity;
 }
 button:enabled:active {
   transform: scale(0.97);
@@ -537,10 +669,7 @@ button:enabled:active {
 }
 
 .event-dot {
-  transition:
-    transform 160ms var(--ease-out),
-    background-color 160ms ease,
-    color 160ms ease;
+  transition: transform 160ms var(--ease-out);
 }
 button:active > .event-dot {
   transform: scale(0.94);

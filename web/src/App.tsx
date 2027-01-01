@@ -111,7 +111,11 @@ export function App() {
   const session = useRef(0);
 
   useEffect(() => {
-    document.documentElement.classList.toggle('dark', dark);
+    const root = document.documentElement;
+    root.classList.add('theme-swap');
+    root.classList.toggle('dark', dark);
+    void root.offsetHeight; // aplica los colores del tema antes de volver a permitir la transición
+    root.classList.remove('theme-swap');
     document
       .querySelector('meta[name="theme-color"]')
       ?.setAttribute('content', dark ? '#0a1238' : '#1f3bff');
