@@ -13,7 +13,7 @@ android {
         applicationId = 'com.dawnt.nivela'
         minSdk = 30 // Wear OS 3
         targetSdk = 36
-        versionCode = 941 // Distinto al del teléfono y por encima de las variantes clásicas `wear` y `small` (940)
+        versionCode = 941 // Distinto al del teléfono y por encima del 940, que usó la app clásica del reloj
         versionName = '0.1.0'
     }
 
@@ -23,7 +23,7 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 
-    // La misma firma que `:Common`. En debug las dos usan la de Android Studio
+    // La misma firma que `:Common`, también en debug: con otra, Wear OS no deja que se hablen
     signingConfigs {
         nivela {
             def own = project.hasProperty('thekeypassword') && "$thekeypassword" != ''
@@ -34,6 +34,7 @@ android {
         }
     }
     buildTypes {
+        debug { signingConfig = signingConfigs.nivela }
         release {
             signingConfig = signingConfigs.nivela
             minifyEnabled = true
@@ -48,4 +49,13 @@ dependencies {
     // Compose para reloj; no mezclar con androidx.compose.material3. La 1.7 pide compileSdk 37
     implementation 'androidx.wear.compose:compose-foundation:1.6.2'
     implementation 'androidx.wear.compose:compose-material3:1.6.2'
+    implementation 'androidx.wear:wear-input:1.2.0' // Teclado y dictado del reloj
+    // La misma versión que `:Common`
+    implementation 'com.google.android.gms:play-services-wearable:19.0.0'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2'
+    implementation 'androidx.wear.watchface:watchface-complications-data-source-ktx:1.3.0'
+    implementation 'androidx.lifecycle:lifecycle-runtime-compose:2.9.4'
+
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20240303' // El de Android no existe fuera del teléfono
 }
