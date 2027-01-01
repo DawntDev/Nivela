@@ -130,7 +130,8 @@ def check_code(name: str, path: Path, text: str | None) -> None:
         if path.suffix not in {".png", ".webp", ".jpg"}:
             errors.append(f"{show(name)} es un binario: aquí solo debe haber código fuente")
         return
-    if (path.name == "build.rs" and (name, text) != ESP32_BUILD) or "/.cargo/" in name:
+    # Git en Windows descarga los archivos con CRLF
+    if (path.name == "build.rs" and (name, text.replace("\r\n", "\n")) != ESP32_BUILD) or "/.cargo/" in name:
         errors.append(f"{show(name)} ejecuta código al compilar")
     if path.suffix not in CODE or name.startswith(".github/scripts/"):
         return
