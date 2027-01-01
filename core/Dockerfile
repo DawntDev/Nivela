@@ -4,6 +4,7 @@ WORKDIR /src
 # Cache dependencies first
 COPY Cargo.toml ./
 COPY glucose ./glucose
+COPY report ./report
 RUN mkdir -p src/bin && \
     echo "uniffi::setup_scaffolding!();" > src/lib.rs && \
     echo "fn main() {}" > src/bin/uniffi_bindgen.rs && \

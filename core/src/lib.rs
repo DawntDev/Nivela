@@ -8,6 +8,8 @@ pub mod forecast;
 #[cfg(feature = "mesh")]
 pub mod mesh;
 pub mod model;
+#[cfg(feature = "report")]
+pub mod report;
 pub mod sensors;
 
 uniffi::setup_scaffolding!();

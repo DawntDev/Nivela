@@ -9,7 +9,8 @@ Librería compartida en **Rust puro** (cero dependencias OpenSSL) con modelos cl
 | `model.rs` | Modelos, TIR, GMI, CV, AGP 24 h, resúmenes diarios, bucket 15 s | 100 % Rust puro |
 | `sensors.rs` | Clasificador BLE multi-sensor (**13 familias CGM**) | 100 % Rust puro |
 | `embedded_server.rs` | **Servidor HTTP embebido** para usar Nivela sin homelab (`/health`, `/api/nivela/overview`, `/api/nivela/entries`, `/api/nivela/export.csv`, rutas de Nightscout de solo lectura en `embedded_server/nightscout.rs` (`/sgv.json`, `/pebble`, `/api/v1`, `/api/v2/properties`, `/api/v3`), HTML en vivo en `/`, `api-secret` opcional y CORS) | 100 % Rust puro (`std::net`) |
-| `glucose/` | **Lo que la app y los dos servidores calculan igual**: predicción (`forecast/engine.rs` y, con el historial, `forecast/personal.rs`), calibración de lo que leen los nodos y el ajuste que comparten. Es un paquete aparte, sin red ni UniFFI, y lo único de `core/` que entra en la imagen del servidor | 100 % Rust puro |
+| `glucose/` | **Lo que la app y los dos servidores calculan igual**: predicción (`forecast/engine.rs` y, con el historial, `forecast/personal.rs`), calibración de lo que leen los nodos y el ajuste que comparten. Es un paquete aparte, sin red ni UniFFI | 100 % Rust puro |
+| `report/` | **El reporte de glucosa**: cifras, patrones, frases y páginas, en PDF, SVG o texto. La app lo usa por UniFFI (`src/report.rs`) y la web por WebAssembly (`report/src/web.rs`), así que se edita una sola vez. Los nodos Mesh no lo llevan | 100 % Rust puro |
 | `clarity.rs`, `clarity/` | **Subida a Dexcom Clarity**: inicio de sesión, certificado del teléfono, firma y cifrado de cada envío, y qué falta por mandar. Las claves de Dexcom no están aquí: van en el APK si al compilar existe `app/phone/src/mobile/assets/clarity.mat` (fuera de git), y si no, las importa la persona. `golden.json` compara la salida con la del C++ original, hecha con claves inventadas | 100 % Rust puro; la red y el TLS los pone la app (`ClarityPlatform`) |
 | `mesh/` | Lo común a los nodos Mesh de computadora y de Android: lectura del anuncio, hora, cola, entrega y mensajes al servidor (`--features mesh`) | 100 % Rust puro |
 | `drivers/accu_chek.rs` | **Accu-Chek SmartGuide** (`ShortFloat`, mediciones, errores, baja `<40`, comandos) | 100 % Rust puro |
@@ -39,6 +40,14 @@ Para compilar `libnivela_core.so` (`arm64-v8a` y `armeabi-v7a`) y regenerar `niv
 ```
 
 Gradle compila además una copia para la computadora (`core/scripts/build-host.sh`) con la que corren las pruebas de la app. Necesita Docker.
+
+La web necesita el reporte en WebAssembly (`web/src/report.wasm.gz`, no está en git). Antes de `pnpm dev` o `pnpm build`, y cada vez que cambie `core/report`:
+
+```bash
+./core/scripts/build-web.sh
+```
+
+La imagen del servidor ya lo compila sola.
 
 Para la app de los nodos Mesh (`mesh/android`), que lleva solo su parte:
 
