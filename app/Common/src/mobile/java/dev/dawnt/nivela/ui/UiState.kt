@@ -303,9 +303,11 @@ class DashboardState(
         loading || latest == null -> HeroState.Ok
         stale -> HeroState.Stale
         else -> when (zoneOf(latest.mgdl, range)) {
-            GlucoseZone.VeryLow, GlucoseZone.Low -> HeroState.Low
+            GlucoseZone.VeryLow -> HeroState.VeryLow
+            GlucoseZone.Low -> HeroState.Low
             GlucoseZone.InRange -> HeroState.Ok
-            GlucoseZone.High, GlucoseZone.VeryHigh -> HeroState.High
+            GlucoseZone.High -> HeroState.High
+            GlucoseZone.VeryHigh -> HeroState.VeryHigh
         }
     }
 }

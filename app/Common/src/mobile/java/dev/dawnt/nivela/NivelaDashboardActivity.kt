@@ -17,6 +17,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
@@ -25,7 +26,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -69,6 +72,7 @@ import dev.dawnt.nivela.data.writeReport
 import dev.dawnt.nivela.domain.EventKind
 import dev.dawnt.nivela.domain.TargetRange
 import dev.dawnt.nivela.ui.FoodActions
+import dev.dawnt.nivela.ui.Motion
 import dev.dawnt.nivela.ui.NivelaActions
 import dev.dawnt.nivela.ui.NivelaScreen
 import dev.dawnt.nivela.ui.Sheet
@@ -176,8 +180,11 @@ class NivelaDashboardActivity : ComponentActivity(), NivelaActions {
         var splashDone by rememberSaveable { mutableStateOf(live > 0 || openBedside > 0) }
         val colors = colorsFor(dark)
         val hero = remember(ui.snapshot, now, dark, ui.settings.range) { colors.hero(dashboardState(ui.snapshot, now, 6, ui.settings.range).hero) }
-        val top = if (!splashDone) (if (dark) androidx.compose.ui.graphics.Color(0xFF0A1238) else androidx.compose.ui.graphics.Color(0xFF1F3BFF)) else if (nav.tab == Tab.Today) hero.background else colors.canvas
-        SystemBars(lightTop = splashDone && nav.sheet == null && top.luminance() > 0.4f, dark = dark, bedside = nav.bedside)
+        // Los iconos de la barra de estado cambian a mitad del camino, cuando el fondo nuevo ya los deja leer
+        val heroBackground = key(dark) { animateColorAsState(hero.background, Motion.Shift, label = "status bar") }
+        val heroLight by remember(heroBackground) { derivedStateOf { heroBackground.value.luminance() > 0.4f } }
+        val lightTop = if (nav.tab == Tab.Today) heroLight else !dark
+        SystemBars(lightTop = splashDone && nav.sheet == null && lightTop, dark = dark, bedside = nav.bedside)
         BackHandler(nav.bedside) {
             if (ui.alarmState !is AlarmState.Ringing) {
                 graph.alarms.dismissed()
