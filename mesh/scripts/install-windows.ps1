@@ -42,23 +42,27 @@ $TaskName = "NivelaMeshNode"
 $Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 $AssetName = "nivela-mesh-windows-x86_64.exe"
 
+# Separa el PATH en carpetas. Hasta la 0.2.3, si solo había una, el instalador pegaba la suya sin `;`: aquí se despegan.
+# Quien la llame debe usar @(...): con una sola carpeta PowerShell devuelve un texto, y `+=` lo pegaría otra vez.
+function Split-PathList([string]$Value, [string]$Dir) {
+  $glued = '(?<=[^;"])(?=' + [regex]::Escape($Dir.TrimEnd('\')) + '(\\?(;|$)|[A-Za-z]:\\))'
+  ($Value -replace $glued, ';') -replace ('(?<=' + [regex]::Escape($Dir.TrimEnd('\')) + ')(?=[A-Za-z]:\\)'), ';' -split ';' |
+    Where-Object { $_ }
+}
+
 function Remove-FromUserPath([string]$Dir) {
   $cur = [Environment]::GetEnvironmentVariable("Path", "User")
   if ([string]::IsNullOrWhiteSpace($cur)) { return }
-  $parts = $cur -split ';' | Where-Object { $_ -and ($_.TrimEnd('\') -ine $Dir.TrimEnd('\')) }
+  $parts = @(Split-PathList $cur $Dir | Where-Object { $_.TrimEnd('\') -ine $Dir.TrimEnd('\') })
   [Environment]::SetEnvironmentVariable("Path", ($parts -join ';'), "User")
 }
 
 function Add-ToUserPath([string]$Dir) {
   $cur = [Environment]::GetEnvironmentVariable("Path", "User")
-  $parts = @()
-  if (-not [string]::IsNullOrWhiteSpace($cur)) {
-    $parts = $cur -split ';' | Where-Object { $_ }
-  }
-  $exists = $parts | Where-Object { $_.TrimEnd('\') -ieq $Dir.TrimEnd('\') }
-  if (-not $exists) {
-    $parts += $Dir
-    [Environment]::SetEnvironmentVariable("Path", ($parts -join ';'), "User")
+  $parts = @(Split-PathList $cur $Dir | Where-Object { $_.TrimEnd('\') -ine $Dir.TrimEnd('\') })
+  $next = ($parts + $Dir) -join ';'
+  if ($next -ne $cur) {
+    [Environment]::SetEnvironmentVariable("Path", $next, "User")
   }
   if (-not (($env:Path -split ';') | Where-Object { $_.TrimEnd('\') -ieq $Dir.TrimEnd('\') })) {
     $env:Path = "$env:Path;$Dir"
