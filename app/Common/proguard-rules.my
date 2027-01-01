@@ -61,5 +61,4 @@
 
 -renamesourcefileattribute SourceFile
 -keepattributes SourceFile,LineNumberTable
--printmapping printmappingout.txt
 
