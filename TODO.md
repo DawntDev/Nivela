@@ -99,6 +99,11 @@
 - [x] Comando `nivela` en cada nodo (`status` con PID, CPU, RAM y red, `log`, `capture`, `start`, `stop`, `restart`, `update`, `deactivate`) y botón **Actualizar** a distancia en la app y la web, con comprobación SHA-256.
 - [x] Revisión de seguridad de las PR en `mesh/` y `core/`: direcciones nuevas, programas que se ejecutan, dependencias, texto oculto, órdenes a asistentes de IA y conexiones fuera del servidor (`mesh_audit.py` y `mesh_network.py`).
 - [ ] Guardar una clave de firma fija para el APK de Mesh en los secretos de GitHub. Hoy cada versión sale con una distinta y hay que desinstalar la anterior para actualizar. Hacerlo antes de publicar la próxima: esa ya cambia el identificador a `com.dawnt.nivela.mesh` y obliga a desinstalar una última vez.
+- [ ] **Que el nodo ESP32 se recupere solo si deja de oír por Bluetooth** (`mesh/esp32/src/main.rs`). El 2027-01-01 dejó de oír el sensor de 7:37 a 7:49 y hubo que apagarlo y prenderlo; a las 7:44 seguía mandando pulsos, así que el Wi-Fi iba bien. No se sabe la causa: el sensor estaba lejos (el teléfono y la laptop tampoco lo oían) o se paró la escucha. Hoy la placa no distingue una cosa de la otra.
+  - [ ] Contar los anuncios de cualquier aparato Bluetooth. Si pasan varios minutos sin ninguno, reiniciar la escucha y, si no basta, la placa.
+  - [ ] Mandar ese dato en el pulso, para que el panel y la app digan «sensor lejos» o «Bluetooth parado».
+  - [ ] Probarlo con la placa por USB antes de publicar la versión de Mesh.
+  - Ya descartado: si NimBLE se reinicia, avisa del fin del escaneo y el programa vuelve a escuchar.
 - [x] Actualizar a la 0.2.3 un Windows real con el botón **Actualizar**: volvió en línea y entrega lecturas.
 - [ ] Probar el arranque automático de la 0.2.3 tras reiniciar Windows, y la actualización en un Mac real.
 - [x] Explorar y documentar nodos dedicados de bajo costo en **ESP32 (`esp-rs`)** por habitación (`mesh/esp32/README.md`: BoM ESP32-C3/S3, pila NimBLE pasiva y puente LAN → HTTPS).
