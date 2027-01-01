@@ -44,7 +44,7 @@ export function Hero(p: HeroProps) {
   const { latest, unit } = p;
   const stale = !latest || p.now - latest.timestamp > STALE_MS;
   const zone = latest ? getGlucoseZone(latest.mgdl, p.low, p.high) : 'in-range';
-  const state = stale ? 'stale' : zone.includes('high') ? 'high' : zone.includes('low') ? 'low' : 'ok';
+  const state = stale ? 'stale' : zone === 'in-range' ? 'ok' : zone;
   const trend = getTrendMeta(latest?.direction ?? 'NONE');
   const double = latest?.direction === 'DoubleUp' || latest?.direction === 'DoubleDown';
 
