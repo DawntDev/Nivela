@@ -1,5 +1,5 @@
 /**
- * Prefijo de ruta configurado en Astro (`/` en local, `/Nivela` en GitHub Pages).
+ * Prefijo de ruta configurado en Astro (`/` en local, `/nivela` en GitHub Pages).
  */
 export const BASE = import.meta.env.BASE_URL.replace(/\/+$/, '');
 

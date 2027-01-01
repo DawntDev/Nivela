@@ -43,6 +43,7 @@ jobs:
           cache-dependency-path: docs/pnpm-lock.yaml
 
       - name: Setup Pages
+        id: pages
         uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
 
       - name: Install dependencies
@@ -52,7 +53,8 @@ jobs:
       - name: Build documentation
         working-directory: docs
         env:
-          DOCS_BASE: /Nivela
+          # La da GitHub: distingue mayúsculas y cambia si se renombra el repositorio
+          DOCS_BASE: ${{ steps.pages.outputs.base_path }}
         run: pnpm build
 
       - name: Upload Pages artifact

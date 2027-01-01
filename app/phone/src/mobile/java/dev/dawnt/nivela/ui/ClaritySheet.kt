@@ -20,7 +20,7 @@ import dev.dawnt.nivela.data.Settings
 import tk.glucodata.R
 
 /** De dónde sale el archivo de claves y qué llega a Clarity. */
-private const val CLARITY_DOCS = "https://dawntdev.github.io/Nivela/app/#clarity"
+private const val CLARITY_DOCS = "https://dawntdev.github.io/nivela/app/#clarity"
 
 private val ClarityProblem.message: Int
     get() = when (this) {

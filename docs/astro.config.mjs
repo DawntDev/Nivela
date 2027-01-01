@@ -10,7 +10,7 @@ const base = rawBase || '/';
 
 /**
  * Prefija enlaces y recursos raíz (`/empezar`, `/landing/...`, `/videos/...`) en los HTML
- * compilados cuando la documentación se publica bajo un subdirectorio (p. ej. GitHub Pages `/Nivela`).
+ * compilados cuando la documentación se publica bajo un subdirectorio (p. ej. GitHub Pages `/nivela`).
  */
 function prefixHtmlBase() {
   return {

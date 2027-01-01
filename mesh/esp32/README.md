@@ -6,7 +6,7 @@ Probado en un **ESP32 clásico de dos núcleos con 4 MB** (ESP32-D0WDQ6). En C3 
 
 ## Preparar la placa
 
-Los pasos explicados están en la [documentación](https://dawntdev.github.io/Nivela/mesh#esp32). En corto:
+Los pasos explicados están en la [documentación](https://dawntdev.github.io/nivela/mesh#esp32). En corto:
 
 Necesitas [uv](https://docs.astral.sh/uv/), la placa conectada por USB y dos archivos: `nivela-mesh-esp32-full.bin` y `nivela-esp32.py`. Vienen en las versiones de la Mesh posteriores a la 0.2.5; también puedes [compilarlos](#compilar).
 
