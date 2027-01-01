@@ -302,6 +302,22 @@ class DataTest {
         // Servidor anterior: no dice si oye, así que tampoco se acusa al nodo
         assertEquals(MeshLedState.Online, meshLedState(node("")))
         assertEquals(MeshLedState.Offline, meshLedState(deaf.copy(online = false)))
+        // Recién encendido aún no ha tenido tiempo de oírlo
+        val fresh = node(""","sensorAgeSeconds":148000,"uptimeSecs":40""")
+        assertEquals(MeshLedState.Online, meshLedState(fresh))
+        assertEquals(null, fresh.rssi)
+        assertEquals(MeshLedState.Deaf, meshLedState(node(""","sensorAgeSeconds":148000,"uptimeSecs":400""")))
+    }
+
+    @Test
+    fun `una actualizacion fallida no pinta de amarillo a un nodo que manda datos`() {
+        val node = parseTopology(
+            """{"nodes":[{"nodeId":"pc","online":true,"ageSeconds":5,"lastRssi":-70,"sensorAgeSeconds":7,"uptimeSecs":1392,
+            "task":{"id":"t","type":"update","status":"failed","detail":"installer"}}],"sensors":[]}""",
+        ).single()
+        assertEquals(NodeUpdate.Failed, node.update)
+        assertEquals(MeshLedState.Sending, meshLedState(node))
+        assertEquals(MeshLedState.Warning, meshLedState(node.copy(ageSeconds = 60)))
     }
 
     /** Un servidor de verdad, de una sola respuesta. Devuelve la petición que recibió. */

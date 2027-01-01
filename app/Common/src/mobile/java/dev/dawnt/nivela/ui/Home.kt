@@ -49,7 +49,6 @@ import dev.dawnt.nivela.alarm.title
 import dev.dawnt.nivela.data.EmbeddedServerController
 import dev.dawnt.nivela.data.EmbeddedServerStatus
 import dev.dawnt.nivela.data.MeshNode
-import dev.dawnt.nivela.data.NodeUpdate
 import dev.dawnt.nivela.data.ServerConfig
 import dev.dawnt.nivela.data.ServerStatus
 import dev.dawnt.nivela.data.Settings
@@ -141,11 +140,12 @@ private data class Quad(val title: String, val note: String, val pill: String, v
 
 internal enum class MeshLedState { Sending, Online, Deaf, Warning, Offline }
 
+/** Gris: apagado. Verde que parpadea: oye el sensor y manda datos. Verde fijo: encendido. Amarillo: no llega señal. */
 internal fun meshLedState(node: MeshNode): MeshLedState = when {
     !node.online -> MeshLedState.Offline
-    node.update == NodeUpdate.Failed || node.ageSeconds > 45 -> MeshLedState.Warning
+    node.ageSeconds > 45 -> MeshLedState.Warning
     node.deaf -> MeshLedState.Deaf
-    node.leader || node.sensorAgeSeconds != null -> MeshLedState.Sending
+    node.leader || node.heard -> MeshLedState.Sending
     else -> MeshLedState.Online
 }
 
