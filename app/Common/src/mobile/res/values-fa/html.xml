@@ -445,14 +445,6 @@ menu-&gt;Settings-&gt;Display</a>)</p>
 </h3>
 ]]>
 </string>
-<string name="flashpermission" >
-<![CDATA[
-<p><a href="https://www.juggluco.nl/Jugglucohelp/fa/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/ar/flashpermission.html">ar</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/az/flashpermission.html">az</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/be/flashpermission.html">be</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/flashpermission.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/es/flashpermission.html">es</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fa/flashpermission.html">fa</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fr/flashpermission.html">fr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/hi/flashpermission.html">hi</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/it/flashpermission.html">it</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ja/flashpermission.html">ja</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ko/flashpermission.html">ko</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/flashpermission.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pl/flashpermission.html">pl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pt/flashpermission.html">pt</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ru/flashpermission.html">ru</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/tr/flashpermission.html">tr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uk/flashpermission.html">uk</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uz/flashpermission.html">uz</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/zh/flashpermission.html">zh</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/flashpermission.html?lang=en">en</a>&emsp;&emsp;</p><p style="line-height: 100%; margin-bottom: 0in">گاهی گفته می‌شود چراغ‌قوه در بعضی تلفن‌ها به مجوز دوربین نیاز دارد؛ به همین علت نسخه‌های قدیمی Juggluco این مجوز را درخواست می‌کردند. در تلفن‌های آزمایش‌شده مجوز لازم نبود و Juggluco دیگر آن را به‌طور معمول نمی‌خواهد. اگر چراغ‌قوه کار نمی‌کند یا استفاده از آن سبب بسته‌شدن برنامه یا رفتار عجیب تلفن می‌شود، می‌توانید این مجوز را فعال کنید.</p>
-<p style="line-height: 100%; margin-bottom: 0in">بعداً می‌توانید مجوز را از تنظیمات Android مربوط به Juggluco دوباره خاموش کنید.</p>
-<p style="line-height: 100%; margin-bottom: 0in"><br/>
-</p>
-]]>
-</string>
 <string name="nearbypermission" >
 <![CDATA[
 <p><a href="https://www.juggluco.nl/Jugglucohelp/fa/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/ar/nearbypermission.html">ar</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/az/nearbypermission.html">az</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/be/nearbypermission.html">be</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/nearbypermission.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/es/nearbypermission.html">es</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fa/nearbypermission.html">fa</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fr/nearbypermission.html">fr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/hi/nearbypermission.html">hi</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/it/nearbypermission.html">it</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ja/nearbypermission.html">ja</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ko/nearbypermission.html">ko</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/nearbypermission.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pl/nearbypermission.html">pl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pt/nearbypermission.html">pt</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ru/nearbypermission.html">ru</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/tr/nearbypermission.html">tr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uk/nearbypermission.html">uk</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uz/nearbypermission.html">uz</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/zh/nearbypermission.html">zh</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nearbypermission.html?lang=en">en</a>&emsp;&emsp;</p><h1>مجوز دستگاه‌های نزدیک</h1>
@@ -1298,37 +1290,6 @@ server</a>)</p>
 <p>«دقایق غیرفعال»: بعد از هشدار، اگر وضعیت هشداردهنده همچنان برقرار بود، چند دقیقه تا تکرار هشدار صبر شود؟ مثلاً اگر هشدار افت گلوکز ساعت ۷:۳۰ پخش شود و عدد ۲۰ دقیقه تنظیم شده باشد، تا ۷:۵۰ دوباره هشدار داده نمی‌شود، حتی اگر گلوکز همچنان پایین باشد.</p>
 <p><br/>
 <br/>
-</p>
-]]>
-</string>
-<string name="chatgpthelp" >
-<![CDATA[
-<p><a href="https://www.juggluco.nl/Jugglucohelp/fa/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/az/chatgpthelp.html">az</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/chatgpthelp.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fa/chatgpthelp.html">fa</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/chatgpthelp.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/chatgpthelp.html?lang=en">en</a>&emsp;&emsp;</p><h1 class="western">ChatGPT</h1>
-<p style="line-height: 100%; margin-bottom: 0cm">از Juggluco 11.3.0 به بعد می‌توان از طریق رابط Codex با ChatGPT گفت‌وگو کرد. ابتدا در تنظیمات ChatGPT، پایین صفحهٔ «امنیت و ورود» گزینهٔ «فعال‌کردن ورود با کد دستگاه برای Codex، Excel، PowerPoint و Word» را روشن کنید. سپس اجازه دهید Juggluco از روش استاندارد ورود Codex به OpenAI استفاده کند.</p>
-<p style="line-height: 100%; margin-bottom: 0cm">ChatGPT فقط دسترسی خواندن به داده‌های Juggluco دارد. می‌توانید سؤال بپرسید و پاسخ را به شکل‌های زیر دریافت کنید:</p>
-<ul>
-<li><p style="line-height: 100%; margin-bottom: 0cm">پاسخ متنی؛</p></li>
-<li><p style="line-height: 100%; margin-bottom: 0cm">نموداری از داده‌های انتخاب‌شده؛</p></li>
-<li><p style="line-height: 100%; margin-bottom: 0cm">فایلی حاوی داده‌ها؛</p></li>
-<li><p style="line-height: 100%; margin-bottom: 0cm">صفحه‌های افزوده‌شده به وب‌سرور Juggluco. به این ترتیب، برای نیازهای غیرمعمول می‌توانید از ChatGPT بخواهید نمایش داده‌ها در وب‌سرور را گسترش دهد.</p></li>
-</ul>
-<p style="line-height: 100%; margin-bottom: 0cm"><br/>
-</p>
-<p style="line-height: 100%; margin-bottom: 0cm">ChatGPT به داده‌های زیر دسترسی خواندن دارد:</p>
-<ul>
-<li><p style="line-height: 100%; margin-bottom: 0cm">حسگرها و نوع آن‌ها؛</p></li>
-<li><p style="line-height: 100%; margin-bottom: 0cm">داده‌های حسگر: «داده‌های پیوسته»، «تاریخچه» و «اسکن‌ها»؛</p></li>
-<li><p style="line-height: 100%; margin-bottom: 0cm">عددهای ثبت‌شده («مقدارها»)؛</p></li>
-<li><p style="line-height: 100%; margin-bottom: 0cm">وعده‌های غذایی؛</p></li>
-<li><p style="margin-bottom: 0cm; line-height: 100%">فعالیت‌های دریافت‌شده از Health Connect؛</p></li>
-<li><p style="line-height: 100%; margin-bottom: 0cm">مواد غذایی تعریف‌شده توسط کاربر؛</p></li>
-<li><p style="line-height: 100%; margin-bottom: 0cm">پایگاه دادهٔ غذایی Juggluco؛</p></li>
-<li><p style="line-height: 100%; margin-bottom: 0cm">بسیاری از تنظیمات برنامه؛ مانند هشدارها، یادآورها، آینه‌سازی و تنظیمات دستگاه‌های اندازه‌گیری قند خون.</p></li>
-</ul>
-<p style="line-height: 100%; margin-bottom: 0cm"><br/>
-</p>
-<p style="line-height: 100%; margin-bottom: 0cm">از ChatGPT می‌توان برای نمایش متفاوت داده‌های Juggluco، پیداکردن اطلاعات یا انجام محاسبات استفاده کرد. همچنین می‌توانید دربارهٔ خود Juggluco کمک بخواهید یا موضوعی از مدیریت دیابتتان را مطرح کنید. نویسندهٔ Juggluco انتظار ندارد پاسخ‌های مربوط به مدیریت دیابت لزوماً اطلاعات تازه‌ای به شما بدهند.</p>
-<p style="line-height: 100%; margin-bottom: 0cm"><br/>
 </p>
 ]]>
 </string>

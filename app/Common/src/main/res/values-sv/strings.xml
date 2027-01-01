@@ -7,15 +7,9 @@
   <string name="garmin_initialization_error">"Misslyckades med att starta Garmin Connect SDK: "</string>
   <string name="error_nfc_device_not_supported">Det går inte att skanna, då det inte finns någon NFC på den här enheten.</string>
   <string name="error_nfc_disabled">NFC är avstängt, men du kan aktivera det i enhetens inställningar.</string>
-  <string name="kerfstok_missing_title">Kerfstok är inte installerat på klockan.</string>
-  <string name="kerfstok_missing_message">Kerfstok är inte installerat på klockan. Du kan installera det från butiken Garmin Connect IQ.</string>
-  <string name="alarm_description">För lågt eller för högt glukosvärde</string>
-  <string name="loss_description">Juggluco har tappat kontakten med sensorn</string>
   <string name="numalarm_description">Påminnelse om att ta insulin, äta eller träna</string>
   <string name="notification_description">Avisera aktuellt glukosvärde</string>
-  <string name="ongoing_description">Pågående program</string>
   <string name="scan_permission">Behörigheter</string>
-  <string name="scanname">Skanna</string>
   <string name="scansname">Skannade</string>
   <string name="historyname">Historiska</string>
   <string name="streamname">Strömmade</string>
@@ -53,7 +47,6 @@
   <string name="alarms">Larm</string>
   <string name="save">Spara</string>
   <string name="addconnectionbutton">Lägg till anslutning</string>
-  <string name="offtouch">Pekning av</string>
   <string name="glucosestatusbar">Glukos-avisering</string>
   <string name="lowglucosealarm">Lågt glukoslarm</string>
   <string name="numlabel">"Etikett: "</string>
@@ -78,8 +71,6 @@
   <string name="manuallyscale">Manuell skala </string>
   <string name="time">Tid</string>
   <string name="glucose">Glukos</string>
-  <string name="sensorviabluetooth">Sensor via Bluetooth</string>
-  <string name="sensorviabluetoothon">För larm i icke-spegelenheter bör \'Sensor via Bluetooth\' vara påslagen</string>
   <string name="setunitfirst">Ange först enhet</string>
   <string name="numberlabels">Etiketter</string>
   <string name="colors">Färger</string>
@@ -95,7 +86,6 @@
   <string name="invaliddays">\' är ogiltigt. Dagar ska vara ett naturligt tal.</string>
   <string name="summarygraph">Sammanfattningsgraf</string>
   <string name="forget">Glöm</string>
-  <string name="reenable">Återaktivera</string>
   <string name="failure_info">Info</string>
   <string name="last_failure">Senaste felet</string>
   <string name="last_success">Senaste värdet</string>
@@ -105,9 +95,7 @@
   <string name="handshake">Handskakning</string>
   <string name="glucose_value">Glukosvärde</string>
   <string name="info">Info</string>
-  <string name="devicespecific">Enhetsspecifik inställning</string>
   <string name="dozeupdate">Uppdatera i slumraläge</string>
-  <string name="refresh">Uppdatera</string>
   <string name="sendqueue">Skicka kö</string>
   <string name="reinit">Återinitiera</string>
   <string name="watchappinstalled">Klock-appen är installerad på klockan</string>
@@ -146,7 +134,6 @@
   <string name="play">Spela</string>
   <string name="defaultname">Standard</string>
   <string name="flash">Blinka</string>
-  <string name="permission">Behörigheter</string>
   <string name="shortcut">Genväg</string>
   <string name="value">Värde</string>
   <string name="nextpage">Nästa sida</string>
@@ -167,8 +154,6 @@
   <string name="connectwithsensor">För att ansluta till sensorn</string>
   <string name="exchangedata">Utbyta data</string>
   <string name="nonewvalue">"Inget nytt värde sedan "</string>
-  <string name="lowglucose">" Lågt glukosvärde!"</string>
-  <string name="highglucose">" Högt glukosvärde!"</string>
   <string name="sendto">Skicka till</string>
   <string name="resenddata">Skicka data igen</string>
   <string name="minimum">Minimum</string>
@@ -176,15 +161,12 @@
   <string name="duractionsec">Varaktighet (sekunder):</string>
   <string name="duraction">Varaktighet:</string>
   <string name="sec">sek</string>
-  <string name="lowglucoseshort">" Lågt glukos!"</string>
-  <string name="highglucoseshort">" Högt glukos!"</string>
   <string name="notentered">" inte angett"</string>
   <string name="spacedand">" och "</string>
   <string name="disturb">Stör</string>
   <string name="uselibreview">Skicka till Libreview</string>
   <string name="libreviewname">Libreview</string>
   <string name="sendnow">Skicka nu</string>
-  <string name="blueormirror">"Sensor via Bluetooth" ska vara påslaget eller så ska denna enhet konfigureras som en spegel</string>
   <string name="vibrationname">Vibrera</string>
   <string name="high_priority">Turbo</string>
   <string name="darkmode">Mörkt läge</string>
@@ -199,19 +181,14 @@
   <string name="getaccountidquestion">Hämta konto-ID från Libreview?</string>
   <string name="getaccountidmessage">Konto-ID behövs för att använda Libre3-sensorer som aktiveras med Abbotts Libre3-appen med detta Libreview-konto.</string>
   <string name="deleteconnection">Ta bort anslutning?</string>
-  <string name="wakelock">Slumra inte</string>
   <string name="wifi">Wifi</string>
-  <string name="heartrate">Puls</string>
   <string name="xdripbroadcast">xDrip broadcast</string>
-  <string name="sensorpermission">Sensorernas tillstånd</string>
-  <string name="sensorpermissionmessage">krävs för att visa puls. Ställ in det i enhetens Inställningar, Appar, Behörigheter, Juggluco</string>
   <string name="floatglucose">Flytande glukosvärde</string>
   <string name="floatglucoseshort">@string/floatglucose</string>
   <string name="fontsize">Fontstorlek</string>
   <string name="fonttoolarge">Fontstorleken är för stor: max=</string>
   <string name="foreground">Förgrund</string>
   <string name="background">Bakgrund</string>
-  <string name="backgroundshort">Tillbaka-</string>
   <string name="transparent">Transparent</string>
   <string name="touchable">Pekbar</string>
   <string name="overlaypermission">För att ge tillstånd:</string>
@@ -255,8 +232,6 @@
   <string name="notsynced">Inte synkroniserat</string>
   <string name="lossdata">Inställning till standardvärden kan resultera i förlust av data.</string>
   <string name="defaults">Standardvärden</string>
-  <string name="notify">Avisera</string>
-  <string name="separate">Separat</string>
   <string name="librecurrent">Omedelbart</string>
   <string name="USE_ALARM">Larm är larm</string>
   <string name="speed">Hastighet</string>
@@ -280,7 +255,6 @@
   <string name="list">Lista</string>
   <string name="statistics">Statistik</string>
   <string name="floatname">Flytande</string>
-  <string name="last_scan">Senaste skanningen</string>
   <string name="date">Datum</string>
   <string name="day_back">Dag tidigare</string>
   <string name="day_later">Dag senare</string>
@@ -320,7 +294,6 @@
   <string name="changestartbutton">Ändra start</string>
   <string name="floatjuggluco">Flytande</string>
   <string name="uploader">Uploader</string>
-  <string name="sibionics">Sibionics</string>
   <string name="mmolL">mmol/L</string>
   <string name="mgdL">mg/dL</string>
   <string name="interval">Intervall</string>

@@ -12,17 +12,11 @@
     <string name="error_nfc_device_not_supported">Skan mümkün deyil: bu qurğuda NFC yoxdur</string>
     <string name="error_nfc_disabled">NFC söndürülüb. Onu qurğunun tənzimləmələrində aktiv edə bilərsiniz.</string>
 
-   <string name="kerfstok_missing_title">Saatda Kerfstok quraşdırılmayıb</string>
-    <string name="kerfstok_missing_message">Saatda Kerfstok quraşdırılmayıb. Onu Garmin Connect IQ mağazasından əldə edə bilərsiniz.</string>
 
 
-    <string name="alarm_description">Qlükoza həddən artıq aşağı və ya yüksəkdir</string>
-    <string name="loss_description">Juggluco sensorla əlaqəni itirib</string>
     <string name="numalarm_description">Dərman qəbulu, yemək və ya məşq xatırlatması</string>
     <string name="notification_description">Cari qlükoza göstəricisi barədə bildiriş</string>
-    <string name="ongoing_description">Tətbiq işləyir</string>
     <string name="scan_permission">İcazə</string>
-    <string name="scanname">Skan et</string>
     <string name="scansname">Skanlar</string>
     <string name="historyname">Tarixçə</string>
     <string name="streamname">Axın</string>
@@ -60,7 +54,6 @@
     <string name="alarms">Siqnallar</string>
     <string name="save">Yadda saxla</string>
  <string name="addconnectionbutton">Bağlantı əlavə et</string>
- <string name="offtouch">Toxunmanı söndür</string>
  <string name="glucosestatusbar">Qlükoza bildirişi</string>
  <string name="lowglucosealarm">Aşağı qlükoza siqnalı</string>
  <string name="numlabel">"Etiket: "</string>
@@ -85,8 +78,6 @@
  <string name="manuallyscale">Əl ilə miqyaslandır</string>
  <string name="time">Vaxt</string>
  <string name="glucose">Qlükoza</string>
- <string name="sensorviabluetooth">Bluetooth vasitəsilə sensor</string>
- <string name="sensorviabluetoothon">Güzgü olmayan qurğularda siqnallar üçün \'Bluetooth vasitəsilə sensor\' aktiv olmalıdır</string>
  <string name="setunitfirst">Əvvəlcə vahidi seçin</string>
  <string name="numberlabels">Miqdar etiketləri</string>
  <string name="colors">Rənglər</string>
@@ -102,7 +93,6 @@
  <string name="invaliddays">" yanlışdır. Gün sayı müsbət tam ədəd olmalıdır."</string>
  <string name="summarygraph">Ümumi qrafik</string>
  <string name="forget">Unut</string>
- <string name="reenable">Yenidən aktiv et</string>
  <string name="failure_info">Məlumat</string>
  <string name="last_failure">Son uğursuz cəhd</string>
  <string name="last_success">Son uğurlu cəhd</string>
@@ -112,9 +102,7 @@
  <string name="handshake">Əlaqə qurma</string>
  <string name="glucose_value">Qlükoza göstəricisi</string>
  <string name="info">Məlumat</string>
- <string name="devicespecific">Qurğuya aid tənzimləməni seç</string>
  <string name="dozeupdate">Yuxu rejimində yenilə</string>
- <string name="refresh">Yenilə</string>
  <string name="sendqueue">Göndərmə növbəsi</string>
  <string name="reinit">Yenidən başlat</string>
  <string name="watchappinstalled">Saat tətbiqi quraşdırılıb</string>
@@ -153,7 +141,6 @@
  <string name="play">Səsləndir</string>
  <string name="defaultname">Standart</string>
  <string name="flash">Flaş</string>
- <string name="permission">İcazə</string>
  <string name="shortcut">Qısa yol</string>
  <string name="value">Göstərici</string>
  <string name="nextpage">Növbəti səhifə</string>
@@ -174,10 +161,6 @@
  <string name="connectwithsensor">Sensora qoşulmaq üçün işləyir</string>
  <string name="exchangedata">Məlumat mübadiləsi üçün işləyir</string>
  <string name="nonewvalue">"Bu vaxtdan bəri yeni göstərici yoxdur: "</string>
- <string name="lowglucose">" Aşağı qlükoza!"</string>
- <string name="highglucose">" Yüksək qlükoza!"</string>
- <string name="lowglucoseshort">@string/lowglucose</string>
- <string name="highglucoseshort">@string/highglucose</string>
  <string name="sendto">Bura göndər</string>
  <string name="resenddata">Məlumatları yenidən göndər</string>
  <string name="minimum">Minimum</string>
@@ -191,7 +174,6 @@
     <string name="uselibreview">LibreView-a göndər</string>
     <string name="libreviewname">LibreView</string>
     <string name="sendnow">İndi göndər</string>
-    <string name="blueormirror">\'Bluetooth vasitəsilə sensor\' aktiv edilməli və ya bu qurğu güzgü kimi qurulmalıdır</string>
     <string name="vibrationname">Titrət</string>
     <string name="high_priority">Turbo</string>
     <string name="darkmode">Qaranlıq rejim</string>
@@ -206,21 +188,15 @@
  <string name="getaccountidquestion">Hesab ID-si LibreView-dan alınsın?</string>
  <string name="getaccountidmessage">Abbott-un Libre 3 tətbiqində bu LibreView hesabı ilə aktivləşdirilmiş Libre 3 sensorlarını istifadə etmək üçün hesab ID-si lazımdır.</string>
  <string name="deleteconnection">Bağlantı silinsin?</string>
- <string name="wakelock">Oyaq saxlama kilidi</string>
  <string name="wifi">Wi-Fi</string>
- <string name="heartrate">Ürək döyüntülərinin tezliyi</string>
  <string name="xdripbroadcast">xDrip yayımı</string>
- <string name="sensorpermission">Sensor icazəsi</string>
- <string name="sensorpermissionmessage">Ürək döyüntülərini göstərmək üçün tələb olunur. Qurğu tənzimləmələri → Tətbiqlər → İcazələr → Juggluco bölməsində verin.</string>
  <string name="floatglucose">Üzən qlükoza</string>
  <string name="floatglucoseshort">@string/floatglucose</string>
 
  <string name="fontsize">Şrift ölçüsü</string>
- <string name="fontsizeshort">@string/fontsize</string>
  <string name="fonttoolarge">Şrift ölçüsü çox böyükdür, maksimum=</string>
  <string name="foreground">Ön plan</string>
  <string name="background">Arxa plan</string>
- <string name="backgroundshort">Arxa-</string>
 
  <string name="transparent">Şəffaf</string>
  <string name="touchable">Toxunula bilən</string>
@@ -271,8 +247,6 @@
     <string name="notsynced">Sinxronlaşdırılmayıb</string>
  <string name="lossdata">Standart tənzimləmələrə qayıtmaq məlumat itkisinə səbəb ola bilər.</string>
  <string name="defaults">Standart tənzimləmələr</string>
-    <string name="notify">Bildir</string>
- <string name="separate">Ayrı</string>
     <string name="librecurrent">Dərhal</string>
     <string name="speed">Sürət</string>
  <string name="pitch">Səs tonu</string>
@@ -295,7 +269,6 @@
  <string name="list">Siyahı</string>
  <string name="statistics">Statistika</string>
  <string name="floatname">Üzən pəncərə</string>
- <string name="last_scan">Son skan</string>
     <string name="date">Tarix</string>
  <string name="day_back">Bir gün geri</string>
  <string name="day_later">Bir gün irəli</string>
@@ -337,7 +310,6 @@
  <string name="floatjuggluco">Üstdə</string>
  <string name="uploader">Yükləyici</string>
  <string name="upload">Yüklə</string>
- <string name="sibionics">Sibionics</string>
  <string name="mmolL">mmol/L</string>
  <string name="mgdL">mg/dL</string>
  <string name="interval">İnterval</string>
@@ -351,25 +323,14 @@
 
  <string name="hour12">12 saat</string>
 <string name="complications">Saat komplikasiyaları</string>
-    <string name="colors_style_setting_description">Saat siferblatının rəngi</string>
 
-   <string name="glucosenumbercomplicationlabel">Qlükoza göstəricisi</string>
-   <string name="glucosearrowcomplicationlabel">Qlükoza oxu</string>
-   <string name="glucosearrowvaluecomplicationlabel">Göstərici + ox</string>
- <string name="glucosevalueiconcomplicationlabel">Kiçik qlükoza göstəricisi</string>
- <string name="glucosearrowiconcomplicationlabel">Kiçik qlükoza oxu</string>
- <string name="glucoseshortcomplicationlabel">Kiçik göstərici + ox</string>
 
-   <string name="text">Mətn</string>
-   <string name="arrow">Ox</string>
    <string name="notalldata">DİQQƏT: \'Buradan al\' seçilməyib, lakin bəzi məlumat növləri də göndərilmir.</string>
   <string name="libresetalllabels">Əvvəlcə hər etiket üçün onun məlumatlarının necə işlənəcəyini seçin.</string>
    <string name="photo">Foto</string>
    <string name="photomessage">Dexcom G7/ONE+ və ya Sibionics GS1 sensorunun Data Matrix kodunu, yaxud güzgü bağlantısı üçün QR kodunu skan edin.</string>
    <string name="exchanges">Məlumat mübadiləsi</string>
    <string name="dexfuture">Proqnoz (Dexcom)</string>
-   <string name="initializing">İşə salınır</string> 
-   <string name="startjuggluco">Juggluco telefonda işləyir?\n\nWi-Fi və Bluetooth aktivdir?</string> 
    <string name="connected">Qoşuldu!</string> 
    <string name="useclose">Bağla düyməsi</string> 
    <string name="alarmclock">\u23F0</string> 
@@ -394,14 +355,8 @@
     <string name="googlescan">Google skanı</string>
     <string name="usedweight">DİQQƏT: çəki (%.1f) sıfır deyil</string>
 
- <string name="verylowglucose">" Qlükoza ÇOX AŞAĞIDIR!"</string>
- <string name="veryhighglucose">" Qlükoza ÇOX YÜKSƏKDİR!"</string>
 
- <string name="verylowglucoseshort">" ÇOX AŞAĞI!"</string>
- <string name="veryhighglucoseshort">" ÇOX YÜKSƏK!"</string>
 
- <string name="prelowglucose">" Qlükoza tezliklə AŞAĞI olacaq!"</string>
- <string name="prehighglucose">" Qlükoza tezliklə YÜKSƏK olacaq!"</string>
 
  <string name="verylowglucosealarm">Çox aşağı qlükoza siqnalı</string>
  <string name="veryhighglucosealarm">Çox yüksək qlükoza siqnalı</string>
@@ -432,7 +387,6 @@
  <string name="calibrations">Kalibrləmələr</string>
  <string name="allvalues">Bütün göstəricilər</string>
  <string name="writedown">Qeyd edin!</string>
- <string name="switchtowatch">Keçir</string>
  <string name="last">"Sonuncu: "</string>
  <string name="bloodafter">"Yalnız bu vaxtdan sonrakı qlükoza ölçmələrini əlavə et: "</string>
  <string name="specifyblood">Əvvəlcə qan qlükozası etiketini seçin</string>
@@ -463,8 +417,6 @@
     <string name="unpairfailed">" Cütləşməni ləğv etmək mümkün olmadı"</string>
     <string name="warmup">İsinmə {0}</string>
     <string name="releasingsensor">Sensorun bağlantısı buraxılır</string>
-    <string name="sensorreleased">Sensorun bağlantısı buraxıldı</string>
-    <string name="releasefailed">Bağlantını buraxmaq mümkün olmadı</string>
     <string name="timedout">Vaxt limiti keçdi</string>
     <string name="unpairing">"Cütləşmə ləğv edilir: "</string>
     <string name="unpairingwatch">"Saatın cütləşməsi ləğv edilir: "</string>
@@ -478,12 +430,10 @@
     <string name="clearing">"Təmizlənir: "</string>
     <string name="clearsuccess">" Təmizləmə uğurlu oldu"</string>
     <string name="clearfailed">" Təmizləmə uğursuz oldu"</string>
-    <string name="sensors">Sensorlar</string>
     <string name="titlewebserverneed">Veb-server tələb olunur</string>
     <string name="messagewebserverneed">Veb-serveri aktivləşdirmək üçün sol menyu → Tənzimləmələr → Məlumat mübadiləsi → Veb-server bölməsinə keçin</string>
     <string name="nostreamvalues">Axın göstəriciləri yoxdur</string>
     <string name="nohistoryvalues">Tarixçə göstəriciləri yoxdur</string>
-    <string name="jugglucoupdate">Ölçmənin yaşı</string>
 
      <string name="retrieve">Serverdən al</string>
      <string name="wrongcode">Yanlış QR kod</string>
@@ -550,20 +500,10 @@
     <string name="garmin_app_device_row">%1$s – %2$s – %3$s</string>
     <string name="garmin_app_unconfirmed">%1$s (quraşdırma təsdiqlənməyib)</string>
     <string name="garmin_app_sensor_assigned">Tətbiqi dəyişməzdən əvvəl cari Kerfstok tətbiqində Telefon seçin.</string>
-    <string name="garmin_libre2_open_app">Seçilmiş saatda Libre 2 Kerfstok-u açın və saatı yaxınlıqda saxlayın.</string>
-    <string name="garmin_libre2_backend_required">Libre 2 sensorunun ötürülməsi üçün müstəqil yerli Libre 2 emal modulu olan Juggluco tələb olunur.</string>
-    <string name="garmin_libre2_need_sensor">Ötürməzdən əvvəl Libre 2 sensorunu Juggluco ilə skan edin və Bluetooth göstəricisi gələnədək gözləyin.</string>
-    <string name="garmin_libre2_busy">Saata artıq Libre 2 sensoru təyin edilib. Əvvəlcə onu telefona qaytarın.</string>
-    <string name="garmin_libre2_other_watch">Libre 2 sensoru başqa Garmin saatına təyin edilib. Sensoru telefona qaytarmaq üçün həmin saatı seçin.</string>
-    <string name="garmin_libre2_release_libre3">Libre 2 təyin etməzdən əvvəl bu saatdakı Libre 3 sensorunu telefona qaytarın.</string>
-    <string name="garmin_libre2_provisioning">%1$s üçün quraşdırma məlumatları göndərilir. Libre 2 Kerfstok-u açıq saxlayın.</string>
-    <string name="garmin_libre2_assigned">%1$s bu saata təyin edildi.</string>
-    <string name="garmin_libre2_releasing">Saatın %1$s sensorunun bağlantısını buraxması gözlənilir. Libre 2 Kerfstok-u açıq saxlayın.</string>
     <string name="garmin_app_id_button" translatable="false">ID</string>
     <string name="garmin_id_length">ID 32 simvoldan ibarət olmalıdır (hazırda %1$d)</string>
     <string name="garmin_id_change_failed">ID-ni dəyişmək mümkün olmadı</string>
     <string name="garmin_select_device">Əvvəlcə Garmin qurğusunu seçin</string>
-    <string name="garmin_already_numbers_device">%1$s artıq miqdarların daxil edildiyi qurğudur</string>
     <string name="garmin_change_numbers_title">Miqdarların daxil edildiyi qurğu dəyişdirilsin?</string>
     <string name="garmin_change_numbers_message">Miqdarların daxil edildiyi qurğu %1$s əvəzinə %2$s olsun?\n\nBu, saxlanılmış miqdarların böyük həcmdə sinxronlaşdırılmasına səbəb ola bilər. Əvvəlki qurğudan artıq miqdar daxil etmək üçün istifadə etmək mümkün olmayacaq.</string>
     <string name="garmin_change">Dəyişdir</string>
@@ -571,7 +511,6 @@
     <string name="garmin_connect" translatable="false">Garmin Connect</string>
     <string name="garmin_none">Heç biri</string>
 
-    <string name="garmin_device_row">%1$s – %2$s</string>
     <string name="garmin_connection_status">%1$s</string>
     <string name="garmin_kerfstok_status">Kerfstok: %1$s</string>
     <string name="garmin_last_confirmed_reply">Son təsdiqlənmiş cavab: %1$s</string>
@@ -647,7 +586,6 @@
         <item>Batareya zəifdir</item>
         <item>Xəta</item>
     </string-array>
-    <string name="garmin_alarm_vibration">Titrəmə</string>
     <string name="garmin_alarm_saved">Saatda yadda saxlanıldı</string>
     <string name="garmin_alarm_waiting">Telefonda saxlanıldı; saat gözlənilir</string>
     <string name="garmin_alarm_open">Bu tənzimləmələri tətbiq etmək üçün yenilənmiş Libre 3 Kerfstok tətbiqini açın.</string>

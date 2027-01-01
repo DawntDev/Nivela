@@ -11,17 +11,11 @@
     <string name="error_nfc_device_not_supported">स्कैन करना संभव नहीं, इस डिवाइस पर NFC नहीं है</string>
     <string name="error_nfc_disabled">NFC अक्षम है, आप इसे डिवाइस सेटिंग्स में सक्षम कर सकते हैं।</string>
 
-   <string name="kerfstok_missing_title">घड़ी पर Kerfstok इंस्टॉल नहीं है</string>
-    <string name="kerfstok_missing_message">घड़ी पर Kerfstok इंस्टॉल नहीं है। Garmin Connect IQ स्टोर में आप इसे प्राप्त कर सकते हैं</string>
 
 
-    <string name="alarm_description">बहुत कम या बहुत अधिक ग्लूकोज</string>
-    <string name="loss_description">Juggluco का सेंसर से संपर्क टूट गया है</string>
     <string name="numalarm_description">खुराक लेने, खाने या व्यायाम करने की याद</string>
     <string name="notification_description">वर्तमान ग्लूकोज मान की सूचना देता है</string>
-    <string name="ongoing_description">चल रहा प्रोग्राम</string>
     <string name="scan_permission">अनुमति</string>
-    <string name="scanname">स्कैन</string>
     <string name="scansname">स्कैन</string>
     <string name="historyname">इतिहास</string>
     <string name="streamname">स्ट्रीम</string>
@@ -59,7 +53,6 @@
     <string name="alarms">अलार्म</string>
     <string name="save">सहेजें</string>
  <string name="addconnectionbutton">कनेक्शन जोड़ें</string>
- <string name="offtouch">टच बंद</string>
  <string name="glucosestatusbar">ग्लूकोज सूचना</string>
  <string name="lowglucosealarm">कम ग्लूकोज अलार्म</string>
  <string name="numlabel">"लेबल: "</string>
@@ -84,8 +77,6 @@
  <string name="manuallyscale">मैन्युअल रूप से स्केल </string>
  <string name="time">समय</string>
  <string name="glucose">ग्लूकोज</string>
- <string name="sensorviabluetooth">ब्लूटूथ के माध्यम से सेंसर</string>
- <string name="sensorviabluetoothon">गैर-मिरर डिवाइस में अलार्म के लिए \'ब्लूटूथ के माध्यम से सेंसर\' चालू होना चाहिए</string>
  <string name="setunitfirst">पहले इकाई सेट करें</string>
  <string name="numberlabels">संख्या लेबल</string>
  <string name="colors">रंग</string>
@@ -101,7 +92,6 @@
  <string name="invaliddays">\' अमान्य। दिन एक प्राकृतिक संख्या होनी चाहिए।</string>
  <string name="summarygraph">सारांश ग्राफ़</string>
  <string name="forget">भूल जाएं</string>
- <string name="reenable">पुनः सक्षम करें</string>
  <string name="failure_info">जानकारी</string>
  <string name="last_failure">अंतिम विफलता</string>
  <string name="last_success">अंतिम सफलता</string>
@@ -111,9 +101,7 @@
  <string name="handshake">हैंडशेक</string>
  <string name="glucose_value">ग्लूकोज मान</string>
  <string name="info">जानकारी</string>
- <string name="devicespecific">डिवाइस-विशिष्ट सेटिंग सेट करें</string>
  <string name="dozeupdate">डोज़ मोड में अपडेट</string>
- <string name="refresh">रिफ्रेश</string>
  <string name="sendqueue">कतार भेजें</string>
  <string name="reinit">पुनः आरंभ</string>
  <string name="watchappinstalled">वॉच ऐप घड़ी पर इंस्टॉल है</string>
@@ -152,7 +140,6 @@
  <string name="play">चलाएं</string>
  <string name="defaultname">डिफ़ॉल्ट</string>
  <string name="flash">फ्लैश</string>
- <string name="permission">अनुमति</string>
  <string name="shortcut">शॉर्टकट</string>
  <string name="value">मान</string>
  <string name="nextpage">अगला पृष्ठ</string>
@@ -173,10 +160,6 @@
  <string name="connectwithsensor">सेंसर से जुड़ने के लिए चलता है</string>
  <string name="exchangedata">डेटा आदान-प्रदान के लिए चलता है</string>
  <string name="nonewvalue">"इसके बाद कोई नया मान नहीं "</string>
- <string name="lowglucose">" कम ग्लूकोज!"</string>
- <string name="highglucose">" अधिक ग्लूकोज!"</string>
- <string name="lowglucoseshort">@string/lowglucose</string>
- <string name="highglucoseshort">@string/highglucose</string>
  <string name="sendto">को भेजें</string>
  <string name="resenddata">डेटा पुनः भेजें</string>
  <string name="minimum">न्यूनतम</string>
@@ -190,7 +173,6 @@
     <string name="uselibreview">Libreview को भेजें</string>
     <string name="libreviewname">Libreview</string>
     <string name="sendnow">अभी भेजें</string>
-    <string name="blueormirror">"ब्लूटूथ के माध्यम से सेंसर" चालू होना चाहिए या इसे मिरर के रूप में कॉन्फ़िगर किया जाना चाहिए</string>
     <string name="vibrationname">कंपन</string>
     <string name="high_priority">टर्बो</string>
     <string name="darkmode">डार्क मोड</string>
@@ -205,21 +187,15 @@
  <string name="getaccountidquestion">Libreview से Account ID प्राप्त करें?</string>
  <string name="getaccountidmessage">इस Libreview अकाउंट के साथ Abbott के Libre3 ऐप से सक्रिय किए गए Libre3 सेंसर का उपयोग करने के लिए Account ID आवश्यक है।</string>
  <string name="deleteconnection">कनेक्शन हटाएं?</string>
- <string name="wakelock">वेकलॉक</string>
  <string name="wifi">वाई-फाई</string>
- <string name="heartrate">हृदय गति</string>
  <string name="xdripbroadcast">xDrip ब्रॉडकास्ट</string>
- <string name="sensorpermission">सेंसर अनुमति</string>
- <string name="sensorpermissionmessage">हृदय गति दिखाने के लिए आवश्यक। इसे डिवाइस सेटिंग्स, ऐप्स, अनुमतियाँ, Juggluco में सेट करें</string>
  <string name="floatglucose">फ्लोटिंग ग्लूकोज</string>
  <string name="floatglucoseshort">@string/floatglucose</string>
 
  <string name="fontsize">फ़ॉन्ट आकार</string>
- <string name="fontsizeshort">@string/fontsize</string>
  <string name="fonttoolarge">फ़ॉन्ट आकार बहुत बड़ा: अधिकतम=</string>
  <string name="foreground">अग्रभूमि</string>
  <string name="background">पृष्ठभूमि</string>
- <string name="backgroundshort">पृष्ठ-</string>
 
  <string name="transparent">पारदर्शी</string>
  <string name="touchable">स्पर्शनीय</string>
@@ -269,8 +245,6 @@
     <string name="notsynced">सिंक नहीं हुआ</string>
  <string name="lossdata">डिफ़ॉल्ट पर सेट करने से डेटा हानि हो सकती है।</string>
  <string name="defaults">डिफ़ॉल्ट</string>
-    <string name="notify">सूचित करें</string>
- <string name="separate">अलग</string>
     <string name="librecurrent">तत्काल</string>
     <string name="USE_ALARM">अलार्म ही अलार्म है</string>
     <string name="speed">गति</string>
@@ -294,7 +268,6 @@
  <string name="list">सूची</string>
  <string name="statistics">आंकड़े</string>
  <string name="floatname">फ्लोट</string>
- <string name="last_scan">अंतिम स्कैन</string>
     <string name="date">तारीख</string>
  <string name="day_back">पिछला दिन</string>
  <string name="day_later">अगला दिन</string>
@@ -335,7 +308,6 @@
  <string name="floatjuggluco">ऊपर</string>
  <string name="uploader">अपलोडर</string>
  <string name="upload">अपलोड</string>
- <string name="sibionics">Sibionics</string>
  <string name="mmolL">mmol/L</string>
  <string name="mgdL">mg/dL</string>
  <string name="interval">अंतराल</string>
@@ -349,25 +321,14 @@
 
  <string name="hour12">12h</string>
 <string name="complications">कॉम्प्लिकेशन्स</string>
-    <string name="colors_style_setting_description">वॉचफेस रंग</string>
 
-   <string name="glucosenumbercomplicationlabel">ग्लूकोज मान</string>
-   <string name="glucosearrowcomplicationlabel">ग्लूकोज तीर</string>
-   <string name="glucosearrowvaluecomplicationlabel">मान + तीर</string>
- <string name="glucosevalueiconcomplicationlabel">ग्लूकोज मान छोटा</string>
- <string name="glucosearrowiconcomplicationlabel">ग्लूकोज तीर छोटा</string>
- <string name="glucoseshortcomplicationlabel">मान + तीर छोटा</string>
 
-   <string name="text">टेक्स्ट</string>
-   <string name="arrow">तीर</string>
    <string name="notalldata">चेतावनी: “से प्राप्त करें” सेट नहीं है, पर कुछ डेटा प्रकार नहीं भेजे जा रहे हैं।</string>
   <string name="libresetalllabels">पहले प्रत्येक लेबल के लिए निर्दिष्ट करें कि इसके साथ क्या किया जाए।</string>
    <string name="photo">फोटो</string>
    <string name="photomessage">Dexcom G7/ONE+ या Sibionics GS1 सेंसर के डेटा मैट्रिक्स या मिरर QR कोड को स्कैन करें।</string>
    <string name="exchanges">डेटा आदान-प्रदान</string>
    <string name="dexfuture">भविष्यवाणी (Dexcom)</string>
-   <string name="initializing">आरंभ हो रहा है</string> 
-   <string name="startjuggluco">फोन पर Juggluco चल रहा है?\n\nWIFI और ब्लूटूथ सक्षम हैं?</string> 
    <string name="connected">कनेक्ट हो गया!</string> 
    <string name="useclose">बंद बटन</string> 
    <string name="alarmclock">\u23F0</string> 
@@ -392,14 +353,8 @@
     <string name="googlescan">Google स्कैन</string>
     <string name="usedweight">चेतावनी: वज़न (%.1f) 0 नहीं है</string>
 
- <string name="verylowglucose">" बहुत कम ग्लूकोज!"</string>
- <string name="veryhighglucose">" बहुत अधिक ग्लूकोज!"</string>
 
- <string name="verylowglucoseshort">" बहुत कम!"</string>
- <string name="veryhighglucoseshort">" बहुत अधिक!"</string>
 
- <string name="prelowglucose">" जल्द ही कम ग्लूकोज!"</string>
- <string name="prehighglucose">" जल्द ही अधिक ग्लूकोज!"</string>
 
  <string name="verylowglucosealarm">बहुत कम ग्लूकोज अलार्म</string>
  <string name="veryhighglucosealarm">बहुत अधिक ग्लूकोज अलार्म</string>
@@ -430,7 +385,6 @@
  <string name="calibrations">कैलिब्रेशन</string>
  <string name="allvalues">सभी मान</string>
  <string name="writedown">लिख लें!</string>
- <string name="switchtowatch">स्विच</string>
  <string name="last">"अंतिम: "</string>
  <string name="bloodafter">"केवल इसके बाद के रक्त ग्लूकोज रीडिंग जोड़ें: "</string>
  <string name="specifyblood">"पहले रक्त ग्लूकोज के लिए लेबल चुनें"</string>
@@ -461,8 +415,6 @@
     <string name="unpairfailed">" अनपेयर विफल"</string>
     <string name="warmup">वार्मअप {0}</string>
     <string name="releasingsensor">सेंसर रिलीज़ कर रहा है</string>
-    <string name="sensorreleased">सेंसर रिलीज़ हो गया</string>
-    <string name="releasefailed">रिलीज़ विफल</string>
     <string name="timedout">समय समाप्त</string>
     <string name="unpairing">"अनपेयर कर रहा है "</string>
     <string name="unpairingwatch">"घड़ी अनपेयर कर रहा है "</string>
@@ -476,12 +428,10 @@
     <string name="clearing">"साफ़ कर रहा है "</string>
     <string name="clearsuccess">" साफ़ करना सफल"</string>
     <string name="clearfailed">" साफ़ करना विफल"</string>
-    <string name="sensors">सेंसर</string>
     <string name="titlewebserverneed">वेब सर्वर की आवश्यकता</string>
     <string name="messagewebserverneed">वेब सर्वर सक्रिय करने के लिए बाएं मेन्यू->सेटिंग्स->डेटा आदान-प्रदान->वेब सर्वर पर जाएं</string>
     <string name="nostreamvalues">कोई स्ट्रीम मान नहीं</string>
     <string name="nohistoryvalues">कोई इतिहास मान नहीं</string>
-    <string name="jugglucoupdate">समय अपडेट करें</string>
 
     <!-- Web server additions file manager -->
     <string name="webuploadpages">वेब पेज अपलोड करें</string>

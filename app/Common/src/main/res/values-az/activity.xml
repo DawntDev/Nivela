@@ -4,11 +4,9 @@
     <string name="activity_export_extended">Ətraflı</string>
     <string name="activity_details">Fəaliyyət</string>
     <string name="activity_retrieve">Məlumatları al</string>
-    <string name="activity_permissions">İcazələr</string>
     <string name="activity_history_granted">Əvvəlki məlumatlara giriş icazəsi verilib.</string>
     <string name="activity_history_missing">Əvvəlki məlumatlara giriş icazəsi verilməyib.</string>
     <string name="activity_history_unavailable">Əvvəlki məlumatlara giriş mümkün deyil.</string>
-    <string name="activity_measure_existing">Əvvəllər idxal olunmuş miqdarlara, mövcud olduqda, seçilmiş etiket, ölçü və yuvarlaqlaşdırma tətbiq olunur. Əl ilə edilmiş fərdi düzəlişlər saxlanılır.</string>
     <string name="activity_round_to">Buna yuvarlaqlaşdır:</string>
     <string name="activity_round_to_invalid">1 və ya 0.1 kimi müsbət yuvarlaqlaşdırma addımı daxil edin</string>
     <string name="activity_from">Buradan al</string>
@@ -36,10 +34,6 @@
     <string name="activity_remove_source">Mənbəni sil</string>
     <string name="activity_remove_source_confirm">%1$s mənbəyi Juggluco-da bu fəaliyyətdən çıxarılsın? Onun fəaliyyət və ürək döyüntüsü məlumatları gələcək idxallarda nəzərə alınmayacaq. Digər mənbələr və Health Connect məlumatları saxlanılacaq.</string>
     <string name="activity_mirrored">Miqdarlar Güzgü bağlantısı vasitəsilə alındığından Health Connect-dən məlumat almaq deaktivdir.</string>
-    <string name="activity_source">Mənbə</string>
-    <string name="activity_heart_source">Ürək döyüntülərinin mənbəyi</string>
-    <string name="activity_heart_used">Xülasədə istifadə olunan ürək döyüntüsü mənbəyi</string>
-    <string name="activity_source_deleted">Bu mənbə Health Connect-dən silinib</string>
     <string name="activity_not_returned">Cari Health Connect sorğusunda yoxdur</string>
     <string name="activity_excess">Orta nəbz − istirahət nəbzi</string>
     <string name="activity_period_duration">%1$s – %2$s (müddət: %3$s)</string>

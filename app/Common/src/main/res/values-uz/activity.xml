@@ -4,11 +4,9 @@
     <string name="activity_export_extended">Kengaytirilgan</string>
     <string name="activity_details">Faoliyat</string>
     <string name="activity_retrieve">Olish</string>
-    <string name="activity_permissions">Ruxsatlar</string>
     <string name="activity_history_granted">Oldingi ma’lumotlarga kirish ruxsati berildi.</string>
     <string name="activity_history_missing">Oldingi ma’lumotlarga kirish ruxsati berilmadi.</string>
     <string name="activity_history_unavailable">Oldingi ma’lumotlarga kirish imkonsiz.</string>
-    <string name="activity_measure_existing">Avval import qilingan miqdorlar mavjud bo‘lsa, tanlangan yorliq, o‘lchov va yaxlitlashdan foydalanadi. Alohida tahrirlar saqlanadi.</string>
     <string name="activity_round_to">Yaxlitlash qadami:</string>
     <string name="activity_round_to_invalid">1 yoki 0.1 kabi musbat yaxlitlash qadamini kiriting</string>
     <string name="activity_from">Shu vaqtdan olish</string>
@@ -36,10 +34,6 @@
     <string name="activity_remove_source">Manbani olib tashlash</string>
     <string name="activity_remove_source_confirm">%1$s Juggluco’dagi ushbu faoliyat manbasi sifatida olib tashlansinmi? Bu manbadagi faoliyat va yurak urishi ma’lumotlari keyingi olishlardan chiqariladi. Boshqa manbalar va Health Connect ma’lumotlari saqlanadi.</string>
     <string name="activity_mirrored">Miqdorlar akslantirish orqali olinayotgani sababli Health Connect’dan olish o‘chirilgan.</string>
-    <string name="activity_source">Manba</string>
-    <string name="activity_heart_source">Yurak urishi manbasi</string>
-    <string name="activity_heart_used">Xulosada ishlatilgan yurak urishi manbasi</string>
-    <string name="activity_source_deleted">Bu manba Health Connect’dan o‘chirilgan</string>
     <string name="activity_not_returned">Health Connect’dan joriy olingan ma’lumotlarda yo‘q</string>
     <string name="activity_excess">O‘rtacha yurak urishi − tinch holatdagi yurak urishi</string>
     <string name="activity_period_duration">%1$s – %2$s (davomiylik: %3$s)</string>

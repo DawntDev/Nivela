@@ -13,17 +13,11 @@
 <string name="error_nfc_device_not_supported">Digitalização impossível, sem NFC neste dispositivo</string>
 <string name="error_nfc_disabled">O NFC está desativado, você pode ativá-lo nas configurações do dispositivo.</string>
 
-<string name="kerfstok_missing_title">Kerfstok não está instalado no relógio</string>
-<string name="kerfstok_missing_message">Kerfstok não está instalado no relógio. Pode obtê-lo na loja Garmin connectiq</string>
 
 
-<string name="alarm_description">Glicose muito baixa ou muito alta</string>
-<string name="loss_description">Juggluco perdeu contato com o sensor</string>
 <string name="numalarm_description">Lembrete para tomar, comer ou fazer exercícios</string>
 <string name="notification_description">Notifica o valor atual da glicose</string>
-<string name="ongoing_description">Programa em andamento</string>
 <string name="scan_permission">Permissão</string>
-<string name="scanname">Scan</string>
 <string name="scansname">scans</string>
 <string name="historyname">Histórico</string>
 <string name="streamname">Stream</string>
@@ -60,7 +54,6 @@
 <string name="alarms">Alarmes</string>
 <string name="save">Guardar</string>
 <string name="addconnectionbutton">Adicionar conexão</string>
-<string name="offtouch">Sem toque</string>
 <string name="glucosestatusbar">Glicose na barra de notificações do Android</string>
 <string name="lowglucosealarm">Alarme de glicose baixa</string>
 <string name="numlabel">"Etiqueta: "</string>
@@ -84,8 +77,6 @@
 <string name="manuallyscale">Escalonar manualmente </string>
 <string name="time">Hora</string>
 <string name="glucose">Glicose</string>
-<string name="sensorviabluetooth">Sensor via bluetooth</string>
-<string name="sensorviabluetoothon">Para alarmes em dispositivos não-Mirror \'Sensor via bluetooth\' deve ser ativado</string>
 <string name="setunitfirst">Defina a unidade primeiro</string>
 <string name="numberlabels">Etiquetas numéricas</string>
 <string name="colors">Cores</string>
@@ -101,7 +92,6 @@
 <string name="invaliddays">\' não é um número válido de dias</string>
 <string name="summarygraph">Gráfico de resumo</string>
 <string name="forget">Esquecer</string>
-<string name="reenable">Reativar</string>
 <string name="failure_info">Informações</string>
 <string name="last_failure">Última falha</string>
 <string name="last_success">Último sucesso</string>
@@ -111,9 +101,7 @@
 <string name="handshake">Desbloquear</string>
 <string name="glucose_value">Valor da glicose</string>
 <string name="info">Informações</string>
-<string name="devicespecific">Definir configuração específica do dispositivo</string>
 <string name="dozeupdate">Atualizar no modo suspensão</string>
-<string name="refresh">Atualizar</string>
 <string name="sendqueue">Enviar fila</string>
 <string name="reinit">Reiniciar</string>
 <string name="watchappinstalled">Aplicação do relógio instalada no relógio</string>
@@ -152,7 +140,6 @@
 <string name="play">Tocar</string>
 <string name="defaultname">Padrão</string>
 <string name="flash">Flash</string>
-<string name="permission">Permissão</string>
 <string name="shortcut">Atalho</string>
 <string name="value">Valor</string>
 <string name="nextpage">Próxima página</string>
@@ -173,8 +160,6 @@
 <string name="connectwithsensor">Conetar com o sensor</string>
 <string name="exchangedata">Para trocar dados</string>
 <string name="nonewvalue">"Sem valor novo desde "</string>
-<string name="lowglucose">" Glicose baixa!"</string>
-<string name="highglucose">" Glicose alta!"</string>
 <string name="sendto">Enviar para</string>
 <string name="resenddata">Reenviar dados</string>
 <string name="minimum">Mínimo</string>
@@ -182,15 +167,12 @@
 <string name="duractionsec">Duração (seg):</string>
 <string name="duraction">Duração:</string>
 <string name="sec">sec</string>
-<string name="lowglucoseshort">" Glicose baixa!"</string>
-<string name="highglucoseshort">" Glicose alta!"</string>
 <string name="notentered">" não inserido"</string>
 <string name="spacedand">" e "</string>
 <string name="disturb">Perturbar</string>
 <string name="uselibreview">Enviar para Libreview</string>
 <string name="libreviewname">Libreview</string>
 <string name="sendnow">Enviar agora</string>
-<string name="blueormirror">"Sensor via Bluetooth" deve ser ativado ou deve ser configurado como um espelho</string>
 <string name="vibrationname">Vibrar</string>
 <string name="high_priority">Turbo</string>
 <string name="darkmode">Modo escuro</string>
@@ -205,9 +187,7 @@
 <string name="getaccountidquestion">Obter ID da conta do Libreview?</string>
 <string name="getaccountidmessage">O ID da conta é necessário para usar os sensores Libre3 que são ativados com a aplicação Abbotts Libre3 com esta conta Libreview.</string>
 <string name="deleteconnection">Excluir conexão?</string>
-<string name="wakelock">sempre ativo</string>
 <string name="wifi">Wi-Fi</string>
-    <string name="notify">Notificar</string>
 
 <string name="system_ui">UI do Sistema</string>
 <string name="watches">Relógio</string>
@@ -221,7 +201,6 @@
 <string name="statistics">Estatísticas</string>
 <string name="talk">Talk</string>
 <string name="floatname">Float</string>
-<string name="last_scan">Último Scan</string>
 <string name="date">Data</string>
 <string name="day_back">Dia anterior</string>
 <string name="day_later">Dia seguinte</string>

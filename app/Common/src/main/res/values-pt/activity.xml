@@ -4,11 +4,9 @@
     <string name="activity_export_extended">Expandido</string>
     <string name="activity_details">Atividade</string>
     <string name="activity_retrieve">Obter</string>
-    <string name="activity_permissions">Permissões</string>
     <string name="activity_history_granted">Acesso ao histórico concedido.</string>
     <string name="activity_history_missing">Acesso ao histórico não concedido.</string>
     <string name="activity_history_unavailable">Acesso ao histórico indisponível.</string>
-    <string name="activity_measure_existing">Os valores já importados utilizam, quando disponíveis, a etiqueta, a medida e o arredondamento selecionados. As alterações individuais são preservadas.</string>
     <string name="activity_round_to">Arredondar para:</string>
     <string name="activity_round_to_invalid">Introduza um incremento de arredondamento positivo, como 1 ou 0.1</string>
     <string name="activity_from">Obter a partir de</string>
@@ -36,10 +34,6 @@
     <string name="activity_remove_source">Remover origem</string>
     <string name="activity_remove_source_confirm">Remover %1$s como origem desta atividade no Juggluco? Os dados de atividade e frequência cardíaca desta origem serão excluídos de futuras obtenções. As restantes origens e os dados do Health Connect serão mantidos.</string>
     <string name="activity_mirrored">A obtenção do Health Connect está desativada porque os valores são recebidos por espelhamento.</string>
-    <string name="activity_source">Origem</string>
-    <string name="activity_heart_source">Origem da frequência cardíaca</string>
-    <string name="activity_heart_used">Origem da frequência cardíaca utilizada no resumo</string>
-    <string name="activity_source_deleted">Esta origem foi eliminada do Health Connect</string>
     <string name="activity_not_returned">Não consta da obtenção atual do Health Connect</string>
     <string name="activity_excess">FC média − FC em repouso</string>
     <string name="activity_period_duration">%1$s – %2$s (duração: %3$s)</string>

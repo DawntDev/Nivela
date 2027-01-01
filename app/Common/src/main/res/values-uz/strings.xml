@@ -7,15 +7,9 @@
     <string name="garmin_initialization_error">"Garmin Connect SDK ishga tushirilmadi: "</string>
     <string name="error_nfc_device_not_supported">Skanerlash imkonsiz, bu qurilmada NFC yo\'q</string>
     <string name="error_nfc_disabled">NFC o\'chirilgan, uni qurilma sozlamalarida yoqishingiz mumkin.</string>
-    <string name="kerfstok_missing_title">Kerfstok soatda o\'rnatilmagan</string>
-    <string name="kerfstok_missing_message">Kerfstok soatda o\'rnatilmagan. Uni Garmin Connect IQ do\'konidan olishingiz mumkin</string>
-    <string name="alarm_description">Glyukoza juda past yoki juda yuqori</string>
-    <string name="loss_description">Juggluco sensor bilan aloqani yo\'qotdi</string>
     <string name="numalarm_description">Doza olish, ovqatlanish yoki mashq qilish eslatmasi</string>
     <string name="notification_description">Joriy glyukoza qiymati haqida bildirishnoma</string>
-    <string name="ongoing_description">Davom etayotgan dastur</string>
     <string name="scan_permission">Ruxsat</string>
-    <string name="scanname">Skan</string>
     <string name="scansname">Skanlar</string>
     <string name="historyname">Tarix</string>
     <string name="streamname">Oqim</string>
@@ -53,7 +47,6 @@
     <string name="alarms">Signallar</string>
     <string name="save">Saqlash</string>
     <string name="addconnectionbutton">Ulanish qo\'shish</string>
-    <string name="offtouch">Tegishni o\'chirish</string>
     <string name="glucosestatusbar">Glyukoza bildirishnomasi</string>
     <string name="lowglucosealarm">Past glyukoza signali</string>
     <string name="numlabel">"Yorliq: "</string>
@@ -78,8 +71,6 @@
     <string name="manuallyscale">Qo\'lda masshtablash </string>
     <string name="time">Vaqt</string>
     <string name="glucose">Glyukoza</string>
-    <string name="sensorviabluetooth">Bluetooth orqali sensor</string>
-    <string name="sensorviabluetoothon">Mirror bo\'lmagan qurilmalarda signallar uchun \'Bluetooth orqali sensor\' yoqilgan bo\'lishi kerak</string>
     <string name="setunitfirst">Avval birlikni tanlang</string>
     <string name="numberlabels">Miqdor yorliqlari</string>
     <string name="colors">Ranglar</string>
@@ -95,7 +86,6 @@
     <string name="invaliddays">\' noto\'g\'ri. Kunlar natural son bo\'lishi kerak.</string>
     <string name="summarygraph">Yig\'ma grafik</string>
     <string name="forget">Unutish</string>
-    <string name="reenable">Qayta yoqish</string>
     <string name="failure_info">Ma\'lumot</string>
     <string name="last_failure">Oxirgi xato</string>
     <string name="last_success">Oxirgi muvaffaqiyat</string>
@@ -105,9 +95,7 @@
     <string name="handshake">Handshake</string>
     <string name="glucose_value">Glyukoza qiymati</string>
     <string name="info">Ma\'lumot</string>
-    <string name="devicespecific">Qurilmaga xos sozlamani qo\'ying</string>
     <string name="dozeupdate">Doze rejimida yangilash</string>
-    <string name="refresh">Yangilash</string>
     <string name="sendqueue">Yuborish navbati</string>
     <string name="reinit">Qayta</string>
     <string name="watchappinstalled">Soat ilovasi soatga o\'rnatilgan</string>
@@ -146,7 +134,6 @@
     <string name="play">Ijro etish</string>
     <string name="defaultname">Standart</string>
     <string name="flash">Chaqnoq</string>
-    <string name="permission">Ruxsat</string>
     <string name="shortcut">Qisqa yo\'l</string>
     <string name="value">Qiymat</string>
     <string name="nextpage">Keyingi sahifa</string>
@@ -167,10 +154,6 @@
     <string name="connectwithsensor">Sensorga ulanish uchun ishga tushadi</string>
     <string name="exchangedata">Ma\'lumot almashish uchun ishga tushadi</string>
     <string name="nonewvalue">"Shundan beri yangi qiymat yo\'q "</string>
-    <string name="lowglucose">" Past glyukoza!"</string>
-    <string name="highglucose">" Yuqori glyukoza!"</string>
-    <string name="lowglucoseshort">@string/lowglucose</string>
-    <string name="highglucoseshort">@string/highglucose</string>
     <string name="sendto">Yubor</string>
     <string name="resenddata">Ma\'lumotni qayta yuborish</string>
     <string name="minimum">Minimum</string>
@@ -184,7 +167,6 @@
     <string name="uselibreview">Libreview\'ga yuborish</string>
     <string name="libreviewname">Libreview</string>
     <string name="sendnow">Hozir yuborish</string>
-    <string name="blueormirror">"Bluetooth orqali sensor" yoqilgan bo\'lishi yoki bu mirror sifatida sozlangan bo\'lishi kerak</string>
     <string name="vibrationname">Vibratsiya</string>
     <string name="high_priority">Turbo</string>
     <string name="darkmode">Qorong\'i rejim</string>
@@ -199,20 +181,14 @@
     <string name="getaccountidquestion">Libreview\'dan Account ID olinsinmi?</string>
     <string name="getaccountidmessage">Ushbu Libreview hisobida Abbott Libre3 ilovasi bilan faollashtirilgan Libre3 sensorlaridan foydalanish uchun Account ID kerak.</string>
     <string name="deleteconnection">Ulanish o\'chirilsinmi?</string>
-    <string name="wakelock">Wakelock</string>
     <string name="wifi">Wi‑Fi</string>
-    <string name="heartrate">Yurak urishi</string>
     <string name="xdripbroadcast">xDrip uzatishi</string>
-    <string name="sensorpermission">Sensorlar ruxsati</string>
-    <string name="sensorpermissionmessage">Yurak urishini ko\'rsatish uchun kerak. Uni Qurilma sozlamalari &gt; Ilovalar &gt; Ruxsatlar &gt; Juggluco da yoqing</string>
     <string name="floatglucose">Suzuvchi glyukoza</string>
     <string name="floatglucoseshort">@string/floatglucose</string>
     <string name="fontsize">Shrift o\'lchami</string>
-    <string name="fontsizeshort">@string/fontsize</string>
     <string name="fonttoolarge">Shrift o\'lchami juda katta: maksimal=</string>
     <string name="foreground">Old fon</string>
     <string name="background">Orqa fon</string>
-    <string name="backgroundshort">Orqa-</string>
     <string name="transparent">Shaffof</string>
     <string name="touchable">Tegiladigan</string>
     <string name="overlaypermission">Ruxsat kerak</string>
@@ -256,8 +232,6 @@
     <string name="notsynced">Sinxronlanmagan</string>
     <string name="lossdata">Standartlarga qaytarish ma\'lumot yo\'qolishiga olib kelishi mumkin.</string>
     <string name="defaults">Standartlar</string>
-    <string name="notify">Bildirish</string>
-    <string name="separate">Alohida</string>
     <string name="librecurrent">Darhol</string>
     <string name="USE_ALARM">Signal bu signal</string>
     <string name="speed">Tezlik</string>
@@ -281,7 +255,6 @@
     <string name="list">Ro\'yxat</string>
     <string name="statistics">Statistika</string>
     <string name="floatname">Suzuvchi</string>
-    <string name="last_scan">Oxirgi skan</string>
     <string name="date">Sana</string>
     <string name="day_back">Oldingi kun</string>
     <string name="day_later">Keyingi kun</string>
@@ -322,7 +295,6 @@
     <string name="floatjuggluco">Yuqorida</string>
     <string name="uploader">Yuklovchi</string>
     <string name="upload">Yuklash</string>
-    <string name="sibionics">Sibionics</string>
     <string name="mmolL">mmol/L</string>
     <string name="mgdL">mg/dL</string>
     <string name="interval">Oraliq</string>
@@ -335,25 +307,12 @@
     <string name="untouchablequestion">Suzuvchi glyukozani teginganda bosilmaydigan qilinsinmi?</string>
     <string name="hour12">12 soat</string>
     <string name="complications">Komplikatsiyalar</string>
-    <string name="colors_style_setting_description">Soat yuzi rangi</string>
-    <string name="glucosenumbercomplicationlabel">Glyukoza qiymati</string>
-    <string name="glucosearrowcomplicationlabel">Glyukoza strelkasi</string>
-    <string name="glucosearrowvaluecomplicationlabel">Qiymat + strelka</string>
-    <string name="glucosevalueiconcomplicationlabel">Kichik glyukoza qiymati</string>
-    <string name="glucosearrowiconcomplicationlabel">Kichik glyukoza strelkasi</string>
-    <string name="glucoseshortcomplicationlabel">Kichik qiymat + strelka</string>
-    <string name="text">Matn</string>
-    <string name="arrow">Strelka</string>
     <string name="notalldata">OGOHLANTIRISH: “Receive from” o\'rnatilmagan, lekin ayrim ma\'lumot turlari yuborilmayapti.</string>
     <string name="libresetalllabels">Avval har bir yorliq uchun u bilan nima qilish kerakligini ko\'rsating.</string>
     <string name="photo">Foto</string>
     <string name="photomessage">Dexcom G7/ONE+ yoki Sibionics GS1 sensori data matrixini yoki mirror QR kodini skanerlang.</string>
     <string name="exchanges">Ma\'lumot almashish</string>
     <string name="dexfuture">Bashorat (Dexcom)</string>
-    <string name="initializing">Boshlanmoqda</string>
-    <string name="startjuggluco">Telefonda Juggluco ishlayaptimi?
-
-WIFI va Bluetooth yoqilganmi?</string>
     <string name="connected">Ulandi!</string>
     <string name="useclose">Yopish tugmasi</string>
     <string name="alarmclock">⏰</string>
@@ -376,12 +335,6 @@ WIFI va Bluetooth yoqilganmi?</string>
     <string name="autoqr">Avto QR</string>
     <string name="googlescan">Google skan</string>
     <string name="usedweight">OGOHLANTIRISH: og\'irlik (%.1f) 0 emas</string>
-    <string name="verylowglucose">" Juda PAST glyukoza!"</string>
-    <string name="veryhighglucose">" Juda YUQORI glyukoza!"</string>
-    <string name="verylowglucoseshort">" Juda PAST!"</string>
-    <string name="veryhighglucoseshort">" Juda YUQORI!"</string>
-    <string name="prelowglucose">" Tez orada PAST glyukoza!"</string>
-    <string name="prehighglucose">" Tez orada YUQORI glyukoza!"</string>
     <string name="verylowglucosealarm">Juda past glyukoza signali</string>
     <string name="veryhighglucosealarm">Juda yuqori glyukoza signali</string>
     <string name="prelowglucosealarm">Tez orada quyidan past bo\'lganda signal</string>
@@ -411,7 +364,6 @@ Endi transmitter data matrixini skanerlang."</string>
     <string name="calibrations">Kalibrlashlar</string>
     <string name="allvalues">Barcha qiymatlar</string>
     <string name="writedown">Yozib oling!</string>
-    <string name="switchtowatch">Almashtirish</string>
     <string name="last">"Oxirgi: "</string>
     <string name="bloodafter">"Faqat quyidagidan keyingi glyukoza o\'qishlarini qo\'shing: "</string>
     <string name="specifyblood">"Avval qon glyukozasi uchun yorliqni tanlang"</string>
@@ -442,8 +394,6 @@ Endi transmitter data matrixini skanerlang."</string>
     <string name="unpairfailed">" Juftlikni bekor qilish muvaffaqiyatsiz"</string>
     <string name="warmup">Qizish {0}</string>
     <string name="releasingsensor">Sensor bo\'shatilmoqda</string>
-    <string name="sensorreleased">Sensor bo\'shatildi</string>
-    <string name="releasefailed">Bo\'shatish muvaffaqiyatsiz</string>
     <string name="timedout">Vaqt tugadi</string>
     <string name="unpairing">"Juftlik bekor qilinmoqda "</string>
     <string name="unpairingwatch">"Soat juftligi bekor qilinmoqda "</string>
@@ -457,7 +407,6 @@ Endi transmitter data matrixini skanerlang."</string>
     <string name="clearing">"Tozalanmoqda "</string>
     <string name="clearsuccess">" Tozalash muvaffaqiyatli"</string>
     <string name="clearfailed">" Tozalash muvaffaqiyatsiz"</string>
-    <string name="sensors">Sensorlar</string>
     <string name="titlewebserverneed">Veb-server kerak</string>
     <string name="messagewebserverneed">Veb-serverni faollashtirish uchun chap menyu-&gt;Sozlamalar-&gt;Ma\'lumot almashish-&gt;Veb-server ga o\'ting</string>
     <string name="nostreamvalues">Oqim qiymatlari yo\'q</string>

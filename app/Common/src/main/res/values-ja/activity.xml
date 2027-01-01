@@ -4,11 +4,9 @@
     <string name="activity_export_extended">詳細</string>
     <string name="activity_details">アクティビティ</string>
     <string name="activity_retrieve">取得</string>
-    <string name="activity_permissions">権限</string>
     <string name="activity_history_granted">過去のデータへのアクセスが許可されています。</string>
     <string name="activity_history_missing">過去のデータへのアクセスが許可されていません。</string>
     <string name="activity_history_unavailable">過去のデータへのアクセスは利用できません。</string>
-    <string name="activity_measure_existing">インポート済みの値には、利用可能な場合、選択されたラベル、指標、丸め設定が適用されます。個別の編集は保持されます。</string>
     <string name="activity_round_to">丸め単位:</string>
     <string name="activity_round_to_invalid">1 や 0.1 など、正の丸め幅を入力してください</string>
     <string name="activity_from">取得開始日時</string>
@@ -36,10 +34,6 @@
     <string name="activity_remove_source">データ元を削除</string>
     <string name="activity_remove_source_confirm">このアクティビティのデータ元 %1$s を Juggluco から削除しますか？このデータ元のアクティビティおよび心拍数データは、今後の取得対象から除外されます。他のデータ元と Health Connect のデータは保持されます。</string>
     <string name="activity_mirrored">記録はミラーリング経由で受信するため、Health Connect からの取得は無効です。</string>
-    <string name="activity_source">データ元</string>
-    <string name="activity_heart_source">心拍数のデータ元</string>
-    <string name="activity_heart_used">概要に使用した心拍数のデータ元</string>
-    <string name="activity_source_deleted">このデータ元は Health Connect から削除されました</string>
     <string name="activity_not_returned">今回の Health Connect の取得結果には含まれていません</string>
     <string name="activity_excess">平均心拍数 − 安静時心拍数</string>
     <string name="activity_period_duration">%1$s – %2$s（継続時間: %3$s）</string>

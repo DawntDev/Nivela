@@ -1362,22 +1362,6 @@ high and you can schedule profiles to become active at certain times.</p>
 </h3>
 ]]>
 </string>
-<string name="flashpermission" >
-<![CDATA[
-<p><a href="https://www.juggluco.nl/Jugglucohelp/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/ar/flashpermission.html">ar</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/az/flashpermission.html">az</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/be/flashpermission.html">be</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/flashpermission.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/es/flashpermission.html">es</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fa/flashpermission.html">fa</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fr/flashpermission.html">fr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/hi/flashpermission.html">hi</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/it/flashpermission.html">it</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ja/flashpermission.html">ja</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ko/flashpermission.html">ko</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/flashpermission.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pl/flashpermission.html">pl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pt/flashpermission.html">pt</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ru/flashpermission.html">ru</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/tr/flashpermission.html">tr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uk/flashpermission.html">uk</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uz/flashpermission.html">uz</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/zh/flashpermission.html">zh</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/flashpermission.html?lang=en">en</a>&emsp;&emsp;</p><p style="line-height: 100%; margin-bottom: 0in">
-It is sometimes claimed that the use of the Flash light requires
-Camera permission on some smartphones. Because of that Juggluco asked
-for that permission in previous versions. On the phones tested this
-permission is not necessary and Juggluco doesn\'t ask for it anymore.
-If Flash doesn\'t work or your smartphone crashes or behaves strange
-when using Flash, you can try to turn it on.</p>
-<p style="line-height: 100%; margin-bottom: 0in">You can turn it off
-again in the Android settings for Juggluco.</p>
-<p style="line-height: 100%; margin-bottom: 0in"><br/>
-
-</p>
-]]>
-</string>
 <string name="nearbypermission" >
 <![CDATA[
 <p><a href="https://www.juggluco.nl/Jugglucohelp/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/ar/nearbypermission.html">ar</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/az/nearbypermission.html">az</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/be/nearbypermission.html">be</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/nearbypermission.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/es/nearbypermission.html">es</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fa/nearbypermission.html">fa</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fr/nearbypermission.html">fr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/hi/nearbypermission.html">hi</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/it/nearbypermission.html">it</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ja/nearbypermission.html">ja</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ko/nearbypermission.html">ko</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/nearbypermission.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pl/nearbypermission.html">pl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pt/nearbypermission.html">pt</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ru/nearbypermission.html">ru</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/tr/nearbypermission.html">tr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uk/nearbypermission.html">uk</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uz/nearbypermission.html">uz</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/zh/nearbypermission.html">zh</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nearbypermission.html?lang=en">en</a>&emsp;&emsp;</p><h1>NEARBY DEVICES permission</h1>
@@ -3415,68 +3399,6 @@ condition continues. For example when a low glucose alarm went off at
 the alarm is only generated again after 7:50.</p>
 <p><br/>
 <br/>
-
-</p>
-]]>
-</string>
-<string name="chatgpthelp" >
-<![CDATA[
-<p><a href="https://www.juggluco.nl/Jugglucohelp/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/az/chatgpthelp.html">az</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/chatgpthelp.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fa/chatgpthelp.html">fa</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/chatgpthelp.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/chatgpthelp.html?lang=en">en</a>&emsp;&emsp;</p><h1 class="western">ChatGPT</h1>
-<p style="line-height: 100%; margin-bottom: 0cm">Juggluco 11.3.0 and
-later use the Codex interface to allow users to talk to ChatGPT. You
-first need to “<i>Enable device code sign-in for Codex, Excel,
-PowerPoint, and Word</i>” in the ChatGPT settings, at the bottom of
-“<i>Security and Login</i>”. Thereafter, you can allow Juggluco
-to login via the standard Codex OpenAI login.</p>
-<p style="line-height: 100%; margin-bottom: 0cm">ChatGPT gets
-read-only access to Juggluco’s data. You can ask it questions, and
-it can generate answers in the following ways:</p>
-<ul>
-	<li><p style="line-height: 100%; margin-bottom: 0cm">A text answer;</p></li>
-	<li><p style="line-height: 100%; margin-bottom: 0cm">A curve
-	displaying certain data;</p></li>
-	<li><p style="line-height: 100%; margin-bottom: 0cm">Data can be
-	saved in a file;</p></li>
-	<li><p style="line-height: 100%; margin-bottom: 0cm"><span lang="en-US">Pages
-	added to the web server in Juggluco, so you can let ChatGPT make
-	additions to the web server if you have non-standard</span> <span lang="en-US">request
-	for the display of data.</span></p></li>
-</ul>
-<p style="line-height: 100%; margin-bottom: 0cm">ChatGPT can retrieve
-the following data:</p>
-<ul>
-	<li><p style="line-height: 100%; margin-bottom: 0cm">Sensors and
-	sensor types;</p></li>
-	<li><p style="line-height: 100%; margin-bottom: 0cm">Sensor data:
-	stream, history and scans;</p></li>
-	<li><p style="line-height: 100%; margin-bottom: 0cm">Entered numbers
-	(amounts);</p></li>
-	<li><p style="line-height: 100%; margin-bottom: 0cm">Meals;</p></li>
-	<li><p style="line-height: 100%; margin-bottom: 0cm">Activities
-	received from Health Connect;</p></li>
-	<li><p style="line-height: 100%; margin-bottom: 0cm">User defined
-	ingredients;</p></li>
-	<li><p style="line-height: 100%; margin-bottom: 0cm">The food
-	database in Juggluco;</p></li>
-	<li><p style="line-height: 100%; margin-bottom: 0cm">Knows of a lot
-	of settings in the app: Alarms, reminders, mirror, glucose meter
-	settings etc,</p></li>
-</ul>
-<p style="line-height: 100%; margin-bottom: 0cm">ChatGPT can be used
-to represent the data in Juggluco differently and to find or
-calculate something. You can also ask for help with Juggluco or tell
-it something about your diabetes management, but I don’t think that
-you will learn anything new, when you ask it for help with your
-diabetes management.</p>
-<p style="line-height: 100%; margin-bottom: 0cm">You can also ask
-ChatGPT to bring you to a certain time position of the curve. Thus,
-this interface is not absolutely read-only: it can change the screen
-position and add web pages to the web server in Juggluco. ChatGPT is
-often faster in answering the question by generating a JavaScript app
-added to the web server, than answering it directly. That has also
-the advantage that you create a more general web interface that can
-be applied to different time periods and other settings.</p>
-<p style="line-height: 100%; margin-bottom: 0cm"><br/>
 
 </p>
 ]]>

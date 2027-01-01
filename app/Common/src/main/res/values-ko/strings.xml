@@ -11,17 +11,11 @@
     <string name="error_nfc_device_not_supported">이 기기에는 NFC가 없어 스캔할 수 없습니다</string>
     <string name="error_nfc_disabled">NFC가 꺼져 있습니다. 기기 설정에서 켤 수 있습니다.</string>
 
-   <string name="kerfstok_missing_title">워치에 Kerfstok이 설치되어 있지 않습니다</string>
-    <string name="kerfstok_missing_message">워치에 Kerfstok이 설치되어 있지 않습니다. Garmin Connect IQ 스토어에서 받을 수 있습니다</string>
 
 
-    <string name="alarm_description">혈당이 너무 낮거나 너무 높음</string>
-    <string name="loss_description">Juggluco가 센서와의 연결을 잃음</string>
     <string name="numalarm_description">투여, 식사 또는 운동 알림</string>
     <string name="notification_description">현재 혈당값을 알림</string>
-    <string name="ongoing_description">실행 중인 프로그램</string>
     <string name="scan_permission">권한</string>
-    <string name="scanname">스캔</string>
     <string name="scansname">스캔</string>
     <string name="historyname">기록</string>
     <string name="streamname">스트림</string>
@@ -59,7 +53,6 @@
     <string name="alarms">알람</string>
     <string name="save">저장</string>
  <string name="addconnectionbutton">연결 추가</string>
- <string name="offtouch">터치로 끄기</string>
  <string name="glucosestatusbar">혈당 알림</string>
  <string name="lowglucosealarm">저혈당 알람</string>
  <string name="numlabel">"레이블: "</string>
@@ -84,8 +77,6 @@
  <string name="manuallyscale">수동 배율 조정 </string>
  <string name="time">시간</string>
  <string name="glucose">혈당</string>
- <string name="sensorviabluetooth">Bluetooth로 센서 연결</string>
- <string name="sensorviabluetoothon">미러가 아닌 기기에서 알람을 사용하려면 \'Bluetooth로 센서 연결\'을 켜야 합니다</string>
  <string name="setunitfirst">먼저 단위를 설정하십시오</string>
  <string name="numberlabels">입력값 레이블</string>
  <string name="colors">색상</string>
@@ -101,7 +92,6 @@
  <string name="invaliddays">\'은(는) 잘못되었습니다. 일수는 자연수여야 합니다.</string>
  <string name="summarygraph">요약 그래프</string>
  <string name="forget">주소 지우기</string>
- <string name="reenable">다시 활성화</string>
  <string name="failure_info">정보</string>
  <string name="last_failure">마지막 실패</string>
  <string name="last_success">마지막 성공</string>
@@ -111,9 +101,7 @@
  <string name="handshake">핸드셰이크</string>
  <string name="glucose_value">혈당값</string>
  <string name="info">정보</string>
- <string name="devicespecific">기기별 설정 지정</string>
  <string name="dozeupdate">절전 모드에서 업데이트</string>
- <string name="refresh">새로고침</string>
  <string name="sendqueue">전송 대기열</string>
  <string name="reinit">재초기화</string>
  <string name="watchappinstalled">워치에 워치 앱 설치됨</string>
@@ -152,7 +140,6 @@
  <string name="play">재생</string>
  <string name="defaultname">기본값</string>
  <string name="flash">플래시</string>
- <string name="permission">권한</string>
  <string name="shortcut">바로가기</string>
  <string name="value">값</string>
  <string name="nextpage">다음 페이지</string>
@@ -173,10 +160,6 @@
  <string name="connectwithsensor">센서 연결에 사용</string>
  <string name="exchangedata">데이터 교환에 사용</string>
  <string name="nonewvalue">"다음 시점 이후 새 값 없음: "</string>
- <string name="lowglucose">" 저혈당!"</string>
- <string name="highglucose">" 고혈당!"</string>
- <string name="lowglucoseshort">@string/lowglucose</string>
- <string name="highglucoseshort">@string/highglucose</string>
  <string name="sendto">보내기</string>
  <string name="resenddata">데이터 다시 보내기</string>
  <string name="minimum">최소</string>
@@ -190,7 +173,6 @@
     <string name="uselibreview">LibreView로 보내기</string>
     <string name="libreviewname">LibreView</string>
     <string name="sendnow">지금 보내기</string>
-    <string name="blueormirror">\'Bluetooth로 센서 연결\'을 켜거나 이 기기를 미러로 구성해야 합니다</string>
     <string name="vibrationname">진동</string>
     <string name="high_priority">터보</string>
     <string name="darkmode">다크 모드</string>
@@ -205,21 +187,15 @@
  <string name="getaccountidquestion">LibreView에서 계정 ID를 가져올까요?</string>
  <string name="getaccountidmessage">이 LibreView 계정의 Abbott Libre 3 앱으로 활성화한 Libre 3 센서를 사용하려면 계정 ID가 필요합니다.</string>
  <string name="deleteconnection">연결을 삭제할까요?</string>
- <string name="wakelock">WakeLock</string>
  <string name="wifi">Wi-Fi</string>
- <string name="heartrate">심박수</string>
  <string name="xdripbroadcast">xDrip 브로드캐스트</string>
- <string name="sensorpermission">센서 권한</string>
- <string name="sensorpermissionmessage">심박수를 표시하는 데 필요합니다. 기기 설정 → 앱 → 권한 → Juggluco에서 설정하십시오</string>
  <string name="floatglucose">플로팅 혈당</string>
  <string name="floatglucoseshort">@string/floatglucose</string>
 
  <string name="fontsize">글꼴 크기</string>
- <string name="fontsizeshort">@string/fontsize</string>
  <string name="fonttoolarge">글꼴 크기가 너무 큽니다. 최대=</string>
  <string name="foreground">전경</string>
  <string name="background">배경</string>
- <string name="backgroundshort">배경</string>
 
  <string name="transparent">투명</string>
  <string name="touchable">터치 가능</string>
@@ -269,8 +245,6 @@
     <string name="notsynced">동기화되지 않음</string>
  <string name="lossdata">기본값으로 설정하면 데이터가 손실될 수 있습니다.</string>
  <string name="defaults">기본값</string>
-    <string name="notify">알림</string>
- <string name="separate">별도</string>
     <string name="librecurrent">즉시</string>
     <string name="speed">속도</string>
  <string name="pitch">음높이</string>
@@ -293,7 +267,6 @@
  <string name="list">목록</string>
  <string name="statistics">통계</string>
  <string name="floatname">플로팅</string>
- <string name="last_scan">마지막 스캔</string>
     <string name="date">날짜</string>
  <string name="day_back">하루 전</string>
  <string name="day_later">하루 후</string>
@@ -335,7 +308,6 @@
  <string name="floatjuggluco">위에 표시</string>
  <string name="uploader">업로더</string>
  <string name="upload">업로드</string>
- <string name="sibionics">Sibionics</string>
  <string name="mmolL">mmol/L</string>
  <string name="mgdL">mg/dL</string>
  <string name="interval">간격</string>
@@ -349,25 +321,14 @@
 
  <string name="hour12">12시간제</string>
 <string name="complications">컴플리케이션</string>
-    <string name="colors_style_setting_description">워치 페이스 색상</string>
 
-   <string name="glucosenumbercomplicationlabel">혈당값</string>
-   <string name="glucosearrowcomplicationlabel">혈당 화살표</string>
-   <string name="glucosearrowvaluecomplicationlabel">값 + 화살표</string>
- <string name="glucosevalueiconcomplicationlabel">작은 혈당값</string>
- <string name="glucosearrowiconcomplicationlabel">작은 혈당 화살표</string>
- <string name="glucoseshortcomplicationlabel">작은 값 + 화살표</string>
 
-   <string name="text">텍스트</string>
-   <string name="arrow">화살표</string>
    <string name="notalldata">경고: “수신”이 설정되지 않았지만 일부 데이터 종류가 전송되지 않습니다.</string>
   <string name="libresetalllabels">먼저 각 레이블에 대해 어떻게 처리할지 지정하십시오.</string>
    <string name="photo">사진</string>
    <string name="photomessage">Dexcom G7/ONE+ 또는 Sibionics GS1 센서의 데이터 매트릭스나 미러 QR 코드를 스캔하십시오.</string>
    <string name="exchanges">데이터 교환</string>
    <string name="dexfuture">예측(Dexcom)</string>
-   <string name="initializing">초기화 중</string> 
-   <string name="startjuggluco">휴대전화에서 Juggluco가 실행 중입니까?\n\nWi-Fi와 Bluetooth가 켜져 있습니까?</string> 
    <string name="connected">연결됨!</string> 
    <string name="useclose">닫기 버튼</string> 
    <string name="alarmclock">\u23F0</string> 
@@ -392,14 +353,8 @@
     <string name="googlescan">Google 스캔</string>
     <string name="usedweight">경고: 가중치(%.1f)가 0이 아님</string>
 
- <string name="verylowglucose">" 매우 낮은 혈당!"</string>
- <string name="veryhighglucose">" 매우 높은 혈당!"</string>
 
- <string name="verylowglucoseshort">" 매우 낮음!"</string>
- <string name="veryhighglucoseshort">" 매우 높음!"</string>
 
- <string name="prelowglucose">" 곧 낮은 혈당!"</string>
- <string name="prehighglucose">" 곧 높은 혈당!"</string>
 
  <string name="verylowglucosealarm">매우 낮은 혈당 알람</string>
  <string name="veryhighglucosealarm">매우 높은 혈당 알람</string>
@@ -430,7 +385,6 @@
  <string name="calibrations">보정</string>
  <string name="allvalues">모든 값</string>
  <string name="writedown">적어 두십시오!</string>
- <string name="switchtowatch">전환</string>
  <string name="last">"마지막: "</string>
  <string name="bloodafter">"다음 시점 이후의 혈당 측정값만 추가: "</string>
  <string name="specifyblood">"먼저 혈당용 레이블을 선택하십시오"</string>
@@ -461,8 +415,6 @@
     <string name="unpairfailed">" 페어링 해제 실패"</string>
     <string name="warmup">준비 중 {0}</string>
     <string name="releasingsensor">센서 해제 중</string>
-    <string name="sensorreleased">센서 해제됨</string>
-    <string name="releasefailed">해제 실패</string>
     <string name="timedout">시간 초과</string>
     <string name="unpairing">"페어링 해제 중 "</string>
     <string name="unpairingwatch">"워치 페어링 해제 중 "</string>
@@ -476,12 +428,10 @@
     <string name="clearing">"지우는 중 "</string>
     <string name="clearsuccess">" 지우기 성공"</string>
     <string name="clearfailed">" 지우기 실패"</string>
-    <string name="sensors">센서</string>
     <string name="titlewebserverneed">웹 서버 필요</string>
     <string name="messagewebserverneed">웹 서버를 활성화하려면 왼쪽 메뉴→설정→데이터 교환→웹 서버로 이동하십시오</string>
     <string name="nostreamvalues">스트림 값 없음</string>
     <string name="nohistoryvalues">기록 값 없음</string>
-    <string name="jugglucoupdate">측정 경과 시간</string>
 
      <string name="retrieve">서버에서 가져오기</string>
      <string name="wrongcode">잘못된 QR 코드</string>

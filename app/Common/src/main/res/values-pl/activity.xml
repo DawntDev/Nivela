@@ -4,11 +4,9 @@
     <string name="activity_export_extended">Rozszerzony</string>
     <string name="activity_details">Aktywność</string>
     <string name="activity_retrieve">Pobierz</string>
-    <string name="activity_permissions">Uprawnienia</string>
     <string name="activity_history_granted">Przyznano dostęp do danych historycznych.</string>
     <string name="activity_history_missing">Nie przyznano dostępu do danych historycznych.</string>
     <string name="activity_history_unavailable">Dostęp do danych historycznych jest niedostępny.</string>
-    <string name="activity_measure_existing">Istniejące zaimportowane wartości korzystają z wybranej etykiety, miary i zaokrąglania, jeśli są dostępne. Indywidualne zmiany zostają zachowane.</string>
     <string name="activity_round_to">Zaokrąglij do:</string>
     <string name="activity_round_to_invalid">Wpisz dodatni krok zaokrąglania, np. 1 lub 0.1</string>
     <string name="activity_from">Pobieraj od</string>
@@ -36,10 +34,6 @@
     <string name="activity_remove_source">Usuń źródło</string>
     <string name="activity_remove_source_confirm">Usunąć %1$s jako źródło tej aktywności w Juggluco? Dane aktywności i tętna z tego źródła będą pomijane podczas kolejnych pobrań. Pozostałe źródła i dane Health Connect zostaną zachowane.</string>
     <string name="activity_mirrored">Pobieranie z Health Connect jest wyłączone, ponieważ wartości są odbierane przez synchronizację lustrzaną.</string>
-    <string name="activity_source">Źródło</string>
-    <string name="activity_heart_source">Źródło tętna</string>
-    <string name="activity_heart_used">Źródło tętna użyte w podsumowaniu</string>
-    <string name="activity_source_deleted">To źródło zostało usunięte z Health Connect</string>
     <string name="activity_not_returned">Brak w bieżącym pobraniu z Health Connect</string>
     <string name="activity_excess">Średnie tętno − tętno spoczynkowe</string>
     <string name="activity_period_duration">%1$s – %2$s (czas trwania: %3$s)</string>

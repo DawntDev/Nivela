@@ -11,17 +11,11 @@
     <string name="error_nfc_device_not_supported">Сканаванне немагчымае, на гэтай прыладзе няма NFC</string>
     <string name="error_nfc_disabled">NFC адключаны, вы можаце ўключыць яго ў наладах прылады.</string>
 
-   <string name="kerfstok_missing_title">Kerfstok не ўсталёўваецца на гадзіннік</string>
-    <string name="kerfstok_missing_message">Kerfstok не ўсталёўваецца на гадзіннік. Вы можаце набыць яго ў краме Garmin</string>
 
 
-    <string name="alarm_description">Занадта нізкі або занадта высокі ўзровень глюкозы</string>
-    <string name="loss_description">Juggluco страціў сувязь з датчыкам</string>
     <string name="numalarm_description">Напамін пра дозу, ежу або фізічныя практыкаванні</string>
     <string name="notification_description">Паведамляе бягучае значэнне глюкозы</string>
-    <string name="ongoing_description">Пастаянная праграма</string>
     <string name="scan_permission">Дазвол</string>
-    <string name="scanname">Cканаваць</string>
     <string name="scansname">Сканы</string>
     <string name="historyname">Гісторыя</string>
     <string name="streamname">Паток</string>
@@ -59,7 +53,6 @@
     <string name="alarms">Трывогі</string>
     <string name="save">Захаваць</string>
  <string name="addconnectionbutton">Дадаць злучэнне</string>
- <string name="offtouch">Выкл</string>
  <string name="glucosestatusbar">Глюкоза ў радку стану android</string>
  <string name="lowglucosealarm">Трывога нізкай глюкозы:</string>
  <string name="numlabel">"Этыкетка: "</string>
@@ -83,8 +76,6 @@
  <string name="manuallyscale">Уручную маштабаваць </string>
  <string name="time">Час</string>
  <string name="glucose">Глюкоза</string>
- <string name="sensorviabluetooth">Датчык праз bluetooth</string>
- <string name="sensorviabluetoothon">Для трывог у прыладах без люстэркаў павінен быць уключаны \'Датчык праз bluetooth\'</string>
  <string name="setunitfirst">Спачатку ўсталюйце адзінку</string>
  <string name="numberlabels">Нумарныя этыкеткі</string>
  <string name="colors">Колеры</string>
@@ -100,7 +91,6 @@
  <string name="invaliddays">\' не з\'яўляецца сапраўднай колькасцю дзён</string>
  <string name="summarygraph">Зводны графік</string>
  <string name="forget">Забыць</string>
- <string name="reenable">Паўторна ўключыць</string>
  <string name="failure_info">Інфармацыя</string>
  <string name="last_failure">Апошняя няўдача</string>
  <string name="last_success">Апошні поспех</string>
@@ -110,9 +100,7 @@
  <string name="handshake">Поціск рукі</string>
  <string name="glucose_value">Значэнне глюкозы</string>
  <string name="info">Інфармацыя</string>
- <string name="devicespecific">Усталюйце налады для канкрэтнай прылады</string>
  <string name="dozeupdate">Абнаўленне ў рэжыме дрымоты</string>
- <string name="refresh">Абнавіць</string>
  <string name="sendqueue">Адправіць чаргу</string>
  <string name="reinit">Паўторная ініцыялізацыя</string>
  <string name="watchappinstalled">Прыкладанне усталяванае на гадзінніку</string>
@@ -151,7 +139,6 @@
  <string name="play">Граць</string>
  <string name="defaultname">Па змаўчанні</string>
  <string name="flash">Успышка</string>
- <string name="permission">Дазвол</string>
  <string name="shortcut">Ярлык</string>
  <string name="value">Значэнне</string>
  <string name="nextpage">Наступная старонка</string>
@@ -172,8 +159,6 @@
  <string name="connectwithsensor">Каб злучыцца з датчыкам</string>
  <string name="exchangedata">Для абмену дадзенымі</string>
  <string name="nonewvalue">"Няма новага значэння "</string>
- <string name="lowglucose">" Нізкі ўзровень глюкозы!"</string>
- <string name="highglucose">" Высокі ўзровень глюкозы!"</string>
  <string name="sendto">Адправіць</string>
  <string name="resenddata">Адправіць даныя паўторна</string>
  <string name="minimum">Мінімум</string>
@@ -181,15 +166,12 @@
  <string name="duractionsec">Працягласць (сек):</string>
  <string name="duraction">Працягласць:</string>
  <string name="sec">сек</string>
- <string name="lowglucoseshort">" Нізкі ўзровень глюкозы!"</string>
- <string name="highglucoseshort">" Высокі ўзровень глюкозы!"</string>
  <string name="notentered">" не ўвайшлі"</string>
  <string name="spacedand">" і "</string>
     <string name="disturb">Турбаваць</string>
     <string name="uselibreview">Адправіць у Libreview</string>
     <string name="libreviewname">Libreview</string>
     <string name="sendnow">Адправіць зараз</string>
-    <string name="blueormirror">"Датчык праз Bluetooth" павінен быць уключаны або гэта павінна быць настроена як люстэрка</string>
     <string name="vibrationname">Вібрацыя</string>
     <string name="high_priority">Турба</string>
     <string name="darkmode">Dark mode</string>
@@ -204,12 +186,8 @@
  <string name="getaccountidquestion">Атрымайце ідэнтыфікатар уліковага запісу (ID) з Libreview?</string>
  <string name="getaccountidmessage">Ідэнтыфікатар уліковага запісу (ID) неабходны для выкарыстання датчыкаў Libre3, якія актывуюцца з дапамогай праграмы Abbotts Libre3 з гэтым уліковым запісам Libreview.</string>
  <string name="deleteconnection">Выдаліць злучэнне?</string>
- <string name="wakelock">Блакаванне абуджэння</string>
  <string name="wifi">Wifi</string>
- <string name="heartrate">Пульс</string>
  <string name="xdripbroadcast">Tрансляцыя ў AAPS</string>
- <string name="sensorpermission">Для адлюстравання пульса неабходны дазвол датчыкаў</string>
- <string name="sensorpermissionmessage">Усталюйце гэта ў Наладах прылады, Праграмах, Дазволах, Juggluco</string>
  <string name="floatglucose">Плав. глюкоза</string>
  <string name="floatglucoseshort">@string/floatglucose</string>
 
@@ -217,7 +195,6 @@
  <string name="fonttoolarge">Памер шрыфта занадта вялікі: max=</string>
  <string name="foreground">Пярэдні план</string>
  <string name="background">Фон</string>
- <string name="backgroundshort">Фон-</string>
 
  <string name="transparent">Празрысты</string>
  <string name="touchable">Дакранальны</string>
@@ -267,8 +244,6 @@
     <string name="notsynced">Не сінхранізавана</string>
  <string name="lossdata">Вызначэнне значэнняў па змаўчанні можа прывесці да страты даных.</string>
  <string name="defaults">Па змаўчанні</string>
-    <string name="notify">Апавясціць</string>
- <string name="separate">Раздзяліць</string>
     <string name="librecurrent">неадкладна</string>
     <string name="USE_ALARM">Трывога ёсць трывога</string>
  <string name="speed">Хуткасць</string>
@@ -292,7 +267,6 @@
 <string name="list">Спіс</string>
 <string name="statistics">Статыстыка</string>
 <string name="floatname">Парыць</string>
-<string name="last_scan">Апошняе скан.</string>
 <string name="date">Дата</string>
 <string name="day_back">Дзень назад</string>
 <string name="day_later">Праз дзень</string>
@@ -332,7 +306,6 @@
  <string name="changestartbutton">Пачатак змены</string>
  <string name="floatjuggluco">Вышэй</string>
  <string name="uploader">Загрузнік</string>
- <string name="sibionics">Sibionics</string>
  <string name="mmolL">mmol/L</string>
  <string name="mgdL">mg/dL</string>
  <string name="interval">Інтэрвал</string>

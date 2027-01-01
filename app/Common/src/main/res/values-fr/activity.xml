@@ -4,11 +4,9 @@
     <string name="activity_export_extended">Étendu</string>
     <string name="activity_details">Activité</string>
     <string name="activity_retrieve">Récupérer</string>
-    <string name="activity_permissions">Autorisations</string>
     <string name="activity_history_granted">Accès aux données historiques accordé.</string>
     <string name="activity_history_missing">Accès aux données historiques non accordé.</string>
     <string name="activity_history_unavailable">Accès aux données historiques indisponible.</string>
-    <string name="activity_measure_existing">Les quantités déjà importées utilisent, si disponibles, l’étiquette, la mesure et l’arrondi sélectionnés. Les modifications individuelles sont conservées.</string>
     <string name="activity_round_to">Arrondir à :</string>
     <string name="activity_round_to_invalid">Saisissez un pas d’arrondi positif, par exemple 1 ou 0.1</string>
     <string name="activity_from">Récupérer à partir de</string>
@@ -36,10 +34,6 @@
     <string name="activity_remove_source">Supprimer la source</string>
     <string name="activity_remove_source_confirm">Supprimer %1$s comme source de cette activité dans Juggluco ? Les données d’activité et de fréquence cardiaque de cette source seront exclues des futures récupérations. Les autres sources et les données Health Connect seront conservées.</string>
     <string name="activity_mirrored">La récupération depuis Health Connect est désactivée, car les quantités sont reçues par synchronisation miroir.</string>
-    <string name="activity_source">Source</string>
-    <string name="activity_heart_source">Source de fréquence cardiaque</string>
-    <string name="activity_heart_used">Source de fréquence cardiaque utilisée pour le résumé</string>
-    <string name="activity_source_deleted">Cette source a été supprimée dans Health Connect</string>
     <string name="activity_not_returned">Absente de la récupération actuelle de Health Connect</string>
     <string name="activity_excess">FC moyenne − FC au repos</string>
     <string name="activity_period_duration">%1$s – %2$s (durée : %3$s)</string>

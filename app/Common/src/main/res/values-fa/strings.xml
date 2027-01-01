@@ -12,17 +12,11 @@
     <string name="error_nfc_device_not_supported">اسکن ممکن نیست؛ این دستگاه NFC ندارد</string>
     <string name="error_nfc_disabled">NFC خاموش است. می‌توانید آن را از تنظیمات دستگاه روشن کنید.</string>
 
-   <string name="kerfstok_missing_title">Kerfstok روی ساعت نصب نیست</string>
-    <string name="kerfstok_missing_message">Kerfstok روی ساعت نصب نیست. می‌توانید آن را از فروشگاه Garmin Connect IQ دریافت کنید.</string>
 
 
-    <string name="alarm_description">گلوکز بسیار پایین یا بسیار بالا</string>
-    <string name="loss_description">ارتباط Juggluco با حسگر قطع شده است</string>
     <string name="numalarm_description">یادآوری برای تزریق، غذاخوردن یا ورزش</string>
     <string name="notification_description">مقدار کنونی گلوکز را در اعلان نمایش می‌دهد</string>
-    <string name="ongoing_description">برنامه در حال اجراست</string>
     <string name="scan_permission">مجوز</string>
-    <string name="scanname">اسکن</string>
     <string name="scansname">اسکن‌ها</string>
     <string name="historyname">تاریخچه</string>
     <string name="streamname">داده‌های پیوسته</string>
@@ -60,7 +54,6 @@
     <string name="alarms">هشدارها</string>
     <string name="save">ذخیره</string>
  <string name="addconnectionbutton">افزودن اتصال</string>
- <string name="offtouch">غیرفعال‌کردن لمس</string>
  <string name="glucosestatusbar">اعلان گلوکز</string>
  <string name="lowglucosealarm">هشدار افت گلوکز</string>
  <string name="numlabel">برچسب:</string>
@@ -85,8 +78,6 @@
  <string name="manuallyscale">مقیاس‌بندی دستی</string>
  <string name="time">زمان</string>
  <string name="glucose">گلوکز</string>
- <string name="sensorviabluetooth">حسگر از طریق بلوتوث</string>
- <string name="sensorviabluetoothon">برای هشدار در دستگاهی که آینه نیست، باید «حسگر از طریق بلوتوث» روشن باشد</string>
  <string name="setunitfirst">ابتدا واحد را انتخاب کنید</string>
  <string name="numberlabels">برچسب‌های مقدارها</string>
  <string name="colors">رنگ‌ها</string>
@@ -102,7 +93,6 @@
  <string name="invaliddays">نامعتبر است. تعداد روزها باید عدد طبیعی باشد.</string>
  <string name="summarygraph">نمودار خلاصه</string>
  <string name="forget">فراموش‌کردن</string>
- <string name="reenable">فعال‌سازی دوباره</string>
  <string name="failure_info">اطلاعات</string>
  <string name="last_failure">آخرین خطا</string>
  <string name="last_success">آخرین موفقیت</string>
@@ -112,9 +102,7 @@
  <string name="handshake">دست‌دهی</string>
  <string name="glucose_value">مقدار گلوکز</string>
  <string name="info">اطلاعات</string>
- <string name="devicespecific">تنظیم ویژهٔ دستگاه</string>
  <string name="dozeupdate">به‌روزرسانی در حالت Doze</string>
- <string name="refresh">تازه‌سازی</string>
  <string name="sendqueue">صف ارسال</string>
  <string name="reinit">راه‌اندازی مجدد اتصال</string>
  <string name="watchappinstalled">برنامهٔ ساعت روی ساعت نصب است</string>
@@ -153,7 +141,6 @@
  <string name="play">پخش</string>
  <string name="defaultname">پیش‌فرض</string>
  <string name="flash">چشمک</string>
- <string name="permission">مجوز</string>
  <string name="shortcut">میان‌بر</string>
  <string name="value">مقدار</string>
  <string name="nextpage">صفحهٔ بعد</string>
@@ -174,10 +161,6 @@
  <string name="connectwithsensor">برای اتصال به حسگر اجرا می‌شود</string>
  <string name="exchangedata">برای تبادل داده اجرا می‌شود</string>
  <string name="nonewvalue">از این زمان مقدار جدیدی نرسیده است:</string>
- <string name="lowglucose"> افت گلوکز!</string>
- <string name="highglucose"> افزایش گلوکز!</string>
- <string name="lowglucoseshort">@string/lowglucose</string>
- <string name="highglucoseshort">@string/highglucose</string>
  <string name="sendto">ارسال به</string>
  <string name="resenddata">ارسال دوبارهٔ داده‌ها</string>
  <string name="minimum">کمینه</string>
@@ -191,7 +174,6 @@
     <string name="uselibreview">ارسال به LibreView</string>
     <string name="libreviewname">LibreView</string>
     <string name="sendnow">هم‌اکنون ارسال کن</string>
-    <string name="blueormirror">«حسگر از طریق بلوتوث» باید روشن باشد یا این دستگاه به‌صورت آینه پیکربندی شود</string>
     <string name="vibrationname">لرزش</string>
     <string name="high_priority">توربو</string>
     <string name="darkmode">حالت تیره</string>
@@ -206,21 +188,15 @@
  <string name="getaccountidquestion">شناسهٔ حساب از LibreView دریافت شود؟</string>
  <string name="getaccountidmessage">برای استفاده از حسگرهای Libre 3 که با برنامهٔ Libre 3 شرکت Abbott و این حساب LibreView فعال شده‌اند، شناسهٔ حساب لازم است.</string>
  <string name="deleteconnection">اتصال حذف شود؟</string>
- <string name="wakelock">قفل بیدارباش</string>
  <string name="wifi">وای‌فای</string>
- <string name="heartrate">ضربان قلب</string>
  <string name="xdripbroadcast">انتشار پیام xDrip</string>
- <string name="sensorpermission">مجوز حسگرها</string>
- <string name="sensorpermissionmessage">برای نمایش ضربان قلب لازم است. آن را در «تنظیمات دستگاه ← برنامه‌ها ← مجوزها ← Juggluco» فعال کنید</string>
  <string name="floatglucose">نمایش شناور گلوکز</string>
  <string name="floatglucoseshort">@string/floatglucose</string>
 
  <string name="fontsize">اندازهٔ قلم</string>
- <string name="fontsizeshort">@string/fontsize</string>
  <string name="fonttoolarge">اندازهٔ قلم بیش‌ازحد بزرگ است؛ حداکثر=</string>
  <string name="foreground">رنگ پیش‌زمینه</string>
  <string name="background">رنگ پس‌زمینه</string>
- <string name="backgroundshort">پس‌زمینه</string>
 
  <string name="transparent">شفاف</string>
  <string name="touchable">قابل لمس</string>
@@ -271,8 +247,6 @@
     <string name="notsynced">همگام نشده است</string>
  <string name="lossdata">بازگرداندن پیش‌فرض‌ها ممکن است موجب ازدست‌رفتن داده‌ها شود.</string>
  <string name="defaults">پیش‌فرض‌ها</string>
-    <string name="notify">اعلان</string>
- <string name="separate">جداگانه</string>
     <string name="librecurrent">فوری</string>
     <string name="speed">سرعت</string>
  <string name="pitch">زیر و بمی صدا</string>
@@ -295,7 +269,6 @@
  <string name="list">فهرست</string>
  <string name="statistics">آمار</string>
  <string name="floatname">نمایش شناور</string>
- <string name="last_scan">آخرین اسکن</string>
     <string name="date">تاریخ</string>
  <string name="day_back">روز قبل</string>
  <string name="day_later">روز بعد</string>
@@ -337,7 +310,6 @@
  <string name="floatjuggluco">بالای برنامه‌های دیگر</string>
  <string name="uploader">بارگذار</string>
  <string name="upload">بارگذاری</string>
- <string name="sibionics">Sibionics</string>
  <string name="mmolL">mmol/L</string>
  <string name="mgdL">mg/dL</string>
  <string name="interval">فاصلهٔ زمانی</string>
@@ -351,25 +323,14 @@
 
  <string name="hour12">۱۲ ساعته</string>
 <string name="complications">اجزای صفحهٔ ساعت</string>
-    <string name="colors_style_setting_description">رنگ صفحهٔ ساعت</string>
 
-   <string name="glucosenumbercomplicationlabel">مقدار گلوکز</string>
-   <string name="glucosearrowcomplicationlabel">پیکان روند گلوکز</string>
-   <string name="glucosearrowvaluecomplicationlabel">مقدار و پیکان</string>
- <string name="glucosevalueiconcomplicationlabel">مقدار کوچک گلوکز</string>
- <string name="glucosearrowiconcomplicationlabel">پیکان کوچک گلوکز</string>
- <string name="glucoseshortcomplicationlabel">مقدار و پیکان کوچک</string>
 
-   <string name="text">متن</string>
-   <string name="arrow">پیکان</string>
    <string name="notalldata">هشدار: «دریافت از» تنظیم نشده، اما بعضی انواع داده‌ها ارسال نمی‌شوند.</string>
   <string name="libresetalllabels">ابتدا مشخص کنید با هر برچسب چه کاری انجام شود.</string>
    <string name="photo">عکس</string>
    <string name="photomessage">کد ماتریسی حسگر Dexcom G7/ONE+ یا Sibionics GS1 یا کد QR آینه‌سازی را اسکن کنید.</string>
    <string name="exchanges">تبادل داده</string>
    <string name="dexfuture">پیش‌بینی (Dexcom)</string>
-   <string name="initializing">در حال راه‌اندازی اولیه</string> 
-   <string name="startjuggluco">آیا Juggluco روی تلفن اجرا می‌شود؟\n\nآیا وای‌فای و بلوتوث روشن‌اند؟</string> 
    <string name="connected">متصل شد!</string> 
    <string name="useclose">دکمهٔ بستن</string> 
    <string name="alarmclock">⏰</string> 
@@ -394,14 +355,8 @@
     <string name="googlescan">اسکن Google</string>
     <string name="usedweight">هشدار: وزن (%.1f) صفر نیست</string>
 
- <string name="verylowglucose"> گلوکز بسیار پایین!</string>
- <string name="veryhighglucose"> گلوکز بسیار بالا!</string>
 
- <string name="verylowglucoseshort"> بسیار پایین!</string>
- <string name="veryhighglucoseshort"> بسیار بالا!</string>
 
- <string name="prelowglucose"> به‌زودی گلوکز پایین می‌آید!</string>
- <string name="prehighglucose"> به‌زودی گلوکز بالا می‌رود!</string>
 
  <string name="verylowglucosealarm">هشدار افت شدید گلوکز</string>
  <string name="veryhighglucosealarm">هشدار افزایش شدید گلوکز</string>
@@ -432,7 +387,6 @@
  <string name="calibrations">کالیبراسیون‌ها</string>
  <string name="allvalues">همهٔ مقدارها</string>
  <string name="writedown">یادداشت کنید!</string>
- <string name="switchtowatch">انتقال به ساعت</string>
  <string name="last">آخرین:</string>
  <string name="bloodafter">فقط اندازه‌گیری‌های گلوکز پس از این زمان اضافه شوند:</string>
  <string name="specifyblood">ابتدا برچسب اندازه‌گیری گلوکز خون را انتخاب کنید</string>
@@ -463,8 +417,6 @@
     <string name="unpairfailed"> لغو جفت‌سازی ناموفق بود</string>
     <string name="warmup">گرم‌شدن {0}</string>
     <string name="releasingsensor">در حال آزادکردن حسگر</string>
-    <string name="sensorreleased">حسگر آزاد شد</string>
-    <string name="releasefailed">آزادسازی ناموفق بود</string>
     <string name="timedout">زمان به پایان رسید</string>
     <string name="unpairing">در حال لغو جفت‌سازی</string>
     <string name="unpairingwatch">در حال لغو جفت‌سازی ساعت</string>
@@ -478,12 +430,10 @@
     <string name="clearing">در حال پاک‌سازی</string>
     <string name="clearsuccess"> پاک‌سازی موفق بود</string>
     <string name="clearfailed"> پاک‌سازی ناموفق بود</string>
-    <string name="sensors">حسگرها</string>
     <string name="titlewebserverneed">وب‌سرور لازم است</string>
     <string name="messagewebserverneed">برای فعال‌کردن وب‌سرور به «منوی چپ ← تنظیمات ← تبادل داده ← وب‌سرور» بروید</string>
     <string name="nostreamvalues">هیچ مقداری در «داده‌های پیوسته» نیست</string>
     <string name="nohistoryvalues">هیچ مقداری در «تاریخچه» نیست</string>
-    <string name="jugglucoupdate">خواندن طول عمر</string>
 
      <string name="retrieve">دریافت از سرور</string>
      <string name="wrongcode">کد QR نادرست است</string>
@@ -550,20 +500,10 @@
     <string name="garmin_app_device_row">%1$s - %2$s - %3$s</string>
     <string name="garmin_app_unconfirmed">%1$s (نصب تأیید نشده است)</string>
     <string name="garmin_app_sensor_assigned">پیش از تغییر برنامه، در Kerfstok فعلی دستگاه «تلفن» را انتخاب کنید.</string>
-    <string name="garmin_libre2_open_app">برنامهٔ Libre 2 Kerfstok را روی ساعت انتخاب‌شده باز کنید و ساعت را نزدیک نگه دارید.</string>
-    <string name="garmin_libre2_backend_required">انتقال Libre 2 به ساعت به نسخه‌ای از Juggluco با پردازشگر مستقل و بومی Libre 2 نیاز دارد.</string>
-    <string name="garmin_libre2_need_sensor">حسگر Libre 2 را با Juggluco اسکن کنید و پیش از انتقال، منتظر یک خوانش بلوتوثی بمانید.</string>
-    <string name="garmin_libre2_busy">از قبل یک حسگر Libre 2 به ساعت اختصاص یافته است؛ نخست آن حسگر را به تلفنش بازگردانید.</string>
-    <string name="garmin_libre2_other_watch">Libre 2 به ساعت Garmin دیگری اختصاص یافته است. برای بازگرداندن حسگر به تلفن، آن ساعت را انتخاب کنید.</string>
-    <string name="garmin_libre2_release_libre3">پیش از اختصاص Libre 2، حسگر Libre 3 این ساعت را به تلفن بازگردانید.</string>
-    <string name="garmin_libre2_provisioning">در حال ارسال تنظیمات %1$s. برنامهٔ Libre 2 Kerfstok را باز نگه دارید.</string>
-    <string name="garmin_libre2_assigned">%1$s به این ساعت اختصاص یافت.</string>
-    <string name="garmin_libre2_releasing">در انتظار آزادسازی %1$s از سوی ساعت. برنامهٔ Libre 2 Kerfstok را باز نگه دارید.</string>
     <string name="garmin_app_id_button" translatable="false">شناسه</string>
     <string name="garmin_id_length">شناسه باید ۳۲ نویسه داشته باشد (اکنون %1$d)</string>
     <string name="garmin_id_change_failed">تغییر شناسه ناموفق بود</string>
     <string name="garmin_select_device">ابتدا یک دستگاه Garmin انتخاب کنید</string>
-    <string name="garmin_already_numbers_device">%1$s از قبل دستگاه ثبت مقدارهاست</string>
     <string name="garmin_change_numbers_title">دستگاه ثبت مقدارها تغییر کند؟</string>
     <string name="garmin_change_numbers_message">دستگاه ثبت مقدارها از %1$s به %2$s تغییر کند؟\n\nممکن است حجم زیادی از عددهای ذخیره‌شده همگام‌سازی شود. پس از آن دیگر نمی‌توان از دستگاه قبلی برای ثبت مقدارها استفاده کرد.</string>
     <string name="garmin_change">تغییر</string>
@@ -571,7 +511,6 @@
     <string name="garmin_connect" translatable="false">Garmin Connect</string>
     <string name="garmin_none">هیچ‌کدام</string>
 
-    <string name="garmin_device_row">%1$s - %2$s</string>
     <string name="garmin_connection_status">%1$s</string>
     <string name="garmin_kerfstok_status">Kerfstok: %1$s</string>
     <string name="garmin_last_confirmed_reply">آخرین پاسخ تأییدشده: %1$s</string>
@@ -647,7 +586,6 @@
         <item>باتری کم</item>
         <item>خطا</item>
     </string-array>
-    <string name="garmin_alarm_vibration">لرزش</string>
     <string name="garmin_alarm_saved">روی ساعت ذخیره شد</string>
     <string name="garmin_alarm_waiting">روی تلفن ذخیره شد؛ در انتظار ساعت</string>
     <string name="garmin_alarm_open">برای اعمال این تنظیمات، نسخهٔ به‌روزشدهٔ Libre 3 Kerfstok را باز کنید.</string>

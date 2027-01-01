@@ -11,17 +11,11 @@
     <string name="error_nfc_device_not_supported">Tarama mümkün değil, bu cihazda NFC yok.</string>
     <string name="error_nfc_disabled">NFC devre dışı, cihaz ayarlarından etkinleştirebilirsiniz.</string>
 
-   <string name="kerfstok_missing_title">Kerfstok saate yüklenmiyor.</string>
-    <string name="kerfstok_missing_message">Kerfstok saate yüklenmiyor. Garmin Connect IQ mağazasından alabilirsiniz.</string>
 
 
-    <string name="alarm_description">Çok düşük veya çok yüksek glikoz</string>
-    <string name="loss_description">Juggluco sensörle bağlantıyı kaybetti.</string>
     <string name="numalarm_description">Hatırlatıcı: Doz, yemek veya egzersiz</string>
     <string name="notification_description">Mevcut glikoz değerini bildirir.</string>
-    <string name="ongoing_description">Devam eden program</string>
     <string name="scan_permission">İzin</string>
-    <string name="scanname">Tarama</string>
     <string name="scansname">Taramalar</string>
     <string name="historyname">Geçmiş</string>
     <string name="streamname">Akış</string>
@@ -58,7 +52,6 @@
     <string name="alarms">Alarmlar</string>
     <string name="save">Kaydet</string>
  <string name="addconnectionbutton">Bağlantı Ekle</string>
- <string name="offtouch">Dokunmayı Kapat</string>
  <string name="glucosestatusbar">Glikoz Bildirimi</string>
  <string name="lowglucosealarm">Düşük Glikoz Alarmı</string>
  <string name="numlabel">"Etiket: "</string>
@@ -83,8 +76,6 @@
  <string name="manuallyscale">El ile ölçeklendirin </string>
  <string name="time">Zaman</string>
  <string name="glucose">Glikoz</string>
- <string name="sensorviabluetooth">Bluetooth üzerinden sensör</string>
- <string name="sensorviabluetoothon">Klon olmayan cihazlardaki alarmlar için \'Bluetooth üzerinden sensör\' Açık olmalı</string>
  <string name="setunitfirst">Önce birimi ayarlayın</string>
  <string name="numberlabels">Sayı Etiketi</string>
  <string name="colors">Renkler</string>
@@ -100,7 +91,6 @@
  <string name="invaliddays">\' Geçersiz. Günler doğal sayı olmalı.</string>
  <string name="summarygraph">Özet Grafiği</string>
  <string name="forget">Unut</string>
- <string name="reenable">Yeniden Etkinleştir</string>
  <string name="failure_info">Bilgi</string>
  <string name="last_failure">Son Hata</string>
  <string name="last_success">Son Başarı</string>
@@ -110,9 +100,7 @@
  <string name="handshake">Handshake</string>
  <string name="glucose_value">Glikoz Değeri</string>
  <string name="info">Bilgi</string>
- <string name="devicespecific">Cihaz ayarını yapın.</string>
  <string name="dozeupdate">Uyku Modunda güncelle</string>
- <string name="refresh">Yenile</string>
  <string name="sendqueue">Kuyruğa gönder</string>
  <string name="reinit">Yeniden Başlat</string>
  <string name="watchappinstalled">Saat uygulaması yüklendi</string>
@@ -151,7 +139,6 @@
  <string name="play">Oynat</string>
  <string name="defaultname">Varsayılan</string>
  <string name="flash">Flaş</string>
- <string name="permission">İzin</string>
  <string name="shortcut">Kısayol</string>
  <string name="value">Değer</string>
  <string name="nextpage">Sonraki Sayfa</string>
@@ -172,8 +159,6 @@
  <string name="connectwithsensor">Sensöre bağlanmaya çalışılıyor</string>
  <string name="exchangedata">Veri alışverişi için çalışıyor</string>
  <string name="nonewvalue">"Veri yok. Son veri zamanı:"</string>
- <string name="lowglucose">" Düşük Glikoz!"</string>
- <string name="highglucose">" Yüksek Glikoz!"</string>
  <string name="sendto">Gönder</string>
  <string name="resenddata">Verileri yeniden gönder</string>
  <string name="minimum">En az</string>
@@ -181,15 +166,12 @@
  <string name="duractionsec">Süre (san):</string>
  <string name="duraction">Süre:</string>
  <string name="sec">san</string>
- <string name="lowglucoseshort">" Düşük Glikoz!"</string>
- <string name="highglucoseshort">" Yüksek Glikoz!"</string>
  <string name="notentered">" girilmedi"</string>
  <string name="spacedand">" ve "</string>
     <string name="disturb">Rahatsız Etme</string>
     <string name="uselibreview">Libreview’e Gönder</string>
     <string name="libreviewname">Libreview</string>
     <string name="sendnow">Şimdi gönder</string>
-    <string name="blueormirror">"Bluetooth üzerinden sensör" açılmalı ya da bu bir klon olarak yapılandırılmalıdır</string>
     <string name="vibrationname">Titreşim</string>
     <string name="high_priority">Turbo</string>
     <string name="darkmode">Koyu Mod</string>
@@ -204,19 +186,14 @@
  <string name="getaccountidquestion">Libreview\'den Hesap Kimliği alınsın mı?</string>
  <string name="getaccountidmessage">Abbotts Libre 3 uygulamasıyla etkinleştirilen Libre 3 sensörlerini, bu Libreview hesabıyla kullanmak için Hesap Kimliği gereklidir.</string>
  <string name="deleteconnection">Bağlantı silinsin mi?</string>
- <string name="wakelock">Uyandırma Kilidi</string>
  <string name="wifi">Wifi</string>
- <string name="heartrate">Kalp atış hızı</string>
  <string name="xdripbroadcast">xDrip Yayını</string>
- <string name="sensorpermission">Sensör izni</string>
- <string name="sensorpermissionmessage">Kalp atış hızının görüntülenmesi gerekiyor. Buradan ayarlayın: Cihaz Ayarları, Uygulamalar, Uygulama İzinleri, Juggluco</string>
  <string name="floatglucose">Yüzen Glikoz</string>
 
  <string name="fontsize">Yazı Boyutu</string>
  <string name="fonttoolarge">Yazı boyutu çok büyük: max=</string>
  <string name="foreground">Ön Plan</string>
  <string name="background">Arka Plan</string>
- <string name="backgroundshort">Arka-</string>
 
  <string name="transparent">Şeffaf</string>
  <string name="touchable">Dokunulabilir</string>
@@ -267,8 +244,6 @@
     <string name="notsynced">Senkronize edilemedi</string>
  <string name="lossdata">Varsayılan ayarlara dönmek veri kaybına yol açabilir.</string>
  <string name="defaults">Varsayılan</string>
-    <string name="notify">Bildir</string>
- <string name="separate">Ayır</string>
     <string name="librecurrent">Hemen</string>
     <string name="USE_ALARM">Alarmı Cihazdan Ayarla</string>
     <string name="speed">Hız</string>
@@ -292,7 +267,6 @@
  <string name="list">Liste</string>
  <string name="statistics">İstatistikler</string>
  <string name="floatname">Yüzen Glikoz</string>
- <string name="last_scan">Son Tarama</string>
     <string name="date">Tarih</string>
  <string name="day_back">Önceki Gün</string>
  <string name="day_later">Sonraki Gün</string>
@@ -333,7 +307,6 @@
  <string name="floatjuggluco">Üstte</string>
  <string name="uploader">Karşıya Yükleyici</string>
  <string name="upload">Karşıya Yükle</string>
- <string name="sibionics">Sibionics</string>
  <string name="mmolL">mmol/L</string>
  <string name="mgdL">mg/dL</string>
  <string name="interval">Aralık</string>
@@ -345,20 +318,12 @@
 
  <string name="hour12">12h</string>
 <string name="complications">Komplikasyonlar</string>
-    <string name="colors_style_setting_description">Saat yüzü rengi</string>
-   <string name="glucosenumbercomplicationlabel">Glikoz değeri</string>
-   <string name="glucosearrowcomplicationlabel">Glikoz yönü</string>
-   <string name="glucosearrowvaluecomplicationlabel">Değer + Yön oku</string>
-   <string name="text">Metin</string>
-   <string name="arrow">Yön oku</string>
    <string name="notalldata">UYARI: “Alıcı” işaretlenmemiş, bazı veri türleri gönderilmiyor.</string>
   <string name="libresetalllabels">Öncelikle her etiket için ne yapılması gerektiğini belirtin.</string>
    <string name="photo">Fotoğraf</string>
    <string name="photomessage">Dexcom G7 veya Sibionics (Çin) sensörünün veri matrisini (karekodunu) tarayın.</string>
    <string name="exchanges">Veri Değişimi</string>
    <string name="dexfuture">Tahmin (Dexcom)</string>
-   <string name="initializing">Başlatılıyor</string> 
-   <string name="startjuggluco">Juggluco telefonda çalışıyor mu?\n\nWIFI ve Bluetooth etkin mi?</string> 
    <string name="connected">Bağlandı!</string> 
    <string name="useclose">Kapatma tuşu</string> 
    <string name="filesize">Dosya Boyutu</string> 

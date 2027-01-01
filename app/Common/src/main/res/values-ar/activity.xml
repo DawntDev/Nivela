@@ -4,11 +4,9 @@
     <string name="activity_export_extended">موسّع</string>
     <string name="activity_details">النشاط</string>
     <string name="activity_retrieve">استرداد</string>
-    <string name="activity_permissions">الأذونات</string>
     <string name="activity_history_granted">تم منح إذن الوصول إلى السجل السابق.</string>
     <string name="activity_history_missing">لم يُمنح إذن الوصول إلى السجل السابق.</string>
     <string name="activity_history_unavailable">الوصول إلى السجل السابق غير متاح.</string>
-    <string name="activity_measure_existing">تستخدم الكميات المستوردة الحالية التسمية والمقياس والتقريب المحددة عند توفرها. وتُحفظ التعديلات الفردية.</string>
     <string name="activity_round_to">التقريب إلى:</string>
     <string name="activity_round_to_invalid">أدخل كمية موجبة لخطوة التقريب، مثل 1 أو 0.1</string>
     <string name="activity_from">الاسترداد بدءًا من</string>
@@ -36,10 +34,6 @@
     <string name="activity_remove_source">إزالة المصدر</string>
     <string name="activity_remove_source_confirm">هل تريد إزالة %1$s كمصدر لهذا النشاط في Juggluco؟ ستُستبعد بيانات النشاط ومعدل ضربات القلب الخاصة بهذا المصدر من عمليات الاسترداد اللاحقة. ستبقى المصادر الأخرى وبيانات Health Connect دون تغيير.</string>
     <string name="activity_mirrored">تم تعطيل الاسترداد من Health Connect لأن الكميات تُستقبل عبر المزامنة مع جهاز آخر.</string>
-    <string name="activity_source">المصدر</string>
-    <string name="activity_heart_source">مصدر معدل ضربات القلب</string>
-    <string name="activity_heart_used">مصدر معدل ضربات القلب المستخدم في الملخص</string>
-    <string name="activity_source_deleted">حُذف هذا المصدر من Health Connect</string>
     <string name="activity_not_returned">غير موجود في عملية الاسترداد الحالية من Health Connect</string>
     <string name="activity_excess">متوسط النبض − نبض الراحة</string>
     <string name="activity_period_duration">%1$s – %2$s (المدة: %3$s)</string>

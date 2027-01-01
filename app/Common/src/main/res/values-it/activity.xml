@@ -4,11 +4,9 @@
     <string name="activity_export_extended">Esteso</string>
     <string name="activity_details">Attività</string>
     <string name="activity_retrieve">Recupera</string>
-    <string name="activity_permissions">Autorizzazioni</string>
     <string name="activity_history_granted">Accesso ai dati storici concesso.</string>
     <string name="activity_history_missing">Accesso ai dati storici non concesso.</string>
     <string name="activity_history_unavailable">Accesso ai dati storici non disponibile.</string>
-    <string name="activity_measure_existing">I valori già importati utilizzano, se disponibili, l’etichetta, la misura e l’arrotondamento selezionati. Le modifiche individuali vengono mantenute.</string>
     <string name="activity_round_to">Arrotonda a:</string>
     <string name="activity_round_to_invalid">Inserisci un incremento di arrotondamento positivo, ad esempio 1 o 0.1</string>
     <string name="activity_from">Recupera da</string>
@@ -36,10 +34,6 @@
     <string name="activity_remove_source">Rimuovi origine</string>
     <string name="activity_remove_source_confirm">Rimuovere %1$s come origine di questa attività in Juggluco? I dati di attività e frequenza cardiaca di questa origine saranno esclusi dai recuperi futuri. Le altre origini e i dati di Health Connect verranno mantenuti.</string>
     <string name="activity_mirrored">Il recupero da Health Connect è disattivato perché i valori arrivano tramite mirroring.</string>
-    <string name="activity_source">Origine</string>
-    <string name="activity_heart_source">Origine della frequenza cardiaca</string>
-    <string name="activity_heart_used">Origine della frequenza cardiaca utilizzata per il riepilogo</string>
-    <string name="activity_source_deleted">Questa origine è stata eliminata da Health Connect</string>
     <string name="activity_not_returned">Assente nel recupero attuale da Health Connect</string>
     <string name="activity_excess">FC media − FC a riposo</string>
     <string name="activity_period_duration">%1$s – %2$s (durata: %3$s)</string>

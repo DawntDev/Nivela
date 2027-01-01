@@ -7,15 +7,9 @@
     <string name="garmin_initialization_error">"فشل تهيئة Garmin Connect SDK: "</string>
     <string name="error_nfc_device_not_supported">المسح غير ممكن، لا يتوفر NFC على هذا الجهاز</string>
     <string name="error_nfc_disabled">تم تعطيل NFC، ويمكنك تفعيله من إعدادات الجهاز.</string>
-    <string name="kerfstok_missing_title">Kerfstok غير مثبّت على الساعة</string>
-    <string name="kerfstok_missing_message">Kerfstok غير مثبّت على الساعة. يمكنك الحصول عليه من متجر Garmin Connect IQ</string>
-    <string name="alarm_description">الغلوكوز منخفض جدًا أو مرتفع جدًا</string>
-    <string name="loss_description">فقد Juggluco الاتصال بالمستشعر</string>
     <string name="numalarm_description">تذكير لأخذ جرعة أو الأكل أو ممارسة الرياضة</string>
     <string name="notification_description">يُشعِر بقيمة الغلوكوز الحالية</string>
-    <string name="ongoing_description">تشغيل التطبيق في الخلفية</string>
     <string name="scan_permission">الإذن</string>
-    <string name="scanname">قراءة</string>
     <string name="scansname">قراءات</string>
     <string name="historyname">السجل</string>
     <string name="streamname">البث</string>
@@ -53,7 +47,6 @@
     <string name="alarms">التنبيهات</string>
     <string name="save">حفظ</string>
     <string name="addconnectionbutton">إضافة اتصال</string>
-    <string name="offtouch">تعطيل اللمس</string>
     <string name="glucosestatusbar">إشعار الغلوكوز</string>
     <string name="lowglucosealarm">تنبيه انخفاض الغلوكوز</string>
     <string name="numlabel">"التسمية: "</string>
@@ -78,8 +71,6 @@
     <string name="manuallyscale">ضبط المقياس يدويًا </string>
     <string name="time">الوقت</string>
     <string name="glucose">الغلوكوز</string>
-    <string name="sensorviabluetooth">المستشعر عبر البلوتوث</string>
-    <string name="sensorviabluetoothon">في الأجهزة التي لا تعمل في وضع الاستنساخ، يجب تشغيل "المستشعر عبر البلوتوث" لكي تعمل التنبيهات</string>
     <string name="setunitfirst">اضبط الوحدة أولًا</string>
     <string name="numberlabels">تسميات الكميات</string>
     <string name="colors">الألوان</string>
@@ -95,7 +86,6 @@
     <string name="invaliddays">" غير صالح. يجب أن يكون عدد الأيام رقمًا طبيعيًا."</string>
     <string name="summarygraph">الرسم البياني الملخّص</string>
     <string name="forget">تجاهل</string>
-    <string name="reenable">إعادة التفعيل</string>
     <string name="failure_info">تفاصيل</string>
     <string name="last_failure">آخر فشل</string>
     <string name="last_success">آخر نجاح</string>
@@ -105,9 +95,7 @@
     <string name="handshake">المصافحة</string>
     <string name="glucose_value">قيمة الغلوكوز</string>
     <string name="info">معلومات</string>
-    <string name="devicespecific">إعداد خاص بالجهاز</string>
     <string name="dozeupdate">التحديث في وضع السكون</string>
-    <string name="refresh">تحديث</string>
     <string name="sendqueue">قائمة الإرسال</string>
     <string name="reinit">إعادة التهيئة</string>
     <string name="watchappinstalled">تطبيق الساعة مثبّت على الساعة</string>
@@ -146,7 +134,6 @@
     <string name="play">تشغيل</string>
     <string name="defaultname">الافتراضي</string>
     <string name="flash">فلاش</string>
-    <string name="permission">الإذن</string>
     <string name="shortcut">اختصار</string>
     <string name="value">القيمة</string>
     <string name="nextpage">الصفحة التالية</string>
@@ -167,10 +154,6 @@
     <string name="connectwithsensor">للاتصال بالمستشعر</string>
     <string name="exchangedata">لتبادل البيانات</string>
     <string name="nonewvalue">"لا توجد قيمة جديدة منذ "</string>
-    <string name="lowglucose">" غلوكوز منخفض!"</string>
-    <string name="highglucose">" غلوكوز مرتفع!"</string>
-    <string name="lowglucoseshort">@string/lowglucose</string>
-    <string name="highglucoseshort">@string/highglucose</string>
     <string name="sendto">إرسال إلى</string>
     <string name="resenddata">إعادة إرسال البيانات</string>
     <string name="minimum">الحد الأدنى</string>
@@ -184,7 +167,6 @@
     <string name="uselibreview">إرسال إلى Libreview</string>
     <string name="libreviewname">Libreview</string>
     <string name="sendnow">إرسال الآن</string>
-    <string name="blueormirror">يجب تشغيل "المستشعر عبر البلوتوث" أو ضبط هذا الجهاز على وضع الاستنساخ</string>
     <string name="vibrationname">اهتزاز</string>
     <string name="high_priority">توربو</string>
     <string name="darkmode">الوضع الداكن</string>
@@ -199,20 +181,14 @@
     <string name="getaccountidquestion">هل تريد الحصول على معرّف الحساب من Libreview؟</string>
     <string name="getaccountidmessage">يلزم معرّف الحساب لاستخدام مستشعرات Libre3 التي تم تفعيلها بتطبيق Libre3 من Abbott مع حساب Libreview هذا.</string>
     <string name="deleteconnection">حذف الاتصال؟</string>
-    <string name="wakelock">قفل الاستيقاظ</string>
     <string name="wifi">واي فاي</string>
-    <string name="heartrate">معدل ضربات القلب</string>
     <string name="xdripbroadcast">بث xDrip</string>
-    <string name="sensorpermission">إذن المستشعرات</string>
-    <string name="sensorpermissionmessage">يلزم لعرض معدل ضربات القلب. اضبطه من إعدادات الجهاز ← التطبيقات ← الأذونات ← Juggluco</string>
     <string name="floatglucose">الغلوكوز العائم</string>
     <string name="floatglucoseshort">@string/floatglucose</string>
     <string name="fontsize">حجم الخط</string>
-    <string name="fontsizeshort">@string/fontsize</string>
     <string name="fonttoolarge">حجم الخط كبير جدًا: الحد الأقصى=</string>
     <string name="foreground">لون المقدمة</string>
     <string name="background">لون الخلفية</string>
-    <string name="backgroundshort">خلفية</string>
     <string name="transparent">شفاف</string>
     <string name="touchable">قابل للمس</string>
     <string name="overlaypermission">يلزم إذن</string>
@@ -256,8 +232,6 @@
     <string name="notsynced">غير متزامن</string>
     <string name="lossdata">قد يؤدي الضبط على القيم الافتراضية إلى فقدان البيانات.</string>
     <string name="defaults">الإعدادات الافتراضية</string>
-    <string name="notify">إشعار</string>
-    <string name="separate">منفصل</string>
     <string name="librecurrent">فوري</string>
     <string name="USE_ALARM">التنبيه يبقى تنبيهًا</string>
     <string name="speed">السرعة</string>
@@ -281,7 +255,6 @@
     <string name="list">قائمة</string>
     <string name="statistics">الإحصاءات</string>
     <string name="floatname">عائم</string>
-    <string name="last_scan">آخر مسح</string>
     <string name="date">التاريخ</string>
     <string name="day_back">اليوم السابق</string>
     <string name="day_later">اليوم التالي</string>
@@ -322,7 +295,6 @@
     <string name="floatjuggluco">في الأعلى</string>
     <string name="uploader">الرافِع</string>
     <string name="upload">رفع</string>
-    <string name="sibionics">Sibionics</string>
     <string name="mmolL">mmol/L</string>
     <string name="mgdL">mg/dL</string>
     <string name="interval">الفاصل</string>
@@ -335,23 +307,12 @@
     <string name="untouchablequestion">هل تريد جعل الغلوكوز العائم غير قابل للمس؟</string>
     <string name="hour12">12 ساعة</string>
     <string name="complications">التعقيدات</string>
-    <string name="colors_style_setting_description">لون واجهة الساعة</string>
-    <string name="glucosenumbercomplicationlabel">قيمة الغلوكوز</string>
-    <string name="glucosearrowcomplicationlabel">سهم الغلوكوز</string>
-    <string name="glucosearrowvaluecomplicationlabel">القيمة + السهم</string>
-    <string name="glucosevalueiconcomplicationlabel">قيمة الغلوكوز صغيرة</string>
-    <string name="glucosearrowiconcomplicationlabel">سهم الغلوكوز صغير</string>
-    <string name="glucoseshortcomplicationlabel">القيمة + السهم صغير</string>
-    <string name="text">نص</string>
-    <string name="arrow">سهم</string>
     <string name="notalldata">تحذير: لم يتم ضبط "الاستلام من"، ولكن بعض أنواع البيانات لا تُرسَل.</string>
     <string name="libresetalllabels">حدّد أولًا ما الذي يجب فعله مع كل تسمية.</string>
     <string name="photo">صورة</string>
     <string name="photomessage">امسح مصفوفة بيانات مستشعر Dexcom G7/ONE+ أو Sibionics GS1 أو رمز QR الخاص بالاستنساخ.</string>
     <string name="exchanges">تبادل البيانات</string>
     <string name="dexfuture">توقّع (Dexcom)</string>
-    <string name="initializing">جارٍ التهيئة</string>
-    <string name="startjuggluco">هل Juggluco يعمل على الهاتف؟\n\nهل الواي فاي والبلوتوث مفعّلان؟</string>
     <string name="connected">متصل!</string>
     <string name="useclose">استخدام زر الإغلاق</string>
     <string name="alarmclock">⏰</string>
@@ -374,12 +335,6 @@
     <string name="autoqr">QR تلقائي</string>
     <string name="googlescan">مسح Google</string>
     <string name="usedweight">تحذير: الوزن (%.1f) ليس 0</string>
-    <string name="verylowglucose">" غلوكوز منخفض جدًا!"</string>
-    <string name="veryhighglucose">" غلوكوز مرتفع جدًا!"</string>
-    <string name="verylowglucoseshort">" منخفض جدًا!"</string>
-    <string name="veryhighglucoseshort">" مرتفع جدًا!"</string>
-    <string name="prelowglucose">" سيصبح الغلوكوز منخفضًا قريبًا!"</string>
-    <string name="prehighglucose">" سيصبح الغلوكوز مرتفعًا قريبًا!"</string>
     <string name="verylowglucosealarm">تنبيه انخفاض شديد للغلوكوز</string>
     <string name="veryhighglucosealarm">تنبيه ارتفاع شديد للغلوكوز</string>
     <string name="prelowglucosealarm">تنبيه عند الانخفاض قريبًا إلى أقل من</string>
@@ -409,7 +364,6 @@
     <string name="calibrations">المعايرات</string>
     <string name="allvalues">كل القيم</string>
     <string name="writedown">دوِّنها!</string>
-    <string name="switchtowatch">تبديل</string>
     <string name="last">"آخر: "</string>
     <string name="bloodafter">"أضف قراءات الغلوكوز فقط من بعد: "</string>
     <string name="specifyblood">"اختر أولًا تسمية سكر الدم"</string>
@@ -440,8 +394,6 @@
     <string name="unpairfailed">" فشل إلغاء الإقران"</string>
     <string name="warmup">فترة التهيئة {0}</string>
     <string name="releasingsensor">جارٍ تحرير المستشعر</string>
-    <string name="sensorreleased">تم تحرير المستشعر</string>
-    <string name="releasefailed">فشل التحرير</string>
     <string name="timedout">انتهت المهلة</string>
     <string name="unpairing">"جارٍ إلغاء الإقران "</string>
     <string name="unpairingwatch">"جارٍ إلغاء إقران الساعة "</string>
@@ -455,7 +407,6 @@
     <string name="clearing">"جارٍ المسح "</string>
     <string name="clearsuccess">" تم المسح بنجاح"</string>
     <string name="clearfailed">" فشل المسح"</string>
-    <string name="sensors">المستشعرات</string>
 
 <string name="titlewebserverneed">خادم الويب مطلوب</string>
 

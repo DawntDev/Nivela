@@ -11,17 +11,11 @@
     <string name="error_nfc_device_not_supported">Scansione impossibile, NFC non disponibile su questo dispositivo</string>
     <string name="error_nfc_disabled">NFC è disabilitato, abilitalo nelle impostazioni del dispositivo.</string>
 
-   <string name="kerfstok_missing_title">Kerfstok non è installato sull\'orologio</string>
-    <string name="kerfstok_missing_message">Kerfstok non è installato sull\'orologio. Puoi scaricarlo dallo store di Garmin Connect IQ</string>
 
 
-    <string name="alarm_description">Glucosio troppo basso o troppo alto</string>
-    <string name="loss_description">Juggluco ha perso il contatto con il sensore</string>
     <string name="numalarm_description">Promemoria per dose, cibo o esercizio</string>
     <string name="notification_description">Notifica del valore corrente di glucosio</string>
-    <string name="ongoing_description">Programma in corso</string>
     <string name="scan_permission">Permessi</string>
-    <string name="scanname">Scansione</string>
     <string name="scansname">Scansioni</string>
     <string name="historyname">Cronologia</string>
     <string name="streamname">Flusso</string>
@@ -59,7 +53,6 @@
     <string name="alarms">Allarmi</string>
     <string name="save">Salva</string>
  <string name="addconnectionbutton">Aggiungi Connessione</string>
- <string name="offtouch">Off Touch</string>
  <string name="glucosestatusbar">Notifica del glucosio</string>
  <string name="lowglucosealarm">Allarme di glucosio basso</string>
  <string name="numlabel">"Etichetta: "</string>
@@ -84,8 +77,6 @@
  <string name="manuallyscale">Scala manuale </string>
  <string name="time">Tempo</string>
  <string name="glucose">Glucosio</string>
- <string name="sensorviabluetooth">Sensore via bluetooth</string>
- <string name="sensorviabluetoothon">Per gli allarmi nei dispositivi non-Mirror, \'Sensore via bluetooth\' deve essere attivo</string>
  <string name="setunitfirst">Imposta prima l\'unità</string>
  <string name="numberlabels">Etichette numeriche</string>
  <string name="colors">Colori</string>
@@ -101,7 +92,6 @@
  <string name="invaliddays">\' non valido. I giorni devono essere un numero naturale.</string>
  <string name="summarygraph">Grafico riassuntivo</string>
  <string name="forget">Dimentica</string>
- <string name="reenable">Riabilita</string>
  <string name="failure_info">Info</string>
  <string name="last_failure">Ultimo fallimento</string>
  <string name="last_success">Ultimo successo</string>
@@ -111,9 +101,7 @@
  <string name="handshake">Handshake</string>
  <string name="glucose_value">Valore del glucosio</string>
  <string name="info">Info</string>
- <string name="devicespecific">Imposta valori specifici del dispositivo</string>
  <string name="dozeupdate">Aggiorna in modalità doze</string>
- <string name="refresh">Aggiorna</string>
  <string name="sendqueue">Coda di invio</string>
  <string name="reinit">Reinit</string>
  <string name="watchappinstalled">App installata sull\'orologio</string>
@@ -152,7 +140,6 @@
  <string name="play">Riproduci</string>
  <string name="defaultname">Predefinito</string>
  <string name="flash">Flash</string>
- <string name="permission">Permessi</string>
  <string name="shortcut">Scorciatoia</string>
  <string name="value">Valore</string>
  <string name="nextpage">Pagina successiva</string>
@@ -173,10 +160,6 @@
  <string name="connectwithsensor">Si avvia per connettersi al sensore</string>
  <string name="exchangedata">Si avvia per scambiare dati</string>
  <string name="nonewvalue">"Nessun nuovo valore dalle "</string>
- <string name="lowglucose">" Glucosio BASSO!"</string>
- <string name="highglucose">" Glucosio ALTO!"</string>
- <string name="lowglucoseshort">@string/lowglucose</string>
- <string name="highglucoseshort">@string/highglucose</string>
  <string name="sendto">Invia a</string>
  <string name="resenddata">Reinvia dati</string>
  <string name="minimum">Minimo</string>
@@ -190,7 +173,6 @@
     <string name="uselibreview">Invia a Libreview</string>
     <string name="libreviewname">Libreview</string>
     <string name="sendnow">Invia ora</string>
-    <string name="blueormirror">"Sensore via Bluetooth" deve essere attivo o questo deve essere configurato come mirror</string>
     <string name="vibrationname">Vibra</string>
     <string name="high_priority">Turbo</string>
     <string name="darkmode">Modalità scura</string>
@@ -205,21 +187,15 @@
  <string name="getaccountidquestion">Recuperare l\'Account ID da Libreview?</string>
  <string name="getaccountidmessage">L\'Account ID è necessario per usare con Juggluco i sensori Libre3 attivati con l\'app Libre3 di Abbott che usano questo account Libreview.</string>
  <string name="deleteconnection">Cancellare la connessione?</string>
- <string name="wakelock">Wakelock</string>
  <string name="wifi">Wifi</string>
- <string name="heartrate">Frequenza cardiaca</string>
  <string name="xdripbroadcast">Broadcast xDrip</string>
- <string name="sensorpermission">Permessi sensori</string>
- <string name="sensorpermissionmessage">necessario per visualizzare la frequenza cardiaca. Impostalo in Impostazioni del dispositivo, App, Permessi, Juggluco</string>
  <string name="floatglucose">Glucosio flottante</string>
  <string name="floatglucoseshort">@string/floatglucose</string>
 
  <string name="fontsize">Dimensione font</string>
- <string name="fontsizeshort">@string/fontsize</string>
  <string name="fonttoolarge">Dimensione font troppo grande: max=</string>
  <string name="foreground">Primo piano</string>
  <string name="background">Sfondo</string>
- <string name="backgroundshort">Sfon-</string>
 
  <string name="transparent">Trasparente</string>
  <string name="touchable">Toccabile</string>
@@ -269,8 +245,6 @@
     <string name="notsynced">Non sincronizzato</string>
  <string name="lossdata">Ripristinare i valori predefiniti può causare la perdita di dati.</string>
  <string name="defaults">Predefiniti</string>
-    <string name="notify">Notifica</string>
- <string name="separate">Separato</string>
     <string name="librecurrent">Immediato</string>
     <string name="USE_ALARM">Allarme è allarme</string>
     <string name="speed">Velocità</string>
@@ -294,7 +268,6 @@
  <string name="list">Lista</string>
  <string name="statistics">Statistiche</string>
  <string name="floatname">Flottante</string>
- <string name="last_scan">Ultima scansione</string>
     <string name="date">Data</string>
  <string name="day_back">Giorno prima</string>
  <string name="day_later">Giorno dopo</string>
@@ -335,7 +308,6 @@
  <string name="floatjuggluco">Sopra</string>
  <string name="uploader">Uploader</string>
  <string name="upload">Carica</string>
- <string name="sibionics">Sibionics</string>
  <string name="mmolL">mmol/L</string>
  <string name="mgdL">mg/dL</string>
  <string name="interval">Intervallo</string>
@@ -349,25 +321,14 @@
 
  <string name="hour12">12h</string>
 <string name="complications">Complicazioni</string>
-    <string name="colors_style_setting_description">Colore del quadrante</string>
 
-   <string name="glucosenumbercomplicationlabel">Valore del glucosio</string>
-   <string name="glucosearrowcomplicationlabel">Freccia del glucosio</string>
-   <string name="glucosearrowvaluecomplicationlabel">Valore + freccia</string>
- <string name="glucosevalueiconcomplicationlabel">Valore del glucosio piccolo</string>
- <string name="glucosearrowiconcomplicationlabel">Freccia del glucosio piccola</string>
- <string name="glucoseshortcomplicationlabel">Valore + freccia piccolo</string>
 
-   <string name="text">Testo</string>
-   <string name="arrow">Freccia</string>
    <string name="notalldata">ATTENZIONE: “Ricevi da” non impostato, ma alcuni tipi di dato non vengono inviati.</string>
   <string name="libresetalllabels">Specifica prima per ogni etichetta cosa farne.</string>
    <string name="photo">Foto</string>
    <string name="photomessage">Scansiona la data matrix di un sensore Dexcom G7/ONE+ o Sibionics GS1 oppure il QR code del mirror.</string>
    <string name="exchanges">Scambio dati</string>
    <string name="dexfuture">Predizione (Dexcom)</string>
-   <string name="initializing">Inizializzazione</string>
-   <string name="startjuggluco">Juggluco è in esecuzione sul telefono?\n\nWIFI e Bluetooth sono abilitati?</string>
    <string name="connected">Connesso!</string>
    <string name="useclose">Pulsante chiudi</string>
    <string name="alarmclock">\u23F0</string>
@@ -392,14 +353,8 @@
     <string name="googlescan">Scansione Google</string>
     <string name="usedweight">ATTENZIONE: peso (%.1f) non 0</string>
 
- <string name="verylowglucose">" Glucosio MOLTO BASSO!"</string>
- <string name="veryhighglucose">" Glucosio MOLTO ALTO!"</string>
 
- <string name="verylowglucoseshort">" MOLTO BASSO!"</string>
- <string name="veryhighglucoseshort">" MOLTO ALTO!"</string>
 
- <string name="prelowglucose">" Presto BASSO glucosio!"</string>
- <string name="prehighglucose">" Presto ALTO glucosio!"</string>
 
  <string name="verylowglucosealarm">Allarme glucosio molto basso</string>
  <string name="veryhighglucosealarm">Allarme glucosio molto alto</string>
@@ -430,7 +385,6 @@
  <string name="calibrations">Calibrazioni</string>
  <string name="allvalues">Tutti i valori</string>
  <string name="writedown">Annota!</string>
- <string name="switchtowatch">Cambia</string>
  <string name="last">"Ultimo: "</string>
  <string name="bloodafter">"Aggiungi solo letture di glucosio successive a: "</string>
  <string name="specifyblood">"Seleziona prima l\'etichetta per il glucosio capillare"</string>
@@ -461,8 +415,6 @@
     <string name="unpairfailed">" Disaccoppiamento fallito"</string>
     <string name="warmup">Riscaldamento {0}</string>
     <string name="releasingsensor">Rilascio del sensore</string>
-    <string name="sensorreleased">Sensore rilasciato</string>
-    <string name="releasefailed">Rilascio fallito</string>
     <string name="timedout">Tempo scaduto</string>
     <string name="unpairing">"Disaccoppiamento "</string>
     <string name="unpairingwatch">"Disaccoppiamento orologio "</string>
@@ -476,12 +428,10 @@
     <string name="clearing">"Cancellazione "</string>
     <string name="clearsuccess">" Cancellazione riuscita"</string>
     <string name="clearfailed">" Cancellazione fallita"</string>
-    <string name="sensors">Sensori</string>
     <string name="titlewebserverneed">Web server necessario</string>
     <string name="messagewebserverneed">Vai al menu sinistro->Impostazione->Scambio dati->Web server per attivare il web server</string>
     <string name="nostreamvalues">Nessun valore di Stream</string>
     <string name="nohistoryvalues">Nessun valore di Cronologia</string>
-    <string name="jugglucoupdate">Tempo di aggiornamento</string>
 
      <string name="retrieve">Recupera dal server</string>
      <string name="wrongcode">QR code errato</string>

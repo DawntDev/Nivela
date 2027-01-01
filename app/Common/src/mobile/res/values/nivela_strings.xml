@@ -163,7 +163,6 @@
     <string name="nivela_nodes_online">%1$d of %2$d nodes online</string>
     <string name="nivela_nodes_loading">Looking for your nodes…</string>
     <string name="nivela_nodes_none">There are no nodes in your home yet.</string>
-    <string name="nivela_node_leader">%1$s, connected to the sensor</string>
     <string name="nivela_node_state_sending">Sending data</string>
     <string name="nivela_node_state_online">Active</string>
     <string name="nivela_node_state_deaf">Can\'t hear the sensor</string>
@@ -486,10 +485,6 @@
     <string name="nivela_search">Search settings</string>
     <string name="nivela_search_clear">Clear search</string>
     <string name="nivela_search_none">No settings match “%1$s”.</string>
-    <plurals name="nivela_days_left">
-        <item quantity="one">1 day left</item>
-        <item quantity="other">%1$d days left</item>
-    </plurals>
     <plurals name="nivela_days">
         <item quantity="one">1 day</item>
         <item quantity="other">%1$d days</item>
@@ -503,7 +498,6 @@
         <item quantity="other">%1$d readings</item>
     </plurals>
     <string name="nivela_silence_open">Silence and open Nivela</string>
-    <string name="nivela_silence_opens">and open Nivela</string>
     <string name="nivela_alarm_open">Open Nivela automatically when it rings</string>
     <string name="nivela_alarm_open_note">The alarm comes in front of any app</string>
     <string name="nivela_alarm_open_missing">Android will ask you to allow “Display over other apps”</string>
@@ -532,7 +526,6 @@
     <string name="nivela_food_offline">Open Food Facts cannot be reached.</string>
     <string name="nivela_food_busy">Open Food Facts is overloaded. Try again in a minute.</string>
     <string name="nivela_food_find">Find a food</string>
-    <string name="nivela_food_or_grams">Or type the grams</string>
     <string name="nivela_food_search">Name, brand or barcode</string>
     <string name="nivela_food_search_online">Search online</string>
     <string name="nivela_food_searching">Searching…</string>
@@ -605,10 +598,6 @@
     <plurals name="nivela_food_products">
         <item quantity="one">1 product</item>
         <item quantity="other">%1$s products</item>
-    </plurals>
-    <plurals name="nivela_food_portions">
-        <item quantity="one">1 serving</item>
-        <item quantity="other">%1$s servings</item>
     </plurals>
     <string name="nivela_alarm_attended">Got it</string>
     <string name="nivela_alarm_ended">It ended at %1$s</string>

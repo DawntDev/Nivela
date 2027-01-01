@@ -4,11 +4,9 @@
     <string name="activity_export_extended">Utökad</string>
     <string name="activity_details">Aktivitet</string>
     <string name="activity_retrieve">Hämta</string>
-    <string name="activity_permissions">Behörigheter</string>
     <string name="activity_history_granted">Åtkomst till historiska data har beviljats.</string>
     <string name="activity_history_missing">Åtkomst till historiska data har inte beviljats.</string>
     <string name="activity_history_unavailable">Åtkomst till historiska data är inte tillgänglig.</string>
-    <string name="activity_measure_existing">Befintliga importerade värden använder vald etikett, mätstorhet och avrundning när dessa är tillgängliga. Individuella ändringar bevaras.</string>
     <string name="activity_round_to">Avrunda till:</string>
     <string name="activity_round_to_invalid">Ange ett positivt avrundningssteg, till exempel 1 eller 0.1</string>
     <string name="activity_from">Hämta från</string>
@@ -36,10 +34,6 @@
     <string name="activity_remove_source">Ta bort källa</string>
     <string name="activity_remove_source_confirm">Ta bort %1$s som källa för den här aktiviteten i Juggluco? Aktivitets- och pulsdata från källan undantas vid framtida hämtningar. Övriga källor och data i Health Connect behålls.</string>
     <string name="activity_mirrored">Hämtning från Health Connect är inaktiverad eftersom värden tas emot via spegling.</string>
-    <string name="activity_source">Källa</string>
-    <string name="activity_heart_source">Pulskälla</string>
-    <string name="activity_heart_used">Pulskälla som används i sammanfattningen</string>
-    <string name="activity_source_deleted">Den här källan har tagits bort i Health Connect</string>
     <string name="activity_not_returned">Ingår inte i den aktuella hämtningen från Health Connect</string>
     <string name="activity_excess">Medelpuls − vilopuls</string>
     <string name="activity_period_duration">%1$s – %2$s (varaktighet: %3$s)</string>

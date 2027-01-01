@@ -13,17 +13,11 @@
 
     <string name="error_nfc_disabled">NFC staat uit, je kunt het aanzetten in Androids Instellingen.</string>
 
-   <string name="kerfstok_missing_title">Kerfstok niet geïnstalleerd</string>
-    <string name="kerfstok_missing_message">Kerfstok niet geïnstalleerd. Je kunt het krijgen in Garmin connectiq</string>
 
 
-    <string name="alarm_description">Te hoog of te laag glucosee</string>
-    <string name="loss_description">Juggluco heeft geen contact met de sensor meer</string>
     <string name="numalarm_description">Herinnering</string>
     <string name="notification_description">Meldt huidige glucose waarde.</string>
-    <string name="ongoing_description">Ongoing program</string>
     <string name="scan_permission">Toestemming</string>
-    <string name="scanname">Scan</string>
     <string name="scansname">Scans</string>
     <string name="historyname">History</string>
     <string name="streamname">Stream</string>
@@ -61,7 +55,6 @@
     <string name="alarms">Alarmen</string>
     <string name="save">Opslaan</string>
  <string name="addconnectionbutton">Verbinding toevoegen</string>
- <string name="offtouch">Off Touch</string>
  <string name="glucosestatusbar">Glucosemelding</string>
  <string name="lowglucosealarm">Laag glucose alarm</string>
  <string name="numlabel">"Label: "</string>
@@ -85,8 +78,6 @@
  <string name="manuallyscale">Verander schaal handmatig voor </string>
  <string name="time">Tijd</string>
  <string name="glucose">Glucose</string>
- <string name="sensorviabluetooth">Sensor via bluetooth</string>
- <string name="sensorviabluetoothon">Om alarmen in niet-Kloon apparaten te gebruiken moet \'Sensor via bluetooth\' aanstaan</string>
  <string name="setunitfirst">Zet eerst eenheid</string>
  <string name="numberlabels">Nummer Labels</string>
  <string name="colors">Kleuren</string>
@@ -102,7 +93,6 @@
  <string name="invaliddays">\' ongeldig. Dagen moet een natuurlijk getal zijn.</string>
  <string name="summarygraph">Samenvattende grafiek</string>
  <string name="forget">Vergeet</string>
- <string name="reenable">Re-enable</string>
  <string name="failure_info">Info</string>
  <string name="last_failure">Laatste fout</string>
  <string name="last_success">Laatste success</string>
@@ -112,9 +102,7 @@
  <string name="handshake">Handshake</string>
  <string name="glucose_value">Glucose waarde</string>
  <string name="info">Info</string>
- <string name="devicespecific">Apparaat specifieke instelling</string>
  <string name="dozeupdate">Update in doze mode</string>
- <string name="refresh">Refresh</string>
  <string name="sendqueue">Zend queue</string>
  <string name="reinit">Reinit</string>
  <string name="watchappinstalled">Horloge app geïnstalleerd op horloge</string>
@@ -153,7 +141,6 @@
  <string name="play">Play</string>
  <string name="defaultname">Standaard</string>
  <string name="flash">Flits</string>
- <string name="permission">Toestemming</string>
  <string name="shortcut">Shortcut</string>
  <string name="value">Waarde</string>
  <string name="nextpage">Volgende pagina</string>
@@ -174,8 +161,6 @@
 <string name="connectwithsensor">Actief v. sensorverbinding</string>
 <string name="exchangedata">Actief voor dataconnectie</string>
  <string name="nonewvalue">"Geen nieuwe waarde since "</string>
- <string name="lowglucose">" Laag Glucose!"</string>
- <string name="highglucose">" Hoog Glucose!"</string>
  <string name="sendto">Zend naar</string>
  <string name="resenddata">Herzend data</string>
  <string name="minimum">Minimum</string>
@@ -183,14 +168,11 @@
  <string name="duractionsec">Duur (sec):</string>
  <string name="duraction">Duur:</string>
  <string name="sec">sec</string>
- <string name="lowglucoseshort">" Laag Glucose!"</string>
- <string name="highglucoseshort">" Hoog Glucose!"</string>
  <string name="notentered">" niet ingevoerd"</string>
  <string name="spacedand">" en "</string>
     <string name="disturb">Storen</string>
     <string name="uselibreview">Zend naar Libreview</string>
     <string name="sendnow">Zend nu</string>
-    <string name="blueormirror">"Sensor via Bluetooth" moet aanstaan of dit moet een kloon zijn</string>
  <string name="vibrationname">Trillen</string>
  <string name="dontsend">Zend niet</string>
     <string name="multiply">Keer:</string>
@@ -203,9 +185,6 @@
  <string name="getaccountidquestion">Haal Account ID van Libreview?</string>
  <string name="getaccountidmessage">De Account ID is noodzakelijk om Libre3 sensoren te gebruiken die geactiveerd zijn door Abbott\'s Libre3 app met dit Libreview account.</string>
  <string name="deleteconnection">Verwijder verbinding?</string>
- <string name="heartrate">Hartslag</string>
-<string name="sensorpermission">Sensors permission</string>
-<string name="sensorpermissionmessage">nodig om hartslag weer te geven. Stel het in via Device Settings, Apps, Permissions, Juggluco</string>
  <string name="xdripbroadcast">xDrip broadcast</string>
  <string name="floatglucose">Zwevende glucose</string>
 <string name="fontsize">Lettergrootte</string>
@@ -259,8 +238,6 @@
 <string name="notsynced">Niet gesynchroniseerd</string>
   <string name="lossdata">Instellen op standaardwaarden kan leiden tot gegevensverlies.</string>
   <string name="defaults">Standaardwaarden</string>
-    <string name="notify">Melding</string>
- <string name="separate">Apart</string>
     <string name="librecurrent">Direct</string>
     <string name="speed">Snelheid</string>
     <string name="pitch">Toonhoogte</string>
@@ -283,7 +260,6 @@
 <string name="statistics">Statistiek</string>
 <string name="talk">Praat</string>
 <string name="floatname">Zweef        </string>
-<string name="last_scan">Laatste scan</string>
 <string name="date">Datum</string>
 <string name="day_back">Dag terug</string>
 <string name="day_later">Dag later</string>
@@ -328,20 +304,12 @@
 
 <string name="hour12">12u</string>
 <string name="complications">Complicaties</string>
-<string name="colors_style_setting_description">Watchface-kleur</string>
-<string name="glucosenumbercomplicationlabel">Glucosewaarde</string>
-<string name="glucosearrowcomplicationlabel">Glucosepijl</string>
-<string name="glucosearrowvaluecomplicationlabel">Waarde + pijl</string>
-<string name="text">Tekst</string>
-<string name="arrow">Pijl</string>
    <string name="notalldata">LETOP: “Ontvang van” niet aangevinkt, zonder alle data te zenden.</string>
 <string name="libresetalllabels">Je kunt ‘Zend hoeveelheden’ pas aanvinken nadat je voor elk label hebt aangegeven wat ermee moet gebeuren.</string>
    <string name="photo">Foto</string>
 <string name="photomessage">Scan data matrix van een Dexcom G7/ONE+ of Sibionics GS1 sensor of de kloon QR code</string>
    <string name="exchanges">Deel gegevens</string>
    <string name="dexfuture">Voorspel (Dexcom)</string>
-   <string name="initializing">Initialiseren</string>
-<string name="startjuggluco">Juggluco draait op telefoon?\n\nWIFI en Bluetooth ingeschakeld?</string>
 <string name="connected">Verbonden!</string>
    <string name="useclose">Sluitknop</string> 
    <string name="filesize">Bestandsgrootte</string> 
@@ -352,14 +320,8 @@
 
     <string name="usedweight">LETOP: gewicht (%.1f) groter dan 0</string>
 
- <string name="verylowglucose">" Zeer LAGE glucose!"</string>
- <string name="veryhighglucose">" Zeer HOGE glucose!"</string>
 
- <string name="verylowglucoseshort">" Zeer LAAG!"</string>
- <string name="veryhighglucoseshort">" Zeer HOOG!"</string>
 
- <string name="prelowglucose">" dadelijk laag glucose!"</string>
- <string name="prehighglucose">" dadelijk hoog glucose!"</string>
 
  <string name="verylowglucosealarm">Zeer lage glucose alarm</string>
  <string name="veryhighglucosealarm">Zeer hoge glucose alarm</string>
@@ -387,7 +349,6 @@
 <string name="calibrations">Kalibraties</string>
  <string name="allvalues">Alle waarden</string>
 <string name="writedown">Schrijf op!</string>
- <string name="switchtowatch">Wissel</string>
  <string name="last">"Laatste: "</string>
 <string name="bloodafter">"Voeg alleen glucosemetingen toe van na: "</string>
 <string name="specifyblood">"Selecteer eerst het bloedglucose label"</string>
@@ -416,9 +377,7 @@
 
 <string name="releasingsensor">Sensor vrijgeven</string>
 
-<string name="sensorreleased">Sensor vrijgegeven</string>
 
-<string name="releasefailed">Vrijgeven mislukt</string>
 <string name="timedout">Time-out</string>
 <string name="unpairing">"Ontkoppelen "</string>
 
@@ -442,13 +401,11 @@
 
 <string name="clearfailed">"Wissen mislukt"</string>
 
-<string name="sensors">Sensoren</string>
 <string name="titlewebserverneed">Webserver nodig</string>
 
 <string name="messagewebserverneed">Ga naar het linkermenu -> Instellingen -> Deel gegevens -> Webserver om de webserver te activeren</string>
 <string name="nostreamvalues">Geen stream-waarden</string>
 <string name="nohistoryvalues">Geen history-waarden</string>
-<string name="jugglucoupdate">Updatetijd</string>
 <string name="retrieve">Ophalen van server</string>
 <string name="wrongcode">Verkeerde QR-code</string>
 <string name="leave">Vertrekken?</string>
@@ -506,13 +463,11 @@
 <string name="garmin_id_length">De ID moet 32 tekens lang zijn (nu %1$d)</string>
 <string name="garmin_id_change_failed">Het wijzigen van de ID is mislukt</string>
 <string name="garmin_select_device">Selecteer eerst een Garmin-apparaat</string>
-<string name="garmin_already_numbers_device">%1$s is al het nummers-apparaat</string>
 <string name="garmin_change_numbers_title">Nummers-apparaat wijzigen?</string>
 <string name="garmin_change_numbers_message">Het Nummers-apparaat wijzigen van %1$s naar %2$s?\n\nDit kan een grote synchronisatie van opgeslagen nummers veroorzaken. Nummerwijzigingen op het vorige apparaat worden niet langer geïmporteerd.</string>
 <string name="garmin_change">Wijziging</string>
 <string name="garmin_no_device">Geen Garmin-apparaat</string>
 <string name="garmin_none">Geen</string>
-<string name="garmin_device_row">%1$s - %2$s</string>
 <string name="garmin_connection_status">%1$s</string>
 <string name="garmin_kerfstok_status">Kerfstok: %1$s</string>
 <string name="garmin_last_confirmed_reply">Laatst bevestigde antwoord: %1$s</string>
@@ -588,7 +543,6 @@
 <item>Batterij bijna leeg</item>
 <item>Fout</item>
 </string-array>
-<string name="garmin_alarm_vibration">Trilling</string>
 <string name="garmin_alarm_saved">Opgeslagen op horloge</string>
 <string name="garmin_alarm_waiting">Opgeslagen op telefoon; wacht op horloge</string>
 <string name="garmin_alarm_open">Open de bijgewerkte Libre3 Kerfstok-app om deze instellingen toe te passen.</string>

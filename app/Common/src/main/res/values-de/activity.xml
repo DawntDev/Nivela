@@ -4,11 +4,9 @@
     <string name="activity_export_extended">Erweitert</string>
     <string name="activity_details">Aktivität</string>
     <string name="activity_retrieve">Abrufen</string>
-    <string name="activity_permissions">Berechtigungen</string>
     <string name="activity_history_granted">Zugriff auf historische Daten gewährt.</string>
     <string name="activity_history_missing">Zugriff auf historische Daten nicht gewährt.</string>
     <string name="activity_history_unavailable">Zugriff auf historische Daten nicht verfügbar.</string>
-    <string name="activity_measure_existing">Bereits importierte Mengen verwenden, soweit verfügbar, das ausgewählte Etikett, die Kennzahl und die Rundung. Individuelle Änderungen bleiben erhalten.</string>
     <string name="activity_round_to">Runden auf:</string>
     <string name="activity_round_to_invalid">Geben Sie einen positiven Rundungsschritt ein, zum Beispiel 1 oder 0.1</string>
     <string name="activity_from">Abrufen von</string>
@@ -36,10 +34,6 @@
     <string name="activity_remove_source">Quelle entfernen</string>
     <string name="activity_remove_source_confirm">%1$s als Quelle dieser Aktivität in Juggluco entfernen? Die Aktivitäts- und Herzfrequenzdaten dieser Quelle werden bei zukünftigen Abrufen ausgeschlossen. Die anderen Quellen und die Daten in Health Connect bleiben erhalten.</string>
     <string name="activity_mirrored">Der Abruf aus Health Connect ist deaktiviert, da Mengen über die Spiegelung empfangen werden.</string>
-    <string name="activity_source">Quelle</string>
-    <string name="activity_heart_source">Herzfrequenzquelle</string>
-    <string name="activity_heart_used">Für die Zusammenfassung verwendete Herzfrequenzquelle</string>
-    <string name="activity_source_deleted">Diese Quelle wurde in Health Connect gelöscht</string>
     <string name="activity_not_returned">Im aktuellen Abruf aus Health Connect nicht enthalten</string>
     <string name="activity_excess">Mittlere Herzfrequenz − Ruheherzfrequenz</string>
     <string name="activity_period_duration">%1$s – %2$s (Dauer: %3$s)</string>

@@ -7,16 +7,10 @@
      <string name="garmin_initialization_error">"Init Garmin Connect SDK fehlgeschlagen: "</string>
      <string name="error_nfc_device_not_supported">Scannen unmöglich, kein NFC auf diesem Gerät</string>
      <string name="error_nfc_disabled">NFC ist deaktiviert, du kannst es in den Geräteeinstellungen aktivieren.</string>
-    <string name="kerfstok_missing_title">Kerfstok ist nicht auf der Uhr installiert</string>
-     <string name="kerfstok_missing_message">Kerfstok ist nicht auf der Uhr installiert. Im Garmin Connectiq Store ist es erhältlich</string>
 
-     <string name="alarm_description">Glukose zu niedrig oder zu hoch</string>
-     <string name="loss_description">Juggluco hat den Kontakt zum Sensor verloren</string>
      <string name="numalarm_description">Erinnerung an Dosierung, Essen oder Bewegung</string>
      <string name="notification_description">Benachrichtigt den aktuellen Glukosewert</string>
-     <string name="ongoing_description">Laufendes Programm</string>
      <string name="scan_permission">Berechtigung</string>
-     <string name="scanname">Scan</string>
      <string name="scansname">Scans</string>
      <string name="historyname">History</string>
      <string name="streamname">Stream</string>
@@ -53,7 +47,6 @@
      <string name="alarms">Alarme</string>
      <string name="save">Speichern</string>
   <string name="addconnectionbutton">Verbindung hinzufügen</string>
-  <string name="offtouch">Off touch</string>
   <string name="glucosestatusbar">Glukosebenachrichtigung</string>
   <string name="lowglucosealarm">Niedriger Glukosewert</string>
   <string name="numlabel">"Etikett: "</string>
@@ -76,8 +69,6 @@
   <string name="manuallyscale">Skala manuell ändern für</string>
   <string name="time">Zeit</string>
   <string name="glucose">Glukose</string>
-  <string name="sensorviabluetooth">Sensor über Bluetooth</string>
-  <string name="sensorviabluetoothon">Für Alarme in Nicht-Mirror-Geräten sollte \'Sensor über Bluetooth\' aktiviert sein</string>
   <string name="setunitfirst">Einheit zuerst setzen</string>
   <string name="numberlabels">Zahlenetiketten</string>
   <string name="colors">Farben</string>
@@ -92,7 +83,6 @@
   <string name="invaliddays">\' ungültig. Tage sollten eine natürliche Zahl sein.</string>
   <string name="summarygraph">Überblick Graph</string>
   <string name="forget">Vergessen</string>
-  <string name="reenable">Reenable</string>
   <string name="failure_info">Info</string>
   <string name="last_failure">Letzter Fehler</string>
   <string name="last_success">Letzter Erfolg</string>
@@ -102,9 +92,7 @@
   <string name="handshake">Handshake</string>
   <string name="glucose_value">Glukosewert</string>
   <string name="info">Info</string>
-  <string name="devicespecific">Gerätespezifische Einstellung festlegen</string>
   <string name="dozeupdate">Update im Doze-Modus</string>
-  <string name="refresh">Aktualisieren</string>
   <string name="sendqueue">Queue senden</string>
   <string name="reinit">Reinit</string>
   <string name="watchappinstalled">Watch-App auf Watch installiert</string>
@@ -143,7 +131,6 @@
   <string name="play">Play</string>
   <string name="defaultname">Standard</string>
   <string name="flash">Blitz</string>
-  <string name="permission">Berechtigung</string>
   <string name="shortcut">Shortcut</string>
   <string name="value">Wert</string>
   <string name="nextpage">Nächste Seite</string>
@@ -164,8 +151,6 @@
   <string name="connectwithsensor">Aktiv für Sensorverbindung</string>
   <string name="exchangedata">Aktiv für Datenverbindung</string>
   <string name="nonewvalue">"Kein neuer Wert seit "</string>
-  <string name="lowglucose">" Niedriger Glukosewert!"</string>
-  <string name="highglucose">" Hoher Glukosewert!"</string>
   <string name="sendto">Senden an</string>
   <string name="resenddata">Daten erneut senden</string>
   <string name="minimum">Minimum</string>
@@ -173,15 +158,12 @@
   <string name="duractionsec">Dauer (Sek.):</string>
   <string name="duraction">Dauer:</string>
   <string name="sec">sek</string>
-  <string name="lowglucoseshort">" Hypo!"</string>
-  <string name="highglucoseshort">" Hyper!"</string>
   <string name="notentered">" nicht eingetragen"</string>
   <string name="spacedand">" und "</string>
      <string name="disturb">Stören</string>
      <string name="uselibreview">An Libreview senden</string>
      <string name="libreviewname">Libreview</string>
      <string name="sendnow">Jetzt senden</string>
-     <string name="blueormirror">"Sensor via Bluetooth" sollte eingeschaltet sein oder dieser sollte als Klon konfiguriert werden</string>
      <string name="vibrationname">Vibrieren</string>
      <string name="high_priority">Turbo</string>
      <string name="darkmode">Dunkelmodus</string>
@@ -196,20 +178,15 @@
   <string name="getaccountidquestion">Konto-ID von Libreview erhalten?</string>
   <string name="getaccountidmessage">Die Konto-ID wird benötigt, um Libre3-Sensoren zu verwenden, die mit der Abbotts Libre3-App mit diesem Libreview-Konto aktiviert werden.</string>
   <string name="deleteconnection">Verbindung löschen?</string>
-  <string name="wakelock">Wakelock</string>
  <string name="wifi">WLAN</string>
  <string name="toolarg"> ist zu lang</string>
- <string name="heartrate">Herzfrequenz</string>
  <string name="xdripbroadcast">xDrip Broadcast</string>
- <string name="sensorpermission">Sensoren-Berechtigung</string>
- <string name="sensorpermissionmessage">erforderlich, um die Herzfrequenz anzuzeigen. Sie können es in Geräteeinstellungen, Apps, Berechtigungen festlegen</string>
  <string name="floatglucose">Schwebende Glukose</string>
  <string name="floatglucoseshort">Schwebende</string>
  <string name="fontsize">Schriftgröße</string>
  <string name="fonttoolarge">Schriftgröße zu groß: max=</string>
  <string name="foreground">Vordergrund</string>
  <string name="background">Hintergrund</string>
- <string name="backgroundshort">Hinter-</string>
  <string name="transparent">Transparent</string>
  <string name="touchable">Berührbar</string>
 <string name="overlaypermission">Erlaubnis erteilen:</string>
@@ -253,8 +230,6 @@
   <string name="notsynced">Nicht synchronisiert</string>
   <string name="lossdata">Das Zurücksetzen auf die standardwerte kann zu Datenverlust führen.</string>
   <string name="defaults">Standardwerte</string>
-    <string name="notify">Benachrichtigen</string>
- <string name="separate">Separat</string>
     <string name="librecurrent">Sofort</string>
     <string name="USE_ALARM">Alarm ist alarm</string>
     <string name="speed">Geschwindigkeit</string>
@@ -276,7 +251,6 @@
 <string name="statistics">Statistiken</string>
 <string name="talk">Sprechen</string>
 <string name="floatname">Schweben       </string>
-<string name="last_scan">Letzter Scan</string>
 <string name="date">Datum</string>
 <string name="day_back">Vortag</string>
 <string name="day_later">Tag später</string>
@@ -317,19 +291,11 @@
  <string name="untouchablequestion">Schwebende Glukose untastbar machen?</string>
 <string name="hour12">12h</string>
 <string name="complications">Komplikationen</string>
-<string name="colors_style_setting_description">Zifferblattfarbe</string>
-<string name="glucosenumbercomplicationlabel">Glukosewert</string>
-<string name="glucosearrowcomplicationlabel">Glukosepfeil</string>
-<string name="glucosearrowvaluecomplicationlabel">Wert + Pfeil</string>
-<string name="text">Text</string>
-<string name="arrow">Pfeil</string>
    <string name="notalldata">ACHTUNG: „Empfangen von“ nicht eingestellt, ohne alle Daten zu senden.</string>
 <string name="libresetalllabels">Das Häkchen bei „Mengen senden“ können Sie erst setzen, nachdem Sie bei jedem Etikett angegeben haben, was damit geschehen soll.</string>
    <string name="photo">Foto</string>
 <string name="photomessage">Scannen Sie die Datenmatrix eines Dexcom G7/ONE+ oder Sibionics GS1 Sensors oder den Klon-QR-Code</string>
    <string name="exchanges">Daten austauschen</string>
-   <string name="initializing">Initialisierung</string>
-   <string name="startjuggluco">Juggluco läuft auf dem Telefon?\n\nWLAN und Bluetooth aktiviert?</string>
    <string name="connected">Verbunden!</string>
    <string name="useclose">Schließknopf</string>
    <string name="filesize">Dateigröße</string>
@@ -338,12 +304,6 @@
     <string name="datapresent">"Daten vorhanden: "</string>
 <string name="overwrite">Überschreiben?</string>
 <string name="usedweight">WARNUNG: Gewicht (%.1f) größer als 0</string>
-<string name="verylowglucose">" Sehr niedrige Glukose!"</string>
-<string name="veryhighglucose">" Sehr hohe Glukose!"</string>
- <string name="verylowglucoseshort">" Sehr niedrig!"</string>
- <string name="veryhighglucoseshort">" Sehr hoch!"</string>
-<string name="prelowglucose">" Bald niedrige Glukose!"</string>
-<string name="prehighglucose">" Bald hohe Glukose!"</string>
 <string name="verylowglucosealarm">Alarm für sehr niedrigen Glukosewert</string>
 <string name="veryhighglucosealarm">Alarm für sehr hohen Glukosewert</string>
 <string name="prelowglucosealarm">Alarm, wenn bald unter</string>
@@ -370,7 +330,6 @@
 <string name="calibrations">Kalibrierungen</string>
  <string name="allvalues">Alle Werte</string>
  <string name="writedown">Aufschreiben!</string>
- <string name="switchtowatch">Wechseln</string>
  <string name="last">"Letzte: "</string>
  <string name="bloodafter">"Nur Glukosewerte hinzufügen ab:"</string>
 <string name="specifyblood">Zuerst das Etikett für Blutzucker angeben"</string>
@@ -401,8 +360,6 @@
 <string name="unpairfailed">Entkoppeln fehlgeschlagen"</string>
 <string name="warmup">Aufwärmen {0}</string>
 <string name="releasingsensor">Sensor wird freigegeben</string>
-<string name="sensorreleased">Sensor freigegeben</string>
-<string name="releasefailed">Freigabe fehlgeschlagen</string>
 <string name="timedout">Zeitüberschreitung</string>
 <string name="unpairing">"Entkopplung "</string>
 <string name="unpairingwatch">Entkopplung der Uhr "</string>
@@ -416,12 +373,10 @@
 <string name="clearing">Löschen"</string>
 <string name="clearsuccess">Löschen erfolgreich"</string>
 <string name="clearfailed">Löschen fehlgeschlagen"</string>
-<string name="sensors">Sensoren</string>
 <string name="titlewebserverneed">Webserver benötigt</string>
 <string name="messagewebserverneed">Gehen Sie im linken Menü zu Einstellungen → Daten austauschen → Webserver, um den Webserver zu aktivieren</string>
 <string name="nostreamvalues">Keine Stream-werte</string>
 <string name="nohistoryvalues">Keine History-werte</string>
-<string name="jugglucoupdate">Aktualisierungszeit</string>
 <string name="retrieve">Vom Server abrufen</string>
 <string name="wrongcode">Falscher QR-Code</string>
 <string name="leave">schließen?</string>
@@ -473,13 +428,11 @@
 <string name="garmin_id_length">Die ID sollte 32 Zeichen lang sein (aktuell %1$d)</string>
 <string name="garmin_id_change_failed">Änderung der ID fehlgeschlagen</string>
 <string name="garmin_select_device">Wählen Sie zuerst ein Garmin-Gerät aus</string>
-<string name="garmin_already_numbers_device">%1$s ist bereits das Zahlen-Gerät</string>
 <string name="garmin_change_numbers_title">Zahlen-Gerät ändern?</string>
 <string name="garmin_change_numbers_message">Zahlen-Gerät von %1$s auf %2$s ändern?\n\nDies kann eine umfangreiche Synchronisierung gespeicherter Nummern verursachen. Änderungen der Zahlen des vorherigen Geräts werden nicht mehr importiert.</string>
 <string name="garmin_change">Änderung</string>
 <string name="garmin_no_device">Kein Garmin-Gerät</string>
 <string name="garmin_none">Keine</string>
-<string name="garmin_device_row">%1$s - %2$s</string>
 <string name="garmin_connection_status">%1$s</string>
 <string name="garmin_kerfstok_status">Kerfstok: %1$s</string>
 <string name="garmin_last_confirmed_reply">Letzte Bestätigung Antwort: %1$s</string>
@@ -553,7 +506,6 @@
 <item>Batterie schwach</item>
 <item>Fehler</item>
 </string-array>
-<string name="garmin_alarm_vibration">Vibration</string>
 <string name="garmin_alarm_saved">Auf der Uhr gespeichert</string>
 <string name="garmin_alarm_waiting">Auf dem Smartphone gespeichert; wartet auf die Uhr</string>
 <string name="garmin_alarm_open">Öffnen Sie die aktualisierte Libre3-Kerfstok-App, um diese Einstellungen zu übernehmen.</string>

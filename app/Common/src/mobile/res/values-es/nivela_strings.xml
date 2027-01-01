@@ -163,7 +163,6 @@
     <string name="nivela_nodes_online">%1$d de %2$d nodos en línea</string>
     <string name="nivela_nodes_loading">Buscando tus nodos…</string>
     <string name="nivela_nodes_none">Todavía no hay nodos en tu casa.</string>
-    <string name="nivela_node_leader">%1$s, conectado al sensor</string>
     <string name="nivela_node_state_sending">Mandando datos</string>
     <string name="nivela_node_state_online">Activo</string>
     <string name="nivela_node_state_deaf">No oye el sensor</string>
@@ -486,11 +485,6 @@
     <string name="nivela_search">Buscar en Ajustes</string>
     <string name="nivela_search_clear">Borrar búsqueda</string>
     <string name="nivela_search_none">Ningún ajuste coincide con «%1$s».</string>
-    <plurals name="nivela_days_left">
-        <item quantity="one">Queda 1 día</item>
-        <item quantity="many">Quedan %1$d días</item>
-        <item quantity="other">Quedan %1$d días</item>
-    </plurals>
     <plurals name="nivela_days">
         <item quantity="one">1 día</item>
         <item quantity="many">%1$d días</item>
@@ -507,7 +501,6 @@
         <item quantity="other">%1$d lecturas</item>
     </plurals>
     <string name="nivela_silence_open">Silenciar y abrir Nivela</string>
-    <string name="nivela_silence_opens">y abrir Nivela</string>
     <string name="nivela_alarm_open">Abrir Nivela automáticamente al sonar</string>
     <string name="nivela_alarm_open_note">La alarma se pone delante de cualquier app</string>
     <string name="nivela_alarm_open_missing">Android te pedirá permitir «Mostrar sobre otras apps»</string>
@@ -536,7 +529,6 @@
     <string name="nivela_food_offline">No hay conexión con Open Food Facts.</string>
     <string name="nivela_food_busy">Open Food Facts está saturado. Prueba otra vez en un minuto.</string>
     <string name="nivela_food_find">Buscar un alimento</string>
-    <string name="nivela_food_or_grams">O escribe los gramos</string>
     <string name="nivela_food_search">Nombre, marca o código</string>
     <string name="nivela_food_search_online">Buscar en línea</string>
     <string name="nivela_food_searching">Buscando…</string>
@@ -611,11 +603,6 @@
         <item quantity="one">1 producto</item>
         <item quantity="many">%1$s productos</item>
         <item quantity="other">%1$s productos</item>
-    </plurals>
-    <plurals name="nivela_food_portions">
-        <item quantity="one">1 porción</item>
-        <item quantity="many">%1$s porciones</item>
-        <item quantity="other">%1$s porciones</item>
     </plurals>
     <string name="nivela_alarm_attended">Entendido</string>
     <string name="nivela_alarm_ended">Terminó a las %1$s</string>

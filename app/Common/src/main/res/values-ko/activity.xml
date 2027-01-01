@@ -4,11 +4,9 @@
     <string name="activity_export_extended">확장</string>
     <string name="activity_details">활동</string>
     <string name="activity_retrieve">가져오기</string>
-    <string name="activity_permissions">권한</string>
     <string name="activity_history_granted">과거 데이터 접근 권한이 허용되었습니다.</string>
     <string name="activity_history_missing">과거 데이터 접근 권한이 허용되지 않았습니다.</string>
     <string name="activity_history_unavailable">과거 데이터 접근을 사용할 수 없습니다.</string>
-    <string name="activity_measure_existing">기존에 가져온 값에는 사용 가능한 경우 선택한 라벨, 측정 항목 및 반올림 설정이 적용됩니다. 개별 수정 사항은 유지됩니다.</string>
     <string name="activity_round_to">반올림 단위:</string>
     <string name="activity_round_to_invalid">1 또는 0.1과 같은 양수 반올림 간격을 입력하세요</string>
     <string name="activity_from">가져올 시작 시점</string>
@@ -36,10 +34,6 @@
     <string name="activity_remove_source">데이터 출처 제거</string>
     <string name="activity_remove_source_confirm">이 활동의 데이터 출처 %1$s을(를) Juggluco에서 제거하시겠습니까? 이 출처의 활동 및 심박수 데이터는 이후 가져오기에서 제외됩니다. 다른 출처 및 Health Connect 데이터는 유지됩니다.</string>
     <string name="activity_mirrored">미러링을 통해 입력값를 받고 있으므로 Health Connect에서 가져오기가 비활성화되었습니다.</string>
-    <string name="activity_source">출처</string>
-    <string name="activity_heart_source">심박수 데이터 출처</string>
-    <string name="activity_heart_used">요약에 사용된 심박수 데이터 출처</string>
-    <string name="activity_source_deleted">Health Connect에서 이 출처가 삭제되었습니다</string>
     <string name="activity_not_returned">현재 Health Connect 가져오기 결과에 없음</string>
     <string name="activity_excess">평균 심박수 − 안정 시 심박수</string>
     <string name="activity_period_duration">%1$s – %2$s (지속 시간: %3$s)</string>

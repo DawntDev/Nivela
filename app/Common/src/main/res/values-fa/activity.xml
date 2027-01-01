@@ -4,11 +4,9 @@
     <string name="activity_export_extended">گسترده</string>
     <string name="activity_details">فعالیت</string>
     <string name="activity_retrieve">دریافت</string>
-    <string name="activity_permissions">مجوزها</string>
     <string name="activity_history_granted">دسترسی به سوابق فعالیت‌ها داده شده است.</string>
     <string name="activity_history_missing">مجوز دسترسی به سوابق فعالیت‌ها داده نشده است.</string>
     <string name="activity_history_unavailable">دسترسی به سوابق فعالیت‌ها ممکن نیست.</string>
-    <string name="activity_measure_existing">«مقدارها»ی واردشدهٔ قبلی، در صورت امکان از برچسب، نوع اندازه‌گیری و روش گردکردن انتخابی استفاده می‌کنند. ویرایش‌های دستی هر مورد حفظ می‌شوند.</string>
     <string name="activity_round_to">گردکردن به:</string>
     <string name="activity_round_to_invalid">یک گام مثبت برای گردکردن وارد کنید؛ مثلاً 1 یا 0.1</string>
     <string name="activity_from">دریافت از</string>
@@ -36,10 +34,6 @@
     <string name="activity_remove_source">حذف منبع</string>
     <string name="activity_remove_source_confirm">منبع %1$s از این فعالیت در Juggluco حذف شود؟ داده‌های فعالیت و ضربان قلب آن در دریافت‌های بعدی لحاظ نخواهند شد. منابع دیگر و داده‌های Health Connect حفظ می‌شوند.</string>
     <string name="activity_mirrored">دریافت از Health Connect غیرفعال است، زیرا «مقدارها» از طریق آینه‌سازی دریافت می‌شوند.</string>
-    <string name="activity_source">منبع</string>
-    <string name="activity_heart_source">منبع ضربان قلب</string>
-    <string name="activity_heart_used">منبع ضربان قلب مورد استفاده در خلاصه</string>
-    <string name="activity_source_deleted">این منبع در Health Connect حذف شده است</string>
     <string name="activity_not_returned">در دریافت فعلی Health Connect موجود نیست</string>
     <string name="activity_excess">میانگین ضربان قلب منهای ضربان قلب در استراحت</string>
     <string name="activity_period_duration">%1$s تا %2$s (مدت: %3$s)</string>

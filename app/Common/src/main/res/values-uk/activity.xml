@@ -4,11 +4,9 @@
     <string name="activity_export_extended">Розширений</string>
     <string name="activity_details">Активність</string>
     <string name="activity_retrieve">Отримати</string>
-    <string name="activity_permissions">Дозволи</string>
     <string name="activity_history_granted">Доступ до історичних даних надано.</string>
     <string name="activity_history_missing">Доступ до історичних даних не надано.</string>
     <string name="activity_history_unavailable">Доступ до історичних даних недоступний.</string>
-    <string name="activity_measure_existing">Раніше імпортовані значення використовують вибрані мітку, показник і округлення, якщо вони доступні. Індивідуальні зміни зберігаються.</string>
     <string name="activity_round_to">Округлювати до:</string>
     <string name="activity_round_to_invalid">Введіть додатний крок округлення, наприклад 1 або 0.1</string>
     <string name="activity_from">Отримувати з</string>
@@ -36,10 +34,6 @@
     <string name="activity_remove_source">Вилучити джерело</string>
     <string name="activity_remove_source_confirm">Вилучити %1$s як джерело цієї активності в Juggluco? Дані активності та пульсу з цього джерела буде виключено з подальших отримань. Інші джерела та дані Health Connect збережуться.</string>
     <string name="activity_mirrored">Отримання з Health Connect вимкнено, оскільки значення надходять через дзеркалювання.</string>
-    <string name="activity_source">Джерело</string>
-    <string name="activity_heart_source">Джерело пульсу</string>
-    <string name="activity_heart_used">Джерело пульсу, використане для підсумку</string>
-    <string name="activity_source_deleted">Це джерело видалено з Health Connect</string>
     <string name="activity_not_returned">Немає в поточному отриманні з Health Connect</string>
     <string name="activity_excess">Середній пульс − пульс у спокої</string>
     <string name="activity_period_duration">%1$s – %2$s (тривалість: %3$s)</string>

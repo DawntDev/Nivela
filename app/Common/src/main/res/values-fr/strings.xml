@@ -11,17 +11,11 @@
 <string name="error_nfc_device_not_supported">Impossible de scanner: pas de NFC sur cet appareil</string>
 <string name="error_nfc_disabled">NFC est désactivé, vous pouvez l\'activer dans les paramètres de l\'appareil.</string>
 
-<string name="kerfstok_missing_title">Kerfstok n\'est pas installé sur la montre</string>
-<string name="kerfstok_missing_message">Kerfstok n\'est pas installé sur la montre. Vous pouvez l\'obtenir dans le Garmin connectiq store</string>
 
 
-<string name="alarm_description">Niveau de glucose trop bas ou trop haut</string>
-<string name="loss_description">Juggluco a perdu la connexion avec le capteur</string>
 <string name="numalarm_description">Rappel pour injection, manger ou exercice</string>
 <string name="notification_description">Notifie la valeur de glucose actuelle</string>
-<string name="ongoing_description">Programme en cours</string>
 <string name="scan_permission">Permission</string>
-<string name="scanname">Scan</string>
 <string name="scansname">Scans</string>
 <string name="historyname">Historique</string>
 <string name="streamname">Flux</string>
@@ -58,7 +52,6 @@
 <string name="alarms">Alarmes</string>
 <string name="save">Sauver</string>
 <string name="addconnectionbutton">Ajouter Connexion</string>
-<string name="offtouch">Touche Off</string>
 <string name="glucosestatusbar">Glucose dans la barre d\'état android</string>
 <string name="lowglucosealarm">Alarme glucose bas</string>
 <string name="numlabel">"Etiquette: "</string>
@@ -83,8 +76,6 @@
 <string name="manuallyscale">Mise à l\'échelle manuelle</string>
 <string name="time">Temps</string>
 <string name="glucose">Glucose</string>
-<string name="sensorviabluetooth">Capteur via bluetooth</string>
-<string name="sensorviabluetoothon">Pour les alarmes sur les appareils non miroir \'Capteur via bluetooth\' doit être activé</string>
 <string name="setunitfirst">Réglez d\'abord les unités</string>
 <string name="numberlabels">Etiquettes des quantités</string>
 <string name="colors">Couleurs</string>
@@ -100,7 +91,6 @@
 <string name="invaliddays">\' n\'est pas un nombre de jours valide</string>
 <string name="summarygraph">Graphique résumé</string>
 <string name="forget">Oublier</string>
-<string name="reenable">Réactiver</string>
 <string name="failure_info">Info</string>
 <string name="last_failure">Dernier échec</string>
 <string name="last_success">Dernier succès</string>
@@ -110,9 +100,7 @@
 <string name="handshake">Etablissement</string>
 <string name="glucose_value">Valeur de glucose</string>
 <string name="info">Info</string>
-<string name="devicespecific">Paramètres spécifiques app.</string>
 <string name="dozeupdate">Mise à jour en mode sommeil</string>
-<string name="refresh">Rafraîchir</string>
 <string name="sendqueue">Envoyer données en attente</string>
 <string name="reinit">Réinit</string>
 <string name="watchappinstalled">Appli montre installée sur la montre</string>
@@ -151,7 +139,6 @@
 <string name="play">Jouer</string>
 <string name="defaultname">Défaut</string>
 <string name="flash">Flasher</string>
-<string name="permission">Permission</string>
 <string name="shortcut">Raccourci</string>
 <string name="value">Valeur</string>
 <string name="nextpage">Page suivante</string>
@@ -172,8 +159,6 @@
 <string name="connectwithsensor">Connexion requise avec le capteur</string>
 <string name="exchangedata">Données à échanger</string>
 <string name="nonewvalue">"Pas de nouvelle valeur depuis "</string>
-<string name="lowglucose">" Glucose bas !"</string>
-<string name="highglucose">" Glucose haut !"</string>
 <string name="sendto">Envoyer à</string>
 <string name="resenddata">Renvoyer données</string>
 <string name="minimum">Minimum</string>
@@ -181,15 +166,12 @@
 <string name="duractionsec">Durée (sec):</string>
 <string name="duraction">Durée:</string>
 <string name="sec">sec</string>
-<string name="lowglucoseshort">" Glucose bas !"</string>
-<string name="highglucoseshort">" Glucose haut !"</string>
 <string name="notentered">" non entré"</string>
 <string name="spacedand">" et "</string>
 <string name="disturb">Déranger</string>
 <string name="uselibreview">Envoyer à Libreview</string>
 <string name="libreviewname">Libreview</string>
 <string name="sendnow">Envoyer maintenant</string>
-<string name="blueormirror">"Capteur par Bluetooth" doit être désactivé ou cet appareil doit être configuré comme miroir</string>
 <string name="vibrationname">Vibrer</string>
 <string name="high_priority">Turbo</string>
 <string name="darkmode">Mode sombre</string>
@@ -204,12 +186,8 @@
 <string name="getaccountidquestion">Récupérer l\'ID du compte de Libreview?</string>
 <string name="getaccountidmessage">L\'ID du compte est nécessaire pour les capteurs Libre3 qui ont été activés avec l\'appli Abbott Libre3 et ce compte Libreview.</string>
 <string name="deleteconnection">Supprimer la connexion ?</string>
-<string name="wakelock">Wakelock</string>
 <string name="wifi">Wifi</string>
-<string name="heartrate">Rythme cardiaque</string>
 <string name="xdripbroadcast">Broadcast xDrip</string>
-<string name="sensorpermission">Permission du capteur</string>
-<string name="sensorpermissionmessage">requise pour afficher le rythme cardiaque. Réglez-là dans les paramètres, Apps, Autorisations, Juggluco</string>
 <string name="floatglucose">Glucose flottant</string>
 <string name="fontsize">Taille de police</string>
 <string name="fonttoolarge">Police trop grande: max=</string>
@@ -263,8 +241,6 @@
 <string name="notsynced">Non synchronisé</string>
 <string name="lossdata">Recharger les valeurs par défaut peut provoquer une perte de données.</string>
 <string name="defaults">Défauts</string>
-<string name="notify">Notifier</string>
-<string name="separate">Séparer</string>
 <string name="librecurrent">Immédiat</string>
 <string name="USE_ALARM">Alarme est alarme</string>
     <string name="speed">Vitesse</string>
@@ -285,7 +261,6 @@
 <string name="statistics">Statistiques</string>
 <string name="talk">Parler</string>
 <string name="floatname">Flotter</string>
-<string name="last_scan">Dernier scan</string>
 <string name="date">Date</string>
 <string name="day_back">Jour avant</string>
 <string name="day_later">Jour après</string>

@@ -4,11 +4,9 @@
     <string name="activity_export_extended">扩展</string>
     <string name="activity_details">活动</string>
     <string name="activity_retrieve">获取</string>
-    <string name="activity_permissions">权限</string>
     <string name="activity_history_granted">已授予历史数据访问权限。</string>
     <string name="activity_history_missing">未授予历史数据访问权限。</string>
     <string name="activity_history_unavailable">无法访问历史数据。</string>
-    <string name="activity_measure_existing">已导入的数值会在可用时使用所选标签、指标和舍入设置。单独编辑的内容将予以保留。</string>
     <string name="activity_round_to">舍入到：</string>
     <string name="activity_round_to_invalid">请输入正数舍入步长，例如 1 或 0.1</string>
     <string name="activity_from">获取起始时间</string>
@@ -36,10 +34,6 @@
     <string name="activity_remove_source">移除来源</string>
     <string name="activity_remove_source_confirm">是否在 Juggluco 中移除此活动的数据来源 %1$s？今后获取时将排除此来源的活动和心率数据。其他来源和 Health Connect 中的数据将保留。</string>
     <string name="activity_mirrored">数值已通过镜像同步接收，因此已禁用从 Health Connect 获取数据。</string>
-    <string name="activity_source">来源</string>
-    <string name="activity_heart_source">心率来源</string>
-    <string name="activity_heart_used">用于摘要的心率来源</string>
-    <string name="activity_source_deleted">此来源已从 Health Connect 删除</string>
     <string name="activity_not_returned">不在本次 Health Connect 获取结果中</string>
     <string name="activity_excess">平均心率 − 静息心率</string>
     <string name="activity_period_duration">%1$s – %2$s（时长：%3$s）</string>

@@ -4,11 +4,9 @@
     <string name="activity_export_extended">विस्तृत</string>
     <string name="activity_details">गतिविधि</string>
     <string name="activity_retrieve">प्राप्त करें</string>
-    <string name="activity_permissions">अनुमतियाँ</string>
     <string name="activity_history_granted">पुराने डेटा तक पहुँच की अनुमति दी गई है।</string>
     <string name="activity_history_missing">पुराने डेटा तक पहुँच की अनुमति नहीं दी गई है।</string>
     <string name="activity_history_unavailable">पुराने डेटा तक पहुँच उपलब्ध नहीं है।</string>
-    <string name="activity_measure_existing">पहले से आयातित मान उपलब्ध होने पर चुने गए लेबल, माप और राउंडिंग का उपयोग करते हैं। अलग-अलग किए गए बदलाव सुरक्षित रहते हैं।</string>
     <string name="activity_round_to">इस पर पूर्णांकित करें:</string>
     <string name="activity_round_to_invalid">पूर्णांकन के लिए धनात्मक अंतर दर्ज करें, जैसे 1 या 0.1</string>
     <string name="activity_from">यहाँ से प्राप्त करें</string>
@@ -36,10 +34,6 @@
     <string name="activity_remove_source">स्रोत हटाएँ</string>
     <string name="activity_remove_source_confirm">क्या Juggluco में इस गतिविधि के स्रोत के रूप में %1$s को हटाना है? इस स्रोत का गतिविधि और हृदय गति डेटा आगे की प्राप्तियों से बाहर रखा जाएगा। अन्य स्रोत और Health Connect का डेटा सुरक्षित रहेगा।</string>
     <string name="activity_mirrored">Health Connect से डेटा प्राप्त करना बंद है, क्योंकि मान मिरर के माध्यम से मिल रहे हैं।</string>
-    <string name="activity_source">स्रोत</string>
-    <string name="activity_heart_source">हृदय गति का स्रोत</string>
-    <string name="activity_heart_used">सारांश में उपयोग किया गया हृदय गति स्रोत</string>
-    <string name="activity_source_deleted">यह स्रोत Health Connect से हटा दिया गया था</string>
     <string name="activity_not_returned">Health Connect की वर्तमान प्राप्ति में शामिल नहीं है</string>
     <string name="activity_excess">औसत हृदय गति − विश्राम हृदय गति</string>
     <string name="activity_period_duration">%1$s – %2$s (अवधि: %3$s)</string>

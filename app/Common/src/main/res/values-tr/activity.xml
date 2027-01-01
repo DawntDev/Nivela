@@ -4,11 +4,9 @@
     <string name="activity_export_extended">Genişletilmiş</string>
     <string name="activity_details">Etkinlik</string>
     <string name="activity_retrieve">Getir</string>
-    <string name="activity_permissions">İzinler</string>
     <string name="activity_history_granted">Geçmiş verilere erişim izni verildi.</string>
     <string name="activity_history_missing">Geçmiş verilere erişim izni verilmedi.</string>
     <string name="activity_history_unavailable">Geçmiş verilere erişilemiyor.</string>
-    <string name="activity_measure_existing">Önceden içe aktarılan değerlerde, varsa seçilen etiket, ölçüm ve yuvarlama kullanılır. Tek tek yapılan değişiklikler korunur.</string>
     <string name="activity_round_to">Şuna yuvarla:</string>
     <string name="activity_round_to_invalid">1 veya 0.1 gibi pozitif bir yuvarlama adımı girin</string>
     <string name="activity_from">Şu tarihten itibaren getir</string>
@@ -36,10 +34,6 @@
     <string name="activity_remove_source">Kaynağı kaldır</string>
     <string name="activity_remove_source_confirm">%1$s, Juggluco\'da bu etkinliğin kaynağı olmaktan çıkarılsın mı? Bu kaynaktaki etkinlik ve nabız verileri gelecekteki veri alımlarına dahil edilmez. Diğer kaynaklar ve Health Connect verileri korunur.</string>
     <string name="activity_mirrored">Miktarlar yansıtma yoluyla alındığından Health Connect üzerinden veri alma devre dışı.</string>
-    <string name="activity_source">Kaynak</string>
-    <string name="activity_heart_source">Nabız kaynağı</string>
-    <string name="activity_heart_used">Özet için kullanılan nabız kaynağı</string>
-    <string name="activity_source_deleted">Bu kaynak Health Connect\'ten silindi</string>
     <string name="activity_not_returned">Mevcut Health Connect veri alımında yok</string>
     <string name="activity_excess">Ortalama nabız − dinlenme nabzı</string>
     <string name="activity_period_duration">%1$s – %2$s (süre: %3$s)</string>

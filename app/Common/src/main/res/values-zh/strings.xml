@@ -11,17 +11,11 @@
     <string name="error_nfc_device_not_supported">无法扫描，此设备上没有 NFC</string>
     <string name="error_nfc_disabled">NFC 已禁用，您可以在设置中启用它。</string>
 
-   <string name="kerfstok_missing_title">手表上未安装 Kerfstok</string>
-    <string name="kerfstok_missing_message">手表上未安装 Kerfstok。您可以在 Garmin connectiq 商店中获取它</string>
 
 
-    <string name="alarm_description">血糖过低或过高</string>
-    <string name="loss_description">Juggluco与传感器失去联系</string>
     <string name="numalarm_description">提醒剂量、进食或锻炼</string>
     <string name="notification_description">通知当前葡萄糖值</string>
-    <string name="ongoing_description">正在进行的程序</string>
     <string name="scan_permission">权限</string>
-    <string name="scanname">扫描</string>
     <string name="scansname">扫描</string>
     <string name="historyname">历史</string>
     <string name="streamname">蓝牙</string>
@@ -59,7 +53,6 @@
     <string name="alarms">警报</string>
     <string name="save">保存</string>
  <string name="addconnectionbutton">添加连接</string>
- <string name="offtouch">关闭触摸</string>
  <string name="glucosestatusbar">葡萄糖通知</string>
  <string name="lowglucosealarm">低葡萄糖警报</string>
  <string name="numlabel">"标签: "</string>
@@ -84,8 +77,6 @@
  <string name="manuallyscale">手动缩放</string>
  <string name="time">时间</string>
  <string name="glucose">葡萄糖</string>
- <string name="sensorviabluetooth">通过蓝牙连接传感器</string>
- <string name="sensorviabluetoothon">对于非镜像设备中的警报，“通过蓝牙传感器”应该打开</string>
  <string name="setunitfirst">首先设置单位</string>
  <string name="numberlabels">编辑标签</string>
  <string name="colors">颜色</string>
@@ -101,7 +92,6 @@
  <string name="invaliddays">"无效。天数应为自然数。</string>
  <string name="summarygraph">总结图</string>
  <string name="forget">忘记</string>
- <string name="reenable">重新启用</string>
  <string name="failure_info">信息</string>
  <string name="last_failure">最后失败</string>
  <string name="last_success">最后成功</string>
@@ -111,9 +101,7 @@
  <string name="handshake">握手</string>
  <string name="glucose_value">葡萄糖值</string>
  <string name="info">信息</string>
- <string name="devicespecific">设置设备特定设置</string>
  <string name="dozeupdate">在打盹模式下更新</string>
- <string name="refresh">刷新</string>
  <string name="sendqueue">发送队列</string>
  <string name="reinit">重新初始化</string>
  <string name="watchappinstalled">手表应用程序已安装在手表上</string>
@@ -152,7 +140,6 @@
  <string name="play">播放测试</string>
  <string name="defaultname">默认声音</string>
  <string name="flash">闪光灯</string>
- <string name="permission">权限</string>
  <string name="shortcut">快捷方式</string>
  <string name="value">值</string>
  <string name="nextpage">下一页</string>
@@ -173,8 +160,6 @@
  <string name="connectwithsensor">与传感器连接</string>
  <string name="exchangedata">交换数据</string>
  <string name="nonewvalue">"自 "</string>
- <string name="lowglucose">"血糖低"</string>
- <string name="highglucose">"血糖高"</string>
  <string name="sendto">发送数据</string>
  <string name="resenddata">重新发送数据</string>
  <string name="minimum">最小</string>
@@ -182,15 +167,12 @@
  <string name="duractionsec">持续时间（秒）：</string>
  <string name="duraction">持续时间：</string>
  <string name="sec">秒</string>
- <string name="lowglucoseshort">" 低葡萄糖！"</string>
- <string name="highglucoseshort">" 高葡萄糖！"</string>
  <string name="notentered">" 未输入"</string>
  <string name="spacedand">" 和 "</string>
     <string name="disturb">勿扰响铃</string>
     <string name="uselibreview">发送到 Libreview</string>
     <string name="libreviewname">Libreview</string>
     <string name="sendnow">立即发送</string>
-    <string name="blueormirror">"通过蓝牙传感器" 应该打开或者这应该配置为镜像</string>
     <string name="vibrationname">振动</string>
     <string name="high_priority">积极连接</string>
     <string name="darkmode">黑暗模式</string>
@@ -205,12 +187,8 @@
  <string name="getaccountidquestion">从 Libreview 获取帐户 ID？</string>
  <string name="getaccountidmessage">需要帐户 ID 才能使用与此 Libreview 帐户激活的 Abbotts Libre3 应用程序的 Libre3 传感器。</string>
  <string name="deleteconnection">删除连接？</string>
- <string name="wakelock">唤醒锁</string>
  <string name="wifi">Wifi</string>
- <string name="heartrate">心率</string>
  <string name="xdripbroadcast">xDrip 广播</string>
- <string name="sensorpermission">需要传感器权限才能显示心率</string>
- <string name="sensorpermissionmessage">在设备设置、应用程序、权限、Juggluco 中设置</string>
  <string name="floatglucose">悬浮窗设置</string>
  <string name="floatglucoseshort">@string/floatglucose</string>
 
@@ -218,7 +196,6 @@
  <string name="fonttoolarge">字体大小太大：最大=</string>
  <string name="foreground">文字颜色</string>
  <string name="background">背景颜色</string>
- <string name="backgroundshort">背-</string>
 
  <string name="transparent">透明</string>
  <string name="touchable">可触摸</string>
@@ -268,8 +245,6 @@
     <string name="notsynced">未同步</string>
  <string name="lossdata">设置为默认值可能会导致数据丢失。</string>
  <string name="defaults">恢复默认</string>
-    <string name="notify">通知</string>
- <string name="separate">独立通知</string>
     <string name="librecurrent">即时</string>
     <string name="USE_ALARM">警报是警报</string>
     <string name="speed">速度</string>
@@ -293,7 +268,6 @@
  <string name="list">列表</string>
  <string name="statistics">统计</string>
  <string name="floatname">悬浮窗</string>
- <string name="last_scan">最后扫描</string>
     <string name="date">日期搜索</string>
  <string name="day_back">向前一天</string>
  <string name="day_later">向后一天</string>
@@ -333,7 +307,6 @@
  <string name="changestartbutton">选择数据发送</string>
  <string name="floatjuggluco">置顶</string>
 <string name="uploader">上传到NS</string>
- <string name="sibionics">硅基扫码</string>
  <string name="interval">Interval</string>
  <string name="off">关</string>
  <string name="streamingenabled">" 传输已开启"</string>

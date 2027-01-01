@@ -4,11 +4,9 @@
     <string name="activity_export_extended">Ampliado</string>
     <string name="activity_details">Actividad</string>
     <string name="activity_retrieve">Recuperar</string>
-    <string name="activity_permissions">Permisos</string>
     <string name="activity_history_granted">Acceso al historial concedido.</string>
     <string name="activity_history_missing">Acceso al historial no concedido.</string>
     <string name="activity_history_unavailable">Acceso al historial no disponible.</string>
-    <string name="activity_measure_existing">Los valores importados existentes usan la etiqueta, la medida y el redondeo seleccionados cuando están disponibles. Se conservan las modificaciones individuales.</string>
     <string name="activity_round_to">Redondear a:</string>
     <string name="activity_round_to_invalid">Introduce un incremento de redondeo positivo, como 1 o 0.1</string>
     <string name="activity_from">Recuperar desde</string>
@@ -36,10 +34,6 @@
     <string name="activity_remove_source">Eliminar fuente</string>
     <string name="activity_remove_source_confirm">¿Eliminar %1$s como fuente de esta actividad en Juggluco? Sus datos de actividad y frecuencia cardíaca se excluirán de futuras recuperaciones. Se conservarán las demás fuentes y los datos de Health Connect.</string>
     <string name="activity_mirrored">La recuperación desde Health Connect está desactivada porque las cantidades se reciben mediante duplicación.</string>
-    <string name="activity_source">Fuente</string>
-    <string name="activity_heart_source">Fuente de frecuencia cardíaca</string>
-    <string name="activity_heart_used">Fuente de frecuencia cardíaca utilizada en el resumen</string>
-    <string name="activity_source_deleted">Esta fuente se eliminó de Health Connect</string>
     <string name="activity_not_returned">No incluida en la recuperación actual de Health Connect</string>
     <string name="activity_excess">FC media − FC en reposo</string>
     <string name="activity_period_duration">%1$s – %2$s (duración: %3$s)</string>

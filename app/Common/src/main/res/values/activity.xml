@@ -4,11 +4,9 @@
     <string name="activity_export_extended">Extended</string>
     <string name="activity_details">Activity</string>
     <string name="activity_retrieve">Retrieve</string>
-    <string name="activity_permissions">Permissions</string>
     <string name="activity_history_granted">History access granted.</string>
     <string name="activity_history_missing">History access not granted.</string>
     <string name="activity_history_unavailable">History access unavailable.</string>
-    <string name="activity_measure_existing">Existing imported amounts use the selected label, measure and rounding when available. Individual edits are preserved.</string>
     <string name="activity_round_to">Round to:</string>
     <string name="activity_round_to_invalid">Enter a positive rounding increment, such as 1 or 0.1</string>
     <string name="activity_from">Retrieve from</string>
@@ -36,10 +34,6 @@
     <string name="activity_remove_source">Remove source</string>
     <string name="activity_remove_source_confirm">Remove %1$s from this activity in Juggluco? Its activity and heart-rate data will be excluded from future retrievals. The other sources and Health Connect data will be kept.</string>
     <string name="activity_mirrored">Health Connect retrieval is disabled, because amounts are received via mirror.</string>
-    <string name="activity_source">Source</string>
-    <string name="activity_heart_source">Heart rate source</string>
-    <string name="activity_heart_used">Heart rate source used for the summary</string>
-    <string name="activity_source_deleted">This source was deleted in Health Connect</string>
     <string name="activity_not_returned">Not in the current Health Connect retrieval</string>
     <string name="activity_excess">Mean HR − resting HR</string>
     <string name="activity_period_duration">%1$s – %2$s (duration: %3$s)</string>
