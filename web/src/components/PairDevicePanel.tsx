@@ -252,6 +252,7 @@ export function PairDevicePanel({ source, onSecret }: { source: Source; onSecret
     deviceId?: string;
     canUpdate?: boolean;
     updateText?: string;
+    updateLog?: string;
     notice?: string;
   }> = [];
 
@@ -290,6 +291,7 @@ export function PairDevicePanel({ source, onSecret }: { source: Source; onSecret
       deviceId: match?.deviceId,
       canUpdate: online && needsUpdate(n, latestMeshVersion),
       updateText: updateText(n, online),
+      updateLog: n.task?.status === 'failed' ? n.task.log : undefined,
       notice: online ? deafText(n) : undefined,
     });
   }
@@ -601,6 +603,16 @@ export function PairDevicePanel({ source, onSecret }: { source: Source; onSecret
                             <p role="status" className="text-[0.875rem] font-semibold empty:hidden">
                               {m.updateText}
                             </p>
+                            {m.updateLog && (
+                              <details className="mt-1 text-[0.875rem]">
+                                <summary className="cursor-pointer py-1" style={{ color: 'var(--muted)' }}>
+                                  Ver el motivo
+                                </summary>
+                                <pre className="mt-1 max-h-48 overflow-y-auto whitespace-pre-wrap font-mono text-[0.8125rem] [overflow-wrap:anywhere]">
+                                  {m.updateLog}
+                                </pre>
+                              </details>
+                            )}
                           </div>
                         </div>
                         {m.canUpdate && m.nodeId && (

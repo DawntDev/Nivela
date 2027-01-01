@@ -199,6 +199,8 @@ export interface MeshTask {
   type: 'update';
   status: 'pending' | 'running' | 'done' | 'failed';
   detail?: string;
+  /** Lo que escribió el actualizador al fallar. Solo llega con permisos de administrador. */
+  log?: string;
 }
 export interface MeshSensorTopology {
   sensorId: string;

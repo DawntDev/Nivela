@@ -62,10 +62,11 @@ Respuesta:
 El nodo cuenta el resultado en el siguiente heartbeat:
 
 ```json
-{ "nodeId": "cachyos-oficina", "version": "0.2.1", "task": { "id": "70a916ca170a", "status": "failed", "detail": "download" } }
+{ "nodeId": "cachyos-oficina", "version": "0.2.1", "task": { "id": "70a916ca170a", "status": "failed", "detail": "installer", "log": "No se pudo detener el nodo." } }
 ```
 
 - `status`: `done` o `failed`. `detail`: `up_to_date`, `download`, `installer` o `not_supported`.
+- `log` (opcional): lo que escribió el actualizador al fallar, hasta 4000 caracteres. El servidor solo lo devuelve, dentro de `task`, a un administrador.
 - Si el nodo se reinicia con otra versión, el servidor da la tarea por terminada sin necesidad de aviso.
 - Tras 10 minutos sin noticias, la tarea aparece como `failed` con `detail: "timeout"`.
 

@@ -917,6 +917,22 @@ mod tests {
         let mine = nodes.as_array().unwrap().iter().find(|n| n["nodeId"] == "laptop-sala").unwrap();
         assert_eq!((mine["version"].as_str(), mine["task"]["status"].as_str()), (Some("0.2.2"), Some("done")));
 
+        // Si falla, el registro llega solo al administrador: la lista puede ser pública
+        let (_, node) = send(&app, tasks, "super-secret-key", json!({"type": "update"})).await;
+        send(&app, hb, &mesh_token_1, beat("0.2.2")).await;
+        let mut failed = beat("0.2.2");
+        failed["task"] = json!({"id": node["task"]["id"], "status": "failed", "detail": "installer", "log": "Invalid handle"});
+        send(&app, hb, &mesh_token_1, failed).await;
+        for uri in ["/api/nivela/mesh/nodes", "/api/nivela/mesh/topology"] {
+            for (secret, log) in [("super-secret-key", Some("Invalid handle")), (mesh_token_1.as_str(), None), ("", None)] {
+                let req = Request::builder().uri(uri).header("api-secret", secret).body(Body::empty()).unwrap();
+                let body: Value = serde_json::from_slice(&read_body(app.clone().oneshot(req).await.unwrap()).await).unwrap();
+                let list = body.get("nodes").unwrap_or(&body).as_array().unwrap();
+                let task = &list.iter().find(|n| n["nodeId"] == "laptop-sala").unwrap()["task"];
+                assert_eq!((task["status"].as_str(), task["log"].as_str()), (Some("failed"), log), "{uri} {secret}");
+            }
+        }
+
         // A mesh-node token created with web-configured label/room ("Juegos") wins over CLI values
         let juegos_token = issue_mesh_token(app.clone(), "PC Juegos", "Juegos").await;
         let resp = app
