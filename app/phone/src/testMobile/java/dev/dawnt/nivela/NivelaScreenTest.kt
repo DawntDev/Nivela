@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dev.dawnt.nivela
 
+import dev.dawnt.nivela.data.PeriodData
 import dev.dawnt.nivela.data.ClarityProblem
 import dev.dawnt.nivela.data.ClarityState
 import org.junit.Assert.assertFalse
@@ -204,10 +205,15 @@ class NivelaScreenTest {
         override suspend fun updateMeshNode(nodeId: String) = meshProblem.also { updatedNodes += nodeId }
         override fun clarityLogin() { clarityLogins++ }
         override fun shareText(text: String) { shared += text }
+        override suspend fun period(fromMs: Long, toMs: Long) = askedPeriods.add(fromMs to toMs).let {
+            PeriodData(ui.allReadings().filter { it.timeMs in fromMs until toMs }, ui.events.filter { it.timeMs in fromMs until toMs }, serverAnswers)
+        }
         override fun shareFile(name: String, type: String, write: (OutputStream) -> Unit) {
             shared += "$name\n${ByteArrayOutputStream().also(write).toString("UTF-8")}"
         }
     }
+    private val askedPeriods = mutableListOf<Pair<Long, Long>>()
+    private var serverAnswers = true
     private var clarityLogins = 0
     private var meshProblem: ServerProblem? = null
     private val updatedNodes = mutableListOf<String>()
@@ -680,14 +686,61 @@ class NivelaScreenTest {
         openShare()
         shoot("share")
         scrollAndTap(R.string.nivela_share_summary)
+        rule.waitUntil(20_000) { shared.size == 1 }
         assertEquals(null, nav.sheet)
         openShare()
         scrollAndTap(R.string.nivela_share_csv)
+        rule.waitUntil(20_000) { shared.size == 2 }
         val (summary, csv) = shared
         for (part in listOf("Últimos 7 días", "En rango: ", "GMI: ", "Madrugada (00–06 h): ", "Carbohidratos: ")) assertTrue("$part\n$summary", summary.contains(part))
         assertTrue(csv.lineSequence().first(), csv.startsWith("nivela-") && csv.lineSequence().first().endsWith(".csv"))
         assertTrue(csv.lineSequence().count() > 500)
         System.getenv("NIVELA_SHOTS")?.let { File(it, "summary.txt").writeText(summary) }
+    }
+
+    @Test
+    fun `elige otras fechas en el calendario para el reporte`() {
+        month()
+        nav.tab = Tab.History
+        show()
+        openShare()
+        // Un solo día no tiene patrones: no hay nada que elegir
+        rule.onNodeWithText(text(R.string.nivela_report_full)).assertDoesNotExist()
+        fun inCalendar(ago: Int) = rule.onNode(
+            hasContentDescription(Dates(Locale("es")).day(NOW - ago * DAY)) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button),
+        )
+        scrollAndTap(R.string.nivela_report_from)
+        shoot("share-calendar")
+        // El 29 de diciembre de 2025: el 12 y el 3, tocados al revés
+        inCalendar(17).performScrollTo().performClick()
+        settle()
+        inCalendar(26).performScrollTo().performClick()
+        settle()
+        for (ago in listOf(26, 20, 17)) inCalendar(ago).assertIsSelected()
+        for (ago in listOf(27, 16)) inCalendar(ago).assertIsNotSelected()
+        rule.onNodeWithText(text(R.string.nivela_report_full)).assertExists()
+        shoot("share-range")
+        serverAnswers = false
+        scrollAndTap(R.string.nivela_share_pdf)
+        rule.waitUntil(20_000) { shared.isNotEmpty() }
+        assertTrue(shared.single().take(60), shared.single().startsWith("nivela-2025-12-03_2025-12-12.pdf\n%PDF-"))
+        assertEquals("y otros tantos días para comparar", 20L, askedPeriods.single().let { (from, to) -> (to - from) / DAY })
+        assertEquals(text(R.string.nivela_report_phone_only), nav.toast?.text)
+
+        // Dos meses antes no hay nada, y la hoja lo dice sin cerrarse
+        openShare()
+        scrollAndTap(R.string.nivela_report_to)
+        repeat(2) { rule.onNodeWithContentDescription(text(R.string.nivela_month_before)).performScrollTo().performClick(); settle() }
+        inCalendar(70).performScrollTo().performClick()
+        settle()
+        // Sin respuesta no se sabe si el servidor tiene esos días
+        scrollAndTap(R.string.nivela_share_pdf)
+        rule.waitUntil(20_000) { rule.onAllNodesWithText(text(R.string.nivela_server_unreachable)).fetchSemanticsNodes().isNotEmpty() }
+        serverAnswers = true
+        scrollAndTap(R.string.nivela_share_pdf)
+        rule.waitUntil(20_000) { rule.onAllNodesWithText(text(R.string.nivela_report_empty)).fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(Sheet.Share, nav.sheet)
+        assertEquals(1, shared.size)
     }
 
     @Test
@@ -1117,13 +1170,13 @@ class NivelaScreenTest {
     }
 
     @Test
-    @Config(shadows = [PdfShadow::class])
     fun `exporta el PDF de lo elegido`() {
         month()
         nav.tab = Tab.History
         show()
         openShare()
         scrollAndTap(R.string.nivela_share_pdf)
+        rule.waitUntil(20_000) { shared.isNotEmpty() }
         assertTrue(shared.single().take(60), Regex("nivela-\\d{4}-\\d{2}-\\d{2}\\.pdf\n%PDF-").containsMatchIn(shared.single()))
     }
 

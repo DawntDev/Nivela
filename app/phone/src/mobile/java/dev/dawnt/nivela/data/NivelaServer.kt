@@ -103,6 +103,12 @@ interface NivelaServer {
     /** Lecturas y registros de los últimos [days] días; [overview] solo llega a 14. */
     suspend fun history(server: ServerConfig, days: Int): Past
 
+    /** Lecturas desde [fromMs] hasta antes de [toMs]. Un mes cabe en una sola petición. */
+    suspend fun readings(server: ServerConfig, fromMs: Long, toMs: Long): List<GlucoseReading>
+
+    /** Registros desde [fromMs] hasta antes de [toMs]. */
+    suspend fun events(server: ServerConfig, fromMs: Long, toMs: Long): List<DiaryEvent>
+
     /** Cambia un código de un solo uso por la clave propia de este teléfono. */
     suspend fun redeem(pair: PairCode, label: String): String
 
@@ -156,13 +162,26 @@ class HttpNivelaServer : NivelaServer {
         // El servidor de otro teléfono solo entiende hours, y guarda hasta 14 días
         val readings = request(server, "entries?days=$days&hours=${minOf(days, 14) * 24}&limit=$MAX_ENTRIES", read = ::readEntries)
         val events = try {
-            get(server, "treatments?hours=${days * 24}&count=1000") { body -> JSONArray(body).objects().mapNotNull(::parseEvent) }
+            get(server, "treatments?hours=${days * 24}&count=1000") { body -> JSONArray(body).objects().flatMap(::parseEvents) }
         } catch (_: ServerException) {
             // Sin registros, las lecturas siguen sirviendo
             emptyList()
         }
         return Past(readings, events)
     }
+
+    override suspend fun readings(server: ServerConfig, fromMs: Long, toMs: Long): List<GlucoseReading> =
+        // El servidor de otro teléfono solo entiende hours, y guarda hasta 14 días
+        request(server, "entries?from=$fromMs&to=${toMs - 1}&hours=${hoursSince(fromMs, 14 * 24)}&limit=$MAX_ENTRIES", read = ::readEntries)
+            .filter { it.timeMs in fromMs until toMs }
+
+    override suspend fun events(server: ServerConfig, fromMs: Long, toMs: Long): List<DiaryEvent> =
+        // Un servidor sin actualizar tampoco entiende las fechas: da los últimos 30 días
+        get(server, "treatments?from=$fromMs&to=${toMs - 1}&hours=${hoursSince(fromMs, 720)}&count=10000") { body ->
+            JSONArray(body).objects().flatMap(::parseEvents)
+        }.filter { it.timeMs in fromMs until toMs }
+
+    private fun hoursSince(fromMs: Long, most: Long) = ((System.currentTimeMillis() - fromMs) / 3_600_000 + 1).coerceIn(1, most)
 
     override suspend fun redeem(pair: PairCode, label: String): String {
         val body = JSONObject().put("code", pair.code).put("label", label).put("room", "").toString()
@@ -404,7 +423,7 @@ internal fun parseOverview(body: String): Overview {
     val latest = if (json.isNull("latest")) null else json.getJSONObject("latest")
     return Overview(
         readings = readings,
-        events = json.optJSONArray("treatments").objects().mapNotNull(::parseEvent),
+        events = json.optJSONArray("treatments").objects().flatMap(::parseEvents),
         mgdlPerMinute = latest?.text("direction")?.let(::rateOf),
         sensor = latest?.text("sensorId") ?: latest?.text("device"),
         sensors = entries.filter { it.optString("sensorId").isNotBlank() && it.getDouble("sgv") > 0 && it.getLong("date") > 0 }
@@ -538,8 +557,9 @@ internal fun eventTypeOf(kind: EventKind): String = when (kind) {
     EventKind.Note -> "Note"
 }
 
-private fun parseEvent(json: JSONObject): DiaryEvent? {
-    val time = json.optLong("timestamp").takeIf { it > 0 } ?: return null
+/** Otras apps guardan la comida y su insulina en un solo registro: aquí son dos. */
+private fun parseEvents(json: JSONObject): List<DiaryEvent> {
+    val time = json.optLong("timestamp").takeIf { it > 0 } ?: return emptyList()
     val carbs = json.number("carbs")?.takeIf { it > 0 }
     val insulin = json.number("insulin")?.takeIf { it > 0 }
     val minutes = json.number("duration")?.takeIf { it > 0 }
@@ -551,7 +571,9 @@ private fun parseEvent(json: JSONObject): DiaryEvent? {
         minutes != null || json.optString("eventType").contains("exercise", ignoreCase = true) -> EventKind.Exercise to minutes
         else -> EventKind.Note to null
     }
-    return DiaryEvent(json.text("_id") ?: "server-$time", time, kind, amount, json.text("notes"))
+    val event = DiaryEvent(json.text("_id") ?: "server-$time", time, kind, amount, json.text("notes"))
+    // La nota se queda en la comida: casi siempre dice qué se comió
+    return if (carbs != null && insulin != null) listOf(event, DiaryEvent("${event.id}-insulin", time, EventKind.Insulin, insulin)) else listOf(event)
 }
 
 /** El sensor se anuncia cada minuto: pasados tres sin oírlo, el nodo no aporta lecturas. */

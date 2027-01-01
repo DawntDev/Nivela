@@ -947,6 +947,12 @@ internal open class UniffiVTableCallbackInterfaceClarityPlatform(
 
 
 
+
+
+
+
+
+
 // A JNA Library to expose the extern-C FFI definitions.
 // This is an implementation detail which will be called internally by the public API.
 
@@ -1162,6 +1168,12 @@ internal interface UniffiLib : Library {
     fun uniffi_nivela_core_fn_func_nivela_core_version(uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     fun uniffi_nivela_core_fn_func_ottai_parse_payload(`payload`: RustBuffer.ByValue,`recordWidth`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nivela_core_fn_func_report_compares_from(`from`: RustBuffer.ByValue,`to`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nivela_core_fn_func_report_pdf(`input`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nivela_core_fn_func_report_text(`input`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     fun uniffi_nivela_core_fn_func_sibionics_build_ask_index_cmd(`index`: Short,`start0`: Short,`encrypt`: Byte,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
@@ -1452,6 +1464,12 @@ internal interface UniffiLib : Library {
     fun uniffi_nivela_core_checksum_func_nivela_core_version(
     ): Short
     fun uniffi_nivela_core_checksum_func_ottai_parse_payload(
+    ): Short
+    fun uniffi_nivela_core_checksum_func_report_compares_from(
+    ): Short
+    fun uniffi_nivela_core_checksum_func_report_pdf(
+    ): Short
+    fun uniffi_nivela_core_checksum_func_report_text(
     ): Short
     fun uniffi_nivela_core_checksum_func_sibionics_build_ask_index_cmd(
     ): Short
@@ -1754,6 +1772,15 @@ private fun uniffiCheckApiChecksums(lib: UniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_nivela_core_checksum_func_ottai_parse_payload() != 64773.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_func_report_compares_from() != 61279.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_func_report_pdf() != 44964.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_func_report_text() != 26738.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_nivela_core_checksum_func_sibionics_build_ask_index_cmd() != 42243.toShort()) {
@@ -4889,6 +4916,198 @@ public object FfiConverterTypeOttaiRecord: FfiConverterRustBuffer<OttaiRecord> {
 
 
 /**
+ * Algo que la persona registró: gramos, unidades, minutos o mg/dL, según el tipo.
+ */
+data class ReportEvent (
+    var `timeMs`: kotlin.Long, 
+    var `kind`: ReportEventKind, 
+    var `amount`: kotlin.Double?
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeReportEvent: FfiConverterRustBuffer<ReportEvent> {
+    override fun read(buf: ByteBuffer): ReportEvent {
+        return ReportEvent(
+            FfiConverterLong.read(buf),
+            FfiConverterTypeReportEventKind.read(buf),
+            FfiConverterOptionalDouble.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: ReportEvent) = (
+            FfiConverterLong.allocationSize(value.`timeMs`) +
+            FfiConverterTypeReportEventKind.allocationSize(value.`kind`) +
+            FfiConverterOptionalDouble.allocationSize(value.`amount`)
+    )
+
+    override fun write(value: ReportEvent, buf: ByteBuffer) {
+            FfiConverterLong.write(value.`timeMs`, buf)
+            FfiConverterTypeReportEventKind.write(value.`kind`, buf)
+            FfiConverterOptionalDouble.write(value.`amount`, buf)
+    }
+}
+
+
+
+data class ReportInput (
+    /**
+     * Las del periodo y las de antes, para comparar. Ver [`report_compares_from`].
+     */
+    var `readings`: List<ReportReading>, 
+    var `events`: List<ReportEvent>, 
+    /**
+     * Primer y último día, `AAAA-MM-DD`, los dos incluidos.
+     */
+    var `from`: kotlin.String, 
+    var `to`: kotlin.String, 
+    var `nowMs`: kotlin.Long, 
+    /**
+     * Los cambios de hora desde antes de la primera lectura.
+     */
+    var `offsets`: List<ReportOffset>, 
+    /**
+     * Rango objetivo, en mg/dL.
+     */
+    var `low`: kotlin.Double, 
+    var `high`: kotlin.Double, 
+    var `mmol`: kotlin.Boolean, 
+    var `spanish`: kotlin.Boolean, 
+    /**
+     * Falso: solo la primera página.
+     */
+    var `full`: kotlin.Boolean
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeReportInput: FfiConverterRustBuffer<ReportInput> {
+    override fun read(buf: ByteBuffer): ReportInput {
+        return ReportInput(
+            FfiConverterSequenceTypeReportReading.read(buf),
+            FfiConverterSequenceTypeReportEvent.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterLong.read(buf),
+            FfiConverterSequenceTypeReportOffset.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: ReportInput) = (
+            FfiConverterSequenceTypeReportReading.allocationSize(value.`readings`) +
+            FfiConverterSequenceTypeReportEvent.allocationSize(value.`events`) +
+            FfiConverterString.allocationSize(value.`from`) +
+            FfiConverterString.allocationSize(value.`to`) +
+            FfiConverterLong.allocationSize(value.`nowMs`) +
+            FfiConverterSequenceTypeReportOffset.allocationSize(value.`offsets`) +
+            FfiConverterDouble.allocationSize(value.`low`) +
+            FfiConverterDouble.allocationSize(value.`high`) +
+            FfiConverterBoolean.allocationSize(value.`mmol`) +
+            FfiConverterBoolean.allocationSize(value.`spanish`) +
+            FfiConverterBoolean.allocationSize(value.`full`)
+    )
+
+    override fun write(value: ReportInput, buf: ByteBuffer) {
+            FfiConverterSequenceTypeReportReading.write(value.`readings`, buf)
+            FfiConverterSequenceTypeReportEvent.write(value.`events`, buf)
+            FfiConverterString.write(value.`from`, buf)
+            FfiConverterString.write(value.`to`, buf)
+            FfiConverterLong.write(value.`nowMs`, buf)
+            FfiConverterSequenceTypeReportOffset.write(value.`offsets`, buf)
+            FfiConverterDouble.write(value.`low`, buf)
+            FfiConverterDouble.write(value.`high`, buf)
+            FfiConverterBoolean.write(value.`mmol`, buf)
+            FfiConverterBoolean.write(value.`spanish`, buf)
+            FfiConverterBoolean.write(value.`full`, buf)
+    }
+}
+
+
+
+/**
+ * Desde `since_ms`, la hora local es la universal más `offset_ms`.
+ */
+data class ReportOffset (
+    var `sinceMs`: kotlin.Long, 
+    var `offsetMs`: kotlin.Long
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeReportOffset: FfiConverterRustBuffer<ReportOffset> {
+    override fun read(buf: ByteBuffer): ReportOffset {
+        return ReportOffset(
+            FfiConverterLong.read(buf),
+            FfiConverterLong.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: ReportOffset) = (
+            FfiConverterLong.allocationSize(value.`sinceMs`) +
+            FfiConverterLong.allocationSize(value.`offsetMs`)
+    )
+
+    override fun write(value: ReportOffset, buf: ByteBuffer) {
+            FfiConverterLong.write(value.`sinceMs`, buf)
+            FfiConverterLong.write(value.`offsetMs`, buf)
+    }
+}
+
+
+
+/**
+ * Una lectura: milisegundos desde 1970 y mg/dL.
+ */
+data class ReportReading (
+    var `timeMs`: kotlin.Long, 
+    var `mgdl`: kotlin.Double
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeReportReading: FfiConverterRustBuffer<ReportReading> {
+    override fun read(buf: ByteBuffer): ReportReading {
+        return ReportReading(
+            FfiConverterLong.read(buf),
+            FfiConverterDouble.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: ReportReading) = (
+            FfiConverterLong.allocationSize(value.`timeMs`) +
+            FfiConverterDouble.allocationSize(value.`mgdl`)
+    )
+
+    override fun write(value: ReportReading, buf: ByteBuffer) {
+            FfiConverterLong.write(value.`timeMs`, buf)
+            FfiConverterDouble.write(value.`mgdl`, buf)
+    }
+}
+
+
+
+/**
  * Single decoded Sibionics GS1/GS2 glucose record (`glucoseItem` + `itime`/`index`/`reindex`).
  */
 data class SibionicsRecord (
@@ -5346,6 +5565,104 @@ public object FfiConverterTypeMedtrumPhase: FfiConverterRustBuffer<MedtrumPhase>
 }
 
 
+
+
+
+
+enum class ReportEventKind {
+    
+    CARBS,
+    INSULIN,
+    EXERCISE,
+    FINGERSTICK,
+    NOTE;
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeReportEventKind: FfiConverterRustBuffer<ReportEventKind> {
+    override fun read(buf: ByteBuffer) = try {
+        ReportEventKind.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: ReportEventKind) = 4UL
+
+    override fun write(value: ReportEventKind, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+
+
+sealed class ReportProblem(message: String): kotlin.Exception(message) {
+        
+    /**
+     * Las fechas no se entienden, están al revés o no han llegado.
+     */
+        class Period(message: String) : ReportProblem(message)
+        
+    /**
+     * No hay ninguna lectura en el periodo.
+     */
+        class Empty(message: String) : ReportProblem(message)
+        
+    /**
+     * No se pudo escribir el archivo.
+     */
+        class File(message: String) : ReportProblem(message)
+        
+
+    companion object ErrorHandler : UniffiRustCallStatusErrorHandler<ReportProblem> {
+        override fun lift(error_buf: RustBuffer.ByValue): ReportProblem = FfiConverterTypeReportProblem.lift(error_buf)
+    }
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeReportProblem : FfiConverterRustBuffer<ReportProblem> {
+    override fun read(buf: ByteBuffer): ReportProblem {
+        
+            return when(buf.getInt()) {
+            1 -> ReportProblem.Period(FfiConverterString.read(buf))
+            2 -> ReportProblem.Empty(FfiConverterString.read(buf))
+            3 -> ReportProblem.File(FfiConverterString.read(buf))
+            else -> throw RuntimeException("invalid error enum value, something is very wrong!!")
+        }
+        
+    }
+
+    override fun allocationSize(value: ReportProblem): ULong {
+        return 4UL
+    }
+
+    override fun write(value: ReportProblem, buf: ByteBuffer) {
+        when(value) {
+            is ReportProblem.Period -> {
+                buf.putInt(1)
+                Unit
+            }
+            is ReportProblem.Empty -> {
+                buf.putInt(2)
+                Unit
+            }
+            is ReportProblem.File -> {
+                buf.putInt(3)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+
+}
 
 
 
@@ -7119,6 +7436,90 @@ public object FfiConverterSequenceTypeOttaiRecord: FfiConverterRustBuffer<List<O
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypeReportEvent: FfiConverterRustBuffer<List<ReportEvent>> {
+    override fun read(buf: ByteBuffer): List<ReportEvent> {
+        val len = buf.getInt()
+        return List<ReportEvent>(len) {
+            FfiConverterTypeReportEvent.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<ReportEvent>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeReportEvent.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<ReportEvent>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeReportEvent.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeReportOffset: FfiConverterRustBuffer<List<ReportOffset>> {
+    override fun read(buf: ByteBuffer): List<ReportOffset> {
+        val len = buf.getInt()
+        return List<ReportOffset>(len) {
+            FfiConverterTypeReportOffset.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<ReportOffset>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeReportOffset.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<ReportOffset>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeReportOffset.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeReportReading: FfiConverterRustBuffer<List<ReportReading>> {
+    override fun read(buf: ByteBuffer): List<ReportReading> {
+        val len = buf.getInt()
+        return List<ReportReading>(len) {
+            FfiConverterTypeReportReading.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<ReportReading>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeReportReading.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<ReportReading>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeReportReading.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeSibionicsRecord: FfiConverterRustBuffer<List<SibionicsRecord>> {
     override fun read(buf: ByteBuffer): List<SibionicsRecord> {
         val len = buf.getInt()
@@ -8148,6 +8549,44 @@ public object FfiConverterSequenceTypeSibionicsRecord: FfiConverterRustBuffer<Li
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_nivela_core_fn_func_ottai_parse_payload(
         FfiConverterByteArray.lower(`payload`),FfiConverterUByte.lower(`recordWidth`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * El primer día con el que se compara un periodo: las lecturas hacen falta desde ahí. Nada si las fechas no valen.
+         */ fun `reportComparesFrom`(`from`: kotlin.String, `to`: kotlin.String): kotlin.String? {
+            return FfiConverterOptionalString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_func_report_compares_from(
+        FfiConverterString.lower(`from`),FfiConverterString.lower(`to`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * El PDF, el mismo que da la web con los mismos datos.
+         */
+    @Throws(ReportProblem::class) fun `reportPdf`(`input`: ReportInput): kotlin.ByteArray {
+            return FfiConverterByteArray.lift(
+    uniffiRustCallWithError(ReportProblem) { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_func_report_pdf(
+        FfiConverterTypeReportInput.lower(`input`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * El resumen, para mandarlo en un mensaje.
+         */
+    @Throws(ReportProblem::class) fun `reportText`(`input`: ReportInput): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCallWithError(ReportProblem) { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_func_report_text(
+        FfiConverterTypeReportInput.lower(`input`),_status)
 }
     )
     }

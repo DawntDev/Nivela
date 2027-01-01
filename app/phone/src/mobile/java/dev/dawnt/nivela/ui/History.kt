@@ -46,7 +46,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
@@ -63,8 +62,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.dawnt.nivela.alarm.title
-import dev.dawnt.nivela.data.reportCsv
-import dev.dawnt.nivela.data.writeReportPdf
+import dev.dawnt.nivela.data.ReportPeriod
 import dev.dawnt.nivela.domain.ClinicalStats
 import dev.dawnt.nivela.domain.Day
 import dev.dawnt.nivela.domain.DiaryEvent
@@ -79,9 +77,6 @@ import dev.dawnt.nivela.domain.elapsedMs
 import dev.dawnt.nivela.domain.joinedCoverage
 import dev.dawnt.nivela.domain.recentDays
 import dev.dawnt.nivela.domain.zoneShares
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.map
 import tk.glucodata.NivelaBridge.Screen
@@ -123,9 +118,9 @@ fun History(ui: NivelaUi, state: DashboardState, nav: Nav, actions: NivelaAction
     val coveredMs = (covered * elapsedMs(selection.days, state.nowMs)).toLong()
     val period = if (chosen.size > 1) periodText(picked, selection, dates) else null
     val share = @Composable {
-        if (!loading && selection.stats != null) {
+        if (!loading && readings.isNotEmpty()) {
             RoundButton(R.drawable.nivela_ic_share, stringResource(R.string.nivela_share_title), colors.ink, {
-                nav.share(Report(title, period, selection.stats, covered, coveredMs, selection.parts, events, state.unit, state.range, selection.days, selection.readings))
+                nav.share(ReportPeriod(selection.days.first(), selection.days.last()))
             }, background = colors.surfaceSubtle)
         }
     }
@@ -245,38 +240,6 @@ private fun Events(events: List<DiaryEvent>, state: DashboardState, dates: Dates
     if (shown.size < events.size) WideButton(stringResource(R.string.nivela_all_events, events.size), { all = true }, primary = false)
 }
 
-/** Lo elegido en Historial, para enviarlo. */
-@Composable
-fun ShareSheet(nav: Nav, actions: NivelaActions) = SheetFrame(stringResource(R.string.nivela_share_title), nav) {
-    val report = nav.report ?: return@SheetFrame
-    val context = LocalContext.current
-    val header = listOf(R.string.nivela_csv_date, R.string.nivela_csv_time, R.string.nivela_csv_type, R.string.nivela_csv_value, R.string.nivela_unit, R.string.nivela_event_note).map { stringResource(it) }
-    val name = {
-        val stamp = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-        "nivela-" + listOf(report.days.first(), report.days.last()).map { stamp.format(Date(it.fromMs + NOON)) }.distinct().joinToString("_")
-    }
-    Column {
-        Text(report.title, NivelaType.label, NivelaTheme.colors.ink)
-        Text(stringResource(R.string.nivela_share_note), NivelaType.small, NivelaTheme.colors.muted, Modifier.padding(top = 2.dp))
-    }
-    WideButton(stringResource(R.string.nivela_share_pdf), {
-        nav.close()
-        val now = System.currentTimeMillis()
-        actions.shareFile("${name()}.pdf", "application/pdf") { out -> writeReportPdf(context, report, now, out) }
-    })
-    WideButton(stringResource(R.string.nivela_share_summary), { nav.close(); actions.shareText(context.reportText(report)) }, primary = false)
-    WideButton(stringResource(R.string.nivela_share_csv), {
-        nav.close()
-        actions.shareFile("${name()}.csv", "text/csv") { out ->
-            val csv = reportCsv(
-                report.readings, report.events, report.unit, header,
-                kinds = { context.getString(it?.label ?: R.string.nivela_csv_glucose) }, unitOf = { it.unitLabel(report.unit) },
-            )
-            out.write(csv.toByteArray())
-        }
-    }, primary = false)
-}
-
 /** Los últimos 7, 14 o 30 días de un toque. El círculo es pequeño; lo que se toca, no. */
 @Composable
 private fun PeriodDots(picked: List<Int>, onPeriod: (Int) -> Unit) {
@@ -335,12 +298,12 @@ private fun DayStrip(
     fun day(ago: Int) = days[days.lastIndex - ago]
     Card(padding = PaddingValues(8.dp)) {
         Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            WeekButton(R.string.nivela_week_before, back = true, enabled = week < oldest) { onWeek(week + 1) }
+            ArrowButton(R.string.nivela_week_before, back = true, enabled = week < oldest) { onWeek(week + 1) }
             Text(
                 "${dates.date(day(shown.first()).fromMs + NOON)} – ${dates.date(day(shown.last()).fromMs + NOON)}",
                 NivelaType.smallStrong.copy(textAlign = TextAlign.Center), colors.ink, Modifier.weight(1f),
             )
-            WeekButton(R.string.nivela_week_after, back = false, enabled = week > 0) { onWeek(week - 1) }
+            ArrowButton(R.string.nivela_week_after, back = false, enabled = week > 0) { onWeek(week - 1) }
         }
         Row(Modifier.selectableGroup().rangeGesture(shown, onRange)) {
             for (ago in shown) {
@@ -424,7 +387,7 @@ private fun Modifier.rangeGesture(shown: List<Int>, onRange: (Int) -> Unit): Mod
 }
 
 @Composable
-private fun WeekButton(@StringRes label: Int, back: Boolean, enabled: Boolean, onClick: () -> Unit) {
+fun ArrowButton(@StringRes label: Int, back: Boolean, enabled: Boolean, onClick: () -> Unit) {
     val colors = NivelaTheme.colors
     val name = stringResource(label)
     Pressable(onClick, Color.Transparent, colors.ink, Modifier.size(48.dp).semantics { contentDescription = name }, enabled = enabled) {

@@ -392,13 +392,24 @@
     <string name="nivela_agp_few_days">With %1$d days or more, this profile shows better what is typical.</string>
     <string name="nivela_share_title">Share</string>
     <string name="nivela_share_note">For your care team or family. You choose who to send it to.</string>
-    <string name="nivela_share_summary">Share summary</string>
+    <string name="nivela_share_summary">Send as text</string>
     <string name="nivela_share_csv">Export CSV</string>
-    <string name="nivela_report_title">Glucose report, Nivela</string>
-    <string name="nivela_report_events">Log</string>
-    <string name="nivela_report_note">For information only. It doesn’t replace advice from your care team.</string>
+    <!-- El idioma de estos textos, para que el reporte salga en el mismo -->
+    <string name="nivela_language">en</string>
+    <string name="nivela_report_from">From</string>
+    <string name="nivela_report_to">To</string>
+    <string name="nivela_report_most">A report covers up to %1$d days.</string>
+    <string name="nivela_report_detail">PDF contents</string>
+    <string name="nivela_report_brief">Summary</string>
+    <string name="nivela_report_full">Full</string>
+    <string name="nivela_report_brief_note">One page: figures, 24-hour profile and episodes.</string>
+    <string name="nivela_report_full_note">The summary, the patterns and each day’s curve.</string>
+    <string name="nivela_report_working">Preparing the report</string>
+    <string name="nivela_report_empty">There are no readings on those dates.</string>
+    <string name="nivela_report_phone_only">Your server did not respond. The report only has what is on this phone.</string>
+    <string name="nivela_month_before">Previous month</string>
+    <string name="nivela_month_after">Next month</string>
     <string name="nivela_report_failed">The file could not be created.</string>
-    <string name="nivela_cv_long">Variability (CV)</string>
     <string name="nivela_csv_date">Date</string>
     <string name="nivela_csv_time">Time</string>
     <string name="nivela_csv_type">Type</string>
@@ -471,10 +482,6 @@
     <string name="nivela_goal_cv_missed" formatted="false">Variable, 36% or more</string>
     <string name="nivela_goals_note">These goals suit most adults. Yours may be different: agree on them with your care team.</string>
     <string name="nivela_share_pdf">Export PDF</string>
-    <string name="nivela_report_created">Created on %1$s</string>
-    <string name="nivela_report_profile">24-hour profile</string>
-    <string name="nivela_report_curve">The day’s curve</string>
-    <string name="nivela_report_method">Time in each zone is the time with sensor, split by readings. GMI = 3.31 + 0.02392 × average in mg/dL.</string>
     <string name="nivela_alarm_rate">Fast change</string>
     <string name="nivela_alarm_rate_note">If it rises or falls %1$s per minute or more</string>
     <string name="nivela_alarm_forecast">Low on the way</string>

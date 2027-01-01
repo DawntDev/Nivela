@@ -690,7 +690,7 @@ implementation "androidx.appcompat:appcompat:1.6.1"
 def coreForTestsDir = layout.buildDirectory.dir('nivela-core-host').get().asFile
 def coreForTests = tasks.register('coreForTests', Exec) {
     def core = rootProject.file('../core')
-    inputs.files(fileTree(new File(core, 'src')), new File(core, 'Cargo.toml'), new File(core, 'Cargo.lock'))
+    inputs.files(fileTree(new File(core, 'src')), fileTree(new File(core, 'glucose/src')), fileTree(new File(core, 'report')), new File(core, 'Cargo.toml'), new File(core, 'Cargo.lock'))
     outputs.file(new File(coreForTestsDir, 'libnivela_core.so'))
     commandLine 'bash', new File(core, 'scripts/build-host.sh').path, coreForTestsDir.path
 }

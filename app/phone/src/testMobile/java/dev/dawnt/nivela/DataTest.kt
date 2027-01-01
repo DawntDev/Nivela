@@ -33,6 +33,8 @@ import dev.dawnt.nivela.data.parseOverview
 import dev.dawnt.nivela.data.parseTopology
 import dev.dawnt.nivela.domain.DiaryEvent
 import dev.dawnt.nivela.domain.EventKind
+import dev.dawnt.nivela.domain.Day
+import dev.dawnt.nivela.domain.recentDays
 import dev.dawnt.nivela.domain.GlucoseReading
 import dev.dawnt.nivela.domain.GlucoseUnit
 import dev.dawnt.nivela.domain.TargetRange
@@ -120,7 +122,12 @@ class DataTest {
         override suspend fun overview(server: ServerConfig, hours: Int) = answer()
         override suspend fun topology(server: ServerConfig) = emptyList<MeshNode>()
         override suspend fun history(server: ServerConfig, days: Int) = answer().let { Past(it.readings, it.events) }
+        override suspend fun readings(server: ServerConfig, fromMs: Long, toMs: Long) = answer().readings.filter { it.timeMs in fromMs until toMs }.also { asked += fromMs to toMs }
+        override suspend fun events(server: ServerConfig, fromMs: Long, toMs: Long) = answer().events
         override suspend fun redeem(pair: PairCode, label: String) = error("no se usa")
+
+        /** Las fechas de lecturas que se pidieron. */
+        val asked = mutableListOf<Pair<Long, Long>>()
     }
 
     private val noSensor = object : GlucoseRepository {
@@ -237,6 +244,76 @@ class DataTest {
         )
         asServer(phone(20, mine), FakeServer { stored(SensorReadings("x22000DEMO1", nodes, null, true)) }) { hub ->
             assertEquals(listOf(100.0, 105.0, 110.0), hub.history(30).map { it.mgdl })
+        }
+    }
+
+    private val dayMs = 24 * 60 * MINUTE
+    private val lastDays = recentDays(NOW, 10)
+    private fun every5(days: List<Day>, mgdl: Double) =
+        days.flatMap { day -> (day.fromMs until day.toMs step 5 * MINUTE).map { GlucoseReading(it, mgdl) } }.filter { it.timeMs <= NOW }
+
+    private fun holding(readings: List<GlucoseReading>) = object : GlucoseRepository {
+        override val snapshots = flowOf(GlucoseSnapshot(readings.takeLast(12)))
+        override suspend fun history(fromMs: Long) = readings.filter { it.timeMs >= fromMs }
+    }
+
+    private fun <T> reporting(local: GlucoseRepository, server: NivelaServer, settings: Settings = connected, body: suspend (GlucoseHub) -> T): T =
+        runBlocking {
+            val scope = CoroutineScope(Dispatchers.Default)
+            try {
+                withTimeout(10_000) { body(GlucoseHub(scope, local, server, MutableStateFlow(settings)) { NOW }) }
+            } finally {
+                scope.cancel()
+            }
+        }
+
+    @Test
+    fun `un reporte con todo en el telefono no pregunta al servidor`() {
+        val server = FakeServer { Overview(every5(lastDays, 200.0), emptyList(), null, null) }
+        reporting(holding(every5(lastDays, 100.0)), server) { hub ->
+            val data = hub.period(lastDays.first().fromMs, lastDays.last().toMs)
+            assertTrue(data.complete && data.readings.all { it.mgdl == 100.0 })
+            assertEquals(every5(lastDays, 100.0).size, data.readings.size)
+        }
+        assertTrue(server.asked.toString(), server.asked.isEmpty())
+    }
+
+    @Test
+    fun `a un reporte le faltan dias y solo pide esos, una vez`() {
+        val meal = DiaryEvent("a", lastDays[1].fromMs, EventKind.Carbs, 45.0)
+        val server = FakeServer { Overview(every5(lastDays, 200.0), listOf(meal), null, null) }
+        reporting(holding(every5(lastDays.drop(3), 100.0)), server) { hub ->
+            repeat(2) {
+                val data = hub.period(lastDays.first().fromMs, lastDays.last().toMs)
+                assertTrue(data.complete)
+                assertEquals(every5(lastDays.take(3), 200.0).size, data.readings.count { it.mgdl == 200.0 })
+                assertEquals(every5(lastDays.drop(3), 100.0).size, data.readings.count { it.mgdl == 100.0 })
+                assertEquals(listOf(meal), data.events)
+            }
+        }
+        assertEquals(listOf(lastDays[0].fromMs to lastDays[2].toMs), server.asked)
+    }
+
+    @Test
+    fun `sin nada en el telefono el reporte sale del servidor`() {
+        val server = FakeServer { Overview(every5(lastDays, 200.0), emptyList(), null, null) }
+        reporting(noSensor, server) { hub -> assertEquals(every5(lastDays, 200.0), hub.period(lastDays.first().fromMs, NOW + 1).readings) }
+        assertEquals(1, server.asked.size)
+        // 70 días no caben en una petición con un sensor de cada minuto
+        reporting(noSensor, server) { hub -> hub.period(NOW - 69 * dayMs, NOW) }
+        assertEquals(1 + 3, server.asked.size)
+    }
+
+    @Test
+    fun `si el servidor no responde el reporte lleva lo del telefono y avisa`() {
+        val mine = every5(lastDays.drop(3), 100.0)
+        reporting(holding(mine), FakeServer { throw ServerException(ServerProblem.Unreachable) }) { hub ->
+            val data = hub.period(lastDays.first().fromMs, lastDays.last().toMs)
+            assertFalse(data.complete)
+            assertEquals(mine, data.readings)
+        }
+        reporting(holding(mine), FakeServer { error("no se pregunta") }, Settings()) { hub ->
+            assertTrue("sin servidor no falta nada que pedir", hub.period(lastDays.first().fromMs, lastDays.last().toMs).complete)
         }
     }
 

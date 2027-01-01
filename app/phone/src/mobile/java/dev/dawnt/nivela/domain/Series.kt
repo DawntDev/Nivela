@@ -159,6 +159,56 @@ fun recentDays(nowMs: Long, count: Int, zone: TimeZone = TimeZone.getDefault()):
     return days
 }
 
+/** Los días del calendario que tocan de [fromMs] a [toMs], sin incluir este último instante. */
+fun daysFrom(fromMs: Long, toMs: Long, zone: TimeZone = TimeZone.getDefault()): List<Day> {
+    val clock = Calendar.getInstance(zone).apply {
+        timeInMillis = fromMs
+        set(Calendar.HOUR_OF_DAY, 0)
+        set(Calendar.MINUTE, 0)
+        set(Calendar.SECOND, 0)
+        set(Calendar.MILLISECOND, 0)
+    }
+    return buildList {
+        while (clock.timeInMillis < toMs) {
+            val start = clock.timeInMillis
+            clock.add(Calendar.DAY_OF_MONTH, 1)
+            add(Day(start, clock.timeInMillis))
+        }
+    }
+}
+
+/** Un hueco menor no merece preguntar al servidor: puede ser el calentamiento de un sensor nuevo. */
+private const val HOLE_MS = 60 * MINUTE
+
+/** Los ratos de más de una hora sin lecturas entre los dos instantes. */
+fun holes(readings: List<GlucoseReading>, fromMs: Long, toMs: Long): List<LongRange> = buildList {
+    var last = fromMs
+    for (reading in readings.between(fromMs, toMs - 1)) {
+        if (reading.timeMs - last > HOLE_MS) add(last..reading.timeMs)
+        last = reading.timeMs
+    }
+    if (toMs - last > HOLE_MS) add(last..toMs)
+}
+
+/** Los días con algún hueco, juntando los que van seguidos en tramos de hasta [most] días. */
+fun missingDays(holes: List<LongRange>, fromMs: Long, toMs: Long, most: Int = 30, zone: TimeZone = TimeZone.getDefault()): List<Day> {
+    val missing = daysFrom(fromMs, toMs, zone).filter { day ->
+        // Un hueco que empieza a las 23:55 es del día siguiente
+        holes.any { minOf(it.last, day.toMs) - maxOf(it.first, day.fromMs) >= HOLE_MS / 2 }
+    }
+    val spans = mutableListOf<MutableList<Day>>()
+    for (day in missing) {
+        if (spans.lastOrNull()?.let { it.size < most && it.last().toMs == day.fromMs } == true) spans.last() += day else spans += mutableListOf(day)
+    }
+    return spans.map { Day(maxOf(it.first().fromMs, fromMs), minOf(it.last().toMs, toMs)) }
+}
+
+/** Añade a [main] lo de [other] que cae en sus [holes]: dos sensores intercalados darían una curva en zigzag. */
+fun fillHoles(main: List<GlucoseReading>, other: List<GlucoseReading>, holes: List<LongRange>): List<GlucoseReading> {
+    val found = holes.flatMap { other.between(it.first, it.last) }
+    return if (found.isEmpty()) main else (main + found).sortedBy { it.timeMs }.distinctBy { it.timeMs }
+}
+
 /** Marcas en horas redondas del reloj local, separadas lo justo para que quepan [maxTicks]. */
 fun hourTicks(fromMs: Long, toMs: Long, maxTicks: Float, zone: TimeZone = TimeZone.getDefault()): List<Long> {
     val hours = (toMs - fromMs) / 3_600_000f

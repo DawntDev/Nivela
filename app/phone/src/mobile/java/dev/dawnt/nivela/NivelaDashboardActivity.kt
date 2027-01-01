@@ -69,6 +69,7 @@ import java.io.File
 import dev.dawnt.nivela.data.SystemHealth
 import dev.dawnt.nivela.data.ThemeChoice
 import dev.dawnt.nivela.data.Tone
+import dev.dawnt.nivela.data.PeriodData
 import dev.dawnt.nivela.data.writeReport
 import dev.dawnt.nivela.domain.EventKind
 import dev.dawnt.nivela.domain.TargetRange
@@ -340,6 +341,12 @@ class NivelaDashboardActivity : ComponentActivity(), NivelaActions {
         graph.scope.async { graph.hub.pair(code, Build.MODEL) { config -> graph.settings.update { it.copy(server = config, embeddedServer = false) } } }.await()
 
     override fun shareText(text: String) = share(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text))
+
+    override suspend fun period(fromMs: Long, toMs: Long): PeriodData {
+        val found = graph.hub.period(fromMs, toMs)
+        val events = (graph.events.events.value + graph.hub.serverEvents.value + found.events).distinctBy { it.id }
+        return PeriodData(found.readings, events.filter { it.timeMs in fromMs until toMs }.sortedBy { it.timeMs }, found.complete)
+    }
 
     override suspend fun createMeshCode(label: String, room: String): Result<MeshPairCode> =
         graph.createMeshPairCode(label, room)

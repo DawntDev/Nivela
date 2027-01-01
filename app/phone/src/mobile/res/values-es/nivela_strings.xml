@@ -392,13 +392,24 @@
     <string name="nivela_agp_few_days">Con %1$d días o más, este perfil muestra mejor lo habitual.</string>
     <string name="nivela_share_title">Compartir</string>
     <string name="nivela_share_note">Para tu equipo médico o tu familia. Tú eliges a quién se lo envías.</string>
-    <string name="nivela_share_summary">Compartir resumen</string>
+    <string name="nivela_share_summary">Enviar como texto</string>
     <string name="nivela_share_csv">Exportar CSV</string>
-    <string name="nivela_report_title">Reporte de glucosa, Nivela</string>
-    <string name="nivela_report_events">Registros</string>
-    <string name="nivela_report_note">Informativo. No sustituye el consejo de tu equipo médico.</string>
+    <!-- El idioma de estos textos, para que el reporte salga en el mismo -->
+    <string name="nivela_language">es</string>
+    <string name="nivela_report_from">Desde</string>
+    <string name="nivela_report_to">Hasta</string>
+    <string name="nivela_report_most">Un reporte abarca hasta %1$d días.</string>
+    <string name="nivela_report_detail">Contenido del PDF</string>
+    <string name="nivela_report_brief">Resumen</string>
+    <string name="nivela_report_full">Completo</string>
+    <string name="nivela_report_brief_note">Una página: cifras, perfil de 24 horas y episodios.</string>
+    <string name="nivela_report_full_note">El resumen, los patrones y la curva de cada día.</string>
+    <string name="nivela_report_working">Preparando el reporte</string>
+    <string name="nivela_report_empty">No hay lecturas en esas fechas.</string>
+    <string name="nivela_report_phone_only">Tu servidor no respondió. El reporte solo lleva lo que hay en este teléfono.</string>
+    <string name="nivela_month_before">Mes anterior</string>
+    <string name="nivela_month_after">Mes siguiente</string>
     <string name="nivela_report_failed">No se pudo crear el archivo.</string>
-    <string name="nivela_cv_long">Variabilidad (CV)</string>
     <string name="nivela_csv_date">Fecha</string>
     <string name="nivela_csv_time">Hora</string>
     <string name="nivela_csv_type">Tipo</string>
@@ -471,10 +482,6 @@
     <string name="nivela_goal_cv_missed" formatted="false">Variable, 36 % o más</string>
     <string name="nivela_goals_note">Son las metas de la mayoría de los adultos. Las tuyas pueden ser otras: acuérdalas con tu equipo médico.</string>
     <string name="nivela_share_pdf">Exportar PDF</string>
-    <string name="nivela_report_created">Creado el %1$s</string>
-    <string name="nivela_report_profile">Perfil de 24 horas</string>
-    <string name="nivela_report_curve">Curva del día</string>
-    <string name="nivela_report_method">El tiempo en cada zona es el tiempo con sensor, repartido según las lecturas. GMI = 3.31 + 0.02392 × promedio en mg/dL.</string>
     <string name="nivela_alarm_rate">Cambio rápido</string>
     <string name="nivela_alarm_rate_note">Si sube o baja %1$s por minuto o más</string>
     <string name="nivela_alarm_forecast">Baja en camino</string>

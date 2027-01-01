@@ -177,6 +177,36 @@ class PairingTest {
     }
 
     @Test
+    fun `pide las lecturas y los registros de unas fechas y descarta lo de fuera`() {
+        // Un servidor sin actualizar no entiende las fechas de los registros y manda los últimos 30 días
+        val (first, second) = answering(
+            200 to """{"entries":[{"date":999,"sgv":90},{"date":1000,"sgv":100},{"date":2000,"sgv":110}]}""",
+            200 to """[{"_id":"a","timestamp":1500,"carbs":45},{"_id":"b","timestamp":2500,"carbs":10}]""",
+        ) { url ->
+            val server = ServerConfig(url, "")
+            assertEquals(listOf(100.0), HttpNivelaServer().readings(server, 1000, 2000).map { it.mgdl })
+            assertEquals(listOf("a"), HttpNivelaServer().events(server, 1000, 2000).map { it.id })
+        }
+        assertTrue(first.line, first.line.contains("/entries?from=1000&to=1999&hours=336&limit=100000 "))
+        assertTrue(second.line, second.line.contains("/treatments?from=1000&to=1999&hours=720&count=10000 "))
+    }
+
+    @Test
+    fun `una comida con su insulina en un solo registro cuenta como dos`() {
+        val both = """{"_id":"a","timestamp":1500,"carbs":45,"insulin":4.5,"notes":"Pan"}"""
+        val rest = """{"_id":"b","timestamp":1600,"carbs":0,"insulin":2},{"_id":"c","timestamp":1700,"carbs":10,"insulin":0}"""
+        val expected = listOf(
+            DiaryEvent("a", 1500, EventKind.Carbs, 45.0, "Pan"), DiaryEvent("a-insulin", 1500, EventKind.Insulin, 4.5),
+            DiaryEvent("b", 1600, EventKind.Insulin, 2.0), DiaryEvent("c", 1700, EventKind.Carbs, 10.0),
+        )
+        answering(200 to "[$both,$rest]", 200 to """{"entries":[],"treatments":[$both,$rest]}""") { url ->
+            val server = ServerConfig(url, "")
+            assertEquals(expected, HttpNivelaServer().events(server, 1000, 2000))
+            assertEquals(expected, HttpNivelaServer().overview(server, 1).events)
+        }
+    }
+
+    @Test
     fun `sin registros o con una respuesta ajena`() {
         answering(200 to """{"entries":[{"date":5,"sgv":90}]}""", 404 to "{}") { url ->
             val past = HttpNivelaServer().history(ServerConfig(url, ""), 30)

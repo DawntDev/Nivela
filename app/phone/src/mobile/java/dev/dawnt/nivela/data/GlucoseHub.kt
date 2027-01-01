@@ -6,7 +6,10 @@ import dev.dawnt.nivela.domain.GlucoseReading
 import dev.dawnt.nivela.domain.GlucoseUnit
 import dev.dawnt.nivela.domain.between
 import dev.dawnt.nivela.domain.fillGaps
+import dev.dawnt.nivela.domain.fillHoles
+import dev.dawnt.nivela.domain.holes
 import dev.dawnt.nivela.domain.mergeSensors
+import dev.dawnt.nivela.domain.missingDays
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
@@ -46,6 +49,9 @@ const val MESH_AFTER_MS = 7 * 60_000L
 data class ServerStatus(val lastSyncMs: Long? = null, val problem: ServerProblem? = null) {
     val online: Boolean get() = lastSyncMs != null && problem == null
 }
+
+/** Lo que se pudo juntar de unas fechas. Sin [complete], el servidor no respondió y puede faltar algo. */
+class PeriodData(val readings: List<GlucoseReading>, val events: List<DiaryEvent>, val complete: Boolean = true)
 
 /** Qué copia enseñar: manda el sensor de este teléfono mientras tenga lecturas recientes. */
 internal fun choose(local: GlucoseSnapshot?, home: GlucoseSnapshot?, nowMs: Long): GlucoseSnapshot? {
@@ -224,6 +230,49 @@ class GlucoseHub(
         remember(old.events)
         return mergeSensors(listOf(mine, old.readings.between(from, Long.MAX_VALUE - 1)))
     }
+
+    /**
+     * Lecturas de unas fechas, para un reporte. Primero lo que ya está en este teléfono; al servidor solo se le piden
+     * los días a los que les falta algo.
+     */
+    suspend fun period(fromMs: Long, toMs: Long): PeriodData {
+        val until = minOf(toMs, clock() + 1)
+        val source = source.first()
+        val recent = snapshots.value?.readings.orEmpty()
+        var readings = local.history(fromMs)
+        // Como en la pantalla: las últimas horas son las que se ven en la curva
+        recent.firstOrNull()?.let { first -> readings = readings.takeWhile { it.timeMs < first.timeMs } + recent }
+        val kept = past?.takeIf { it.config == source?.config }?.past
+        val before = asked?.takeIf { it.config == source?.config && clock() - it.atMs in 0 until HOUR }
+        for (saved in listOfNotNull(kept?.readings, before?.data?.readings)) readings = fillHoles(readings, saved, holes(readings, fromMs, until))
+        readings = readings.between(fromMs, until - 1)
+        val events = (kept?.events.orEmpty() + before?.data?.events.orEmpty()).distinctBy { it.id }
+
+        val holes = holes(readings, fromMs, until)
+        if (source == null || holes.isEmpty() || before != null && before.fromMs <= fromMs && before.toMs >= toMs) return PeriodData(readings, events)
+        if (source.origin == Origin.Mesh) {
+            // Los nodos dejan sus lecturas en este mismo teléfono, que guarda 14 días
+            val hours = ((clock() - fromMs) / HOUR + 1).coerceIn(1, 14 * 24)
+            val sensor = here.value?.sensor ?: local.snapshots.first().sensor
+            val found = quietly { server.overview(source.config, hours.toInt()) }?.let { ofSensor(it, sensor, null) }
+            return PeriodData(fillHoles(readings, found?.readings.orEmpty(), holes), events)
+        }
+        val found = mutableListOf<GlucoseReading>()
+        for (days in missingDays(holes, fromMs, until)) {
+            // Si no responde, insistir con cada tramo solo alarga la espera
+            found += sync { server.readings(source.config, days.fromMs, days.toMs) } ?: return PeriodData(readings, events, complete = false)
+        }
+        val logged = sync { server.events(source.config, fromMs, until) }
+        val data = PeriodData(fillHoles(readings, found, holes), (logged.orEmpty() + events).distinctBy { it.id }, complete = logged != null)
+        if (data.complete) asked = Asked(source.config, fromMs, toMs, clock(), data)
+        return data
+    }
+
+    /** Lo último que se pidió para un reporte: cambiar de Resumen a Completo no lo vuelve a descargar. */
+    private class Asked(val config: ServerConfig, val fromMs: Long, val toMs: Long, val atMs: Long, val data: PeriodData)
+
+    @Volatile
+    private var asked: Asked? = null
 
     /** Los nodos tapan los huecos de este teléfono, pero solo con lecturas del mismo sensor. */
     private suspend fun withNodes(mine: List<GlucoseReading>, config: ServerConfig, from: Long, days: Int): List<GlucoseReading> {

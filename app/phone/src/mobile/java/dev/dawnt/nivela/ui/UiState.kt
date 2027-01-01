@@ -57,6 +57,8 @@ import java.io.OutputStream
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import tk.glucodata.NivelaBridge.Screen
+import dev.dawnt.nivela.data.PeriodData
+import dev.dawnt.nivela.data.ReportPeriod
 import java.io.File
 import org.json.JSONObject
 
@@ -131,6 +133,9 @@ interface NivelaActions {
     suspend fun pair(code: PairCode): PairResult
 
     fun shareText(text: String)
+
+    /** Lecturas y registros de unas fechas: primero lo de este teléfono, y del servidor solo lo que falte. */
+    suspend fun period(fromMs: Long, toMs: Long): PeriodData
 
     /** [write] corre fuera del hilo de la pantalla: un mes son decenas de miles de filas. */
     fun shareFile(name: String, type: String, write: (OutputStream) -> Unit)
@@ -237,11 +242,11 @@ class Nav(tab: Tab = Tab.Today, hours: Int = 6, bedside: Boolean = false, sheets
         show(Sheet.Food)
     }
 
-    /** Lo que se va a compartir. No se guarda: al volver, se elige otra vez desde Historial. */
-    var report by mutableStateOf<Report?>(null)
+    /** Las fechas que se van a compartir. No se guardan: al volver, se elige otra vez desde Historial. */
+    var report by mutableStateOf<ReportPeriod?>(null)
         private set
 
-    fun share(report: Report) {
+    fun share(report: ReportPeriod) {
         this.report = report
         show(Sheet.Share)
     }

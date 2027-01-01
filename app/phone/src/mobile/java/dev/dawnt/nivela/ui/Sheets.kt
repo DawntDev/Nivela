@@ -74,6 +74,9 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import dev.dawnt.nivela.alarm.title
 import dev.dawnt.nivela.data.FoodLibrary
 import dev.dawnt.nivela.data.FoundSensor
@@ -162,10 +165,14 @@ fun ToastHost(nav: Nav, modifier: Modifier = Modifier) {
     // En Hoy queda por encima del botón de registrar
     val bottom = if (nav.sheet == null && nav.tab == Tab.Today) 156.dp else 80.dp
     val accessibility = LocalAccessibilityManager.current
+    val lifecycle = LocalLifecycleOwner.current
     LaunchedEffect(toast) {
         if (toast == null) return@LaunchedEffect
-        delay(accessibility?.calculateRecommendedTimeoutMillis(8_000, containsText = true, containsControls = toast.undo != null) ?: 8_000)
-        nav.toast = null
+        // Detrás de la hoja de compartir nadie lo lee: el tiempo empieza al volver
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            delay(accessibility?.calculateRecommendedTimeoutMillis(8_000, containsText = true, containsControls = toast.undo != null) ?: 8_000)
+            nav.toast = null
+        }
     }
     AnimatedVisibility(
         toast != null, modifier.navigationBarsPadding().padding(horizontal = 16.dp).padding(bottom = bottom),
