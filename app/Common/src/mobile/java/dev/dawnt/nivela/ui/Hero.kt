@@ -320,9 +320,11 @@ fun ChartPanel(
 ) {
     var picked by remember(day) { mutableStateOf<GlucoseReading?>(null) }
     val visible = remember(readings, fromMs, toMs) { readings.between(fromMs, toMs) }
+    val pickable = remember(visible, forecast) { visible + forecast.filter { it.line }.drop(1).map { GlucoseReading(it.timeMs, it.mgdl) } }
     // Al avanzar la ventana o cambiar de periodo, lo señalado puede quedar fuera
     val selected = picked?.takeIf { p -> visible.isNotEmpty() && p.timeMs >= visible.first().timeMs }
-        ?.let { visible[nearestIndex(visible, it.timeMs)] }
+        ?.let { pickable[nearestIndex(pickable, it.timeMs)] }
+    val guess = selected?.let { s -> forecast.firstOrNull { it.line && it.timeMs == s.timeMs && it.timeMs > visible.last().timeMs } }
     val clock = rememberClock()
     val dates = rememberDates()
     val times = remember(clock, dates, toMs - fromMs > MANY_DAYS_MS) { ChartTimes(clock, dates, toMs - fromMs > MANY_DAYS_MS) }
@@ -334,10 +336,13 @@ fun ChartPanel(
     val line = forecast.lastOrNull { it.line }
     val ahead = line?.let { "${fmt(it.mgdl)} ${state.unit.label}" }
     val minutes = if (line == null) 0 else ((line.timeMs - forecast.first().timeMs) / 60_000).toInt()
+    val guessText = guess?.let {
+        stringResource(R.string.nivela_forecast_point, ((it.timeMs - forecast.first().timeMs) / 60_000).toInt(), "${fmt(it.mgdl)} ${state.unit.label}", fmt(it.low), fmt(it.high))
+    }
     Column(modifier) {
         GlucoseChart(
             readings = readings,
-            visible = visible,
+            pickable = pickable,
             view = ChartView(fromMs, maxOf(toMs, forecast.lastOrNull()?.timeMs ?: toMs), range.start, range.endInclusive),
             unit = state.unit,
             colors = colors,
@@ -351,7 +356,7 @@ fun ChartPanel(
                     fmt(visible.last().mgdl), state.unit.label,
                 ) + if (ahead == null) "" else ". " + stringResource(R.string.nivela_predicted, ahead, minutes)
             },
-            selectedDescription = selected?.let {
+            selectedDescription = guessText ?: selected?.let {
                 stringResource(R.string.nivela_point_title, "${fmt(it.mgdl)} ${state.unit.label}", times.moment(it.timeMs))
             },
             onSelect = { picked = it },
@@ -367,6 +372,8 @@ fun ChartPanel(
         Box(Modifier.fillMaxWidth().heightIn(min = 26.dp), Alignment.CenterStart) {
             if (selected == null) {
                 Text(stringResource(if (visible.isEmpty()) R.string.nivela_chart_empty else R.string.nivela_chart_hint), NivelaType.small, colors.soft)
+            } else if (guessText != null) {
+                Text(guessText, NivelaType.smallStrong, colors.ink)
             } else {
                 val zone = stringResource(zoneOf(selected.mgdl, state.range).label).lowercase()
                 Text("${times.moment(selected.timeMs)}, ${fmt(selected.mgdl)} ${state.unit.label}, $zone", NivelaType.smallStrong, colors.ink)

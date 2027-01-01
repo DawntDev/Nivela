@@ -427,6 +427,7 @@
     <string name="nivela_alarm_rising_title">Glucose rising fast</string>
     <string name="nivela_predicted">Around %1$s in %2$d min</string>
     <string name="nivela_forecast_legend">Dotted: around %1$s in %2$d min, estimated</string>
+    <string name="nivela_forecast_point">In %1$d min: around %2$s, between %3$s and %4$s</string>
     <string name="nivela_speak_glucose">Glucose %1$s</string>
     <string name="nivela_channel_sensor">Sensor ending</string>
     <string name="nivela_channel_sensor_note">A regular notification when your sensor has 24 and 6 hours left.</string>

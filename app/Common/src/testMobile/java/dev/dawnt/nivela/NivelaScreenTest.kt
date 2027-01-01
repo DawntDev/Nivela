@@ -842,6 +842,25 @@ class NivelaScreenTest {
     }
 
     @Test
+    fun `la linea punteada tambien se puede senalar y dice lo que estima`() {
+        month()
+        show()
+        rule.onNodeWithText(text(R.string.nivela_hours, 1)).performClick()
+        settle()
+        chart.performTouchInput { click(centerRight.copy(x = width * 0.8f)) }
+        settle()
+        rule.onNodeWithText("mg/dL, entre ", substring = true).assertExists()
+        shoot("cursor-forecast")
+        chart.performTouchInput { click(centerLeft.copy(x = width * 0.5f)) }
+        settle()
+        rule.onNodeWithText("entre", substring = true).assertDoesNotExist()
+        // Con lector de pantalla, el final del recorrido es el final de la línea
+        chart.performSemanticsAction(SemanticsActions.SetProgress) { it(10_000f) }
+        settle()
+        rule.onNodeWithText("En 30 min: cerca de", substring = true).assertExists()
+    }
+
+    @Test
     fun `lo activo solo se ve si queda algo, y las ultimas lecturas se despliegan`() {
         show()
         rule.onNodeWithContentDescription("Insulina activa", substring = true).assertDoesNotExist()

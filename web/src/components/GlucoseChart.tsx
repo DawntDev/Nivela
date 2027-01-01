@@ -94,6 +94,8 @@ export function GlucoseChart(p: Props) {
     () => (p.atNow && p.hours <= FORECAST_MAX_HOURS ? freshForecast(p.forecast, now) : []),
     [p.forecast, now, p.atNow, p.hours]
   );
+  // Lo que se puede señalar: las lecturas y, tras la última, la línea punteada
+  const pickable = useMemo(() => [...visible, ...forecast.filter((f) => f.line).slice(1)], [visible, forecast]);
   const viewTo = forecast.length > 1 ? Math.max(to, forecast[forecast.length - 1].timestamp) : to;
 
   const [yMin, yMax] = useMemo(() => {
@@ -125,8 +127,11 @@ export function GlucoseChart(p: Props) {
   const pointAt = (clientX: number, el: Element) => {
     const px = clientX - el.getBoundingClientRect().left;
     const ts = vFrom + ((px - left) / (right - left)) * (vTo - vFrom);
-    return visible[nearestIndex(visible, ts)].timestamp;
+    return pickable[nearestIndex(pickable, ts)].timestamp;
   };
+  const at = (ts: number) => points[nearestIndex(points, ts)];
+  // Solo se miden lecturas: en lo punteado, un tramo acaba en la última
+  const measured = (ts: number) => at(ts).timestamp;
 
   // ---- Ratón y dedo
   const onDown = (e: PointerEvent<HTMLDivElement>) => {
@@ -144,10 +149,10 @@ export function GlucoseChart(p: Props) {
     if (e.pointerType === 'mouse') {
       setByKeyboard(false);
       setHover(ts);
-      if (d?.moved) setSel({ kind: 'range', a: d.ts, b: ts, open: true });
-      else if (measuring && !d) setSel({ ...sel, b: ts });
+      if (d?.moved) setSel({ kind: 'range', a: measured(d.ts), b: measured(ts), open: true });
+      else if (measuring && !d) setSel({ ...sel, b: measured(ts) });
     } else if (d?.moved) {
-      setSel(measuring ? { ...sel, b: ts } : { kind: 'point', ts });
+      setSel(measuring ? { ...sel, b: measured(ts) } : { kind: 'point', ts });
     }
   };
   const onUp = (e: PointerEvent<HTMLDivElement>) => {
@@ -159,7 +164,7 @@ export function GlucoseChart(p: Props) {
       if (measuring) setSel({ ...sel, open: false });
       else if (!d.moved) setSel(sel && sel.kind !== 'point' ? null : { kind: 'point', ts: d.ts });
     } else if (!d.moved) {
-      setSel(measuring ? { ...sel, b: d.ts } : { kind: 'point', ts: d.ts });
+      setSel(measuring ? { ...sel, b: measured(d.ts) } : { kind: 'point', ts: d.ts });
     }
   };
 
@@ -168,18 +173,19 @@ export function GlucoseChart(p: Props) {
     if (!visible.length) return;
     const measuring = sel?.kind === 'range' && sel.open;
     const current = measuring ? sel.b : sel?.kind === 'point' ? sel.ts : visible[visible.length - 1].timestamp;
+    const list = measuring ? visible : pickable;
     const go = (ts: number) => setSel(measuring ? { ...sel, b: ts } : { kind: 'point', ts });
     const step = (dir: number) => {
-      const i = nearestIndex(visible, current);
-      const j = nearestIndex(visible, current + dir * ((to - from) / (e.shiftKey ? 12 : 72)));
-      go(visible[Math.min(visible.length - 1, Math.max(0, j === i ? i + dir : j))].timestamp);
+      const i = nearestIndex(list, current);
+      const j = nearestIndex(list, current + dir * ((to - from) / (e.shiftKey ? 12 : 72)));
+      go(list[Math.min(list.length - 1, Math.max(0, j === i ? i + dir : j))].timestamp);
     };
     if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') step(-1);
     else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') step(1);
-    else if (e.key === 'Home') go(visible[0].timestamp);
-    else if (e.key === 'End') go(visible[visible.length - 1].timestamp);
+    else if (e.key === 'Home') go(list[0].timestamp);
+    else if (e.key === 'End') go(list[list.length - 1].timestamp);
     else if (e.key === 'Enter' || e.key === ' ') {
-      setSel(measuring ? { ...sel, open: false } : { kind: 'range', a: current, b: current, open: true });
+      setSel(measuring ? { ...sel, open: false } : { kind: 'range', a: measured(current), b: measured(current), open: true });
     } else if (e.key === 'Escape') setSel(null);
     else return;
     setByKeyboard(true);
@@ -187,10 +193,10 @@ export function GlucoseChart(p: Props) {
   };
 
   // ---- Lo que está señalado
-  const at = (ts: number) => points[nearestIndex(points, ts)];
   const cursorTs = sel?.kind === 'range' && sel.open ? sel.b : (hover ?? (sel?.kind === 'point' ? sel.ts : null));
   const cursor =
-    cursorTs !== null && visible.length && cursorTs >= from && cursorTs <= to ? at(cursorTs) : null;
+    cursorTs !== null && visible.length && cursorTs >= from && cursorTs <= viewTo ? pickable[nearestIndex(pickable, cursorTs)] : null;
+  const guess = cursor && 'line' in cursor ? cursor : null;
   const event = sel?.kind === 'event' ? p.treatments.find((t) => t.id === sel.id) : undefined;
   const effect = useMemo(
     () => (event && !event.glucose ? describeEffect(event, points, p.treatments, now) : null),
@@ -271,6 +277,15 @@ export function GlucoseChart(p: Props) {
         onClear={clear}
       />
     );
+  } else if (guess) {
+    readout = (
+      <Readout
+        lead={`≈ ${fmt(guess.mgdl)}`}
+        title={`Predicción, en ${span(guess.timestamp - forecast[0].timestamp)}`}
+        detail={`Dos de cada tres veces queda entre ${fmt(guess.low)} y ${fmt(guess.high)}.`}
+        onClear={sel ? clear : undefined}
+      />
+    );
   } else if (cursor) {
     readout = (
       <Readout
@@ -306,6 +321,7 @@ export function GlucoseChart(p: Props) {
   );
   const pointer = useLinger(cursor);
   const marker = pointer.shown;
+  const markerAhead = marker !== null && 'line' in marker;
 
   // Eventos muy juntos comparten botón; cada toque pasa al siguiente
   const groups: { left: number; items: TreatmentEvent[] }[] = [];
@@ -319,7 +335,7 @@ export function GlucoseChart(p: Props) {
     setSel(i === items.length - 1 ? null : { kind: 'event', id: items[i + 1].id });
   };
 
-  const labelW = 122 * scale;
+  const labelW = (markerAhead ? 144 : 122) * scale;
   const glide = byKeyboard || moving ? undefined : 'glide';
   // La entrada escalonada es solo de la primera carga
   const first = useRef(true);
@@ -438,15 +454,16 @@ export function GlucoseChart(p: Props) {
           {marker && (
             <g className="reveal-fade" data-open={pointer.open}>
               <g className={glide} style={shift(x(marker.timestamp), 0)}>
-                <line y1={top} y2={bottom} stroke="var(--hero-ink)" strokeWidth={1.5} />
+                <line y1={top} y2={bottom} stroke="var(--hero-ink)" strokeWidth={markerAhead ? 2 : 1.5} strokeDasharray={markerAhead ? '1 6' : undefined} strokeLinecap="round" />
               </g>
               <g className={glide} style={shift(x(marker.timestamp), y(marker.mgdl))}>
-                <Dot cx={0} cy={0} r={9} />
+                {markerAhead ? <circle r={7} fill="var(--hero)" stroke="var(--hero-ink)" strokeWidth={3} /> : <Dot cx={0} cy={0} r={9} />}
               </g>
               <g className={glide} style={shift(Math.min(right - labelW, Math.max(left, x(marker.timestamp) - labelW / 2)), 0)}>
                 <g className="reveal" data-open={pointer.open}>
                 <rect width={labelW} height={29 * scale} rx={14.5 * scale} fill="var(--hero-ink)" />
                 <text x={labelW / 2} y={20 * scale} textAnchor="middle" fontSize={15 * scale} fontWeight={700} fill="var(--hero)" className="tnum">
+                  {markerAhead && '≈ '}
                   {fmt(marker.mgdl)}
                   <tspan fontWeight={500}>{`  a las ${clock(marker.timestamp)}`}</tspan>
                 </text>
@@ -462,10 +479,12 @@ export function GlucoseChart(p: Props) {
           aria-label="Recorrer la curva"
           aria-disabled={!visible.length}
           aria-valuemin={0}
-          aria-valuemax={Math.max(0, visible.length - 1)}
-          aria-valuenow={visible.length ? nearestIndex(visible, cursor?.timestamp ?? to) : 0}
+          aria-valuemax={Math.max(0, pickable.length - 1)}
+          aria-valuenow={visible.length ? nearestIndex(pickable, cursor?.timestamp ?? visible[visible.length - 1].timestamp) : 0}
           aria-valuetext={
-            cursor
+            guess
+              ? `Predicción: cerca de ${fmt(guess.mgdl)} ${unit} en ${span(guess.timestamp - forecast[0].timestamp)}, entre ${fmt(guess.low)} y ${fmt(guess.high)}`
+              : cursor
               ? `${fmt(cursor.mgdl)} ${unit}, ${getZoneLabel(getGlucoseZone(cursor.mgdl, low, high)).toLowerCase()}, ${dayClock(cursor.timestamp, now)}`
               : 'Usa las flechas para recorrer las lecturas y Enter para medir un tramo'
           }

@@ -4,7 +4,7 @@ const MIN = 60_000;
 export const EFFECT_MS = 3 * 60 * MIN;
 
 /** Índice de la lectura más cercana (los puntos vienen ordenados por hora). */
-export function nearestIndex(points: GlucosePoint[], ts: number): number {
+export function nearestIndex(points: { timestamp: number }[], ts: number): number {
   let lo = 0;
   let hi = points.length - 1;
   while (lo < hi) {

@@ -127,14 +127,14 @@ private data class Plot(val left: Float, val right: Float, val top: Float, val b
  * desplaza. El trazado y el cursor se dibujan en capas aparte: mover el dedo no reconstruye la curva.
  *
  * @param readings todo el historial cargado, para que la curva entre por el borde izquierdo
- * @param visible solo las lecturas del periodo, que son las que se pueden señalar
+ * @param pickable lo que se puede señalar: las lecturas del periodo y, tras la última, la línea punteada
  * @param events las comidas se marcan con un triángulo al pie
  * @param forecast lo que viene: punteado y con su margen, para que no se confunda con lo medido
  */
 @Composable
 fun GlucoseChart(
     readings: List<GlucoseReading>,
-    visible: List<GlucoseReading>,
+    pickable: List<GlucoseReading>,
     view: ChartView,
     unit: GlucoseUnit,
     colors: HeroColors,
@@ -186,19 +186,19 @@ fun GlucoseChart(
         }
     }
 
-    val currentVisible by rememberUpdatedState(visible)
+    val currentPickable by rememberUpdatedState(pickable)
     val currentSelected by rememberUpdatedState(selected)
     val currentOnSelect by rememberUpdatedState(onSelect)
     fun selectAt(index: Int) {
-        currentVisible.getOrNull(index.coerceIn(0, maxOf(0, currentVisible.lastIndex)))?.let {
+        currentPickable.getOrNull(index.coerceIn(0, maxOf(0, currentPickable.lastIndex)))?.let {
             if (it != currentSelected) currentOnSelect(it)
         }
     }
 
-    val index = selected?.let { nearestIndex(visible, it.timeMs) } ?: visible.lastIndex
-    val interactive = if (visible.isEmpty()) Modifier else Modifier
+    val index = (selected ?: readings.lastOrNull())?.let { nearestIndex(pickable, it.timeMs) } ?: pickable.lastIndex
+    val interactive = if (pickable.isEmpty()) Modifier else Modifier
         .pointerInput(plotOf) {
-            fun select(x: Float) = selectAt(nearestIndex(currentVisible, plotOf(size.toSize()).time(x, tween.current)))
+            fun select(x: Float) = selectAt(nearestIndex(currentPickable, plotOf(size.toSize()).time(x, tween.current)))
             pickByDrag({ haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove) }, ::select)
         }
         .onKeyEvent { event ->
@@ -207,7 +207,7 @@ fun GlucoseChart(
                 Key.DirectionLeft -> selectAt(index - 1)
                 Key.DirectionRight -> selectAt(index + 1)
                 Key.MoveHome -> selectAt(0)
-                Key.MoveEnd -> selectAt(visible.lastIndex)
+                Key.MoveEnd -> selectAt(pickable.lastIndex)
                 Key.Escape -> if (selected == null) return@onKeyEvent false else onSelect(null)
                 else -> return@onKeyEvent false
             }
@@ -222,9 +222,9 @@ fun GlucoseChart(
             .then(interactive)
             .semantics {
                 contentDescription = description
-                if (visible.size > 1) {
+                if (pickable.size > 1) {
                     selectedDescription?.let { stateDescription = it }
-                    progressBarRangeInfo = ProgressBarRangeInfo(index.toFloat(), 0f..visible.lastIndex.toFloat())
+                    progressBarRangeInfo = ProgressBarRangeInfo(index.toFloat(), 0f..pickable.lastIndex.toFloat())
                     setProgress { selectAt(it.roundToInt()); true }
                 }
             },
@@ -249,7 +249,7 @@ fun GlucoseChart(
                     if (shown > 0f) drawCircle(colors.dot, radius * (0.9f + 0.1f * shown), center, shown)
                 }
                 selected?.takeIf { it.timeMs in now.fromMs..now.toMs }?.let {
-                    drawCursor(it, plot, now, unit, colors, times, measurer)
+                    drawCursor(it, it.timeMs > readings.last().timeMs, plot, now, unit, colors, times, measurer)
                 }
             },
         )
@@ -427,6 +427,8 @@ internal fun Path.addSmooth(xs: FloatArray, ys: FloatArray) {
 
 private fun DrawScope.drawCursor(
     reading: GlucoseReading,
+    /** Es una estimación: línea punteada y círculo hueco, como lo que señala. */
+    ahead: Boolean,
     plot: Plot,
     view: ChartView,
     unit: GlucoseUnit,
@@ -436,13 +438,15 @@ private fun DrawScope.drawCursor(
 ) {
     val x = plot.x(reading.timeMs, view)
     val y = plot.y(reading.mgdl, view)
-    val label = measurer.measure("${formatGlucose(reading.mgdl, unit)}  ${times.moment(reading.timeMs)}", NivelaType.axis.copy(fontWeight = FontWeight.Bold))
+    val label = measurer.measure("${if (ahead) "≈ " else ""}${formatGlucose(reading.mgdl, unit)}  ${times.moment(reading.timeMs)}", NivelaType.axis.copy(fontWeight = FontWeight.Bold))
     val width = label.size.width + 24.dp.toPx()
     val height = label.size.height + 10.dp.toPx()
     val left = (x - width / 2).coerceIn(0f, maxOf(0f, size.width - width))
-    drawLine(colors.ink, Offset(x, height), Offset(x, plot.bottom), 1.5.dp.toPx())
+    val dots = if (ahead) PathEffect.dashPathEffect(floatArrayOf(1.dp.toPx(), 6.dp.toPx())) else null
+    drawLine(colors.ink, Offset(x, height), Offset(x, plot.bottom), (if (ahead) 2f else 1.5f).dp.toPx(), StrokeCap.Round, dots)
     drawCircle(colors.background, 12.dp.toPx(), Offset(x, y))
     drawCircle(colors.ink, 9.dp.toPx(), Offset(x, y))
+    if (ahead) drawCircle(colors.background, 5.5.dp.toPx(), Offset(x, y))
     drawRoundRect(colors.ink, Offset(left, 0f), Size(width, height), CornerRadius(height / 2))
     drawText(label, colors.background, Offset(left + 12.dp.toPx(), 5.dp.toPx()))
 }
