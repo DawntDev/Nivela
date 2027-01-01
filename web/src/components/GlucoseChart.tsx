@@ -3,12 +3,7 @@ import { memo, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, t
 import type { GlucosePoint, GlucoseUnit, TreatmentEvent } from '../types';
 import { describeEffect, EFFECT_MS, nearestIndex } from '../lib/effect';
 import { eventAmount } from '../lib/events';
-import {
-  FORECAST_MAX_HOURS,
-  FORECAST_MINUTES,
-  freshForecast,
-  type ForecastPoint,
-} from '../lib/forecast';
+import { FORECAST_MAX_HOURS, freshForecast, type ForecastPoint } from '../lib/forecast';
 import {
   computeStats,
   formatDelta,
@@ -34,6 +29,8 @@ type Selection =
 interface Props {
   points: GlucosePoint[];
   treatments: TreatmentEvent[];
+  /** La que mandó el servidor. */
+  forecast?: ForecastPoint[];
   unit: GlucoseUnit;
   low: number;
   high: number;
@@ -94,8 +91,8 @@ export function GlucoseChart(p: Props) {
     [p.treatments, from, to]
   );
   const forecast = useMemo(
-    () => (p.atNow && p.hours <= FORECAST_MAX_HOURS ? freshForecast(points, now) : []),
-    [points, now, p.atNow, p.hours]
+    () => (p.atNow && p.hours <= FORECAST_MAX_HOURS ? freshForecast(p.forecast, now) : []),
+    [p.forecast, now, p.atNow, p.hours]
   );
   const viewTo = forecast.length > 1 ? Math.max(to, forecast[forecast.length - 1].timestamp) : to;
 
@@ -205,7 +202,9 @@ export function GlucoseChart(p: Props) {
 
   const last = points[points.length - 1];
   const fmt = (v: number) => formatGlucose(v, unit);
-  const ahead = forecast.length > 1 ? `${fmt(forecast[forecast.length - 1].mgdl)} ${unit}` : null;
+  // La línea puede acabar antes que su margen
+  const end = forecast.filter((f) => f.line).pop();
+  const ahead = end && end !== forecast[0] ? `${fmt(end.mgdl)} ${unit} en ${span(end.timestamp - forecast[0].timestamp)}` : null;
   const clear = () => setSel(null);
 
   let readout: ReactNode;
@@ -367,7 +366,7 @@ export function GlucoseChart(p: Props) {
       <div ref={boxRef} className="relative select-none" style={{ height: H }}>
         <svg width={W} height={H} className="block overflow-visible" role="img" aria-label={
           visible.length
-            ? `${title}: mínima ${fmt(Math.min(...visible.map((q) => q.mgdl)))}, máxima ${fmt(Math.max(...visible.map((q) => q.mgdl)))}, última ${fmt(visible[visible.length - 1].mgdl)} ${unit}${ahead ? `. Predicción: cerca de ${ahead} en ${FORECAST_MINUTES} min` : ''}`
+            ? `${title}: mínima ${fmt(Math.min(...visible.map((q) => q.mgdl)))}, máxima ${fmt(Math.max(...visible.map((q) => q.mgdl)))}, última ${fmt(visible[visible.length - 1].mgdl)} ${unit}${ahead ? `. Predicción: cerca de ${ahead}` : ''}`
             : `${title}: sin lecturas`
         }>
           <Plot
@@ -514,7 +513,7 @@ export function GlucoseChart(p: Props) {
       </div>
       {ahead && (
         <p className="mt-2 text-[0.9375rem]" style={{ color: 'var(--hero-soft)' }} aria-hidden="true">
-          Punteado: cerca de {ahead} en {FORECAST_MINUTES} min, estimado
+          Punteado: cerca de {ahead}, estimado
         </p>
       )}
     </section>
@@ -712,7 +711,7 @@ const Plot = memo(function Plot(p: PlotProps) {
 
   const forecastLine =
     p.forecast.length > 1
-      ? smooth(p.forecast.map((f) => ({ x: x(f.timestamp), y: y(f.mgdl) })))
+      ? smooth(p.forecast.filter((f) => f.line).map((f) => ({ x: x(f.timestamp), y: y(f.mgdl) })))
       : '';
   const forecastBand =
     p.forecast.length > 1

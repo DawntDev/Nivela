@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { listShares, UnauthorizedError } from '../lib/nivela';
 import type { ConnectionConfig } from '../types';
 import { Dialog } from './Dialog';
+import { ForecastPanel } from './ForecastPanel';
 import { PairDevicePanel } from './PairDevicePanel';
 import { SecretField } from './SecretField';
 import { SensorsPanel } from './SensorsPanel';
@@ -12,11 +13,14 @@ interface ConnectionModalProps {
   config: ConnectionConfig;
   onClose: () => void;
   onSecret: (secret: string) => void;
+  /** Falta si el servidor es anterior a este ajuste. */
+  personalForecast?: boolean;
+  onForecastChanged: () => Promise<void>;
 }
 
 const message = (e: unknown) => (e instanceof Error ? e.message : 'Algo falló. Inténtalo de nuevo.');
 
-export function ConnectionModal({ config, onClose, onSecret }: ConnectionModalProps) {
+export function ConnectionModal({ config, onClose, onSecret, personalForecast, onForecastChanged }: ConnectionModalProps) {
   const ref = useRef<HTMLDialogElement | null>(null);
   const [unlocked, setUnlocked] = useState(Boolean(config.apiSecret.trim()));
   const [secret, setSecret] = useState('');
@@ -90,6 +94,14 @@ export function ConnectionModal({ config, onClose, onSecret }: ConnectionModalPr
                 </div>
                 <PairDevicePanel source={config} onSecret={onSecret} />
                 <SharePanel source={config} onSecret={onSecret} />
+                {personalForecast !== undefined && (
+                  <ForecastPanel
+                    source={config}
+                    on={personalForecast}
+                    onChanged={onForecastChanged}
+                    onLocked={() => setUnlocked(false)}
+                  />
+                )}
               </>
             ) : (
               <section aria-labelledby="unlock-title" className="mt-6">

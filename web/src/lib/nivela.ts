@@ -38,6 +38,8 @@ interface ApiOverview {
   entries: ApiEntry[];
   treatments: ApiTreatment[];
   activeSensors: string[];
+  forecast?: { date: number; mgdl: number; low: number; high: number; line: boolean }[];
+  personalForecast?: boolean;
 }
 
 export type Source = Pick<ConnectionConfig, 'baseUrl' | 'apiSecret' | 'shareToken'>;
@@ -65,7 +67,7 @@ async function getOverview(src: Source, hours: number): Promise<ApiOverview> {
 }
 
 /** Cualquier otra ruta de la API. Traduce los fallos a algo que se pueda mostrar tal cual. */
-async function send(src: Source, method: 'GET' | 'POST' | 'PATCH' | 'DELETE', path: string, body?: unknown): Promise<Response> {
+async function send(src: Source, method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown): Promise<Response> {
   const headers: Record<string, string> = {};
   if (src.apiSecret.trim()) headers['api-secret'] = src.apiSecret.trim();
   if (body) headers['content-type'] = 'application/json';
@@ -118,6 +120,10 @@ export const saveEvent = (src: Source, event: Omit<TreatmentEvent, 'enteredBy'>)
 
 export const deleteEvent = (src: Source, id: string) =>
   request(src, 'DELETE', `treatments/${encodeURIComponent(id)}`);
+
+/** Vale también para los teléfonos conectados a este servidor. */
+export const setPersonalForecast = (src: Source, personalForecast: boolean) =>
+  request(src, 'PUT', 'settings', { personalForecast });
 
 export interface ShareLink {
   token: string;
@@ -319,6 +325,8 @@ function toResult(parts: ApiOverview[]): FetchResult {
     sensors: parts[0].activeSensors,
     fetchedAt: Date.now(),
     readOnly: parts[0].readOnly,
+    forecast: parts[0].forecast?.map(({ date, ...p }) => ({ ...p, timestamp: date })),
+    personalForecast: parts[0].personalForecast,
   };
 }
 
@@ -346,6 +354,8 @@ export function mergeResults(prev: FetchResult, next: FetchResult): FetchResult 
     sensors: next.sensors.length > 0 ? next.sensors : prev.sensors,
     fetchedAt: next.fetchedAt,
     readOnly: next.readOnly,
+    forecast: next.forecast,
+    personalForecast: next.personalForecast,
   };
 }
 

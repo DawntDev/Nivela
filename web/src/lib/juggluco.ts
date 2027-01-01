@@ -1,4 +1,5 @@
 import type { GlucosePoint, TreatmentEvent, TrendDirection } from '../types';
+import type { ForecastPoint } from './forecast';
 import { directionFromRate } from './glucose';
 
 export interface FetchResult {
@@ -8,6 +9,9 @@ export interface FetchResult {
   fetchedAt: number;
   /** Solo con servidor Nivela: esta conexión puede ver, pero no registrar ni borrar. */
   readOnly?: boolean;
+  forecast?: ForecastPoint[];
+  /** Si la predicción usa el historial. Falta si el servidor es anterior a este ajuste. */
+  personalForecast?: boolean;
 }
 
 function buildUrl(baseUrl: string, apiSecret: string, path: string): string {
@@ -348,7 +352,7 @@ export function generateDemoDataset(): FetchResult {
     }
   }
 
-  for (let ts = start; ts <= alignedNow; ts += stepMs) {
+  const valueAt = (ts: number) => {
     const d = new Date(ts);
     const hourFrac = d.getHours() + d.getMinutes() / 60;
     const dayIdx = Math.floor((ts - start) / (24 * 3600 * 1000));
@@ -384,12 +388,14 @@ export function generateDemoDataset(): FetchResult {
     val += ago(4.1, 0.55, 182) - ago(2, 0.38, 46);
 
     val += 3.2 * Math.sin(ts / 1_100_000) + 1.6 * Math.cos(ts / 430_000);
-    const mgdl = Math.max(44, Math.min(310, Math.round(val)));
+    return Math.max(44, Math.min(310, Math.round(val)));
+  };
 
+  for (let ts = start; ts <= alignedNow; ts += stepMs) {
     rawPoints.push({
       id: `demo_${ts}`,
       timestamp: ts,
-      mgdl,
+      mgdl: valueAt(ts),
       direction: 'NONE',
       sensor: 'Sensor de demostración',
     });
@@ -403,5 +409,10 @@ export function generateDemoDataset(): FetchResult {
     treatments,
     sensors: ['Sensor de demostración'],
     fetchedAt: Date.now(),
+    // Aquí no hay servidor que prediga: sigue la misma curva inventada
+    forecast: Array.from({ length: 7 }, (_, i) => {
+      const mgdl = valueAt(alignedNow + i * stepMs);
+      return { timestamp: alignedNow + i * stepMs, mgdl, low: mgdl - i * 2.7, high: mgdl + i * 2.7, line: true };
+    }),
   };
 }

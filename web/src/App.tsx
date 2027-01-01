@@ -326,6 +326,7 @@ export function App() {
         <GlucoseChart
           points={points}
           treatments={treatments}
+          forecast={data.forecast}
           unit={unit}
           low={low}
           high={high}
@@ -478,6 +479,8 @@ export function App() {
           config={config}
           onClose={() => setSettingsOpen(false)}
           onSecret={(apiSecret) => setConfig({ ...config, apiSecret })}
+          personalForecast={data.personalForecast}
+          onForecastChanged={() => load(false)}
         />
       )}
       {splashOpen && <SplashScreen onDone={() => setSplashOpen(false)} />}
