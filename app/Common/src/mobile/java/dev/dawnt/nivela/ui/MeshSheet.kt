@@ -299,6 +299,7 @@ fun MeshSheet(ui: NivelaUi, nav: Nav, actions: NivelaActions) {
                                     NivelaType.small,
                                     colors.muted,
                                 )
+                                deafText(node)?.let { Text(it, NivelaType.smallStrong, colors.ink, Modifier.padding(top = 2.dp)) }
                                 updateText(update, node)?.let {
                                     Text(it, NivelaType.smallStrong, colors.ink, Modifier.padding(top = 2.dp).semantics { liveRegion = LiveRegionMode.Polite })
                                 }

@@ -197,6 +197,8 @@ struct MeshNodeRecord {
     last_seen_ms: i64,
     last_sensor_id: Option<String>,
     last_rssi: Option<i32>,
+    #[serde(default)]
+    last_heard_ms: Option<i64>,
     entries_relayed: i64,
     sightings_count: i64,
     uptime_secs: i64,
@@ -1758,6 +1760,9 @@ fn upsert_node_record(
             if let Some(r) = top_rssi {
                 existing.last_rssi = Some(r);
             }
+            if sightings_added > 0 {
+                existing.last_heard_ms = Some(now_ms);
+            }
             existing.entries_relayed += entries_added.max(0);
             existing.sightings_count += sightings_added.max(0);
             if uptime_secs > 0 {
@@ -1780,6 +1785,7 @@ fn upsert_node_record(
                     last_seen_ms: now_ms,
                     last_sensor_id: top_sensor.map(|s| s.to_string()),
                     last_rssi: top_rssi,
+                    last_heard_ms: (sightings_added > 0).then_some(now_ms),
                     entries_relayed: entries_added.max(0),
                     sightings_count: sightings_added.max(0),
                     uptime_secs: uptime_secs.max(0),
@@ -1897,6 +1903,8 @@ fn node_to_json(n: &MeshNodeRecord, now_ms: i64) -> Value {
         "online": online,
         "lastSensorId": n.last_sensor_id,
         "lastRssi": n.last_rssi,
+        // Hace cuánto oyó un sensor, o `null` si nunca: sin esto, un nodo que ya no oye parece que manda datos
+        "sensorAgeSeconds": n.last_heard_ms.map(|t| ((now_ms - t) / 1000).max(0)),
         "entriesRelayed": n.entries_relayed,
         "sightingsCount": n.sightings_count,
         "uptimeSecs": n.uptime_secs,
@@ -2602,5 +2610,21 @@ mod tests {
         assert_eq!(upsert_readings_inner(&data, day(13 * 90_000_000)), 21_000);
         println!("día repetido: {:?}", start.elapsed());
         assert!(data.readings.guard().windows(2).all(|w| w[0].timestamp_ms <= w[1].timestamp_ms));
+    }
+
+    #[test]
+    fn a_node_that_stops_hearing_says_since_when() {
+        let mut mesh = MeshState::new();
+        let mut beat = |now_ms: i64, heard: i64| {
+            upsert_node_record(&mut mesh, "pc", "PC", "", "", "", None, heard.gt(&0).then_some(-93), 1, "", 0, heard, now_ms);
+            node_to_json(&mesh.nodes["pc"], now_ms)["sensorAgeSeconds"].clone()
+        };
+        assert_eq!(beat(1_000_000, 0), Value::Null);
+        assert_eq!(beat(2_000_000, 1), json!(0));
+        assert_eq!(beat(5_600_000, 0), json!(3_600));
+        // Un archivo guardado por una versión anterior se sigue leyendo
+        let mut old = serde_json::to_value(&mesh.nodes["pc"]).unwrap();
+        old.as_object_mut().unwrap().remove("last_heard_ms");
+        assert_eq!(serde_json::from_value::<MeshNodeRecord>(old).unwrap().last_heard_ms, None);
     }
 }
