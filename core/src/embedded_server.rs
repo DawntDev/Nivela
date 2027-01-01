@@ -174,7 +174,8 @@ impl MeshTask {
                 self.set("running", "", now_ms);
                 return true;
             }
-            "running" if updated => self.set("done", "", now_ms),
+            // También si falló y alguien lo actualizó a mano: el aviso ya no aplica
+            "running" | "failed" if updated => self.set("done", "", now_ms),
             "running" => {
                 if let Some(r) = report.filter(|r| r.id == self.id && (r.status == "done" || r.status == "failed")) {
                     self.set(&r.status, &r.detail, now_ms);

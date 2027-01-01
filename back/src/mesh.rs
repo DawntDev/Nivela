@@ -108,6 +108,11 @@ impl MeshTask {
                 return true;
             }
             "running" if updated => self.set("done", "", now_ms),
+            // Falló, pero alguien lo actualizó a mano: el aviso ya no aplica
+            "failed" if updated => {
+                self.log.clear();
+                self.set("done", "", now_ms);
+            }
             "running" => {
                 if let Some(r) = report.filter(|r| r.id == self.id && (r.status == "done" || r.status == "failed")) {
                     self.set(&r.status, &r.detail, now_ms);
@@ -786,5 +791,11 @@ mod tests {
         t.on_heartbeat("0.2.1", Some(&report("t1")), 30);
         assert_eq!((t.status.as_str(), t.detail.as_str()), ("failed", "checksum"));
         assert_eq!((t.log.as_str(), t.visible(40).unwrap().log.as_str()), ("falló", ""));
+
+        // Con la misma versión sigue fallida; con otra, ya se actualizó
+        t.on_heartbeat("0.2.1", None, 50);
+        assert_eq!(t.status, "failed");
+        t.on_heartbeat("0.2.2", None, 60);
+        assert_eq!((t.status.as_str(), t.detail.as_str(), t.log.as_str()), ("done", "", ""));
     }
 }
