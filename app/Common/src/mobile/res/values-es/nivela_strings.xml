@@ -324,7 +324,10 @@
     <string name="nivela_warn_battery">Android puede cerrar Nivela de noche y dejarte sin alarmas.</string>
     <string name="nivela_warn_bluetooth">Sin Bluetooth no hay lecturas del sensor.</string>
     <string name="nivela_advanced">Avanzado</string>
-    <string name="nivela_advanced_note">Compatibilidad, respaldo y créditos</string>
+    <string name="nivela_advanced_note">Predicción, compatibilidad, respaldo y créditos</string>
+    <string name="nivela_personal_forecast">Predicción con tu historial</string>
+    <string name="nivela_personal_forecast_note">Aprende de tus últimos 30 días. Línea a 1 hora y margen hasta 2. Cambia también en tu servidor, pero no en las alarmas</string>
+    <string name="nivela_personal_forecast_off">Enciende antes «Predicción en la gráfica», en Apariencia</string>
     <string name="nivela_compat">Compatibilidad con otros servicios</string>
     <string name="nivela_compat_note">Envía tus lecturas a un servidor Nightscout</string>
     <string name="nivela_credits">Créditos y licencia</string>
@@ -478,7 +481,7 @@
     <string name="nivela_speak">Leer en voz alta</string>
     <string name="nivela_speak_note">Dice tu glucosa mientras suena la alarma</string>
     <string name="nivela_chart_forecast">Predicción en la gráfica</string>
-    <string name="nivela_chart_forecast_note">Estimación a 30 min según tu tendencia. No sabe de comida ni de insulina</string>
+    <string name="nivela_chart_forecast_note">Estimación a 30 min según tu tendencia y tu promedio de 24 h. No sabe de comida ni de insulina</string>
     <string name="nivela_search">Buscar en Ajustes</string>
     <string name="nivela_search_clear">Borrar búsqueda</string>
     <string name="nivela_search_none">Ningún ajuste coincide con «%1$s».</string>

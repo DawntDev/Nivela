@@ -10,6 +10,7 @@ import dev.dawnt.nivela.domain.DiaryEvent
 import dev.dawnt.nivela.domain.EventKind
 import dev.dawnt.nivela.domain.Food
 import dev.dawnt.nivela.domain.FoodOrigin
+import dev.dawnt.nivela.domain.PersonalForecast
 import dev.dawnt.nivela.domain.freshForecast
 import dev.dawnt.nivela.domain.plainText
 import dev.dawnt.nivela.domain.recentDelta
@@ -50,7 +51,7 @@ private const val STEP_MS = 5 * 60_000L
  * Lo que el reloj necesita para enseñar la última lectura y su gráfica; null si no hay ninguna. La curva va cada
  * 5 minutos, igual que se dibuja en el teléfono: así cada envío pesa unos 2 KB.
  */
-internal fun watchReading(snapshot: GlucoseSnapshot, settings: Settings, nowMs: Long): String? {
+internal fun watchReading(snapshot: GlucoseSnapshot, settings: Settings, nowMs: Long, personal: PersonalForecast? = null): String? {
     val last = snapshot.readings.lastOrNull() ?: return null
     val curve = snapshot.readings.asSequence()
         .filter { it !== last && last.timeMs - it.timeMs <= CHART_MS }
@@ -66,7 +67,7 @@ internal fun watchReading(snapshot: GlucoseSnapshot, settings: Settings, nowMs: 
         .put("high", settings.range.high)
         .put("ago", JSONArray(curve.map { (it.first / 60_000).roundToInt() }))
         .put("values", JSONArray(curve.map { it.second.roundToInt() }))
-        .put("next", JSONArray(if (settings.forecast) freshForecast(snapshot.readings, nowMs).map { it.mgdl.roundToInt() } else emptyList<Int>()))
+        .put("next", JSONArray(if (settings.forecast) freshForecast(snapshot.readings, nowMs, personal).filter { it.line }.map { it.mgdl.roundToInt() } else emptyList<Int>()))
         .toString()
 }
 
@@ -117,11 +118,11 @@ class WatchLink(context: Context, private val scope: CoroutineScope) {
     /** Lo último que se mandó bien, para no repetirlo en cada vuelta del servicio. */
     private var sent: List<Any?>? = null
 
-    fun show(snapshot: GlucoseSnapshot, settings: Settings) {
-        val content = listOf(snapshot.readings.lastOrNull(), snapshot.readings.size, snapshot.unit, snapshot.mgdlPerMinute, settings.range, settings.forecast)
+    fun show(snapshot: GlucoseSnapshot, settings: Settings, personal: PersonalForecast?) {
+        val content = listOf(snapshot.readings.lastOrNull(), snapshot.readings.size, snapshot.unit, snapshot.mgdlPerMinute, settings.range, settings.forecast, personal)
         if (content == sent) return
         sent = content
-        val text = watchReading(snapshot, settings, System.currentTimeMillis()) ?: return
+        val text = watchReading(snapshot, settings, System.currentTimeMillis(), personal) ?: return
         scope.launch { if (!put(WatchPaths.GLUCOSE, text) && sent == content) sent = null }
     }
 

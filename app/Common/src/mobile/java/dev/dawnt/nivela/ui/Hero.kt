@@ -64,7 +64,6 @@ import androidx.compose.ui.unit.em
 import dev.dawnt.nivela.alarm.changeText
 import dev.dawnt.nivela.domain.ActiveDoses
 import dev.dawnt.nivela.domain.DiaryEvent
-import dev.dawnt.nivela.domain.FORECAST_MINUTES
 import dev.dawnt.nivela.domain.ForecastPoint
 import dev.dawnt.nivela.domain.GlucoseReading
 import dev.dawnt.nivela.domain.Trend
@@ -110,8 +109,11 @@ fun Hero(ui: NivelaUi, state: DashboardState, hero: State<HeroColors>, width: Dp
         }
         // Lo que trae el motor cubre un día; para tres hace falta el historial
         val readings = if (state.hours > 24) remember(ui.history, ui.snapshot) { ui.allReadings() } else state.readings
-        val forecast = remember(state.readings, state.nowMs, state.hours, ui.settings.forecast) {
-            if (ui.settings.forecast && state.hours <= FORECAST_HOURS) freshForecast(state.readings, state.nowMs) else emptyList()
+        val forecast = remember(state.readings, state.nowMs, state.hours, ui.settings.forecast, ui.personalForecast) {
+            // Lo que viene nunca ocupa más que lo ya medido
+            if (ui.settings.forecast && state.hours <= FORECAST_HOURS) freshForecast(state.readings, state.nowMs, ui.personalForecast).let { points ->
+                points.filter { it.timeMs - points.first().timeMs <= state.hours * 3_600_000L }
+            } else emptyList()
         }
         val chart = @Composable { height: Dp, size: Modifier ->
             ChartPanel(readings, state.fromMs, state.toMs, state, ui.events, colors, height, compact || short, size, forecast = forecast)
@@ -329,7 +331,9 @@ fun ChartPanel(
         minOf(scale.start, (forecast.minOfOrNull { it.low } ?: scale.start) - 4)..maxOf(scale.endInclusive, (forecast.maxOfOrNull { it.high } ?: 0.0) + 4)
     }
     val fmt = { v: Double -> formatGlucose(v, state.unit) }
-    val ahead = forecast.lastOrNull()?.let { "${fmt(it.mgdl)} ${state.unit.label}" }
+    val line = forecast.lastOrNull { it.line }
+    val ahead = line?.let { "${fmt(it.mgdl)} ${state.unit.label}" }
+    val minutes = if (line == null) 0 else ((line.timeMs - forecast.first().timeMs) / 60_000).toInt()
     Column(modifier) {
         GlucoseChart(
             readings = readings,
@@ -345,7 +349,7 @@ fun ChartPanel(
                 else -> stringResource(
                     R.string.nivela_chart_a11y, state.hours, fmt(visible.minOf { it.mgdl }), fmt(visible.maxOf { it.mgdl }),
                     fmt(visible.last().mgdl), state.unit.label,
-                ) + if (ahead == null) "" else ". " + stringResource(R.string.nivela_predicted, ahead, FORECAST_MINUTES)
+                ) + if (ahead == null) "" else ". " + stringResource(R.string.nivela_predicted, ahead, minutes)
             },
             selectedDescription = selected?.let {
                 stringResource(R.string.nivela_point_title, "${fmt(it.mgdl)} ${state.unit.label}", times.moment(it.timeMs))
@@ -358,7 +362,7 @@ fun ChartPanel(
             forecast = forecast,
         )
         // Dice qué es lo punteado; con lector de pantalla ya va en la descripción de la gráfica
-        if (ahead != null) Text(stringResource(R.string.nivela_forecast_legend, ahead, FORECAST_MINUTES), NivelaType.small, colors.soft, Modifier.padding(top = 4.dp).clearAndSetSemantics { })
+        if (ahead != null) Text(stringResource(R.string.nivela_forecast_legend, ahead, minutes), NivelaType.small, colors.soft, Modifier.padding(top = 4.dp).clearAndSetSemantics { })
         // Reserva su alto siempre, para que la página no salte bajo el dedo
         Box(Modifier.fillMaxWidth().heightIn(min = 26.dp), Alignment.CenterStart) {
             if (selected == null) {

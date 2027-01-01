@@ -10,6 +10,7 @@ import dev.dawnt.nivela.domain.carbsLeft
 import dev.dawnt.nivela.domain.forecast
 import dev.dawnt.nivela.domain.freshForecast
 import dev.dawnt.nivela.domain.insulinLeft
+import dev.dawnt.nivela.domain.trendForecast
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -35,10 +36,14 @@ class ForecastTest {
 
     @Test
     fun `sigue la tendencia, cada vez mas despacio`() {
-        val down = forecast(series { 120.0 - 2 * it })
+        val down = trendForecast(series { 120.0 - 2 * it })
         assertTrue("$down", down.zipWithNext().all { (a, b) -> b.mgdl < a.mgdl })
         // A 2 mg/dL por minuto en línea recta serían 60; amortiguada baja menos
         assertTrue("${down.last()}", down.last().mgdl in 65.0..90.0)
+        // La corregida va en el mismo sentido, pero sin llegar tan lejos
+        val corrected = forecast(series { 120.0 - 2 * it })
+        assertTrue("$corrected", corrected.zipWithNext().all { (a, b) -> b.mgdl < a.mgdl })
+        assertTrue("${corrected.last()}", corrected.last().mgdl > down.last().mgdl + 10)
         val flat = forecast(series { 110.0 })
         assertTrue(flat.all { kotlin.math.abs(it.mgdl - 110) < 0.01 })
     }
@@ -49,7 +54,18 @@ class ForecastTest {
         val widths = points.map { it.high - it.low }
         assertTrue("$widths", widths.zipWithNext().all { (a, b) -> b > a })
         assertTrue(points.all { it.mgdl in it.low..it.high })
-        assertTrue(widths.last() >= 36)
+        assertTrue(widths.last() >= 32)
+    }
+
+    @Test
+    fun `la curva vuelve hacia el promedio del dia`() {
+        // Un día a 200 y la última hora quieta en 120: lo anterior a 24 horas no cuenta
+        val day = series(300) { if (it < -1440) 400.0 else if (it < -60) 200.0 else 120.0 }
+        val mean = day.filter { NOW - it.timeMs <= 1440 * MIN }.map { it.mgdl }.average()
+        val points = forecast(day)
+        assertEquals(120 + 0.048 * (mean - 120), points[3].mgdl, 0.01)
+        assertEquals(120 + 0.115 * (mean - 120), points[6].mgdl, 0.01)
+        assertEquals("la alarma no mira el promedio", 120.0, trendForecast(day).last().mgdl, 0.01)
     }
 
     @Test

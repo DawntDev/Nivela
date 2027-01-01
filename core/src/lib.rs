@@ -3,6 +3,8 @@ pub mod clarity;
 pub mod drivers;
 #[cfg(feature = "embedded-server")]
 pub mod embedded_server;
+#[cfg(feature = "forecast")]
+pub mod forecast;
 #[cfg(feature = "mesh")]
 pub mod mesh;
 pub mod model;

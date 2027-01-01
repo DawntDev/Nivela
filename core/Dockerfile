@@ -3,6 +3,7 @@ WORKDIR /src
 
 # Cache dependencies first
 COPY Cargo.toml ./
+COPY glucose ./glucose
 RUN mkdir -p src/bin && \
     echo "uniffi::setup_scaffolding!();" > src/lib.rs && \
     echo "fn main() {}" > src/bin/uniffi_bindgen.rs && \
@@ -12,7 +13,7 @@ RUN mkdir -p src/bin && \
 # Build real core library, run golden tests, and generate Kotlin + Swift UniFFI bindings
 COPY src ./src
 RUN touch src/lib.rs && \
-    cargo test --release && \
+    cargo test --release --workspace && \
     cargo build --release && \
     cargo run --release --bin uniffi-bindgen -- generate \
       --library target/release/libnivela_core.so \

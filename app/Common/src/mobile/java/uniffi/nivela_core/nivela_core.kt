@@ -935,6 +935,18 @@ internal open class UniffiVTableCallbackInterfaceClarityPlatform(
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
 // A JNA Library to expose the extern-C FFI definitions.
 // This is an implementation detail which will be called internally by the public API.
 
@@ -974,6 +986,12 @@ internal interface UniffiLib : Library {
     fun uniffi_nivela_core_fn_method_clarity_status(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     fun uniffi_nivela_core_fn_method_clarity_sync(`ptr`: Pointer,`sensors`: RustBuffer.ByValue,`diary`: RustBuffer.ByValue,`since`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nivela_core_fn_clone_personalforecaster(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): Pointer
+    fun uniffi_nivela_core_fn_free_personalforecaster(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    fun uniffi_nivela_core_fn_method_personalforecaster_forecast(`ptr`: Pointer,`readings`: RustBuffer.ByValue,`utcOffsetMs`: Int,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     fun uniffi_nivela_core_fn_init_callback_vtable_clarityplatform(`vtable`: UniffiVTableCallbackInterfaceClarityPlatform,
     ): Unit
@@ -1047,6 +1065,8 @@ internal interface UniffiLib : Library {
     ): RustBuffer.ByValue
     fun uniffi_nivela_core_fn_func_embedded_server_clear_readings(uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
+    fun uniffi_nivela_core_fn_func_embedded_server_set_forecaster(`forecaster`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
     fun uniffi_nivela_core_fn_func_embedded_server_set_state_path(`path`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
     fun uniffi_nivela_core_fn_func_embedded_server_set_treatments(`treatments`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -1059,6 +1079,8 @@ internal interface UniffiLib : Library {
     ): RustBuffer.ByValue
     fun uniffi_nivela_core_fn_func_embedded_server_upsert_readings(`incoming`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): Int
+    fun uniffi_nivela_core_fn_func_forecast(`readings`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
     fun uniffi_nivela_core_fn_func_gs3_build_auth_plain(`address6`: RustBuffer.ByValue,`account12`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     fun uniffi_nivela_core_fn_func_gs3_build_history_plain(`first`: Short,`last`: Short,uniffi_out_err: UniffiRustCallStatus, 
@@ -1086,6 +1108,8 @@ internal interface UniffiLib : Library {
     fun uniffi_nivela_core_fn_func_ican_build_auth_iv(`challenge`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     fun uniffi_nivela_core_fn_func_ican_parse_live_notification(`data`: RustBuffer.ByValue,`aesKey`: RustBuffer.ByValue,`authChallenge`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nivela_core_fn_func_learn_forecast(`history`: RustBuffer.ByValue,`utcOffsetsMs`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     fun uniffi_nivela_core_fn_func_libre2_activation_payload(`uid8`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
@@ -1146,6 +1170,8 @@ internal interface UniffiLib : Library {
     fun uniffi_nivela_core_fn_func_sibionics_parse_packet(`raw`: RustBuffer.ByValue,`doDecrypt`: Byte,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     fun uniffi_nivela_core_fn_func_sibionics_rc4_xor(`key`: RustBuffer.ByValue,`skipCount`: Int,`input`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nivela_core_fn_func_trend_forecast(`readings`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     fun ffi_nivela_core_rustbuffer_alloc(`size`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
@@ -1329,6 +1355,8 @@ internal interface UniffiLib : Library {
     ): Short
     fun uniffi_nivela_core_checksum_func_embedded_server_clear_readings(
     ): Short
+    fun uniffi_nivela_core_checksum_func_embedded_server_set_forecaster(
+    ): Short
     fun uniffi_nivela_core_checksum_func_embedded_server_set_state_path(
     ): Short
     fun uniffi_nivela_core_checksum_func_embedded_server_set_treatments(
@@ -1340,6 +1368,8 @@ internal interface UniffiLib : Library {
     fun uniffi_nivela_core_checksum_func_embedded_server_stop(
     ): Short
     fun uniffi_nivela_core_checksum_func_embedded_server_upsert_readings(
+    ): Short
+    fun uniffi_nivela_core_checksum_func_forecast(
     ): Short
     fun uniffi_nivela_core_checksum_func_gs3_build_auth_plain(
     ): Short
@@ -1368,6 +1398,8 @@ internal interface UniffiLib : Library {
     fun uniffi_nivela_core_checksum_func_ican_build_auth_iv(
     ): Short
     fun uniffi_nivela_core_checksum_func_ican_parse_live_notification(
+    ): Short
+    fun uniffi_nivela_core_checksum_func_learn_forecast(
     ): Short
     fun uniffi_nivela_core_checksum_func_libre2_activation_payload(
     ): Short
@@ -1429,6 +1461,8 @@ internal interface UniffiLib : Library {
     ): Short
     fun uniffi_nivela_core_checksum_func_sibionics_rc4_xor(
     ): Short
+    fun uniffi_nivela_core_checksum_func_trend_forecast(
+    ): Short
     fun uniffi_nivela_core_checksum_method_clarity_begin_login(
     ): Short
     fun uniffi_nivela_core_checksum_method_clarity_finish_login(
@@ -1442,6 +1476,8 @@ internal interface UniffiLib : Library {
     fun uniffi_nivela_core_checksum_method_clarity_status(
     ): Short
     fun uniffi_nivela_core_checksum_method_clarity_sync(
+    ): Short
+    fun uniffi_nivela_core_checksum_method_personalforecaster_forecast(
     ): Short
     fun uniffi_nivela_core_checksum_constructor_clarity_new(
     ): Short
@@ -1573,6 +1609,9 @@ private fun uniffiCheckApiChecksums(lib: UniffiLib) {
     if (lib.uniffi_nivela_core_checksum_func_embedded_server_clear_readings() != 58589.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_nivela_core_checksum_func_embedded_server_set_forecaster() != 2648.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_nivela_core_checksum_func_embedded_server_set_state_path() != 16393.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1589,6 +1628,9 @@ private fun uniffiCheckApiChecksums(lib: UniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_nivela_core_checksum_func_embedded_server_upsert_readings() != 58137.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_func_forecast() != 41679.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_nivela_core_checksum_func_gs3_build_auth_plain() != 19586.toShort()) {
@@ -1631,6 +1673,9 @@ private fun uniffiCheckApiChecksums(lib: UniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_nivela_core_checksum_func_ican_parse_live_notification() != 36102.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_func_learn_forecast() != 33365.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_nivela_core_checksum_func_libre2_activation_payload() != 46416.toShort()) {
@@ -1723,6 +1768,9 @@ private fun uniffiCheckApiChecksums(lib: UniffiLib) {
     if (lib.uniffi_nivela_core_checksum_func_sibionics_rc4_xor() != 62084.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_nivela_core_checksum_func_trend_forecast() != 63243.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_nivela_core_checksum_method_clarity_begin_login() != 42074.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1742,6 +1790,9 @@ private fun uniffiCheckApiChecksums(lib: UniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_nivela_core_checksum_method_clarity_sync() != 60358.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_method_personalforecaster_forecast() != 20003.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_nivela_core_checksum_constructor_clarity_new() != 54786.toShort()) {
@@ -2552,6 +2603,253 @@ public object FfiConverterTypeClarity: FfiConverter<Clarity, Pointer> {
     override fun allocationSize(value: Clarity) = 8UL
 
     override fun write(value: Clarity, buf: ByteBuffer) {
+        // The Rust code always expects pointers written as 8 bytes,
+        // and will fail to compile if they don't fit.
+        buf.putLong(Pointer.nativeValue(lower(value)))
+    }
+}
+
+
+// This template implements a class for working with a Rust struct via a Pointer/Arc<T>
+// to the live Rust struct on the other side of the FFI.
+//
+// Each instance implements core operations for working with the Rust `Arc<T>` and the
+// Kotlin Pointer to work with the live Rust struct on the other side of the FFI.
+//
+// There's some subtlety here, because we have to be careful not to operate on a Rust
+// struct after it has been dropped, and because we must expose a public API for freeing
+// theq Kotlin wrapper object in lieu of reliable finalizers. The core requirements are:
+//
+//   * Each instance holds an opaque pointer to the underlying Rust struct.
+//     Method calls need to read this pointer from the object's state and pass it in to
+//     the Rust FFI.
+//
+//   * When an instance is no longer needed, its pointer should be passed to a
+//     special destructor function provided by the Rust FFI, which will drop the
+//     underlying Rust struct.
+//
+//   * Given an instance, calling code is expected to call the special
+//     `destroy` method in order to free it after use, either by calling it explicitly
+//     or by using a higher-level helper like the `use` method. Failing to do so risks
+//     leaking the underlying Rust struct.
+//
+//   * We can't assume that calling code will do the right thing, and must be prepared
+//     to handle Kotlin method calls executing concurrently with or even after a call to
+//     `destroy`, and to handle multiple (possibly concurrent!) calls to `destroy`.
+//
+//   * We must never allow Rust code to operate on the underlying Rust struct after
+//     the destructor has been called, and must never call the destructor more than once.
+//     Doing so may trigger memory unsafety.
+//
+//   * To mitigate many of the risks of leaking memory and use-after-free unsafety, a `Cleaner`
+//     is implemented to call the destructor when the Kotlin object becomes unreachable.
+//     This is done in a background thread. This is not a panacea, and client code should be aware that
+//      1. the thread may starve if some there are objects that have poorly performing
+//     `drop` methods or do significant work in their `drop` methods.
+//      2. the thread is shared across the whole library. This can be tuned by using `android_cleaner = true`,
+//         or `android = true` in the [`kotlin` section of the `uniffi.toml` file](https://mozilla.github.io/uniffi-rs/kotlin/configuration.html).
+//
+// If we try to implement this with mutual exclusion on access to the pointer, there is the
+// possibility of a race between a method call and a concurrent call to `destroy`:
+//
+//    * Thread A starts a method call, reads the value of the pointer, but is interrupted
+//      before it can pass the pointer over the FFI to Rust.
+//    * Thread B calls `destroy` and frees the underlying Rust struct.
+//    * Thread A resumes, passing the already-read pointer value to Rust and triggering
+//      a use-after-free.
+//
+// One possible solution would be to use a `ReadWriteLock`, with each method call taking
+// a read lock (and thus allowed to run concurrently) and the special `destroy` method
+// taking a write lock (and thus blocking on live method calls). However, we aim not to
+// generate methods with any hidden blocking semantics, and a `destroy` method that might
+// block if called incorrectly seems to meet that bar.
+//
+// So, we achieve our goals by giving each instance an associated `AtomicLong` counter to track
+// the number of in-flight method calls, and an `AtomicBoolean` flag to indicate whether `destroy`
+// has been called. These are updated according to the following rules:
+//
+//    * The initial value of the counter is 1, indicating a live object with no in-flight calls.
+//      The initial value for the flag is false.
+//
+//    * At the start of each method call, we atomically check the counter.
+//      If it is 0 then the underlying Rust struct has already been destroyed and the call is aborted.
+//      If it is nonzero them we atomically increment it by 1 and proceed with the method call.
+//
+//    * At the end of each method call, we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+//    * When `destroy` is called, we atomically flip the flag from false to true.
+//      If the flag was already true we silently fail.
+//      Otherwise we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+// Astute readers may observe that this all sounds very similar to the way that Rust's `Arc<T>` works,
+// and indeed it is, with the addition of a flag to guard against multiple calls to `destroy`.
+//
+// The overall effect is that the underlying Rust struct is destroyed only when `destroy` has been
+// called *and* all in-flight method calls have completed, avoiding violating any of the expectations
+// of the underlying Rust code.
+//
+// This makes a cleaner a better alternative to _not_ calling `destroy()` as
+// and when the object is finished with, but the abstraction is not perfect: if the Rust object's `drop`
+// method is slow, and/or there are many objects to cleanup, and it's on a low end Android device, then the cleaner
+// thread may be starved, and the app will leak memory.
+//
+// In this case, `destroy`ing manually may be a better solution.
+//
+// The cleaner can live side by side with the manual calling of `destroy`. In the order of responsiveness, uniffi objects
+// with Rust peers are reclaimed:
+//
+// 1. By calling the `destroy` method of the object, which calls `rustObject.free()`. If that doesn't happen:
+// 2. When the object becomes unreachable, AND the Cleaner thread gets to call `rustObject.free()`. If the thread is starved then:
+// 3. The memory is reclaimed when the process terminates.
+//
+// [1] https://stackoverflow.com/questions/24376768/can-java-finalize-an-object-when-it-is-still-in-scope/24380219
+//
+
+
+/**
+ * Lo aprendido del historial de una persona. Se puede preguntar desde varios hilos a la vez.
+ */
+public interface PersonalForecasterInterface {
+    
+    /**
+     * La línea a una hora y el margen a dos. Nada si no hay de dónde sacar una tendencia.
+     */
+    fun `forecast`(`readings`: List<ForecastReading>, `utcOffsetMs`: kotlin.Int): List<ForecastPoint>?
+    
+    companion object
+}
+
+/**
+ * Lo aprendido del historial de una persona. Se puede preguntar desde varios hilos a la vez.
+ */
+open class PersonalForecaster: Disposable, AutoCloseable, PersonalForecasterInterface {
+
+    constructor(pointer: Pointer) {
+        this.pointer = pointer
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(pointer))
+    }
+
+    /**
+     * This constructor can be used to instantiate a fake object. Only used for tests. Any
+     * attempt to actually use an object constructed this way will fail as there is no
+     * connected Rust object.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    constructor(noPointer: NoPointer) {
+        this.pointer = null
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(pointer))
+    }
+
+    protected val pointer: Pointer?
+    protected val cleanable: UniffiCleaner.Cleanable
+
+    private val wasDestroyed = AtomicBoolean(false)
+    private val callCounter = AtomicLong(1)
+
+    override fun destroy() {
+        // Only allow a single call to this method.
+        // TODO: maybe we should log a warning if called more than once?
+        if (this.wasDestroyed.compareAndSet(false, true)) {
+            // This decrement always matches the initial count of 1 given at creation time.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    @Synchronized
+    override fun close() {
+        this.destroy()
+    }
+
+    internal inline fun <R> callWithPointer(block: (ptr: Pointer) -> R): R {
+        // Check and increment the call counter, to keep the object alive.
+        // This needs a compare-and-set retry loop in case of concurrent updates.
+        do {
+            val c = this.callCounter.get()
+            if (c == 0L) {
+                throw IllegalStateException("${this.javaClass.simpleName} object has already been destroyed")
+            }
+            if (c == Long.MAX_VALUE) {
+                throw IllegalStateException("${this.javaClass.simpleName} call counter would overflow")
+            }
+        } while (! this.callCounter.compareAndSet(c, c + 1L))
+        // Now we can safely do the method call without the pointer being freed concurrently.
+        try {
+            return block(this.uniffiClonePointer())
+        } finally {
+            // This decrement always matches the increment we performed above.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    // Use a static inner class instead of a closure so as not to accidentally
+    // capture `this` as part of the cleanable's action.
+    private class UniffiCleanAction(private val pointer: Pointer?) : Runnable {
+        override fun run() {
+            pointer?.let { ptr ->
+                uniffiRustCall { status ->
+                    UniffiLib.INSTANCE.uniffi_nivela_core_fn_free_personalforecaster(ptr, status)
+                }
+            }
+        }
+    }
+
+    fun uniffiClonePointer(): Pointer {
+        return uniffiRustCall() { status ->
+            UniffiLib.INSTANCE.uniffi_nivela_core_fn_clone_personalforecaster(pointer!!, status)
+        }
+    }
+
+    
+    /**
+     * La línea a una hora y el margen a dos. Nada si no hay de dónde sacar una tendencia.
+     */override fun `forecast`(`readings`: List<ForecastReading>, `utcOffsetMs`: kotlin.Int): List<ForecastPoint>? {
+            return FfiConverterOptionalSequenceTypeForecastPoint.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_method_personalforecaster_forecast(
+        it, FfiConverterSequenceTypeForecastReading.lower(`readings`),FfiConverterInt.lower(`utcOffsetMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+
+    
+    
+    companion object
+    
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypePersonalForecaster: FfiConverter<PersonalForecaster, Pointer> {
+
+    override fun lower(value: PersonalForecaster): Pointer {
+        return value.uniffiClonePointer()
+    }
+
+    override fun lift(value: Pointer): PersonalForecaster {
+        return PersonalForecaster(value)
+    }
+
+    override fun read(buf: ByteBuffer): PersonalForecaster {
+        // The Rust code always writes pointers as 8 bytes, and will
+        // fail to compile if they don't fit.
+        return lift(Pointer(buf.getLong()))
+    }
+
+    override fun allocationSize(value: PersonalForecaster) = 8UL
+
+    override fun write(value: PersonalForecaster, buf: ByteBuffer) {
         // The Rust code always expects pointers written as 8 bytes,
         // and will fail to compile if they don't fit.
         buf.putLong(Pointer.nativeValue(lower(value)))
@@ -3763,6 +4061,91 @@ public object FfiConverterTypeEmbeddedServerStatus: FfiConverterRustBuffer<Embed
             FfiConverterUInt.write(value.`storedReadings`, buf)
             FfiConverterULong.write(value.`requestsServed`, buf)
             FfiConverterOptionalString.write(value.`lastError`, buf)
+    }
+}
+
+
+
+/**
+ * Un punto de la proyección, en mg/dL. `low` y `high` encierran unos dos de cada tres desenlaces.
+ */
+data class ForecastPoint (
+    var `timeMs`: kotlin.Long, 
+    var `mgdl`: kotlin.Double, 
+    var `low`: kotlin.Double, 
+    var `high`: kotlin.Double, 
+    /**
+     * Falso si queda tan lejos que solo se enseña su margen
+     */
+    var `line`: kotlin.Boolean
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeForecastPoint: FfiConverterRustBuffer<ForecastPoint> {
+    override fun read(buf: ByteBuffer): ForecastPoint {
+        return ForecastPoint(
+            FfiConverterLong.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: ForecastPoint) = (
+            FfiConverterLong.allocationSize(value.`timeMs`) +
+            FfiConverterDouble.allocationSize(value.`mgdl`) +
+            FfiConverterDouble.allocationSize(value.`low`) +
+            FfiConverterDouble.allocationSize(value.`high`) +
+            FfiConverterBoolean.allocationSize(value.`line`)
+    )
+
+    override fun write(value: ForecastPoint, buf: ByteBuffer) {
+            FfiConverterLong.write(value.`timeMs`, buf)
+            FfiConverterDouble.write(value.`mgdl`, buf)
+            FfiConverterDouble.write(value.`low`, buf)
+            FfiConverterDouble.write(value.`high`, buf)
+            FfiConverterBoolean.write(value.`line`, buf)
+    }
+}
+
+
+
+/**
+ * Una lectura: milisegundos desde 1970 y mg/dL.
+ */
+data class ForecastReading (
+    var `timeMs`: kotlin.Long, 
+    var `mgdl`: kotlin.Double
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeForecastReading: FfiConverterRustBuffer<ForecastReading> {
+    override fun read(buf: ByteBuffer): ForecastReading {
+        return ForecastReading(
+            FfiConverterLong.read(buf),
+            FfiConverterDouble.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: ForecastReading) = (
+            FfiConverterLong.allocationSize(value.`timeMs`) +
+            FfiConverterDouble.allocationSize(value.`mgdl`)
+    )
+
+    override fun write(value: ForecastReading, buf: ByteBuffer) {
+            FfiConverterLong.write(value.`timeMs`, buf)
+            FfiConverterDouble.write(value.`mgdl`, buf)
     }
 }
 
@@ -5500,6 +5883,38 @@ public object FfiConverterOptionalByteArray: FfiConverterRustBuffer<kotlin.ByteA
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypePersonalForecaster: FfiConverterRustBuffer<PersonalForecaster?> {
+    override fun read(buf: ByteBuffer): PersonalForecaster? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypePersonalForecaster.read(buf)
+    }
+
+    override fun allocationSize(value: PersonalForecaster?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypePersonalForecaster.allocationSize(value)
+        }
+    }
+
+    override fun write(value: PersonalForecaster?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypePersonalForecaster.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalTypeAidexAdvertiseResult: FfiConverterRustBuffer<AidexAdvertiseResult?> {
     override fun read(buf: ByteBuffer): AidexAdvertiseResult? {
         if (buf.get().toInt() == 0) {
@@ -6108,6 +6523,38 @@ public object FfiConverterOptionalTypeMqFrame: FfiConverterRustBuffer<MqFrame?> 
 /**
  * @suppress
  */
+public object FfiConverterOptionalSequenceTypeForecastPoint: FfiConverterRustBuffer<List<ForecastPoint>?> {
+    override fun read(buf: ByteBuffer): List<ForecastPoint>? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterSequenceTypeForecastPoint.read(buf)
+    }
+
+    override fun allocationSize(value: List<ForecastPoint>?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterSequenceTypeForecastPoint.allocationSize(value)
+        }
+    }
+
+    override fun write(value: List<ForecastPoint>?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterSequenceTypeForecastPoint.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalSequenceTypeGs3Record: FfiConverterRustBuffer<List<Gs3Record>?> {
     override fun read(buf: ByteBuffer): List<Gs3Record>? {
         if (buf.get().toInt() == 0) {
@@ -6158,6 +6605,34 @@ public object FfiConverterSequenceUShort: FfiConverterRustBuffer<List<kotlin.USh
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterUShort.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceInt: FfiConverterRustBuffer<List<kotlin.Int>> {
+    override fun read(buf: ByteBuffer): List<kotlin.Int> {
+        val len = buf.getInt()
+        return List<kotlin.Int>(len) {
+            FfiConverterInt.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<kotlin.Int>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterInt.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<kotlin.Int>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterInt.write(it, buf)
         }
     }
 }
@@ -6466,6 +6941,62 @@ public object FfiConverterSequenceTypeDiaryTreatment: FfiConverterRustBuffer<Lis
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeDiaryTreatment.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeForecastPoint: FfiConverterRustBuffer<List<ForecastPoint>> {
+    override fun read(buf: ByteBuffer): List<ForecastPoint> {
+        val len = buf.getInt()
+        return List<ForecastPoint>(len) {
+            FfiConverterTypeForecastPoint.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<ForecastPoint>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeForecastPoint.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<ForecastPoint>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeForecastPoint.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeForecastReading: FfiConverterRustBuffer<List<ForecastReading>> {
+    override fun read(buf: ByteBuffer): List<ForecastReading> {
+        val len = buf.getInt()
+        return List<ForecastReading>(len) {
+            FfiConverterTypeForecastReading.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<ForecastReading>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeForecastReading.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<ForecastReading>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeForecastReading.write(it, buf)
         }
     }
 }
@@ -7039,6 +7570,17 @@ public object FfiConverterSequenceTypeSibionicsRecord: FfiConverterRustBuffer<Li
     
 
         /**
+         * Lo que la app aprendió del historial, para predecir también desde este servidor. Nada: la predicción de siempre.
+         */ fun `embeddedServerSetForecaster`(`forecaster`: PersonalForecaster?)
+        = 
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_func_embedded_server_set_forecaster(
+        FfiConverterOptionalTypePersonalForecaster.lower(`forecaster`),_status)
+}
+    
+    
+
+        /**
          * Configure persistent JSON state file path for paired devices and mesh node metadata.
          * Call before `embedded_server_start` so paired Mesh node tokens survive restarts and Wi-Fi toggles.
          */ fun `embeddedServerSetStatePath`(`path`: kotlin.String)
@@ -7104,6 +7646,18 @@ public object FfiConverterSequenceTypeSibionicsRecord: FfiConverterRustBuffer<Li
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_nivela_core_fn_func_embedded_server_upsert_readings(
         FfiConverterSequenceTypeGlucoseReading.lower(`incoming`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * La curva que se enseña por defecto. Basta con las lecturas de las últimas 24 horas.
+         */ fun `forecast`(`readings`: List<ForecastReading>): List<ForecastPoint> {
+            return FfiConverterSequenceTypeForecastPoint.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_func_forecast(
+        FfiConverterSequenceTypeForecastReading.lower(`readings`),_status)
 }
     )
     }
@@ -7272,6 +7826,19 @@ public object FfiConverterSequenceTypeSibionicsRecord: FfiConverterRustBuffer<Li
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_nivela_core_fn_func_ican_parse_live_notification(
         FfiConverterByteArray.lower(`data`),FfiConverterByteArray.lower(`aesKey`),FfiConverterByteArray.lower(`authChallenge`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Aprende de los últimos 30 días; tarda. `utc_offsets_ms` trae, para cada lectura, cuánto se aparta el reloj local de
+         * UTC a esa hora: si faltan, cuentan como 0. Nada sin lecturas.
+         */ fun `learnForecast`(`history`: List<ForecastReading>, `utcOffsetsMs`: List<kotlin.Int>): PersonalForecaster? {
+            return FfiConverterOptionalTypePersonalForecaster.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_func_learn_forecast(
+        FfiConverterSequenceTypeForecastReading.lower(`history`),FfiConverterSequenceInt.lower(`utcOffsetsMs`),_status)
 }
     )
     }
@@ -7629,6 +8196,18 @@ public object FfiConverterSequenceTypeSibionicsRecord: FfiConverterRustBuffer<Li
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_nivela_core_fn_func_sibionics_rc4_xor(
         FfiConverterByteArray.lower(`key`),FfiConverterUInt.lower(`skipCount`),FfiConverterByteArray.lower(`input`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Solo la tendencia, para la alarma de baja en camino.
+         */ fun `trendForecast`(`readings`: List<ForecastReading>): List<ForecastPoint> {
+            return FfiConverterSequenceTypeForecastPoint.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_func_trend_forecast(
+        FfiConverterSequenceTypeForecastReading.lower(`readings`),_status)
 }
     )
     }

@@ -678,6 +678,7 @@ dependencies = [
  "flate2",
  "hmac",
  "md-5",
+ "nivela-glucose",
  "p256",
  "serde",
  "serde_json",
@@ -685,6 +686,14 @@ dependencies = [
  "sha2",
  "tracing",
  "uniffi",
+]
+
+[[package]]
+name = "nivela-glucose"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

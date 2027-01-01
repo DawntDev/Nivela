@@ -1,0 +1,12 @@
+[package]
+name = "nivela-glucose"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "What the app and both servers must calculate in the same way: forecast, calibration and shared settings. No network, files or threads"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+
+[dev-dependencies]
+serde_json = "1"

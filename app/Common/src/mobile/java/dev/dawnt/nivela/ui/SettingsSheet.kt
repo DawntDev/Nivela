@@ -124,7 +124,7 @@ fun SettingsSheet(ui: NivelaUi, state: DashboardState, nav: Nav, actions: Nivela
             SettingGroup.Appearance -> Appearance(ui.settings, state.unit, actions, found)
             SettingGroup.Permissions -> Permissions(ui, actions, found)
             SettingGroup.Server -> Server(ui, state, nav, actions, found)
-            SettingGroup.Advanced -> Advanced(nav, actions, found, searching)
+            SettingGroup.Advanced -> Advanced(ui.settings, nav, actions, found, searching)
         }
     }
 }
@@ -579,7 +579,7 @@ private const val CREDITS_DOCS = "https://github.com/DawntDev/Nivela#licencia"
 
 /** Plegado de entrada; una búsqueda que encuentra algo aquí dentro lo abre. */
 @Composable
-private fun Advanced(nav: Nav, actions: NivelaActions, found: Set<Setting>, searching: Boolean) {
+private fun Advanced(settings: Settings, nav: Nav, actions: NivelaActions, found: Set<Setting>, searching: Boolean) {
     val colors = NivelaTheme.colors
     var open by rememberSaveable { mutableStateOf(false) }
     Fold(
@@ -587,6 +587,14 @@ private fun Advanced(nav: Nav, actions: NivelaActions, found: Set<Setting>, sear
         open || searching, { open = it }, Modifier.padding(top = 12.dp), colors.muted,
     ) {
         val openText = stringResource(R.string.nivela_open)
+        if (Setting.PersonalForecast in found) {
+            Divider()
+            SwitchRow(
+                R.drawable.nivela_ic_curve, stringResource(R.string.nivela_personal_forecast),
+                stringResource(if (settings.forecast) R.string.nivela_personal_forecast_note else R.string.nivela_personal_forecast_off),
+                settings.personalForecast, { on -> actions.update { it.copy(personalForecast = on) } }, tint = colors.muted, enabled = settings.forecast,
+            )
+        }
         if (Setting.Compat in found) {
             Divider()
             SettingRow(R.drawable.nivela_ic_link, stringResource(R.string.nivela_compat), stringResource(R.string.nivela_compat_note), tint = colors.muted) {

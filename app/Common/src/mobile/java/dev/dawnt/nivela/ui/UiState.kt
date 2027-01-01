@@ -43,6 +43,7 @@ import dev.dawnt.nivela.domain.GlucoseUnit
 import dev.dawnt.nivela.domain.GlucoseZone
 import dev.dawnt.nivela.domain.LabelReading
 import dev.dawnt.nivela.domain.LinkEvent
+import dev.dawnt.nivela.domain.PersonalForecast
 import dev.dawnt.nivela.domain.SensorInfo
 import dev.dawnt.nivela.domain.Standard
 import dev.dawnt.nivela.domain.TargetRange
@@ -79,6 +80,8 @@ data class NivelaUi(
     val alarmState: AlarmState = AlarmState.Quiet,
     val foods: FoodLibrary = FoodLibrary(),
     val clarity: ClarityState = ClarityState(),
+    /** La proyección aprendida de esta persona; null si no la usa o si aún se calcula. */
+    val personalForecast: PersonalForecast? = null,
 ) {
     /** El último mes y lo que haya llegado después de leerlas. */
     fun allReadings(): List<GlucoseReading> {

@@ -21,10 +21,13 @@ use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use chrono::{DateTime, Utc};
+use nivela_glucose::forecast::{current, one_person, ForecastPoint, ForecastReading};
+use nivela_glucose::{Calibrations, SensorCalibration, SettingsChange, SharedSettings};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
+use crate::forecast::PersonalForecaster;
 use crate::model::{
     compute_agp_24h, compute_clinical_stats, direction_from_rate, mgdl_to_mmol, GlucoseReading,
 };
@@ -239,6 +242,10 @@ struct MeshLeaseRecord {
 struct PersistedMeshState {
     devices: Vec<StoredDevice>,
     nodes: Vec<MeshNodeRecord>,
+    #[serde(default)]
+    settings: SharedSettings,
+    #[serde(default)]
+    calibrations: Calibrations,
 }
 
 struct MeshState {
@@ -249,6 +256,9 @@ struct MeshState {
     nodes: BTreeMap<String, MeshNodeRecord>,
     sightings: BTreeMap<(String, String), MeshSightingRecord>,
     leases: BTreeMap<String, MeshLeaseRecord>,
+    /// Lo que el teléfono y sus otros equipos comparten, igual que en `back/src/db.rs`.
+    settings: SharedSettings,
+    calibrations: Calibrations,
 }
 
 impl MeshState {
@@ -261,6 +271,8 @@ impl MeshState {
             nodes: BTreeMap::new(),
             sightings: BTreeMap::new(),
             leases: BTreeMap::new(),
+            settings: SharedSettings::default(),
+            calibrations: Calibrations::default(),
         }
     }
 
@@ -271,6 +283,8 @@ impl MeshState {
         };
         if let Ok(parsed) = serde_json::from_str::<PersistedMeshState>(&raw) {
             self.devices = parsed.devices;
+            self.settings = parsed.settings;
+            self.calibrations = parsed.calibrations;
             self.nodes = parsed
                 .nodes
                 .into_iter()
@@ -301,6 +315,8 @@ impl MeshState {
         let snapshot = PersistedMeshState {
             devices: self.devices.clone(),
             nodes: self.nodes.values().cloned().collect(),
+            settings: self.settings,
+            calibrations: self.calibrations.clone(),
         };
         if let Some(parent) = path.parent() {
             let _ = std::fs::create_dir_all(parent);
@@ -370,6 +386,8 @@ struct SharedServerData {
     requests_served: AtomicU64,
     treatments: Mutex<nightscout::TreatmentLog>,
     mesh: Mutex<MeshState>,
+    /// Lo que la app aprendió del historial: este servidor no guarda tantos días.
+    forecaster: Mutex<Option<Arc<PersonalForecaster>>>,
 }
 
 impl SharedServerData {
@@ -384,6 +402,7 @@ impl SharedServerData {
             requests_served: AtomicU64::new(0),
             treatments: Mutex::default(),
             mesh: Mutex::new(MeshState::new()),
+            forecaster: Mutex::default(),
         }
     }
 }
@@ -426,11 +445,15 @@ fn set_state_path_inner(data: &SharedServerData, path: &str) {
     if let Some(parent) = path.parent() {
         let _ = std::fs::create_dir_all(parent);
     }
-    data.mesh.guard().load_from_disk(path.clone());
+    let calibrations = {
+        let mut mesh = data.mesh.guard();
+        mesh.load_from_disk(path.clone());
+        mesh.calibrations.clone()
+    };
     let mut store = data.readings.guard();
     let (log, kept) = ReadingLog::open(path.with_extension("readings.jsonl"), Utc::now().timestamp_millis());
     for r in kept {
-        upsert_reading(&mut store, r);
+        upsert_reading(&mut store, r, &calibrations);
     }
     *data.reading_log.guard() = Some(log);
 }
@@ -586,8 +609,45 @@ fn reading_minutes_before<'a>(store: &'a [GlucoseReading], r: &GlucoseReading) -
         .min_by(|a, b| (minutes(a) - 5.0).abs().total_cmp(&(minutes(b) - 5.0).abs()))
 }
 
+/// El valor con la calibración del teléfono. Las lecturas de los nodos se guardan como las dio el sensor; las del
+/// propio teléfono ya vienen calibradas.
+fn calibrated(r: &GlucoseReading, calibrations: &Calibrations) -> i32 {
+    is_from_mesh(r).then(|| calibrations.apply(&r.sensor_id, r.timestamp_ms, r.sgv_mgdl)).flatten().unwrap_or(r.sgv_mgdl)
+}
+
+/// Las lecturas como se enseñan. Todo lo que sale de este servidor pasa por aquí.
+fn shown_readings(data: &SharedServerData) -> Vec<GlucoseReading> {
+    let calibrations = data.mesh.guard().calibrations.clone();
+    let mut all = data.readings.guard().clone();
+    for r in &mut all {
+        r.sgv_mgdl = calibrated(r, &calibrations);
+    }
+    all
+}
+
+/// Lo que la app aprendió del historial, para predecir también desde este servidor. Nada: la predicción de siempre.
+#[uniffi::export]
+pub fn embedded_server_set_forecaster(forecaster: Option<Arc<PersonalForecaster>>) {
+    *global_server().data.forecaster.guard() = forecaster;
+}
+
+fn forecast_now(data: &SharedServerData, all: &[GlucoseReading], now_ms: i64) -> Vec<ForecastPoint> {
+    // Un poco más de un día, que es lo que mira la predicción
+    let recent = &all[all.partition_point(|r| r.timestamp_ms < now_ms - 25 * 3_600_000)..];
+    let line = one_person(recent.iter().map(|r| {
+        (r.sensor_id.as_str(), ForecastReading { time_ms: r.timestamp_ms, mgdl: r.sgv_mgdl.into() })
+    }));
+    // Un nodo oye también los sensores de otras personas, y lo aprendido es de quien lleva el teléfono
+    let owner = recent.iter().rev().find(|r| !is_from_mesh(r)).map(|r| &r.sensor_id);
+    let mine = recent.last().is_some_and(|last| owner.is_none_or(|o| o.eq_ignore_ascii_case(&last.sensor_id)));
+    let personal = data.mesh.guard().settings.personal_forecast && mine;
+    let forecaster = data.forecaster.guard().clone().filter(|_| personal);
+    let offset_ms = i64::from(*data.tz_offset_secs.guard()) * 1000;
+    current(&line, now_ms, forecaster.as_ref().map(|f| f.learned()), offset_ms)
+}
+
 /// Completa la flecha y el cambio que el nodo no sabe, con la lectura de unos 5 minutos antes. Igual que `back/src/db.rs`.
-fn fill_trend(store: &[GlucoseReading], r: &mut GlucoseReading) {
+fn fill_trend(store: &[GlucoseReading], r: &mut GlucoseReading, calibrations: &Calibrations) {
     let unknown = r.direction.is_empty() || r.direction == "NONE";
     if !unknown && r.delta_mgdl != 0.0 {
         return;
@@ -595,7 +655,7 @@ fn fill_trend(store: &[GlucoseReading], r: &mut GlucoseReading) {
     let Some(before) = reading_minutes_before(store, r) else {
         return;
     };
-    let delta = f64::from(r.sgv_mgdl - before.sgv_mgdl);
+    let delta = f64::from(calibrated(r, calibrations) - calibrated(before, calibrations));
     let elapsed = (r.timestamp_ms - before.timestamp_ms) as f64 / 60_000.0;
     if unknown {
         r.direction = direction_from_rate(delta / elapsed);
@@ -607,11 +667,11 @@ fn fill_trend(store: &[GlucoseReading], r: &mut GlucoseReading) {
 
 /// Guarda una lectura sin duplicarla. El teléfono manda sobre la mesh (su valor está calibrado) y entre nodos se
 /// queda la primera, con el nodo y el RSSI de mejor señal. Igual que `back/src/db.rs`.
-fn upsert_reading(store: &mut Vec<GlucoseReading>, mut r: GlucoseReading) {
+fn upsert_reading(store: &mut Vec<GlucoseReading>, mut r: GlucoseReading, calibrations: &Calibrations) {
     let near = around(store, r.timestamp_ms);
     if is_from_mesh(&r) {
         let Some(kept) = store[near].iter_mut().find(|x| x.sensor_id == r.sensor_id) else {
-            fill_trend(store, &mut r);
+            fill_trend(store, &mut r, calibrations);
             return insert_in_order(store, r);
         };
         if is_from_mesh(kept) && r.rssi.is_some_and(|new| kept.rssi.is_none_or(|old| new > old)) {
@@ -639,10 +699,11 @@ fn upsert_reading(store: &mut Vec<GlucoseReading>, mut r: GlucoseReading) {
 }
 
 fn upsert_readings_inner(data: &SharedServerData, incoming: Vec<GlucoseReading>) -> u32 {
+    let calibrations = data.mesh.guard().calibrations.clone();
     let mut store = data.readings.guard();
     for r in incoming {
         if (18..=800).contains(&r.sgv_mgdl) {
-            upsert_reading(&mut store, r);
+            upsert_reading(&mut store, r, &calibrations);
         }
     }
     trim(&mut store);
@@ -658,6 +719,7 @@ fn trim(store: &mut Vec<GlucoseReading>) {
 
 /// Guarda lo que trae un nodo. Primero en disco: al recibir la respuesta, el nodo lo borra de su cola.
 fn store_mesh_readings(data: &SharedServerData, incoming: Vec<GlucoseReading>) -> std::io::Result<()> {
+    let calibrations = data.mesh.guard().calibrations.clone();
     let mut store = data.readings.guard();
     let mut log = data.reading_log.guard();
     if let Some(log) = log.as_mut() {
@@ -671,7 +733,7 @@ fn store_mesh_readings(data: &SharedServerData, incoming: Vec<GlucoseReading>) -
         }
     }
     for r in incoming {
-        upsert_reading(&mut store, r);
+        upsert_reading(&mut store, r, &calibrations);
     }
     trim(&mut store);
     if let Some(log) = log.as_mut().filter(|l| l.lines > 2 * MAX_READINGS) {
@@ -1015,7 +1077,9 @@ fn handle_connection(mut stream: TcpStream, data: &SharedServerData) {
             let high = *data.high_limit.guard();
             let tz = *data.tz_offset_secs.guard();
 
-            let all = data.readings.guard().clone();
+            let all = shown_readings(data);
+            let forecast = forecast_now(data, &all, now_ms);
+            let personal_forecast = data.mesh.guard().settings.personal_forecast;
             let entries: Vec<GlucoseReading> = all
                 .iter()
                 .filter(|r| r.timestamp_ms >= since_ms)
@@ -1069,7 +1133,9 @@ fn handle_connection(mut stream: TcpStream, data: &SharedServerData) {
                 },
                 "agp": agp,
                 "activeSensors": collect_sensors(&all),
-                "meshNodes": mesh_nodes
+                "meshNodes": mesh_nodes,
+                "forecast": forecast,
+                "personalForecast": personal_forecast
             })
             .to_string();
             write_response(&mut stream, 200, "application/json; charset=utf-8", &body);
@@ -1085,9 +1151,7 @@ fn handle_connection(mut stream: TcpStream, data: &SharedServerData) {
                 .clamp(1, 336);
             let now_ms = Utc::now().timestamp_millis();
             let since_ms = now_ms - hours * 3_600_000;
-            let entries: Vec<_> = data
-                .readings
-                .guard()
+            let entries: Vec<_> = shown_readings(data)
                 .iter()
                 .filter(|r| r.timestamp_ms >= since_ms)
                 .map(reading_to_api_json)
@@ -1101,12 +1165,29 @@ fn handle_connection(mut stream: TcpStream, data: &SharedServerData) {
             .to_string();
             write_response(&mut stream, 200, "application/json; charset=utf-8", &body);
         }
+        ("GET" | "HEAD", "/api/nivela/settings") => {
+            if !check_read_auth(data, credential) {
+                write_response(&mut stream, 401, "application/json", r#"{"error":"unauthorized"}"#);
+                return;
+            }
+            let settings = data.mesh.guard().settings;
+            write_response(&mut stream, 200, "application/json; charset=utf-8", &json!(settings).to_string());
+        }
+        ("PUT", "/api/nivela/settings" | "/api/nivela/calibrations") => {
+            // Un nodo solo trae lecturas: no decide cómo se ven
+            if !check_read_auth(data, credential) || authenticate_mesh_node(data, credential).is_some() {
+                write_response(&mut stream, 401, "application/json", r#"{"error":"unauthorized"}"#);
+                return;
+            }
+            let (status, body) = if path.ends_with("/settings") { put_settings(data, &req_body) } else { put_calibrations(data, &req_body) };
+            write_response(&mut stream, status, "application/json; charset=utf-8", &body.to_string());
+        }
         ("GET" | "HEAD", "/api/nivela/export.csv") => {
             if !check_read_auth(data, credential) {
                 write_response(&mut stream, 401, "application/json", r#"{"error":"unauthorized"}"#);
                 return;
             }
-            let all = data.readings.guard().clone();
+            let all = shown_readings(data);
             let mut csv = String::from("timestamp_ms,date_iso,sgv_mgdl,sgv_mmol,delta_mgdl,direction,sensor_id,sensor_type\n");
             for r in &all {
                 let iso = DateTime::from_timestamp_millis(r.timestamp_ms)
@@ -1133,6 +1214,34 @@ fn handle_connection(mut stream: TcpStream, data: &SharedServerData) {
         _ => {
             write_response(&mut stream, 404, "application/json", r#"{"error":"not found"}"#);
         }
+    }
+}
+
+/// Responde con lo que queda: si otro equipo lo cambió después, lo suyo. Igual que en `back/src/api/nivela.rs`.
+fn put_settings(data: &SharedServerData, body: &[u8]) -> (u16, Value) {
+    let Ok(change) = serde_json::from_slice::<SettingsChange>(body) else {
+        return (400, json!({ "error": "invalid settings" }));
+    };
+    let mut mesh = data.mesh.guard();
+    if mesh.settings.receive(change, Utc::now().timestamp_millis()) {
+        mesh.save_to_disk();
+    }
+    (200, json!(mesh.settings))
+}
+
+fn put_calibrations(data: &SharedServerData, body: &[u8]) -> (u16, Value) {
+    let Ok(sensors) = serde_json::from_slice::<Vec<SensorCalibration>>(body) else {
+        return (400, json!({ "error": "invalid calibrations" }));
+    };
+    let mut mesh = data.mesh.guard();
+    match mesh.calibrations.set(sensors) {
+        Ok(changed) => {
+            if changed {
+                mesh.save_to_disk();
+            }
+            (200, json!({ "ok": true, "changed": changed }))
+        }
+        Err(e) => (400, json!({ "error": e })),
     }
 }
 
@@ -2151,7 +2260,7 @@ fn write_response(stream: &mut TcpStream, status: u16, content_type: &str, body:
          Content-Type: {content_type}\r\n\
          Content-Length: {}\r\n\
          Access-Control-Allow-Origin: *\r\n\
-         Access-Control-Allow-Methods: GET, POST, PATCH, DELETE, OPTIONS\r\n\
+         Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS\r\n\
          Access-Control-Allow-Headers: *\r\n\
          Connection: close\r\n\r\n{}",
         body.len(),
@@ -2607,5 +2716,62 @@ mod tests {
         let mut old = serde_json::to_value(&mesh.nodes["pc"]).unwrap();
         old.as_object_mut().unwrap().remove("last_heard_ms");
         assert_eq!(serde_json::from_value::<MeshNodeRecord>(old).unwrap().last_heard_ms, None);
+    }
+
+    #[test]
+    fn predicts_and_calibrates_like_the_home_server() {
+        let path = temp_state("shared");
+        let data = Arc::new(SharedServerData::new());
+        set_state_path_inner(&data, &path);
+        let port = serve(&data);
+        let node = pair_node(port);
+        let now = Utc::now().timestamp_millis();
+        let put = |route: &str, key: &str, body: Value| {
+            let (status, raw) = http_req(port, "PUT", &format!("/api/nivela/{route}"), Some(key), Some(&body.to_string()));
+            (status, serde_json::from_str::<Value>(&raw).unwrap())
+        };
+        let overview = || {
+            let (_, raw) = http_req(port, "GET", "/api/nivela/overview?hours=6", Some("clave"), None);
+            serde_json::from_str::<Value>(&raw).unwrap()
+        };
+
+        // Un día de un nodo, leído sin calibrar
+        let day: Value = (0..288).rev().map(|i| json!({"sgv": 100, "date": now - 30_000 - i * 300_000, "sensorId": "x1"})).collect();
+        assert_eq!(ingest(port, &node, "pi", day), 200);
+        let calibration = json!([{"sensorId": "X1", "past": true, "points": [{"timeMs": now, "a": 1.0, "b": 25.0}]}]);
+        assert_eq!(put("calibrations", &node, calibration.clone()).0, 401);
+        assert_eq!(put("calibrations", "clave", json!([{"sensorId": "X1", "points": [{"timeMs": now, "a": 0.0, "b": 0.0}]}])).0, 400);
+        assert_eq!(put("calibrations", "clave", calibration).1["changed"], true);
+        let seen = overview();
+        assert_eq!((&seen["latest"]["sgv"], &seen["stats"]["minMgdl"]), (&json!(125), &json!(125)));
+        let (_, csv) = http_req(port, "GET", "/api/nivela/export.csv", Some("clave"), None);
+        assert!(csv.contains(",125,") && !csv.contains(",100,"));
+        let (_, sgv) = http_req(port, "GET", "/api/v1/entries.json?count=1", Some("clave"), None);
+        assert_eq!(serde_json::from_str::<Value>(&sgv).unwrap()[0]["sgv"], 125);
+        assert!(data.readings.guard().iter().all(|r| r.sgv_mgdl == 100), "se guarda lo que dio el sensor");
+
+        assert_eq!(seen["forecast"].as_array().unwrap().len(), 7);
+        assert_eq!(seen["forecast"][6]["mgdl"].as_f64(), Some(125.0));
+
+        // El ajuste vale para todos, y un nodo no lo puede tocar
+        assert_eq!(put("settings", &node, json!({"personalForecast": true})).0, 401);
+        assert_eq!(put("settings", "clave", json!({"personalForecast": true})).1["personalForecast"], true);
+        assert_eq!(overview()["forecast"].as_array().unwrap().len(), 7, "la app aún no ha aprendido");
+        let history: Vec<_> = (0..2000).map(|i| crate::forecast::ForecastReading { time_ms: now - (2000 - i) * 300_000, mgdl: 125.0 }).collect();
+        *data.forecaster.guard() = crate::forecast::learn_forecast(history, vec![]);
+        assert_eq!(overview()["forecast"].as_array().unwrap().len(), 25);
+
+        // Lo aprendido es de quien lleva el teléfono, no de otra persona que oye el nodo
+        let mine = GlucoseReading {
+            id: "a".into(), sgv_mgdl: 100, timestamp_ms: now - 60_000, direction: "Flat".into(), delta_mgdl: 0.0,
+            sensor_id: "mine".into(), sensor_type: "cgm".into(), node_id: "phone".into(), rssi: None,
+        };
+        upsert_readings_inner(&data, vec![mine]);
+        assert_eq!(overview()["forecast"].as_array().unwrap().len(), 7);
+
+        let after = Arc::new(SharedServerData::new());
+        set_state_path_inner(&after, &path);
+        assert!(after.mesh.guard().settings.personal_forecast);
+        assert_eq!(latest(serve(&after))["sgv"], 125, "la calibración sigue al reiniciar");
     }
 }

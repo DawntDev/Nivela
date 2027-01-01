@@ -40,8 +40,8 @@ data class Outlook(
 
 /** Con lecturas de hace más de [FORECAST_FRESH_MS] no hay ni velocidad ni proyección. */
 fun outlook(readings: List<GlucoseReading>, mgdlPerMinute: Float?, nowMs: Long): Outlook {
-    val points = freshForecast(readings, nowMs)
     val fresh = readings.isNotEmpty() && nowMs - readings.last().timeMs <= FORECAST_FRESH_MS
+    val points = if (fresh) trendForecast(readings) else emptyList()
     return Outlook(
         mgdlPerMinute = mgdlPerMinute?.toDouble()?.takeIf { fresh && it.isFinite() } ?: recentDelta(readings)?.takeIf { fresh }?.let { it / 5 },
         predictedMgdl = points.takeLast(2).minOfOrNull { it.mgdl },

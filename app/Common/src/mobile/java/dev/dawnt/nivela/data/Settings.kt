@@ -36,6 +36,10 @@ data class Settings(
     val openAppOnAlarm: Boolean = true,
     /** La curva punteada de la próxima media hora. */
     val forecast: Boolean = true,
+    /** La curva punteada sale de lo que se aprende del historial de la persona y llega más lejos. */
+    val personalForecast: Boolean = false,
+    /** Cuándo se cambió, para ponerse de acuerdo con el servidor; 0 si nadie lo ha tocado. */
+    val personalForecastMs: Long = 0,
     val range: TargetRange = TargetRange.Standard,
     /** Solo se usa si el motor no arrancó; si no, manda la unidad del motor. */
     val mmol: Boolean = false,
@@ -77,10 +81,20 @@ class SettingsStore(context: Context) {
 
     @Synchronized
     fun update(change: (Settings) -> Settings) {
-        val next = change(state.value)
-        if (next == state.value) return
+        val now = state.value
+        var next = change(now)
+        if (next == now) return
+        if (next.personalForecast != now.personalForecast && next.personalForecastMs == now.personalForecastMs) {
+            // Siempre después del último cambio, aunque el reloj de este teléfono vaya atrasado
+            next = next.copy(personalForecastMs = maxOf(System.currentTimeMillis(), now.personalForecastMs + 1))
+        }
         write(next)
         state.value = next
+    }
+
+    /** Acepta lo que dice el servidor, salvo que aquí se haya tocado mientras respondía. */
+    fun adopt(theirs: SharedForecast, instead: SharedForecast) = update {
+        if (it.personalForecastMs != instead.changedMs) it else it.copy(personalForecast = theirs.personal, personalForecastMs = theirs.changedMs)
     }
 
     private fun read(): Settings {
@@ -102,6 +116,8 @@ class SettingsStore(context: Context) {
             speak = prefs.getBoolean("alarm.speak", default.speak),
             openAppOnAlarm = prefs.getBoolean("alarm.openApp", default.openAppOnAlarm),
             forecast = prefs.getBoolean("forecast", default.forecast),
+            personalForecast = prefs.getBoolean("forecast.personal", default.personalForecast),
+            personalForecastMs = prefs.getLong("forecast.personalAt", default.personalForecastMs),
             range = TargetRange(
                 prefs.getInt("range.low", default.range.low).coerceIn(TargetRange.LOW_LIMITS),
                 prefs.getInt("range.high", default.range.high).coerceIn(TargetRange.HIGH_LIMITS),
@@ -142,6 +158,8 @@ class SettingsStore(context: Context) {
         putBoolean("alarm.speak", s.speak)
         putBoolean("alarm.openApp", s.openAppOnAlarm)
         putBoolean("forecast", s.forecast)
+        putBoolean("forecast.personal", s.personalForecast)
+        putLong("forecast.personalAt", s.personalForecastMs)
         putInt("range.low", s.range.low)
         putInt("range.high", s.range.high)
         putBoolean("mmol", s.mmol)

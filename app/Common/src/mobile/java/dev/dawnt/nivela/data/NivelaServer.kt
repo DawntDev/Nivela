@@ -121,6 +121,12 @@ interface NivelaServer {
     /** Borra un evento previamente subido (p. ej. al pulsar «Deshacer»). */
     suspend fun deleteEvent(server: ServerConfig, id: String) = Unit
 
+    /** Manda el ajuste de este teléfono y devuelve el que queda, que puede ser un cambio posterior hecho en otro equipo. */
+    suspend fun shareForecast(server: ServerConfig, mine: SharedForecast): SharedForecast = mine
+
+    /** Sustituye en el servidor las calibraciones de estos sensores. */
+    suspend fun pushCalibrations(server: ServerConfig, sensors: List<SensorCalibration>) = Unit
+
     /** Lista los dispositivos vinculados (requiere clave de administrador). */
     suspend fun listDevices(adminServer: ServerConfig): List<PairedDevice> = emptyList()
 
@@ -200,6 +206,23 @@ class HttpNivelaServer : NivelaServer {
 
     override suspend fun deleteEvent(server: ServerConfig, id: String) {
         request(server, "treatments/${java.net.URLEncoder.encode(id, "UTF-8")}", method = "DELETE") { it.readLimited() }
+    }
+
+    override suspend fun shareForecast(server: ServerConfig, mine: SharedForecast): SharedForecast {
+        val body = JSONObject().put("personalForecast", mine.personal).put("changedMs", mine.changedMs).toString()
+        return request(server, "settings", body, method = "PUT") {
+            JSONObject(it.readLimited()).run { SharedForecast(getBoolean("personalForecast"), getLong("changedMs")) }
+        }
+    }
+
+    override suspend fun pushCalibrations(server: ServerConfig, sensors: List<SensorCalibration>) {
+        val body = JSONArray(
+            sensors.map { s ->
+                val points = s.points.map { JSONObject().put("timeMs", it.timeMs).put("a", it.a).put("b", it.b) }
+                JSONObject().put("sensorId", s.sensor).put("past", s.past).put("points", JSONArray(points))
+            },
+        )
+        request(server, "calibrations", body.toString(), method = "PUT") { it.readLimited() }
     }
 
     override suspend fun listDevices(adminServer: ServerConfig): List<PairedDevice> =

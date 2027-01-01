@@ -63,10 +63,11 @@ class NivelaViewModel(app: Application) : AndroidViewModel(app) {
         NivelaUi(snapshot, settings, history, events, sensors)
     }
 
-    private val withAlarm = combine(base, graph.alarms.state, graph.foods.library) { ui, alarmState, foods ->
+    private val withAlarm = combine(base, graph.alarms.state, graph.foods.library, graph.personalForecast) { ui, alarmState, foods, personal ->
         ui.copy(
             alarmState = alarmState,
             foods = foods,
+            personalForecast = personal,
         )
     }
 

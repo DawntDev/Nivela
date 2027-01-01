@@ -10,7 +10,7 @@ use chrono::{DateTime, NaiveDate, NaiveDateTime, SecondsFormat, Utc};
 use serde_json::{json, Map, Value};
 use sha1::{Digest, Sha1};
 
-use super::{check_read_auth, global_server, percent_decode, reading_minutes_before, reading_to_api_json, Guard, SharedServerData};
+use super::{check_read_auth, global_server, percent_decode, reading_minutes_before, reading_to_api_json, shown_readings, Guard, SharedServerData};
 use crate::model::{mgdl_to_mmol, GlucoseReading};
 
 const MAX_TREATMENTS: usize = 5_000;
@@ -380,7 +380,7 @@ fn iso(ms: i64) -> String {
 // --- Datos ----------------------------------------------------------------------------------------------------------
 
 fn entries(data: &SharedServerData, search: &Search) -> Vec<Value> {
-    search.take(&data.readings.guard(), |r| (r.timestamp_ms, r.timestamp_ms), entry)
+    search.take(&shown_readings(data), |r| (r.timestamp_ms, r.timestamp_ms), entry)
 }
 
 fn entry(r: &GlucoseReading) -> Value {
@@ -510,7 +510,7 @@ fn change(latest: &GlucoseReading, before: &GlucoseReading) -> (i32, i32, bool) 
 fn pebble(data: &SharedServerData, params: &Params) -> Result<Value, String> {
     let mmol = params.get("units") == Some("mmol");
     let count = params.limit("count", 1, MAX_COUNT)?;
-    let store = data.readings.guard();
+    let store = shown_readings(data);
     let bgs: Vec<_> = store
         .iter()
         .rev()
@@ -533,7 +533,7 @@ fn pebble(data: &SharedServerData, params: &Params) -> Result<Value, String> {
 fn properties(data: &SharedServerData, names: &str) -> Value {
     let names = percent_decode(names);
     let wants = |name: &str| names.is_empty() || names.split(',').any(|n| n.trim() == name);
-    let store = data.readings.guard();
+    let store = shown_readings(data);
     let mut out = json!({});
     let Some(latest) = store.last() else {
         return out;

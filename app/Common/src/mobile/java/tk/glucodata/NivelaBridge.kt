@@ -4,6 +4,8 @@ package tk.glucodata
 import android.app.Notification
 import android.content.Context
 import android.content.Intent
+import dev.dawnt.nivela.data.Calibration
+import dev.dawnt.nivela.data.SensorCalibration
 
 /**
  * Lo único que la pantalla Nivela conoce del motor de Juggluco. Está en este paquete porque parte de lo
@@ -140,6 +142,24 @@ object NivelaBridge {
         return History(times.copyOf(size), values.copyOf(size))
     }
 
+    /**
+     * Las calibraciones de los sensores activos que el motor aplica a las lecturas de [history]. Sin puntos si no hay o si
+     * están apagadas. Hilo principal, como [activeSensors].
+     */
+    fun calibrations(): List<SensorCalibration> {
+        if (!ready) return emptyList()
+        val on = Natives.getDoCalibrate()
+        // El motor da `b` en la unidad de la pantalla
+        val unit = if (usesMmol) Applic.mgdLmult.toDouble() else 1.0
+        val point = CaliPara()
+        return activeSensors().filter { it != 0L }.map { sensor ->
+            val points = (0 until if (on) Natives.calibrateNR(sensor, STREAM) else 0)
+                .filter { Natives.getCalibrator(sensor, STREAM, it, point) }
+                .map { Calibration(point.time, point.a, point.b * unit) }
+            SensorCalibration(nameOf(sensor), Natives.getCalibratePast(), points)
+        }
+    }
+
     /** La última lectura con el texto exacto que muestra la notificación. */
     fun latest(): Latest? = Natives.lastglucose()?.let {
         Latest(it.time * 1000, it.value.orEmpty(), it.rate, it.sensorid?.takeIf(String::isNotBlank))
@@ -189,6 +209,9 @@ object NivelaBridge {
 
     // streamfromSensorptr devuelve [siguiente posición:16][mg/dL:16][segundos:32]
     private const val MAX_POSITION = 0xFFFF
+
+    /** Las lecturas por minuto, que son las que se enseñan; 1 son las del historial. */
+    private const val STREAM = 0
     private fun seconds(packed: Long) = packed and 0xFFFFFFFFL
     private fun nextPosition(packed: Long) = (packed ushr 48).toInt()
 }

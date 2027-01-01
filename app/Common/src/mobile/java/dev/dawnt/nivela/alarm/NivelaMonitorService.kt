@@ -104,8 +104,8 @@ class NivelaMonitorService : Service() {
             }
         }
         scope.launch {
-            combine(graph.hub.snapshots, graph.settings.settings, ticks) { snapshot, settings, _ -> snapshot to settings }
-                .collect { (snapshot, settings) ->
+            combine(graph.hub.snapshots, graph.settings.settings, graph.personalForecast, ticks) { snapshot, settings, personal, _ -> Triple(snapshot, settings, personal) }
+                .collect { (snapshot, settings, personal) ->
                     if (!settings.monitor) {
                         stopSelf()
                         return@collect
@@ -119,7 +119,7 @@ class NivelaMonitorService : Service() {
                         NivelaBridge.shareNotification(Notifications.READING_ID, it)
                     }
                     shown = content
-                    graph.watch.show(snapshot, settings)
+                    graph.watch.show(snapshot, settings, personal)
                     graph.checkSensors()
                     holdForMirror(snapshot, settings)
                     schedule()

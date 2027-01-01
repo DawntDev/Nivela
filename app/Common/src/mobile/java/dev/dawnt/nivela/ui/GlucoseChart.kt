@@ -129,7 +129,7 @@ private data class Plot(val left: Float, val right: Float, val top: Float, val b
  * @param readings todo el historial cargado, para que la curva entre por el borde izquierdo
  * @param visible solo las lecturas del periodo, que son las que se pueden señalar
  * @param events las comidas se marcan con un triángulo al pie
- * @param forecast la próxima media hora: punteada y con su margen, para que no se confunda con lo medido
+ * @param forecast lo que viene: punteado y con su margen, para que no se confunda con lo medido
  */
 @Composable
 fun GlucoseChart(
@@ -351,7 +351,8 @@ private fun CacheDrawScope.drawCurve(
     val margin = Path()
     if (forecast.size > 1) {
         val xs = FloatArray(forecast.size) { plot.x(forecast[it].timeMs, view) }
-        ahead.addSmooth(xs, FloatArray(forecast.size) { plot.y(forecast[it].mgdl, view) })
+        val line = forecast.count { it.line }
+        ahead.addSmooth(xs.copyOf(line), FloatArray(line) { plot.y(forecast[it].mgdl, view) })
         margin.addBand(xs, FloatArray(forecast.size) { plot.y(forecast[it].high, view) }, FloatArray(forecast.size) { plot.y(forecast[it].low, view) })
     }
     val dots = Stroke((if (compact) 3.5f else 4.5f).dp.toPx(), cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(0.5f, 8.dp.toPx()), 8.dp.toPx()))

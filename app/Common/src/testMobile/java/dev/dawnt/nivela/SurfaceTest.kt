@@ -293,9 +293,9 @@ class SurfaceTest {
         val store = SettingsStore(app)
         with(store.settings.value) {
             assertEquals(listOf(false, false, true), listOf(alarms.rate, alarms.forecast, alarms.sensorEnd))
-            assertEquals(listOf(false, false, true), listOf(vibrateFirst, speak, forecast))
+            assertEquals(listOf(false, false, true, false), listOf(vibrateFirst, speak, forecast, personalForecast))
         }
-        store.update { it.copy(alarms = AlarmSwitches(rate = true, forecast = true, sensorEnd = false), vibrateFirst = true, speak = true, forecast = false) }
+        store.update { it.copy(alarms = AlarmSwitches(rate = true, forecast = true, sensorEnd = false), vibrateFirst = true, speak = true, forecast = false, personalForecast = true) }
         assertEquals(store.settings.value, SettingsStore(app).settings.value)
     }
 }

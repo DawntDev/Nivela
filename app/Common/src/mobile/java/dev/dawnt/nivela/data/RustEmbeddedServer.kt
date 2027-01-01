@@ -5,12 +5,14 @@ import android.util.Log
 import dev.dawnt.nivela.domain.DiaryEvent
 import dev.dawnt.nivela.domain.EventKind
 import dev.dawnt.nivela.domain.GlucoseReading
+import dev.dawnt.nivela.domain.PersonalForecast
 import dev.dawnt.nivela.domain.TargetRange
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import uniffi.nivela_core.GlucoseReading as CoreReading
 import uniffi.nivela_core.DiaryTreatment
+import uniffi.nivela_core.embeddedServerSetForecaster
 import uniffi.nivela_core.embeddedServerSetStatePath
 import uniffi.nivela_core.embeddedServerSetTreatments
 import uniffi.nivela_core.embeddedServerStart
@@ -86,6 +88,11 @@ class RustEmbeddedServer private constructor() : EmbeddedServerController {
     override fun shareDiary(events: List<DiaryEvent>) {
         runCatching { embeddedServerSetTreatments(events.map { it.toTreatment() }) }
             .onFailure { Log.e("Nivela", "diary not shared", it) }
+    }
+
+    override fun shareForecast(learned: PersonalForecast?) {
+        runCatching { embeddedServerSetForecaster(learned?.learned) }
+            .onFailure { Log.e("Nivela", "forecast not shared", it) }
     }
 
     companion object {

@@ -324,7 +324,10 @@
     <string name="nivela_warn_battery">Android may close Nivela at night and leave you without alarms.</string>
     <string name="nivela_warn_bluetooth">Without Bluetooth there are no sensor readings.</string>
     <string name="nivela_advanced">Advanced</string>
-    <string name="nivela_advanced_note">Compatibility, fallback and credits</string>
+    <string name="nivela_advanced_note">Forecast, compatibility, fallback and credits</string>
+    <string name="nivela_personal_forecast">Forecast from your history</string>
+    <string name="nivela_personal_forecast_note">Learns from your last 30 days. Line up to 1 hour and margin up to 2. Your server changes too; alarms don’t</string>
+    <string name="nivela_personal_forecast_off">First turn on “Forecast on the chart” in Appearance</string>
     <string name="nivela_compat">Compatibility with other services</string>
     <string name="nivela_compat_note">Send your readings to a Nightscout server</string>
     <string name="nivela_credits">Credits and license</string>
@@ -478,7 +481,7 @@
     <string name="nivela_speak">Read aloud</string>
     <string name="nivela_speak_note">Says your glucose while the alarm sounds</string>
     <string name="nivela_chart_forecast">Forecast on the chart</string>
-    <string name="nivela_chart_forecast_note">30-minute estimate from your trend. It doesn’t know about food or insulin</string>
+    <string name="nivela_chart_forecast_note">30-minute estimate from your trend and your 24-hour average. It doesn’t know about food or insulin</string>
     <string name="nivela_search">Search settings</string>
     <string name="nivela_search_clear">Clear search</string>
     <string name="nivela_search_none">No settings match “%1$s”.</string>

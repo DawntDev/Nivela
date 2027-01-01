@@ -32,6 +32,7 @@ import dev.dawnt.nivela.data.RustEmbeddedServer
 import dev.dawnt.nivela.data.ServerConfig
 import dev.dawnt.nivela.data.ServerException
 import dev.dawnt.nivela.data.ServerProblem
+import dev.dawnt.nivela.data.ServerSync
 import dev.dawnt.nivela.data.SettingsStore
 import dev.dawnt.nivela.data.TrustedWifiMonitor
 import dev.dawnt.nivela.data.WatchDiary
@@ -43,6 +44,8 @@ import dev.dawnt.nivela.domain.ConnectionLog
 import dev.dawnt.nivela.domain.DiaryEvent
 import dev.dawnt.nivela.domain.FoodCountry
 import dev.dawnt.nivela.domain.LinkEvent
+import dev.dawnt.nivela.domain.PERSONAL_DAYS
+import dev.dawnt.nivela.domain.PersonalForecast
 import dev.dawnt.nivela.domain.SensorFamily
 import dev.dawnt.nivela.domain.SensorInfo
 import dev.dawnt.nivela.domain.familyOf
@@ -56,6 +59,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.channelFlow
@@ -63,12 +67,16 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import tk.glucodata.NivelaBridge
 import uniffi.nivela_core.ClarityReading
 import uniffi.nivela_core.ClaritySensor
 import java.io.File
+
+private const val LEARN_AGAIN_MS = 6 * 3_600_000L
+private const val LEARN_RETRY_MS = 5 * 60_000L
 
 /** Lo que comparten la pantalla, el servicio y las alarmas. Una sola copia por proceso, creada al usarla. */
 class NivelaGraph(
@@ -88,6 +96,26 @@ class NivelaGraph(
             (st as? EmbeddedServerStatus.Running)?.port?.let { port -> ServerConfig("http://127.0.0.1:$port", secret) }
         }.distinctUntilChanged()
     val hub = GlucoseHub(scope, repository, server, settings.settings, embeddedConfig)
+
+    /**
+     * Lo aprendido del historial para la curva punteada; null si está apagado o aún no termina. Se repasa varias veces
+     * al día: lo que pasó a esta hora en los días anteriores tiene que estar dentro.
+     */
+    val personalForecast: StateFlow<PersonalForecast?> = channelFlow {
+        settings.settings.map { s -> if (s.personalForecast) Triple(s.server, s.mirror, s.mainSensor) else null }.distinctUntilChanged().collectLatest { on ->
+            send(null)
+            while (on != null) {
+                val learned = withContext(Dispatchers.Default) { PersonalForecast.learn(hub.history(PERSONAL_DAYS)) }
+                if (learned != null) send(learned)
+                delay(if (learned == null) LEARN_RETRY_MS else LEARN_AGAIN_MS)
+            }
+        }
+    }.stateIn(scope, SharingStarted.WhileSubscribed(10 * 60_000), null)
+
+    private val sync = ServerSync(server, settings, { withContext(Dispatchers.Main.immediate) { NivelaBridge.calibrations() } }) { config ->
+        // Preguntarse a sí mismo no gasta red
+        if (visibleScreens > 0 || config != settings.settings.value.server) 60_000 else 15 * 60_000
+    }
     val events = EventStore(File(context.filesDir, "nivela-events.json"), scope)
     val foods = FoodStore(context.filesDir, scope, settings.settings.map { FoodCountry.of(it.foodCountry) ?: FoodCountry.detect() }.distinctUntilChanged())
     val wifiMonitor = TrustedWifiMonitor(context)
@@ -121,7 +149,10 @@ class NivelaGraph(
             val reopened = field == 0 && value > 0
             field = value
             hub.watched = value > 0
-            if (reopened) hub.poke()
+            if (reopened) {
+                hub.poke()
+                sync.poke()
+            }
         }
 
     val alarms = NivelaAlarmEngine(context, settings.settings, DeviceAlarmOutput(context, player, notifications) { visibleScreens > 0 })
@@ -197,6 +228,7 @@ class NivelaGraph(
                     object : ConnectivityManager.NetworkCallback() {
                         override fun onAvailable(network: Network) {
                             hub.poke()
+                            sync.poke()
                         }
                     },
                 )
@@ -204,6 +236,7 @@ class NivelaGraph(
         }
         if (embeddedServer !== MissingEmbeddedServer) scope.launch { runEmbeddedServer() }
         scope.launch { runServerPush() }
+        scope.launch { sync.run(combine(settings.settings.map { it.server }, embeddedConfig) { home, own -> home ?: own }) }
         watch.follow(alarms.state)
         watch.offer(foods.library, events.events)
         scope.launch { watchDiary.catchUp() }
@@ -344,6 +377,7 @@ class NivelaGraph(
             }
             if (key.enabled && key.trusted) coroutineScope {
                 launch(Dispatchers.IO) { events.events.collect(embeddedServer::shareDiary) }
+                launch(Dispatchers.IO) { personalForecast.collect(embeddedServer::shareForecast) }
                 // Lo que leyó un nodo no se vuelve a publicar como propio
                 hub.own.collect { snapshot ->
                     if (snapshot != null) withContext(Dispatchers.IO) {
