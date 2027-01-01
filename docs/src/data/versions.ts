@@ -31,6 +31,8 @@ const mesh = releasedMesh();
 export const COMPOSE = read('docker-compose.yml').trimEnd();
 
 export const REPO = 'https://github.com/DawntDev/Nivela';
+/** Archivos sueltos de la rama principal, para descargarlos sin clonar. */
+export const RAW = 'https://raw.githubusercontent.com/DawntDev/Nivela/master';
 
 export const VERSIONS = {
   app: find('app/Common/build.gradle', /^\s*versionName\s+'([^']+)'/m),

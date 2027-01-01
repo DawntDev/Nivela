@@ -30,7 +30,7 @@ NIVELA_PORT=8088`;
     <code>docker-compose.yml</code> ni crear archivos extra, así que al actualizar Nivela nunca pierdes tus cambios.
   </p>
   <p>
-    El repositorio incluye <code>.env.example</code> con todas las opciones comentadas. Abre tu <code>.env</code> con
+    Abre tu <code>.env</code> con
     <code>nano .env</code> y añade o cambia las líneas que necesites:
   </p>
   <CodeBlock
@@ -57,7 +57,7 @@ NIVELA_PORT=8088`;
     <table>
       <thead><tr><th>Variable</th><th>Si no la cambias</th><th>Para qué sirve</th></tr></thead>
       <tbody>
-        <tr><td><code>NIVELA_API_SECRET</code></td><td>Vacío: todos son administradores</td><td>Tu clave de administrador. <a href="/servidor#secreto">Cómo generarla</a>.</td></tr>
+        <tr><td><code>NIVELA_API_SECRET</code></td><td>Obligatorio: sin él no arranca</td><td>Tu clave de administrador. <a href="/servidor#secreto">Cómo generarla</a>.</td></tr>
         <tr><td><code>NIVELA_PORT</code></td><td><code>8088</code></td><td>Puerto en tu equipo para abrir la web y la API.</td></tr>
         <tr><td><code>NIVELA_PUBLIC_READ</code></td><td><code>true</code></td><td>Con <code>true</code>, cualquiera que llegue a la dirección ve tu glucosa. Con <code>false</code>, hace falta una clave o un enlace.</td></tr>
         <tr><td><code>NIVELA_TZ_OFFSET_HOURS</code></td><td><code>-6</code></td><td>Agrupa las horas del patrón diario y de los reportes según tu zona.</td></tr>
@@ -89,7 +89,7 @@ NIVELA_PORT=8088`;
       <tbody>
         <tr><td><code>NIVELA_ADDR</code></td><td><code>0.0.0.0:8080</code></td><td>Dirección y puerto donde escucha dentro del contenedor.</td></tr>
         <tr><td><code>NIVELA_DB_PATH</code></td><td><code>/data/nivela.db</code></td><td>Tu historial. En tu equipo está en <code>data/nivela.db</code>.</td></tr>
-        <tr><td><code>NIVELA_WEB_DIST</code></td><td><code>/app/web</code></td><td>La web compilada. En tu equipo es <code>web/dist/</code>.</td></tr>
+        <tr><td><code>NIVELA_WEB_DIST</code></td><td><code>/app/web</code></td><td>La web, que ya viene en la imagen.</td></tr>
       </tbody>
     </table>
   </div>

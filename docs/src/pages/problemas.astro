@@ -60,6 +60,7 @@ docker compose logs --tail 50`}
       <thead><tr><th>Lo que ves</th><th>Qué hacer</th></tr></thead>
       <tbody>
         <tr><th>port is already allocated</th><td>Otro programa usa el puerto 8088. Pon <code>NIVELA_PORT=8089</code> en <code>.env</code> y ejecuta <code>docker compose up -d</code>.</td></tr>
+        <tr><th>NIVELA_API_SECRET is not set</th><td>Falta tu secreto en <code>.env</code>. <a href="/servidor#secreto">Créalo</a> y ejecuta <code>docker compose up -d</code>.</td></tr>
         <tr><th>env file … not found</th><td>Falta el archivo <code>.env</code>. <a href="/servidor#secreto">Créalo</a> en la carpeta <code>Nivela</code>.</td></tr>
         <tr><th>no configuration file provided</th><td>No estás en la carpeta correcta. Entra con <code>cd ~/Nivela</code>.</td></tr>
         <tr><th>permission denied … docker.sock</th><td>Tu usuario no puede usar Docker. Pon <code>sudo</code> delante del comando.</td></tr>
@@ -73,7 +74,7 @@ docker compose logs --tail 50`}
     <table>
       <thead><tr><th>Lo que ves</th><th>Qué hacer</th></tr></thead>
       <tbody>
-        <tr><th>Página en blanco o «404»</th><td>Falta la web compilada. Repite <a href="/servidor#web">el paso 3</a> y comprueba que existe <code>web/dist/index.html</code>.</td></tr>
+        <tr><th>Página en blanco o «404»</th><td>El contenedor es de una instalación anterior. <a href="/actualizar#servidor">Actualiza el servidor</a>.</td></tr>
         <tr><th>«Datos de demostración»</th><td>Estás viendo una web sin servidor. Ábrela en la dirección de tu servidor, puerto 8088.</td></tr>
         <tr><th>Rechaza tu secreto</th><td>Copia solo lo que va después del <code>=</code>, sin espacios. Si cambiaste <code>.env</code>, ejecuta <code>docker compose up -d</code>.</td></tr>
         <tr><th>Carga, pero sin lecturas</th><td>Ningún teléfono está subiendo datos. En la app, la pestaña <strong>Hogar</strong> debe decir «Tu sensor →» y la dirección de tu servidor.</td></tr>

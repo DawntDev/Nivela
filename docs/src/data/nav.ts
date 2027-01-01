@@ -104,7 +104,7 @@ export const NAV_ITEMS: NavItem[] = [
     href: '/actualizar',
     summary: 'Pasar a una versión nueva, hacer copias y restaurarlas.',
     group: 'Tu servidor',
-    keywords: 'actualizar update backup respaldo restaurar cron git pull desinstalar mover'.split(' '),
+    keywords: 'actualizar update backup respaldo restaurar cron docker pull desinstalar mover'.split(' '),
   },
   {
     title: 'Red Mesh',

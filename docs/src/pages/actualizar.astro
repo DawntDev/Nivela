@@ -2,7 +2,7 @@
 import DocsLayout from '../layouts/DocsLayout.astro';
 import CodeBlock from '../components/CodeBlock.astro';
 import Note from '../components/Note.astro';
-import { VERSIONS } from '../data/versions';
+import { RAW, VERSIONS } from '../data/versions';
 
 const headings = [
   { id: 'app', label: 'Actualizar la app' },
@@ -15,12 +15,13 @@ const headings = [
 ];
 
 const update = `cd ~/Nivela
-git pull
-pnpm --dir web install
-pnpm --dir web build
-docker compose up -d --build`;
+docker compose pull
+docker compose up -d`;
 
-const cron = `0 4 * * * bash "$HOME/Nivela/back/scripts/backup.sh" >> "$HOME/nivela-backup.log" 2>&1`;
+const getBackup = `curl -fsSL -o ~/Nivela/backup.sh ${RAW}/back/scripts/backup.sh
+bash ~/Nivela/backup.sh`;
+
+const cron = `0 4 * * * bash "$HOME/Nivela/backup.sh" >> "$HOME/nivela-backup.log" 2>&1`;
 
 const restore = `cd ~/Nivela
 docker compose stop
@@ -50,17 +51,17 @@ docker compose start`;
     label="Pasar a la última versión"
     code={update}
     parts={[
-      ['cd ~/Nivela', 'Entra en la carpeta donde lo descargaste. Cámbiala si está en otro sitio.'],
-      ['git pull', 'Trae los cambios. Tu <code>.env</code> y tus datos en <code>data/</code> no se tocan.'],
-      ['pnpm … build', 'Compila la web nueva en <code>web/dist</code>.'],
-      ['docker compose up -d --build', 'Reconstruye el servidor y lo cambia por el nuevo. Se corta solo unos segundos.'],
+      ['cd ~/Nivela', 'Entra en la carpeta de Nivela. Cámbiala si está en otro sitio.'],
+      ['docker compose pull', 'Descarga la versión nueva. Tu <code>.env</code> y tus datos en <code>data/</code> no se tocan.'],
+      ['docker compose up -d', 'Cambia el servidor por el nuevo. Se corta solo unos segundos.'],
     ]}
     expectNote="Comprueba la versión con <code>curl http://localhost:8088/health</code>."
   />
   <Note>
     <p>
-      Si <code>git pull</code> se queja de cambios locales en <code>docker-compose.yml</code> de una instalación anterior,
-      pasa esos valores a <a href="/configuracion#cambiar">.env</a> y ejecuta <code>git checkout docker-compose.yml</code>.
+      ¿Instalaste Nivela clonando el repositorio? Ejecuta <code>git pull</code> una vez antes de estos comandos. Si se queja de
+      cambios en <code>docker-compose.yml</code>, pasa esos valores a <a href="/configuracion#cambiar">.env</a> y ejecuta
+      <code>git checkout docker-compose.yml</code>. Tu historial sigue en <code>data/</code>.
     </p>
   </Note>
 
@@ -89,12 +90,13 @@ docker compose start`;
   <CodeBlock
     where="Servidor"
     label="Copia ahora mismo"
-    code={`bash ~/Nivela/back/scripts/backup.sh`}
+    code={getBackup}
     parts={[
+      ['curl … backup.sh', 'Descarga el script en tu carpeta. Solo hace falta la primera vez.'],
       ['backup.sh', 'Lee tu secreto y <code>NIVELA_PORT</code> desde <code>~/Nivela/.env</code>, pide una copia al servidor, revisa que esté bien y la comprime.'],
     ]}
     expect="[2026-12-29T04:00:01-06:00] OK: /home/tu-usuario/backups/db/nivela/nivela-2026-12-29.db.gz"
-    expectNote="Guarda una por día y borra las de más de 30 días. Si clonaste Nivela en otra carpeta, pon <code>NIVELA_DIR=/tu/ruta</code> delante."
+    expectNote="Guarda una por día y borra las de más de 30 días. Si tu carpeta es otra, pon <code>NIVELA_DIR=/tu/ruta</code> delante."
   />
   <div class="table-wrap">
     <table>

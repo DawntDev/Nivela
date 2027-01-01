@@ -33,23 +33,18 @@ Si quieres ver tu glucosa desde otro dispositivo en la misma red Wi-Fi, activa e
 ### 2. Con servidor propio (`back/` + `web/` + `mesh/`)
 Ideal para historial ilimitado, acceso desde cualquier navegador/iPhone, enlaces compartibles de solo lectura para familia o médico, alertas Web Push y nodos Mesh por habitación.
 
-1. **Compila el frontend (`web/`):**
+1. **Levanta el servidor con Docker.** La imagen [`dawntdev/nivela`](https://hub.docker.com/r/dawntdev/nivela) (amd64 y arm64) ya trae la API y la web:
    ```bash
-   cd web
-   pnpm install
-   cp .env.example .env   # opcional: define NIVELA_URL si sirves web y back en orígenes distintos
-   pnpm build             # genera web/dist
+   mkdir -p ~/Nivela && cd ~/Nivela
+   curl -fsSLO https://raw.githubusercontent.com/DawntDev/Nivela/master/docker-compose.yml
+   (umask 077; set -C; echo "NIVELA_API_SECRET=$(openssl rand -hex 32)" > .env)   # más opciones en .env.example
+   docker compose up -d
    ```
-   *(Sin `NIVELA_URL`, la web desplegada habla con el mismo dominio que la sirve; en desarrollo local arranca en **Modo Demo**).*
+   Escucha en `:8088` (cámbialo con `NIVELA_PORT` en `.env`) y guarda el historial en `./data`. Colócalo detrás de tu reverse proxy HTTPS preferido (Traefik, Caddy, Nginx, Cloudflare Tunnel o Tailscale).
 
-2. **Levanta el backend (`back/`) con Docker Compose:**
-   ```bash
-   cp .env.example .env   # define NIVELA_API_SECRET=<tu-secreto-largo> (y tu zona horaria o puerto si hace falta)
-   docker compose up -d --build
-   ```
-   El servicio escucha en `:8088` (configurable con `NIVELA_PORT` en `.env`) y sirve tanto la API como `web/dist` sin necesidad de nginx. Colócalo detrás de tu reverse proxy HTTPS preferido (Traefik, Caddy, Nginx, Cloudflare Tunnel o Tailscale).
+   Para compilar la imagen desde el código: `docker build -t dawntdev/nivela .`. Se publica sola en Docker Hub al subir una etiqueta `server-vX.Y.Z` igual a la versión de `back/Cargo.toml`.
 
-3. **Vincula tu teléfono por QR:**
+2. **Vincula tu teléfono por QR:**
    Abre la web → **Configuración** → desbloquea con tu `NIVELA_API_SECRET` → genera un QR de un solo uso y escanéalo desde **Hogar** en la app Android. Cada teléfono recibe un token propio revocable que puede leer y subir lecturas/eventos. Si marcas **Permisos de administrador** al generar el QR (`role: phone-admin`), también puede invitar dispositivos y administrar nodos Mesh sin escribir el secreto.
 
 ---
