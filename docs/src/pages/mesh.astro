@@ -10,6 +10,7 @@ const headings = [
   { id: 'directa', label: 'Instalación directa' },
   { id: 'que-es', label: 'Cómo funciona una Red Mesh' },
   { id: 'sensores-mesh', label: 'Qué sensores funcionan en la Mesh' },
+  { id: 'calibracion', label: 'Calibración' },
   { id: 'lecturas-perdidas', label: 'Qué lecturas no recupera' },
   { id: 'telefono', label: 'Con tu teléfono como servidor' },
   { id: 'relevo', label: 'Cómo se reparten los nodos' },
@@ -127,6 +128,13 @@ const code: [string, string] = ['--code', 'El código de 6 caracteres que genera
     el anuncio público: requieren abrir una conexión <strong>GATT cifrada</strong>. Sus drivers de protocolo ya están portados
     en <code>core/</code> y el sistema de relevo exclusivo entre nodos (para que solo uno se conecte a la vez) ya existe, pero
     falta conectar el cliente GATT real (pendiente en la Fase 4.5).
+  </p>
+
+  <h2 id="calibracion">Calibración</h2>
+  <p>
+    El sensor anuncia su lectura sin calibrar. Si lo calibraste en tu teléfono, Nivela manda esa calibración a tu servidor y
+    él la aplica a lo que leen los nodos, así que ves el mismo valor en todas partes. El valor original no se pierde: si
+    cambias o borras la calibración, las lecturas de los nodos se recalculan solas.
   </p>
 
   <h2 id="lecturas-perdidas">Qué lecturas no recupera</h2>

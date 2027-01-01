@@ -1,0 +1,39 @@
+
+RMSE medio por persona, personas no vistas, todo
+           30    60    90    120   180   240
+last      24.9  40.5  51.3  59.2  69.5  75.6
+clim      57.7  57.6  57.6  57.6  57.6  57.6
+niv       24.2  42.2  55.0  64.3  76.4  83.5
+niv3      22.0  36.4  45.5  51.3  57.2  59.7
+ridge     21.6  36.1  45.1  50.6  56.2  58.4
+lgb       20.8  34.9  43.7  49.4  55.7  58.3
+personas  39.0  39.0  39.0  39.0  39.0  39.0
+
+RMSE con insulina y comida registradas
+           30    60    90    120   180   240
+last      23.8  38.9  49.5  57.2  67.8  74.1
+clim      56.6  56.4  56.3  56.0  56.1  56.5
+niv       23.2  40.3  52.7  61.7  74.1  81.6
+L_cgm     20.3  34.1  42.9  48.6  55.0  58.1
+L_ic      20.1  33.7  42.5  48.2  54.9  58.3
+L_oracle  20.0  33.4  42.1  47.9  55.1  58.8
+personas  33.0  33.0  33.0  33.0  33.0  33.0
+
+RMSE ultimo 30% del tiempo: sin/ con historial propio
+           30    60    90    120   180   240
+last      24.1  39.3  49.7  57.2  66.9  72.7
+clim      55.5  55.5  55.5  55.4  55.5  55.5
+niv       23.5  41.1  53.5  62.4  73.8  80.5
+lgb       20.2  33.9  42.7  48.2  54.3  57.1
+pers      20.0  33.6  42.2  47.6  53.6  56.4
+personas  39.0  39.0  39.0  39.0  39.0  39.0
+
+fiabilidad
+30 R2 niv 0.83 lgb 0.87 cobertura margen Nivela 70% | semiancho 68%: niv 19 lgb 16; 80% lgb 23 | sesgo niv en <70:  1.5 lgb 15.7
+60 R2 niv 0.48 lgb 0.64 cobertura margen Nivela 72% | semiancho 68%: niv 33 lgb 28; 80% lgb 39 | sesgo niv en <70:  12.4 lgb 35.9
+90 R2 niv 0.11 lgb 0.44 cobertura margen Nivela 74% | semiancho 68%: niv 45 lgb 36; 80% lgb 49 | sesgo niv en <70:  25.0 lgb 50.8
+120 R2 niv -0.21 lgb 0.28 cobertura margen Nivela 78% | semiancho 68%: niv 53 lgb 42; 80% lgb 56 | sesgo niv en <70:  36.8 lgb 61.6
+180 R2 niv -0.71 lgb 0.07 cobertura margen Nivela 85% | semiancho 68%: niv 64 lgb 48; 80% lgb 64 | sesgo niv en <70:  53.9 lgb 74.9
+240 R2 niv -1.06 lgb -0.02 cobertura margen Nivela 90% | semiancho 68%: niv 71 lgb 51; 80% lgb 67 | sesgo niv en <70:  66.1 lgb 81.1
+60 min: +insulina/comida mejora en 25 de 33 personas
+timeout 400 .venv/bin/python ev.py reg  625.52s user 25.61s system 1512% cpu 43.053 total

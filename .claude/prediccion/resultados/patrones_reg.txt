@@ -1,0 +1,28 @@
+todo 39 personas
+                     60    120   240
+niv                 42.2  64.3  83.5
+cgm                 34.9  49.4  58.3
+pat                 34.0  47.6  55.5
+capas               33.8  47.5  55.7
+patrones mejora a   36.0  36.0  37.0
+capas mejora a pat  24.0  22.0  12.0
+SIN registros 30 personas
+                     60    120   240
+niv                 44.2  66.3  84.8
+cgm                 36.0  49.8  57.1
+pat                 35.0  47.9  54.1
+capas               35.1  48.0  54.2
+patrones mejora a   27.0  28.0  29.0
+capas mejora a pat  12.0  14.0  17.0
+CON registros 33 personas
+                     60    120   240
+niv                 40.3  61.7  81.6
+cgm                 33.8  48.0  57.2
+pat                 32.7  45.9  54.6
+capas               32.4  45.7  54.9
+patrones mejora a   29.0  30.0  30.0
+capas mejora a pat  27.0  19.0  10.0
+120 min segun dias de historial: RMSE cgm / patrones
+days  (0, 3]  (3, 7]  (7, 14]  (14, 30]  (30, 999]
+a       56.2    54.0     52.2      48.0       45.3
+p       55.7    52.9     49.5      45.6       43.0

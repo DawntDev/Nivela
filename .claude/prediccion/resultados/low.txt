@@ -1,0 +1,8 @@
+       30: n=145783 prevalencia 0.023 AUC 0.954 (solo glucosa actual 0.926) | esp 0.9: sens 0.88 VPP 0.17 | esp 0.95: sens 0.76 VPP 0.26
+           alarma Nivela actual: sens 0.49 esp 0.977 VPP 0.34; modelo a igual esp: sens 0.58 VPP 0.37
+       60: n=144991 prevalencia 0.044 AUC 0.904 (solo glucosa actual 0.850) | esp 0.9: sens 0.71 VPP 0.24 | esp 0.95: sens 0.55 VPP 0.33
+           alarma Nivela actual: sens 0.32 esp 0.980 VPP 0.42; modelo a igual esp: sens 0.36 VPP 0.45
+      120: n=143460 prevalencia 0.082 AUC 0.818 (solo glucosa actual 0.745) | esp 0.9: sens 0.51 VPP 0.31 | esp 0.95: sens 0.36 VPP 0.39
+      240: n=141364 prevalencia 0.151 AUC 0.725 (solo glucosa actual 0.647) | esp 0.9: sens 0.35 VPP 0.39 | esp 0.95: sens 0.23 VPP 0.45
+noche 420: n=16898 prevalencia 0.198 AUC 0.637 (solo glucosa actual 0.605) | esp 0.9: sens 0.26 VPP 0.39 | esp 0.95: sens 0.15 VPP 0.43
+timeout 400 .venv/bin/python ev.py low  157.78s user 6.75s system 722% cpu 22.761 total

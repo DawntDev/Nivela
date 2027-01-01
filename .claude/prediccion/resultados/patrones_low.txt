@@ -1,0 +1,3 @@
+baja en 60 min AUC {'cgm': 0.902, 'pat': 0.907, 'capas': 0.908}
+baja en 120 min AUC {'cgm': 0.816, 'pat': 0.831, 'capas': 0.831}
+baja en 420 (noche) AUC {'cgm': 0.649, 'pat': 0.676, 'capas': 0.682}

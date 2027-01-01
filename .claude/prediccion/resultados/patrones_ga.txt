@@ -1,0 +1,13 @@
+h              60      120
+ultimo      39.310  57.229
+nivela      41.079  62.429
+gen_todos   33.828  47.231
+s_ga         3.304   3.193
+gen_propio  33.406  46.900
+min_todos   33.786  47.247
+s_min        0.008   0.006
+min_propio  33.479  46.888
+     gen_propio<nivela  gen_propio<gen_todos  min_propio<min_todos  min_propio<gen_propio   n
+h                                                                                            
+60                  39                    29                    33                     23  39
+120                 39                    23                    27                     23  39
