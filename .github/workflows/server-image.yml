@@ -77,7 +77,11 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          fetch-depth: 0
           persist-credentials: false
+
+      - name: Publish only code that is already in master
+        run: git merge-base --is-ancestor HEAD origin/master
 
       - name: Check that the tag matches the server version
         run: |
