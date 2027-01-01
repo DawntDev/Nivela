@@ -292,7 +292,7 @@ export function PairDevicePanel({ source, onSecret }: { source: Source; onSecret
       canUpdate: online && needsUpdate(n, latestMeshVersion),
       updateText: updateText(n, online),
       updateLog: n.task?.status === 'failed' ? n.task.log : undefined,
-      notice: online ? deafText(n) : undefined,
+      notice: status === 'deaf' || status === 'warning' ? deafText(n) : undefined,
     });
   }
 
