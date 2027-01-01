@@ -2,11 +2,14 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-feature android:name="android.hardware.type.watch" />
 
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <application
         android:allowBackup="false"
         android:icon="@drawable/nivela_launcher"
         android:label="@string/app_name"
-        android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+        android:theme="@style/Nivela">
         <!-- Los datos vienen de Nivela en el teléfono: sola no sirve -->
         <meta-data android:name="com.google.android.wearable.standalone" android:value="false" />
 
@@ -16,5 +19,51 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".AlarmActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleInstance"
+            android:taskAffinity=".alarm"
+            android:theme="@style/Nivela.Alarm" />
+
+        <activity android:name=".LogActivity" android:exported="false" android:theme="@style/Nivela.Log" />
+
+        <service android:name=".LinkService" android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.DATA_CHANGED" />
+                <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
+                <data android:host="*" android:pathPrefix="/nivela" android:scheme="wear" />
+            </intent-filter>
+        </service>
+
+        <!-- Lo que se ve en las esferas. Las actualiza la app con cada lectura, no el sistema cada cierto tiempo -->
+        <service
+            android:name=".RingSource"
+            android:exported="true"
+            android:icon="@drawable/nivela_ic_notification"
+            android:label="@string/source_ring"
+            android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
+            <intent-filter>
+                <action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" />
+            </intent-filter>
+            <meta-data android:name="android.support.wearable.complications.SUPPORTED_TYPES" android:value="SMALL_IMAGE" />
+            <meta-data android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS" android:value="0" />
+            <!-- La esfera de Nivela la enseña desde el principio, sin pedir permiso -->
+            <meta-data android:name="android.support.wearable.complications.SAFE_WATCH_FACES" android:value="com.dawnt.nivela.face" />
+        </service>
+        <service
+            android:name=".NumberSource"
+            android:exported="true"
+            android:icon="@drawable/nivela_ic_notification"
+            android:label="@string/source_number"
+            android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
+            <intent-filter>
+                <action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" />
+            </intent-filter>
+            <meta-data android:name="android.support.wearable.complications.SUPPORTED_TYPES" android:value="SHORT_TEXT" />
+            <meta-data android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS" android:value="0" />
+        </service>
     </application>
 </manifest>

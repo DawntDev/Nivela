@@ -1,7 +1,7 @@
 # Nivela para Wear OS
 
-App propia para el reloj, aparte de la clásica de Juggluco. **Solo está la estructura:** se abre y dice que aún no recibe datos.
-Esta nota es para quien la continúe.
+App propia para el reloj. Sustituye a la clásica de Juggluco (`wear` y `small` de `:Common`), retirada el 2027-01-01.
+Recibe las lecturas y las alarmas del teléfono: cifra grande al abrir, gráfica al bajar, registrar al deslizar de derecha a izquierda (sin botón, lo pidió el usuario) y alarma a pantalla completa. La esfera «Aro» está en `app/Face`.
 
 El reloj del usuario es un **Samsung Galaxy Watch Ultra** (Wear OS, pantalla redonda de 480×480).
 
@@ -10,8 +10,18 @@ El reloj del usuario es un **Samsung Galaxy Watch Ultra** (Wear OS, pantalla red
 | Archivo | Para qué |
 |---|---|
 | `build.gradle` | Módulo `:Watch`. Kotlin y Compose para reloj, sin C++ ni nada de `:Common` |
-| `src/main/AndroidManifest.xml` | Declara que es de reloj y que necesita el teléfono |
-| `.../watch/WatchActivity.kt` | La única pantalla |
+| `Glucose.kt` | Lectura, alarma y reglas de zonas; lee lo que manda el teléfono |
+| `Link.kt` | Recibe con la app cerrada (`LinkService`), guarda lo último y manda «Silenciar» |
+| `Ringer.kt` | Vibración, notificación y apertura de la alarma |
+| `AlarmActivity.kt` | La alarma, con la animación de `ui/Bedside.kt` |
+| `WatchActivity.kt`, `Chart.kt` | La cifra y la gráfica |
+| `LogActivity.kt`, `Logbook.kt` | Registrar, y lo que espera a que el teléfono lo reciba |
+| `Dial.kt`, `Counter.kt` | La cantidad: se gira el borde desde cualquier punto o la corona, y los dígitos ruedan. Sin relleno de color, lo pidió el usuario |
+| `Foods.kt` | La lista de comidas y su buscador |
+| `Ring.kt`, `Complications.kt` | Lo que se ve en las esferas |
+| `Theme.kt` | Colores, letra y curvas de movimiento, con los mismos valores que `ui/Theme.kt` |
+
+En el teléfono: `data/WatchLink.kt` manda, `alarm/WatchListenerService.kt` recibe y `data/WatchDiary.kt` guarda los registros.
 
 ```sh
 cd app
@@ -21,28 +31,57 @@ cd app
 ## Lo que no se puede cambiar
 
 - **Mismo `applicationId` (`com.dawnt.nivela`) y misma firma que la app del teléfono.** Wear OS no deja que se hablen si no coinciden:
-  debug con debug y release con release. Por eso no puede estar instalada a la vez que la clásica (`wear*`) en el mismo reloj.
-- **`versionCode` único y siempre hacia arriba.** El teléfono va por 939, las variantes clásicas de reloj por 940 y esta por 941.
-- **`wear` y `small` de `:Common` se quedan** hasta que esta funcione en el reloj del usuario y él diga que se quiten.
+  debug con debug y release con release. Si el reloj aún tiene la app clásica de Juggluco, hay que quitarla antes: no caben las dos.
+- **`versionCode` único y siempre hacia arriba.** El teléfono va por 939 y esta por 941; el 940 lo usó la app clásica del reloj, ya retirada.
 - No instalar nada en su teléfono ni en su reloj sin preguntarle.
 
-## Cómo llevar la glucosa al reloj
+## Cómo se hablan
 
-1. **En el teléfono**, publicar cada lectura nueva de `GlucoseHub` (`app/Common/src/mobile/java/dev/dawnt/nivela/data/GlucoseHub.kt`) con
-   `DataClient`, marcada como urgente (`setUrgent()`): sin eso, el sistema la puede retrasar para ahorrar batería. Debe llevar la hora, los mg/dL,
-   la flecha, el cambio, la unidad, el rango objetivo y las últimas horas para la gráfica. `play-services-wearable` ya está en `:Common`.
-2. Usar una ruta propia, como `/nivela/glucose`, para no cruzarse con las de Juggluco (`/data`, `/netinfo`, `/settings`…), que atiende
-   `tk.glucodata.MessageReceiver`.
-3. **En el reloj**, recibirla con `WearableListenerService`, que funciona con la app cerrada, y guardar la última.
+| Ruta | Sentido | Qué lleva |
+|---|---|---|
+| `/nivela/glucose` | teléfono → reloj | Última lectura, rango, 12 h de curva cada 5 min y la proyección |
+| `/nivela/alarm` | teléfono → reloj | La alarma que suena, o que ya no suena ninguna |
+| `/nivela/foods` | teléfono → reloj | Comidas: primero favoritas, registradas y propias; después, todos los alimentos sencillos. Un producto de tienda solo va si se usa |
+| `/nivela/silence` | reloj → teléfono | La alarma que se silenció |
+| `/nivela/log/<id>` | reloj → teléfono | Un registro: comida, insulina o ejercicio |
+| `/nivela/unlog/<id>` | reloj → teléfono | Deshacer ese registro |
+| `/nivela/ok` | teléfono → reloj | La ruta que ya atendió; el reloj la borra |
+
+- Un ejemplo de cada dato está en `src/test/resources`. Lo leen las pruebas de los dos lados: si cambia el formato, fallan las dos.
+- **Un registro no se pierde ni se repite.** Es un dato, no un mensaje: espera en el reloj hasta que el teléfono contesta. El
+  teléfono (`data/WatchDiary.kt`) recuerda los últimos 200 que atendió, así que da igual que llegue dos veces o después de deshacerlo.
+- Decide el teléfono: el reloj no calcula alarmas. Suena el teléfono, vibra el reloj, y silenciar en uno calla los dos.
+- **La alarma se abre desde `LinkService` y no más tarde.** Android no deja abrir pantallas con la app cerrada, salvo mientras
+  Play Services tiene enlazado ese servicio (`BAL_ALLOW_PERMISSION` en el registro). No hace falta ningún permiso especial.
+- **La vibración la pide la app.** En el emulador, Wear OS no hizo vibrar la notificación aunque su canal lo pide. Se para desde el
+  mismo contexto que la empezó; si no, sigue.
+
+Para probar sin teléfono, la versión debug trae `DebugReceiver`, que mete un dato por Play Services. En Wear OS 5.1 (emulador) la
+alarma se abre sola con la pantalla encendida y apagada.
+
+## La esfera
+
+`app/Face` es Watch Face Format 1: solo recursos, en otro paquete porque Wear OS no admite una esfera dentro de una app. La hora y la
+fecha las pone ella; el aro, la cifra y el estado los dibuja `Ring.kt` y se los da `RingSource` como una imagen de complicación.
+
+- `SAFE_WATCH_FACES` en el manifiesto de `:Watch` deja que esa esfera se llene sin pedir permiso. Lleva el nombre de su paquete.
+- Wear OS pide no actualizar una complicación más de una vez cada 5 minutos de media: `FaceUpdates` decide cuándo merece la pena.
+- A los 15 minutos sin lecturas, la cifra pasa a «--» sola.
+- `NumberSource` da la cifra y su flecha a cualquier otra esfera.
+- Al tocar `watchface.xml`, pasarle el [validador de Google](https://github.com/google/watchface/releases): `java -jar wff-validator.jar 1 …`
+
+Para verla en un emulador: `adb shell am broadcast -a com.google.android.wearable.app.DEBUG_SURFACE --es operation set-watchface --es
+watchFaceId com.dawnt.nivela.face`
 
 ## Qué falta, por orden
 
-- [ ] Recibir y guardar las lecturas.
-- [ ] Pantalla con la cifra, la flecha, el cambio y la hora. Una lectura de más de 15 minutos no se muestra como actual.
-- [ ] Gráfica de las últimas horas.
-- [ ] Alarmas con vibración. Decidir con el usuario si suenan en los dos equipos, y que posponer en uno valga para el otro.
-- [ ] Complicación, para ver la glucosa en cualquier esfera (`SuspendingComplicationDataSourceService`).
-- [ ] Quitar `wear` y `small` de `:Common`, con su permiso.
+- [ ] Comprobar con su teléfono y su reloj: que llegan las lecturas, que silenciar en el reloj calla el teléfono y que la alarma no
+  sale dos veces (Wear OS también copia al reloj las notificaciones del teléfono).
+- [ ] Comprobar en sus equipos que un registro del reloj entra al diario del teléfono y que deshacer lo quita.
+- [ ] Página «Hoy» con el tiempo en rango.
+- [ ] Página para elegir la esfera desde la app.
+
+Diseño aprobado de todo lo anterior: https://claude.ai/artifact/US121AyVjwJ79f8yFHXCvh
 
 Colores, zonas y reglas de la glucosa: `dev.dawnt.nivela.ui.Theme` y `dev.dawnt.nivela.domain` en `:Common`. Conviene copiar lo poco que haga falta:
 depender de `:Common` traería el motor entero.
