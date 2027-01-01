@@ -98,6 +98,10 @@
     <string name="nivela_note_hint">¿Qué pasó?</string>
     <string name="nivela_fav_coffee">Café</string>
     <string name="nivela_fav_insulin">Insulina rápida</string>
+    <string name="nivela_insulin_type">Tipo de insulina</string>
+    <string name="nivela_insulin_rapid_short">Rápida</string>
+    <string name="nivela_insulin_basal_short">Basal</string>
+    <string name="nivela_insulin_basal">Insulina basal</string>
     <string name="nivela_fav_snack">Colación</string>
     <string name="nivela_fav_walk">Caminata</string>
     <string name="nivela_event_carbs">Carbohidratos</string>
