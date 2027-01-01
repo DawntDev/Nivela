@@ -2,9 +2,9 @@
 
 use tracing::warn;
 
+use super::limits::BATCH;
 use super::spool::{EntrySpool, GlucoseEntry};
 
-const BATCH: usize = 100;
 /// Rechazos (enviada sola) a partir de los cuales una lectura se aparta, si el servidor sí acepta otras.
 const REJECTIONS_BEFORE_ASIDE: u32 = 3;
 

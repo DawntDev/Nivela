@@ -9,12 +9,9 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use serde::Deserialize;
 
 use super::delivery::{Delivery, Reply};
+use super::limits::{MAX_CAPTURES, MAX_PENDING, MAX_REMEMBERED_CAPTURES};
 use super::spool::{EntrySpool, GlucoseEntry};
 use super::{aidex_blocks, capture_line, AdvertisementReader, BleAdvertisement, MatchedSensor, NodeIdentity, SIGHTING_TTL_MS};
-
-const MAX_PENDING: usize = 5_000;
-const MAX_CAPTURES: usize = 30;
-const MAX_REMEMBERED_CAPTURES: usize = 5_000;
 
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct MeshNodeConfig {
@@ -135,6 +132,10 @@ impl MeshNode {
             return false;
         };
         if !ad.name.is_empty() {
+            // Antes de saber su nombre se apuntó con la dirección: es el mismo sensor
+            if sensor.sensor_id != mac {
+                node.sightings.remove(&mac);
+            }
             node.names.insert(mac, ad.name.clone());
         }
         node.sightings.insert(sensor.sensor_id.clone(), sensor);
@@ -283,6 +284,23 @@ mod tests {
         // Pasados dos minutos, un sensor que ya no se oye deja de estar cerca
         node.heartbeat(t0 + 500_000, 0);
         assert_eq!(node.nearby_sensors(), 0);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_sensor_heard_before_its_name_is_listed_once() {
+        let dir = temp_dir("nombre");
+        let node = MeshNode::new(config(), dir.to_string_lossy().into_owned());
+        let hear = |name: Option<&str>| node.on_advertisement("AA:11:22:33:44:55".into(), name.map(Into::into), -60, REAL.to_vec(), 1);
+        let ids = || {
+            let beat: Value = serde_json::from_str(&node.heartbeat(2, 0)).unwrap();
+            beat["sightings"].as_array().unwrap().iter().map(|s| s["sensorId"].as_str().unwrap().to_string()).collect::<Vec<_>>()
+        };
+        hear(None);
+        assert_eq!(ids(), ["AA:11:22:33:44:55"]);
+        hear(Some("AiDEX X-22000DEMO1"));
+        hear(None);
+        assert_eq!(ids(), ["x22000DEMO1"]);
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

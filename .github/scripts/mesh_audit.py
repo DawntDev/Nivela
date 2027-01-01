@@ -17,7 +17,7 @@ for stream in (sys.stdout, sys.stderr):
     stream.reconfigure(encoding="utf-8")
 
 REPO = "DawntDev/Nivela"
-OWN_CRATES = {"nivela-mesh", "nivela-core"}
+OWN_CRATES = {"nivela-mesh", "nivela-mesh-esp32", "nivela-core"}
 errors: list[str] = []
 warnings: list[str] = []
 
@@ -47,7 +47,12 @@ URL = re.compile(r"\b(?:https?|wss?|ftp)://([^/\s\"'`<>)]+)([^\s\"'`<>)]*)", re.
 WHAT_IS_INSTALLED = {
     "mesh/src/update.rs", "mesh/Cargo.toml", "mesh/Cargo.lock", "mesh/android/app/build.gradle.kts",
     "core/Cargo.toml", "core/Cargo.lock", "core/scripts/build-mesh-android.sh",
+    "mesh/esp32/Cargo.toml", "mesh/esp32/Cargo.lock", "mesh/esp32/build.sh", "mesh/esp32/sdkconfig.defaults",
+    "mesh/esp32/partitions.csv", "mesh/esp32/nivela-esp32.py", "mesh/esp32/src/update.rs",
 }
+
+# ESP-IDF no enlaza sin esto. Es el único código que puede ejecutarse al compilar, y solo si es exactamente este
+ESP32_BUILD = ("mesh/esp32/build.rs", "fn main() {\n    embuild::espidf::sysenv::output();\n}\n")
 
 # El servidor que lleva dentro la app del teléfono. Los nodos se compilan sin él
 PHONE_SERVER = "core/src/embedded_server.rs"
@@ -61,9 +66,10 @@ RULES = [
     ("ejecuta programas", r"\bCommand::new|process::Command|\blibc::(exec\w*|fork|system|posix_spawn\w*)", {"mesh/src/update.rs"}),
     ("abre conexiones", r"\breqwest\b", {"mesh/src/relay.rs", "mesh/src/update.rs", "mesh/Cargo.toml"}),
     ("abre conexiones", r"\b(TcpStream|TcpSocket|UdpSocket|UnixStream)\b|\btungstenite|\bhyper::", {PHONE_SERVER}),
+    ("abre conexiones", r"\b(EspHttpConnection|EspWebSocketClient|EspMqttClient|EspTls|EspHttpServer|esp_http_client\w*)\b", {"mesh/esp32/src/net.rs"}),
     ("abre un puerto", r"\bTcpListener\b", {"mesh/src/relay.rs", PHONE_SERVER}),
     ("usa sockets directos", r"\blibc::(socket|connect|sendto|sendmsg)\b", {"mesh/src/hci_monitor.rs"}),
-    ("usa código de otra carpeta", r"\bpath\s*=\s*\"(?!\.\./core\"|(src/)?\w+(/\w+)?\.rs\")", set()),
+    ("usa código de otra carpeta", r"\bpath\s*=\s*\"(?!(\.\./)?\.\./core\"|(src/)?\w+(/\w+)?\.rs\")", set()),
     ("mete contenido de otro archivo", r"\binclude(_bytes|_str)?!|proc-macro\s*=|^\s*build\s*=\s*\"", {"core/src/clarity/tests.rs"}),
     ("ejecuta programas o carga código", r"getRuntime\(|ProcessBuilder|DexClassLoader|PathClassLoader|System\.load|\bWebView\b|\bSocket\(", set()),
     ("abre conexiones", r"HttpURLConnection|okhttp|java\.net\.http", {
@@ -124,7 +130,7 @@ def check_code(name: str, path: Path, text: str | None) -> None:
         if path.suffix not in {".png", ".webp", ".jpg"}:
             errors.append(f"{show(name)} es un binario: aquí solo debe haber código fuente")
         return
-    if path.name == "build.rs" or "/.cargo/" in name:
+    if (path.name == "build.rs" and (name, text) != ESP32_BUILD) or "/.cargo/" in name:
         errors.append(f"{show(name)} ejecuta código al compilar")
     if path.suffix not in CODE or name.startswith(".github/scripts/"):
         return
@@ -149,9 +155,10 @@ def check_node_features(root: Path) -> None:
         path = root / name
         return tomllib.loads(path.read_text(encoding="utf-8")) if path.is_file() and not path.is_symlink() else {}
 
-    core = toml("mesh/Cargo.toml").get("dependencies", {}).get("nivela-core", {})
-    if core.get("default-features") is not False or core.get("features") != ["mesh"]:
-        errors.append("mesh/Cargo.toml mete en los nodos partes de core/ que son solo de la app")
+    for name in ("mesh/Cargo.toml", "mesh/esp32/Cargo.toml"):
+        core = toml(name).get("dependencies", {}).get("nivela-core", {})
+        if core.get("default-features") is not False or core.get("features") != ["mesh"]:
+            errors.append(f"{name} mete en los nodos partes de core/ que son solo de la app")
     if any(not f.startswith("dep:") for f in toml("core/Cargo.toml").get("features", {}).get("mesh", ["falta"])):
         errors.append("core/Cargo.toml: «mesh» activa otras partes de core/")
     lib = root / "core/src/lib.rs"
@@ -170,7 +177,7 @@ def check_workflow(name: str, text: str) -> None:
 
 def crates(root: Path) -> set[tuple[str, str]]:
     found = set()
-    for name in ("mesh/Cargo.lock", "core/Cargo.lock"):
+    for name in ("mesh/Cargo.lock", "mesh/esp32/Cargo.lock", "core/Cargo.lock"):
         lock = root / name
         if lock.is_symlink() or not lock.is_file():
             errors.append(f"Falta {name}: sin él cada compilación usa dependencias distintas")
