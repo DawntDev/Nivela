@@ -21,6 +21,7 @@ pub const EMA_ALPHA: f64 = 0.35;
 const TASK_TIMEOUT_MS: i64 = 10 * 60_000;
 /// Cuánto se sigue mostrando el resultado de una tarea terminada.
 const TASK_RESULT_SHOWN_MS: i64 = 60 * 60_000;
+const TASK_LOG_CHARS: usize = 4_000;
 
 /// Tarea que un administrador deja a un nodo. Solo existe `update`, y no lleva parámetros a propósito:
 /// el nodo decide de dónde descarga, así que un servidor comprometido no puede hacerle ejecutar nada.
@@ -33,6 +34,9 @@ pub struct MeshTask {
     pub status: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub detail: String,
+    /// Lo que escribió el actualizador al fallar. Solo lo ve un administrador.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub log: String,
     #[serde(rename = "requestedAtMs")]
     pub requested_at_ms: i64,
     /// Momento del último cambio de estado.
@@ -49,6 +53,8 @@ pub struct MeshTaskReport {
     pub status: String,
     #[serde(default)]
     pub detail: String,
+    #[serde(default)]
+    pub log: String,
 }
 
 impl MeshTask {
@@ -58,6 +64,7 @@ impl MeshTask {
             kind: "update".into(),
             status: "pending".into(),
             detail: String::new(),
+            log: String::new(),
             requested_at_ms: now_ms,
             updated_at_ms: now_ms,
             from_version: from_version.to_string(),
@@ -71,9 +78,10 @@ impl MeshTask {
     }
 
     /// Cómo se ve la tarea ahora: caduca si el nodo no volvió y desaparece un rato después de terminar.
+    /// Va sin el registro, porque la lista de nodos puede ser pública.
     pub fn visible(&self, now_ms: i64) -> Option<Self> {
         let age = now_ms - self.updated_at_ms;
-        let mut t = self.clone();
+        let mut t = Self { log: String::new(), ..self.clone() };
         match self.status.as_str() {
             "running" if age > TASK_TIMEOUT_MS + TASK_RESULT_SHOWN_MS => None,
             "running" if age > TASK_TIMEOUT_MS => {
@@ -103,6 +111,7 @@ impl MeshTask {
             "running" => {
                 if let Some(r) = report.filter(|r| r.id == self.id && (r.status == "done" || r.status == "failed")) {
                     self.set(&r.status, &r.detail, now_ms);
+                    self.log = r.log.chars().take(TASK_LOG_CHARS).collect();
                 }
             }
             _ => {}
@@ -767,7 +776,7 @@ mod tests {
 
     #[test]
     fn update_task_reports_failure_and_times_out() {
-        let report = |id: &str| MeshTaskReport { id: id.into(), status: "failed".into(), detail: "checksum".into() };
+        let report = |id: &str| MeshTaskReport { id: id.into(), status: "failed".into(), detail: "checksum".into(), log: "falló".into() };
         let mut t = MeshTask::update("t1".into(), "0.2.1", 0);
         t.on_heartbeat("0.2.1", None, 10);
         t.on_heartbeat("0.2.1", Some(&report("otra")), 20);
@@ -776,5 +785,6 @@ mod tests {
         assert_eq!((late.status.as_str(), late.detail.as_str()), ("failed", "timeout"));
         t.on_heartbeat("0.2.1", Some(&report("t1")), 30);
         assert_eq!((t.status.as_str(), t.detail.as_str()), ("failed", "checksum"));
+        assert_eq!((t.log.as_str(), t.visible(40).unwrap().log.as_str()), ("falló", ""));
     }
 }

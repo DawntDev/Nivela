@@ -1020,6 +1020,22 @@ impl Db {
         save_task(&conn, node_id, &MeshTask::update(random_hex(6), &version, now_ms))
     }
 
+    /// Añade el registro de las actualizaciones que fallaron. Solo para respuestas a un administrador.
+    pub fn add_task_logs(&self, nodes: &mut [MeshNode]) -> rusqlite::Result<()> {
+        let conn = self.conn.lock().expect("db mutex poisoned");
+        for node in nodes {
+            let Some(shown) = node.task.as_mut() else { continue };
+            let raw: Option<String> = conn
+                .query_row("SELECT task_json FROM mesh_nodes WHERE node_id = ?1", params![node.node_id], |row| row.get(0))
+                .optional()?
+                .flatten();
+            if let Some(saved) = parse_task(raw).filter(|t| t.id == shown.id) {
+                shown.log = saved.log;
+            }
+        }
+        Ok(())
+    }
+
     /// Avanza la tarea del nodo con lo que dice su heartbeat. Devuelve la tarea si toca entregársela.
     pub fn advance_node_task(
         &self,

@@ -942,7 +942,13 @@ async fn handle_list_mesh_nodes(
     if let Err(code) = authorize_read(&state, &headers, q.token.as_deref(), q.secret.as_deref()) {
         return (code, Json(json!({"error": "unauthorized"}))).into_response();
     }
-    match state.db.list_mesh_nodes() {
+    let nodes = state.db.list_mesh_nodes().and_then(|mut list| {
+        if check_master_admin(&state, &headers, q.secret.as_deref()) {
+            state.db.add_task_logs(&mut list)?;
+        }
+        Ok(list)
+    });
+    match nodes {
         Ok(list) => Json(list).into_response(),
         Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"error": e.to_string()}))).into_response(),
     }
@@ -1171,7 +1177,13 @@ async fn handle_mesh_topology(
         return (code, Json(json!({"error": "unauthorized"}))).into_response();
     }
     let now_ms = Utc::now().timestamp_millis();
-    Json(current_mesh_topology(&state, now_ms)).into_response()
+    let mut topology = current_mesh_topology(&state, now_ms);
+    if check_master_admin(&state, &headers, q.secret.as_deref()) {
+        if let Err(e) = state.db.add_task_logs(&mut topology.nodes) {
+            return (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"error": e.to_string()}))).into_response();
+        }
+    }
+    Json(topology).into_response()
 }
 
 async fn handle_push_vapid_key(
