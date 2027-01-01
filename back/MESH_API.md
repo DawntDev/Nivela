@@ -108,7 +108,7 @@ La mayoría de los sensores CGM (Libre, Dexcom, AiDEX X, Sibionics, Accu-Chek) s
 
 ## 4. Topología y métricas en vivo (para `web/` y diagnóstico)
 
-- `GET /api/nivela/mesh/nodes` — lista de nodos registrados con estado `online`, `ageSeconds`, `room`, `platform`, `capabilities`, `version`, `entriesRelayed`, `sightingsCount`, `lastRssi` y, durante una hora tras pedirla, `task` (`id`, `type`, `status`: `pending`, `running`, `done` o `failed`, `detail`).
+- `GET /api/nivela/mesh/nodes` — lista de nodos registrados con estado `online`, `ageSeconds`, `room`, `platform`, `capabilities`, `version`, `entriesRelayed`, `sightingsCount`, `lastSensorId`, `lastRssi`, `sensorAgeSeconds` (hace cuánto oyó un sensor; `null` si nunca. `lastRssi` es de ese momento) y, durante una hora tras pedirla, `task` (`id`, `type`, `status`: `pending`, `running`, `done` o `failed`, `detail`).
 - `GET /api/nivela/mesh/topology` — mapa completo en vivo:
   - `onlineNodes`, `totalNodes`, `activeSensors`
   - `nodes[]`

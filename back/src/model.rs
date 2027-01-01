@@ -143,6 +143,9 @@ pub struct MeshNode {
     pub last_sensor_id: Option<String>,
     #[serde(rename = "lastRssi", skip_serializing_if = "Option::is_none")]
     pub last_rssi: Option<i32>,
+    /// Hace cuánto oyó un sensor por última vez; `null` si nunca. `lastRssi` es de ese momento, no de ahora.
+    #[serde(rename = "sensorAgeSeconds", default)]
+    pub sensor_age_seconds: Option<i64>,
     #[serde(rename = "entriesRelayed", default)]
     pub entries_relayed: i64,
     #[serde(rename = "sightingsCount", default)]
