@@ -18,6 +18,7 @@ app/local.properties
 app/build/
 app/Common/build/
 app/Common/.cxx/
+app/Watch/build/
 *.apk
 *.aab
 

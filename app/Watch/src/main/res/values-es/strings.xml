@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="no_data">Aún no hay lecturas</string>
+    <string name="no_data_detail">Esta versión no recibe la glucosa del teléfono.</string>
+</resources>
