@@ -5,6 +5,7 @@
 mod alarms;
 mod calibration;
 pub mod forecast;
+pub mod nightscout;
 mod pace;
 mod settings;
 #[cfg(target_arch = "wasm32")]

@@ -34,7 +34,7 @@ use crate::model::{
 
 mod nightscout;
 
-pub use nightscout::DiaryTreatment;
+pub use nightscout::{nightscout_export, DiaryTreatment, ExportReading};
 
 const MAX_READINGS: usize = 25_000;
 /// Dos lecturas del mismo sensor más cerca que esto son la misma medición.
@@ -602,14 +602,7 @@ fn insert_in_order(store: &mut Vec<GlucoseReading>, r: GlucoseReading) {
 
 /// La lectura del mismo sensor más cercana a 5 minutos antes de `r` (entre 3 y 15).
 fn reading_minutes_before<'a>(store: &'a [GlucoseReading], r: &GlucoseReading) -> Option<&'a GlucoseReading> {
-    let minutes = |x: &GlucoseReading| (r.timestamp_ms - x.timestamp_ms) as f64 / 60_000.0;
-    let end = store.partition_point(|x| x.timestamp_ms <= r.timestamp_ms - 3 * 60_000);
-    store[..end]
-        .iter()
-        .rev()
-        .take_while(|x| minutes(x) <= 15.0)
-        .filter(|x| x.sensor_id == r.sensor_id)
-        .min_by(|a, b| (minutes(a) - 5.0).abs().total_cmp(&(minutes(b) - 5.0).abs()))
+    nivela_glucose::nightscout::minutes_before(store, r, |x| x.timestamp_ms, |x| &x.sensor_id)
 }
 
 /// El valor con la calibración del teléfono. Las lecturas de los nodos se guardan como las dio el sensor; las del

@@ -67,7 +67,7 @@ pub fn build_router(
     router
 }
 
-fn extract_secret<'a>(headers: &'a HeaderMap, query_secret: Option<&'a str>) -> &'a str {
+pub fn extract_secret<'a>(headers: &'a HeaderMap, query_secret: Option<&'a str>) -> &'a str {
     headers
         .get("x-device-token")
         .or_else(|| headers.get("api-secret"))
@@ -1524,5 +1524,122 @@ mod tests {
         let latest = call(&app, Method::GET, "/api/nivela/overview", "", Value::Null).await.1["latest"].clone();
         assert_eq!((latest["sgv"].clone(), latest["rawSgv"].is_null()), (json!(101), true));
         cleanup(&db_path);
+    }
+
+    #[tokio::test]
+    async fn nightscout_apps_read_the_same_as_from_the_phone() {
+        let (app, tmp) = test_router(false);
+        let secret = "super-secret-key";
+        let now_ms = chrono::Utc::now().timestamp_millis();
+        let at = |minutes: i64| now_ms - minutes * 60_000;
+        let readings: Vec<_> = (0..40).map(|m| json!({"_id": format!("A#{}", 40 - m), "sgv": 150 - m, "date": at(m), "device": "A", "direction": "FortyFiveUp"})).collect();
+        assert_eq!(call(&app, Method::POST, "/api/v1/entries.json", secret, json!(readings)).await.0, StatusCode::OK);
+        let meals = json!([
+            {"_id": "b", "eventType": "Meal Bolus", "timestamp": at(5), "carbs": 30},
+            {"_id": "a", "eventType": "Meal Bolus", "timestamp": at(90), "carbs": 45}
+        ]);
+        assert_eq!(call(&app, Method::POST, "/api/v1/treatments", secret, meals).await.0, StatusCode::OK);
+
+        let get = |path: String| {
+            let app = app.clone();
+            async move {
+                let (code, body) = call(&app, Method::GET, &path, secret, Value::Null).await;
+                assert_eq!(code, StatusCode::OK, "{path}: {body}");
+                body
+            }
+        };
+        let count = |v: &Value| v.as_array().unwrap().len();
+        assert_eq!(count(&get(format!("/api/v1/entries.json?find[date][$gte]={}&count=100", at(2))).await), 3);
+        assert_eq!(get("/api/v1/entries/current.json".into()).await[0]["sgv"], 150);
+        assert_eq!(get("/sgv.json?count=1".into()).await[0]["units_hint"], "mgdl");
+        let face = get("/pebble?count=2".into()).await;
+        assert_eq!((&face["bgs"][0]["sgv"], &face["bgs"][0]["bgdelta"], count(&face["bgs"])), (&json!("150"), &json!(5), 2));
+        let now = get("/api/v2/properties".into()).await;
+        assert_eq!((&now["bgnow"]["last"], &now["delta"]["display"], count(&now["buckets"])), (&json!(150), &json!("+5"), 4));
+        let v3 = get("/api/v3/entries?sort$desc=date&limit=2&fields=sgv".into()).await;
+        assert_eq!(v3["result"], json!([{"sgv": 150}, {"sgv": 149}]));
+        assert_eq!(count(&get("/api/v1/treatments?find[carbs][$gt]=40".into()).await), 1);
+        assert_eq!(count(&get("/api/v1/treatments?hours=1".into()).await), 1);
+        assert_eq!(call(&app, Method::GET, "/api/v1/entries.json?find[date][$gte]=ayer", secret, Value::Null).await.0, StatusCode::BAD_REQUEST);
+        assert_eq!(call(&app, Method::GET, "/api/v1/profile.json", secret, Value::Null).await.0, StatusCode::NOT_FOUND);
+
+        // Lo borrado también se cuenta a quien sincroniza, aunque pida los cambios de uno en uno
+        let first = get("/api/v3/treatments/history/0?limit=1".into()).await["result"].clone();
+        assert_eq!(count(&first), 2, "llegaron juntos: no se cortan");
+        let since = first[1]["srvModified"].as_i64().unwrap();
+        tokio::time::sleep(std::time::Duration::from_millis(3)).await;
+        assert_eq!(call(&app, Method::DELETE, "/api/nivela/treatments/a", secret, Value::Null).await.0, StatusCode::OK);
+        let gone = get(format!("/api/v3/treatments/history/{since}")).await["result"].clone();
+        assert_eq!((count(&gone), &gone[0]["_id"], &gone[0]["isValid"]), (1, &json!("a"), &json!(false)));
+        assert_eq!(get("/api/v3/lastModified".into()).await["result"]["collections"]["treatments"], gone[0]["srvModified"]);
+
+        // Sin clave no se lee nada, salvo el estado
+        for path in ["/pebble", "/api/v2/properties", "/api/v3/entries", "/api/v1/entries/current", "/api/v2/authorization/request/mala"] {
+            assert_eq!(call(&app, Method::GET, path, "", Value::Null).await.0, StatusCode::UNAUTHORIZED, "{path}");
+        }
+        assert_eq!(call(&app, Method::GET, "/status.json", "", Value::Null).await.1["hasLatest"], true);
+        // Un enlace compartido vale como token, también cambiado por un permiso, y no deja escribir
+        let (_, share) = call(&app, Method::POST, "/api/nivela/shares", secret, json!({"label": "Reloj"})).await;
+        let token = share["token"].as_str().unwrap();
+        let (code, permit) = call(&app, Method::GET, &format!("/api/v2/authorization/request/token={token}"), "", Value::Null).await;
+        assert_eq!((code, permit["token"].as_str()), (StatusCode::OK, Some(token)));
+        assert_eq!(call(&app, Method::GET, "/api/v3/entries", token, Value::Null).await.0, StatusCode::OK);
+        assert_eq!(call(&app, Method::GET, &format!("/pebble?token={token}"), "", Value::Null).await.0, StatusCode::OK);
+        assert_eq!(call(&app, Method::POST, "/api/v1/entries", token, json!([])).await.0, StatusCode::UNAUTHORIZED);
+        let _ = std::fs::remove_file(tmp);
+    }
+
+    #[tokio::test]
+    async fn a_mixed_upload_keeps_everything_that_is_good() {
+        let (app, tmp) = test_router(false);
+        let secret = "super-secret-key";
+        let now_ms = chrono::Utc::now().timestamp_millis();
+        let iso = nivela_glucose::nightscout::iso(now_ms - 60_000);
+        let mixed = json!([
+            {"type": "sgv", "sgv": 120.0, "date": now_ms as f64, "device": "A", "direction": null, "rssi": null},
+            {"type": "sgv", "sgv": "118", "dateString": iso, "device": "A"},
+            {"type": "mbg", "mbg": 131, "date": now_ms - 120_000, "device": "meter"},
+            {"type": "cal", "slope": 1, "intercept": 0, "scale": 1, "date": now_ms},
+            {"type": "sgv", "date": now_ms}
+        ]);
+        for _ in 0..2 {
+            let (code, body) = call(&app, Method::POST, "/api/v1/entries", secret, mixed.clone()).await;
+            assert_eq!((code, &body["received"], &body["ignored"]), (StatusCode::OK, &json!(5), &json!(2)), "{body}");
+        }
+        let (_, list) = call(&app, Method::GET, "/api/v1/entries.json", secret, Value::Null).await;
+        assert_eq!(list.as_array().unwrap().iter().map(|e| e["sgv"].as_i64().unwrap()).collect::<Vec<_>>(), [120, 118]);
+        let (_, diary) = call(&app, Method::GET, "/api/v1/treatments", secret, Value::Null).await;
+        assert_eq!((diary.as_array().unwrap().len(), &diary[0]["eventType"], &diary[0]["glucose"]), (1, &json!("BG Check"), &json!(131.0)));
+        assert_eq!(call(&app, Method::POST, "/api/v1/entries", secret, json!([{"type": "sgv"}])).await.0, StatusCode::BAD_REQUEST);
+
+        let meal = json!({"eventType": "Meal Bolus", "created_at": iso, "timestamp": iso, "carbs": "45", "insulin": null, "glucose": 5.5, "units": "mmol", "duration": 0.0});
+        assert_eq!(call(&app, Method::POST, "/api/v1/treatments", secret, meal).await.0, StatusCode::OK);
+        let (_, diary) = call(&app, Method::GET, "/api/v1/treatments?find[eventType]=Meal+Bolus", secret, Value::Null).await;
+        assert_eq!((&diary[0]["carbs"], &diary[0]["glucose"], &diary[0]["date"]), (&json!(45.0), &json!(99.0), &json!(now_ms - 60_000)));
+        let _ = std::fs::remove_file(tmp);
+    }
+
+    #[tokio::test]
+    async fn what_the_app_exports_can_be_uploaded_here() {
+        use nivela_glucose::nightscout::{export, Entry, Treatment};
+        let (app, tmp) = test_router(false);
+        let secret = "super-secret-key";
+        let now_ms = chrono::Utc::now().timestamp_millis();
+        let entries: Vec<_> = (0..30).rev().map(|m| Entry { time_ms: now_ms - m * 300_000, mgdl: 100 + m as i32, ..Entry::default() }).collect();
+        let meal = Treatment {
+            id: "comida".into(), time_ms: now_ms - 600_000, event_type: "Carb Correction".into(), carbs: Some(12.5), insulin: None, duration_mins: None,
+            glucose_mgdl: None, notes: Some("Pan".into()), entered_by: "Nivela".into(), modified_ms: 0, valid: true,
+        };
+        let file: Value = serde_json::from_str(&export(&entries, &[meal], now_ms)).unwrap();
+        for _ in 0..2 {
+            assert_eq!(call(&app, Method::POST, "/api/v1/entries", secret, file["entries"].clone()).await.0, StatusCode::OK);
+            assert_eq!(call(&app, Method::POST, "/api/v1/treatments", secret, file["treatments"].clone()).await.0, StatusCode::OK);
+        }
+        let (_, all) = call(&app, Method::GET, "/api/v1/entries.json?count=100", secret, Value::Null).await;
+        let pairs: Vec<_> = all.as_array().unwrap().iter().map(|e| (e["date"].as_i64().unwrap(), e["sgv"].as_i64().unwrap() as i32)).collect();
+        assert_eq!(pairs, entries.iter().rev().map(|e| (e.time_ms, e.mgdl)).collect::<Vec<_>>());
+        let (_, diary) = call(&app, Method::GET, "/api/v1/treatments", secret, Value::Null).await;
+        assert_eq!((diary.as_array().unwrap().len(), &diary[0]["_id"], &diary[0]["carbs"], &diary[0]["notes"]), (1, &json!("comida"), &json!(12.5), &json!("Pan")));
+        let _ = std::fs::remove_file(tmp);
     }
 }

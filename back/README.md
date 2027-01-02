@@ -46,7 +46,7 @@ back/src/
 - `POST / GET /api/nivela/backups`, `GET /api/nivela/backups/{id}` — Respaldos que manda la app: un zip de hasta 64 MB. Se guardan en `<base>.backups/` (`data/nivela.backups/`), los últimos 7 de cada teléfono. `backup.sh` no los copia.
 
 ### Adaptadores desacoplados (`src/adapters/`)
-- **Nightscout Push/Read** (`ENABLE_NIGHTSCOUT_ADAPTER=true|false`): `POST/GET /api/v1/entries`, `POST/GET /api/v1/treatments`, `/sgv.json`, `/api/v1/status.json` (acepta `api-secret` en texto plano o SHA-1).
+- **Nightscout Push/Read** (`ENABLE_NIGHTSCOUT_ADAPTER=true|false`): `POST/GET /api/v1/entries` y `/api/v1/treatments` (con `count` y `find[...]`), `/sgv.json`, `/pebble`, `/api/v1/status.json`, `/api/v2/properties` y `/api/v3/*` de solo lectura (acepta `api-secret` en texto plano o SHA-1). Las respuestas salen de `core/glucose/src/nightscout.rs`, las mismas que da el servidor del teléfono.
 - **Juggluco Legacy** (`ENABLE_JUGGLUCO_COMPAT=true|false`): `/juggluco/*`, `/x/stream` y poller opcional `JUGGLUCO_URL` (apagado por defecto).
 
 ## Variables de entorno

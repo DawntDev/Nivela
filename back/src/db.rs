@@ -3,6 +3,7 @@ use std::sync::{Arc, Mutex, RwLock};
 
 use chrono::{DateTime, Duration, Utc};
 use nivela_glucose::forecast::{arrow_rates, ForecastReading};
+use nivela_glucose::nightscout::Ask;
 use nivela_glucose::{Alarm, AlarmMemory, Calibrations, SensorCalibration, SettingsChange, SharedSettings};
 use rand::RngCore;
 use rusqlite::{params, Connection, OptionalExtension};
@@ -36,6 +37,13 @@ pub struct Db {
     backups: Arc<Path>,
 }
 
+/// Un registro guardado, corregido o borrado. Los borrados no tienen [`Treatment`].
+pub struct TreatmentChange {
+    pub id: String,
+    pub treatment: Option<Treatment>,
+    pub modified_ms: i64,
+}
+
 #[derive(Default)]
 struct Shared {
     settings: SharedSettings,
@@ -44,6 +52,10 @@ struct Shared {
 
 /// Cuánto se recuerda que un registro se borró: un teléfono apagado más tiempo lo conserva.
 const DELETED_KEPT_MS: i64 = 180 * 86_400_000;
+/// Las que lee `row_to_treatment`.
+const TREATMENT_COLUMNS: &str = "id, timestamp_ms, created_at, event_type, carbs, insulin, duration, glucose, notes, entered_by, source";
+/// Lo guardado antes de que existiera `updated_ms` la tiene a cero.
+const MODIFIED: &str = "CASE WHEN updated_ms > 0 THEN updated_ms ELSE timestamp_ms END";
 const SETTINGS_KEY: &str = "shared_settings";
 const CALIBRATIONS_KEY: &str = "calibrations";
 
@@ -765,6 +777,61 @@ impl Db {
             .query_map(params![since_ms], |row| row.get(0))?
             .collect::<rusqlite::Result<_>>()?;
         Ok((changed, deleted))
+    }
+
+    /// Lo que pide una ruta de Nightscout: las `most` primeras entre dos horas, por el lado que se diga.
+    pub fn entries_between(&self, ask: Ask) -> rusqlite::Result<Vec<GlucoseEntry>> {
+        let order = if ask.oldest_first { "ASC" } else { "DESC" };
+        let conn = self.conn.lock().expect("db mutex poisoned");
+        let entries = conn
+            .prepare(&format!(
+                r#"
+                SELECT id, timestamp_ms, sgv, direction, delta, device,
+                       sensor_id, sensor_type, node_id, rssi, source, date_string
+                FROM glucose_entries
+                WHERE timestamp_ms >= ?1 AND timestamp_ms <= ?2
+                ORDER BY timestamp_ms {order}
+                LIMIT ?3
+                "#
+            ))?
+            .query_map(params![ask.from_ms, ask.to_ms, ask.most as i64], row_to_entry)?
+            .collect::<rusqlite::Result<_>>()?;
+        drop(conn);
+        Ok(self.calibrated(entries))
+    }
+
+    /// Como [`Self::entries_between`], con la hora en que se guardó o corrigió cada uno.
+    pub fn treatments_between(&self, ask: Ask) -> rusqlite::Result<Vec<(Treatment, i64)>> {
+        let order = if ask.oldest_first { "ASC" } else { "DESC" };
+        let conn = self.conn.lock().expect("db mutex poisoned");
+        let mut stmt = conn.prepare(&format!(
+            "SELECT {TREATMENT_COLUMNS}, {MODIFIED} FROM treatments WHERE timestamp_ms >= ?1 AND timestamp_ms <= ?2 ORDER BY timestamp_ms {order} LIMIT ?3"
+        ))?;
+        let rows = stmt.query_map(params![ask.from_ms, ask.to_ms, ask.most as i64], |row| Ok((row_to_treatment(row)?, row.get(11)?)))?;
+        rows.collect()
+    }
+
+    /// Lo que cambió después de `since_ms`, en orden.
+    pub fn treatments_changed_after(&self, since_ms: i64) -> rusqlite::Result<Vec<TreatmentChange>> {
+        let conn = self.conn.lock().expect("db mutex poisoned");
+        let mut all = conn
+            .prepare(&format!("SELECT {TREATMENT_COLUMNS}, {MODIFIED} FROM treatments WHERE {MODIFIED} > ?1"))?
+            .query_map(params![since_ms], |row| {
+                Ok(TreatmentChange { id: row.get(0)?, treatment: Some(row_to_treatment(row)?), modified_ms: row.get(11)? })
+            })?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        let mut deleted = conn.prepare("SELECT id, deleted_ms FROM deleted_treatments WHERE deleted_ms > ?1")?;
+        for gone in deleted.query_map(params![since_ms], |row| Ok(TreatmentChange { id: row.get(0)?, treatment: None, modified_ms: row.get(1)? }))? {
+            all.push(gone?);
+        }
+        all.sort_by_key(|c| c.modified_ms);
+        Ok(all)
+    }
+
+    pub fn treatments_modified_ms(&self) -> rusqlite::Result<i64> {
+        let conn = self.conn.lock().expect("db mutex poisoned");
+        let latest = format!("SELECT MAX(COALESCE((SELECT MAX({MODIFIED}) FROM treatments), 0), COALESCE((SELECT MAX(deleted_ms) FROM deleted_treatments), 0))");
+        conn.query_row(&latest, [], |row| row.get(0))
     }
 
     pub fn get_treatments_window(&self, since_ms: i64, limit: usize) -> rusqlite::Result<Vec<Treatment>> {

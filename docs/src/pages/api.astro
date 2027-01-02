@@ -190,19 +190,7 @@ const blob = 'https://github.com/DawntDev/Nivela/blob/master/back';
 
   <h2 id="nightscout">Rutas de Nightscout</h2>
   <p>
-    Para apps que ya funcionan con Nightscout. Usa como dirección la de tu servidor, y como clave una <code>niv_dev_…</code> o
-    el secreto.
-  </p>
-  <ul>
-    <li><code>GET</code> y <code>POST</code> en <code>/api/v1/entries</code> y <code>/api/v1/treatments</code></li>
-    <li><code>GET</code> en <code>/sgv.json</code> y <code>/api/v1/status.json</code></li>
-  </ul>
-  <p>No es un Nightscout completo: sus informes y complementos no están. Se apaga con <code>ENABLE_NIGHTSCOUT_ADAPTER=false</code>.</p>
-
-  <h3 id="nightscout-telefono">Cuando el servidor es tu teléfono</h3>
-  <p>
-    Solo se puede leer. Usa la dirección y la clave que aparecen en <a href="/app#embebido">Servidor en este teléfono</a>. La clave
-    vale tal cual o como su SHA-1, que es como la mandan las apps de Nightscout.
+    Para apps y relojes que ya funcionan con Nightscout. Tu servidor y el de tu teléfono responden lo mismo.
   </p>
   <ul>
     <li><code>/sgv.json</code>, <code>/pebble</code> y <code>/api/v1/status.json</code></li>
@@ -210,5 +198,29 @@ const blob = 'https://github.com/DawntDev/Nivela/blob/master/back';
     <li><code>/api/v2/properties</code>: última lectura, cambio y flecha</li>
     <li><code>/api/v3/entries</code>, <code>/api/v3/treatments</code>, <code>/api/v3/treatments/history/…</code>, <code>/api/v3/lastModified</code> y <code>/api/v3/status</code></li>
   </ul>
+  <p>
+    No es un Nightscout completo: no tiene sus informes ni sus complementos, no avisa por websocket y la API v3 es solo para leer.
+  </p>
+
+  <h3 id="nightscout-servidor">En tu servidor</h3>
+  <p>
+    Usa su dirección y, como clave, el secreto. Las apps que no la convierten a SHA-1 también pueden usar una
+    <code>niv_dev_…</code>. Para dar acceso solo de lectura, usa como <code>token</code> el de un enlace compartido.
+  </p>
+  <p>
+    También recibe datos, con <code>POST</code> en <code>/api/v1/entries</code> y <code>/api/v1/treatments</code>. Los pinchazos que
+    llegan junto con las lecturas van al diario. Lo que no se entiende se salta, y la respuesta dice cuántos fueron en
+    <code>ignored</code>. Todo esto se apaga con <code>ENABLE_NIGHTSCOUT_ADAPTER=false</code>.
+  </p>
+  <p>
+    El archivo <strong>JSON</strong> que exporta la app lleva las dos listas, <code>entries</code> y <code>treatments</code>: manda cada una
+    a su ruta.
+  </p>
+
+  <h3 id="nightscout-telefono">Cuando el servidor es tu teléfono</h3>
+  <p>
+    Solo se puede leer. Usa la dirección y la clave que aparecen en <a href="/app#embebido">Servidor en este teléfono</a>. La clave
+    vale tal cual o como su SHA-1, que es como la mandan las apps de Nightscout.
+  </p>
   <p>Los carbohidratos, la insulina, el ejercicio y las notas salen de lo que registras con el botón <strong>+</strong>.</p>
 </DocsLayout>

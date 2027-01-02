@@ -1,28 +1,20 @@
 //! Rutas de Nightscout del servidor embebido, solo para leer: las apps que ya hablan con Nightscout pueden usar el
-//! teléfono como fuente. Cubre las que servía el motor de Juggluco (`net/watchserver/`) y usan relojes y seguidores.
-//!
-//! No es un Nightscout completo: no recibe datos, no avisa por websocket y no guarda perfiles.
+//! teléfono como fuente. Las respuestas salen de `core/glucose/src/nightscout.rs`, las mismas del servidor de casa; aquí
+//! están los datos de este teléfono y quién puede leerlos.
 
-use std::cmp::Ordering;
 use std::collections::{HashMap, HashSet};
 
-use chrono::{DateTime, NaiveDate, NaiveDateTime, SecondsFormat, Utc};
-use serde_json::{json, Map, Value};
+use chrono::Utc;
+use nivela_glucose::nightscout::{self, Ask, Entry, Source, Treatment};
+use serde_json::Value;
 use sha1::{Digest, Sha1};
 
-use super::{check_read_auth, global_server, percent_decode, reading_minutes_before, reading_to_api_json, shown_readings, Guard, SharedServerData};
-use crate::model::{mgdl_to_mmol, GlucoseReading};
+use super::{check_read_auth, global_server, reading_to_api_json, shown_readings, Guard, SharedServerData};
+use crate::model::GlucoseReading;
 
 const MAX_TREATMENTS: usize = 5_000;
 /// Borrados que se recuerdan para contárselos a quien sincroniza por cambios.
 const MAX_DELETED: usize = 500;
-const MAX_COUNT: usize = 5_000;
-const V3_MAX_LIMIT: usize = 1_000;
-const TOKEN_SECS: i64 = 8 * 3_600;
-/// Campos que dicen cuándo ocurrió algo. Para filtrar todos valen lo mismo: la hora del registro.
-const TIME_FIELDS: [&str; 6] = ["date", "mills", "dateString", "created_at", "timestamp", "sysTime"];
-/// Campos que dicen cuándo cambió en este servidor.
-const MODIFIED_FIELDS: [&str; 2] = ["srvModified", "srvCreated"];
 
 /// Algo que la persona registró en el diario, ya con los nombres de Nightscout.
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
@@ -85,71 +77,83 @@ pub fn embedded_server_set_treatments(treatments: Vec<DiaryTreatment>) {
     global_server().data.treatments.guard().replace(treatments, Utc::now().timestamp_millis());
 }
 
+/// Lo de [`DiaryTreatment`], con el formato compartido.
+fn treatment(t: &DiaryTreatment, modified_ms: i64, valid: bool) -> Treatment {
+    Treatment {
+        id: t.id.clone(),
+        time_ms: t.timestamp_ms,
+        event_type: t.event_type.clone(),
+        carbs: t.carbs,
+        insulin: t.insulin,
+        duration_mins: t.duration_mins,
+        glucose_mgdl: t.glucose_mgdl,
+        notes: t.notes.clone(),
+        entered_by: "Nivela".into(),
+        modified_ms,
+        valid,
+    }
+}
+
+fn entry(r: &GlucoseReading) -> Entry {
+    let Value::Object(extra) = reading_to_api_json(r) else { unreachable!("a reading is an object") };
+    Entry { id: r.id.clone(), time_ms: r.timestamp_ms, mgdl: r.sgv_mgdl, direction: r.direction.clone(), sensor: r.sensor_id.clone(), extra }
+}
+
+impl Source for SharedServerData {
+    fn entries(&self, ask: Ask) -> Result<Vec<Entry>, String> {
+        Ok(ask.pick(&shown_readings(self), |r| r.timestamp_ms).map(entry).collect())
+    }
+
+    fn treatments(&self, ask: Ask) -> Result<Vec<Treatment>, String> {
+        let log = self.treatments.guard();
+        let found = ask.pick(&log.current, |s| s.treatment.timestamp_ms).map(|s| treatment(&s.treatment, s.modified_ms, s.valid)).collect();
+        Ok(found)
+    }
+
+    fn treatment_changes(&self, since_ms: i64, most: usize) -> Result<Vec<Treatment>, String> {
+        let log = self.treatments.guard();
+        let mut changed: Vec<_> = log.current.iter().chain(&log.deleted).filter(|s| s.modified_ms > since_ms).collect();
+        changed.sort_by_key(|s| s.modified_ms);
+        Ok(changed.into_iter().take(most).map(|s| treatment(&s.treatment, s.modified_ms, s.valid)).collect())
+    }
+
+    fn treatments_modified_ms(&self) -> Result<i64, String> {
+        Ok(self.treatments.guard().last_modified_ms)
+    }
+
+    fn limits(&self) -> (i32, i32) {
+        (*self.low_limit.guard(), *self.high_limit.guard())
+    }
+
+    fn about(&self) -> (&str, &str) {
+        ("Nivela Embedded", env!("CARGO_PKG_VERSION"))
+    }
+}
+
+/// Una lectura para exportar: milisegundos desde 1970 y mg/dL.
+#[derive(Debug, Clone, Copy, PartialEq, uniffi::Record)]
+pub struct ExportReading {
+    pub time_ms: i64,
+    pub mgdl: f64,
+}
+
+/// Lecturas y diario en un archivo JSON con el formato de Nightscout. Las lecturas van de antigua a reciente.
+#[uniffi::export]
+pub fn nightscout_export(readings: Vec<ExportReading>, treatments: Vec<DiaryTreatment>, now_ms: i64) -> String {
+    let entries: Vec<_> = readings.iter().map(|r| Entry { time_ms: r.time_ms, mgdl: r.mgdl.round() as i32, ..Entry::default() }).collect();
+    let treatments: Vec<_> = treatments.iter().map(|t| treatment(t, t.timestamp_ms, true)).collect();
+    nightscout::export(&entries, &treatments, now_ms)
+}
+
 /// Responde a una ruta de Nightscout. `None` si no es una de las suyas.
 pub(super) fn handle(data: &SharedServerData, path: &str, query: &str, credential: &str) -> Option<(u16, Value)> {
-    let path = path.trim_end_matches('/');
-    let route = path.strip_suffix(".json").unwrap_or(path);
-
-    // Cambia una clave por un permiso temporal. Aquí el permiso es la propia clave, que ya se acepta como `Bearer`
-    if let Some(asked) = route.strip_prefix("/api/v2/authorization/request/") {
-        let asked = percent_decode(asked);
-        let asked = asked.strip_prefix("token=").unwrap_or(&asked);
-        return Some(if can_read(data, asked) { (200, authorization(asked)) } else { unauthorized() });
+    let now_ms = Utc::now().timestamp_millis();
+    if let Some(asked) = nightscout::authorization_request(path) {
+        return Some(if can_read(data, &asked) { (200, nightscout::authorization(&asked, now_ms)) } else { nightscout::unauthorized() });
     }
-    let known = matches!(
-        route,
-        "/status" | "/sgv" | "/pebble" | "/api/v1/status" | "/api/v1/entries" | "/api/v1/entries/sgv" | "/api/v1/entries/current"
-            | "/api/v1/treatments" | "/api/v1/devicestatus" | "/api/v2/properties" | "/api/v3/version" | "/api/v3/status"
-            | "/api/v3/lastModified" | "/api/v3/entries" | "/api/v3/treatments" | "/api/v3/devicestatus"
-    ) || ["/api/v2/properties/", "/api/v3/treatments/history/", "/api/v3/devicestatus/history/"].iter().any(|p| route.starts_with(p));
-    if !known {
-        return None;
-    }
-    if !can_read(data, credential) {
-        return Some(unauthorized());
-    }
-    let params = Params::parse(query);
-    Some(respond(data, route, &params).unwrap_or_else(|error| (400, json!({ "status": 400, "message": error }))))
+    nightscout::is_route(path)
+        .then(|| if can_read(data, credential) { nightscout::respond(data, path, query, now_ms) } else { nightscout::unauthorized() })
 }
-
-fn respond(data: &SharedServerData, route: &str, params: &Params) -> Result<(u16, Value), String> {
-    let v3 = |result: Value| (200, json!({ "status": 200, "result": result }));
-    if let Some(since) = route.strip_prefix("/api/v3/treatments/history/") {
-        let since = since.parse::<i64>().map_err(|_| "lastModified must be a number".to_string())?;
-        return Ok(v3(treatment_changes(data, as_millis(since), params.limit("limit", V3_MAX_LIMIT, V3_MAX_LIMIT)?)));
-    }
-    if let Some(names) = route.strip_prefix("/api/v2/properties") {
-        return Ok((200, properties(data, names.trim_start_matches('/'))));
-    }
-    Ok(match route {
-        "/status" | "/api/v1/status" => (200, status(data)),
-        "/sgv" | "/api/v1/entries" | "/api/v1/entries/sgv" => {
-            let search = Search::v1(params, 288)?;
-            let mut items = entries(data, &search);
-            if let (true, Some(first)) = (route == "/sgv", items.first_mut()) {
-                first["units_hint"] = json!("mgdl");
-            }
-            (200, Value::Array(items))
-        }
-        "/api/v1/entries/current" => (200, Value::Array(entries(data, &Search::latest()))),
-        "/api/v1/treatments" => (200, Value::Array(treatments(data, &Search::v1(params, 200)?))),
-        "/api/v1/devicestatus" => (200, json!([])),
-        "/pebble" => (200, pebble(data, params)?),
-        "/api/v3/version" | "/api/v3/status" => v3(status_v3(route.ends_with("/status"))),
-        "/api/v3/lastModified" => v3(last_modified(data)),
-        "/api/v3/entries" => {
-            let search = Search::v3(params)?;
-            v3(Value::Array(search.project(entries(data, &search))))
-        }
-        "/api/v3/treatments" => {
-            let search = Search::v3(params)?;
-            v3(Value::Array(search.project(treatments(data, &search))))
-        }
-        _ => v3(json!([])), // devicestatus: este servidor no lo tiene
-    })
-}
-
-// --- Permisos -------------------------------------------------------------------------------------------------------
 
 /// Los clientes de Nightscout no mandan la clave, sino su SHA-1. Solo abre la lectura: administrar pide la clave.
 fn can_read(data: &SharedServerData, credential: &str) -> bool {
@@ -163,445 +167,16 @@ fn sha1_hex(text: &str) -> String {
     Sha1::digest(text.as_bytes()).iter().map(|b| format!("{b:02x}")).collect()
 }
 
-fn unauthorized() -> (u16, Value) {
-    (401, json!({ "status": 401, "message": "Unauthorized", "error": "unauthorized" }))
-}
-
-fn authorization(credential: &str) -> Value {
-    let now = Utc::now().timestamp();
-    json!({
-        "token": credential,
-        "sub": "nivela",
-        "permissionGroups": [["*:*:read"]],
-        "iat": now,
-        "exp": now + TOKEN_SECS
-    })
-}
-
-// --- Consultas ------------------------------------------------------------------------------------------------------
-
-struct Params(Vec<(String, String)>);
-
-impl Params {
-    fn parse(query: &str) -> Self {
-        let decode = |s: &str| percent_decode(&s.replace('+', " "));
-        Self(query.split('&').filter_map(|p| p.split_once('=')).map(|(k, v)| (decode(k), decode(v))).collect())
-    }
-
-    fn get(&self, key: &str) -> Option<&str> {
-        self.0.iter().find(|(k, _)| k == key).map(|(_, v)| v.as_str())
-    }
-
-    fn limit(&self, key: &str, default: usize, max: usize) -> Result<usize, String> {
-        match self.get(key).filter(|v| !v.is_empty()) {
-            None => Ok(default),
-            Some(v) => v.parse::<usize>().map(|n| n.clamp(1, max)).map_err(|_| format!("{key} must be a positive number")),
-        }
-    }
-}
-
-#[derive(Clone, Copy, PartialEq)]
-enum Op {
-    Eq,
-    Ne,
-    Gt,
-    Gte,
-    Lt,
-    Lte,
-}
-
-impl Op {
-    fn parse(name: &str) -> Option<Self> {
-        Some(match name {
-            "" | "eq" => Self::Eq,
-            "ne" => Self::Ne,
-            "gt" => Self::Gt,
-            "gte" => Self::Gte,
-            "lt" => Self::Lt,
-            "lte" => Self::Lte,
-            _ => return None,
-        })
-    }
-
-    fn accepts(self, order: Ordering) -> bool {
-        match self {
-            Self::Eq => order.is_eq(),
-            Self::Ne => order.is_ne(),
-            Self::Gt => order.is_gt(),
-            Self::Gte => order.is_ge(),
-            Self::Lt => order.is_lt(),
-            Self::Lte => order.is_le(),
-        }
-    }
-}
-
-struct Search {
-    time: Vec<(Op, i64)>,
-    modified: Vec<(Op, i64)>,
-    fields: Vec<(String, Op, String)>,
-    oldest_first: bool,
-    skip: usize,
-    limit: usize,
-    /// Campos pedidos; vacío si se quieren todos.
-    only: Vec<String>,
-}
-
-impl Search {
-    fn with_limit(limit: usize) -> Self {
-        Self { time: vec![], modified: vec![], fields: vec![], oldest_first: false, skip: 0, limit, only: vec![] }
-    }
-
-    fn latest() -> Self {
-        Self::with_limit(1)
-    }
-
-    /// `count`, `find[campo]=valor` y `find[campo][$gte]=valor`.
-    fn v1(params: &Params, default_count: usize) -> Result<Self, String> {
-        let mut search = Self::with_limit(params.limit("count", default_count, MAX_COUNT)?);
-        for (key, value) in &params.0 {
-            let Some(rest) = key.strip_prefix("find[") else {
-                continue;
-            };
-            let (field, op) = rest.split_once(']').ok_or_else(|| format!("bad filter {key}"))?;
-            let op = op.strip_prefix("[$").map_or(Some(op), |o| o.strip_suffix(']')).and_then(Op::parse);
-            search.add(field, op.ok_or_else(|| format!("unsupported filter {key}"))?, value)?;
-        }
-        Ok(search)
-    }
-
-    /// `limit`, `skip`, `fields`, `sort=campo`, `sort$desc=campo` y `campo$gte=valor`.
-    fn v3(params: &Params) -> Result<Self, String> {
-        let mut search = Self::with_limit(params.limit("limit", V3_MAX_LIMIT, V3_MAX_LIMIT)?);
-        for (key, value) in &params.0 {
-            match key.as_str() {
-                "sort" | "sort$desc" if !TIME_FIELDS.contains(&value.as_str()) && !MODIFIED_FIELDS.contains(&value.as_str()) => {
-                    return Err(format!("cannot sort by {value}"));
-                }
-                "sort" => search.oldest_first = true,
-                "sort$desc" => search.oldest_first = false,
-                "skip" => search.skip = value.parse().map_err(|_| "skip must be a number".to_string())?,
-                "fields" if value != "_all" => search.only = value.split(',').map(|f| f.trim().to_string()).collect(),
-                _ => {
-                    if let Some((field, op)) = key.split_once('$') {
-                        let op = Op::parse(op).ok_or_else(|| format!("unsupported filter {key}"))?;
-                        search.add(field, op, value)?;
-                    }
-                }
-            }
-        }
-        Ok(search)
-    }
-
-    fn add(&mut self, field: &str, op: Op, value: &str) -> Result<(), String> {
-        let time = || parse_time(value).ok_or_else(|| format!("bad date in {field}"));
-        if TIME_FIELDS.contains(&field) {
-            self.time.push((op, time()?));
-        } else if MODIFIED_FIELDS.contains(&field) {
-            self.modified.push((op, time()?));
-        } else {
-            self.fields.push((field.to_string(), op, value.to_string()));
-        }
-        Ok(())
-    }
-
-    fn accepts_times(&self, time_ms: i64, modified_ms: i64) -> bool {
-        self.time.iter().all(|(op, v)| op.accepts(time_ms.cmp(v))) && self.modified.iter().all(|(op, v)| op.accepts(modified_ms.cmp(v)))
-    }
-
-    fn accepts_fields(&self, item: &Value) -> bool {
-        self.fields.iter().all(|(field, op, wanted)| match &item[field.as_str()] {
-            Value::Null => *op == Op::Ne,
-            Value::String(have) => op.accepts(have.as_str().cmp(wanted)),
-            have => match (have.as_f64(), wanted.parse::<f64>()) {
-                (Some(have), Ok(wanted)) => have.partial_cmp(&wanted).is_some_and(|o| op.accepts(o)),
-                _ => op.accepts(have.to_string().as_str().cmp(wanted)),
-            },
-        })
-    }
-
-    /// `items` va de antiguo a reciente.
-    fn take<T>(&self, items: &[T], times: impl Fn(&T) -> (i64, i64), to_json: impl Fn(&T) -> Value) -> Vec<Value> {
-        let wanted = |x: &&T| {
-            let (time_ms, modified_ms) = times(x);
-            self.accepts_times(time_ms, modified_ms)
-        };
-        let pick = |found: &mut dyn Iterator<Item = &T>| {
-            found.map(&to_json).filter(|v| self.accepts_fields(v)).skip(self.skip).take(self.limit).collect()
-        };
-        if self.oldest_first {
-            pick(&mut items.iter().filter(wanted))
-        } else {
-            pick(&mut items.iter().rev().filter(wanted))
-        }
-    }
-
-    fn project(&self, items: Vec<Value>) -> Vec<Value> {
-        if self.only.is_empty() {
-            return items;
-        }
-        let keep = |item: Value| {
-            let Value::Object(all) = item else {
-                return item;
-            };
-            Value::Object(all.into_iter().filter(|(k, _)| self.only.contains(k)).collect::<Map<_, _>>())
-        };
-        items.into_iter().map(keep).collect()
-    }
-}
-
-/// Segundos o milisegundos: unos clientes mandan lo uno y otros lo otro.
-fn as_millis(n: i64) -> i64 {
-    if n.abs() < 100_000_000_000 {
-        n.saturating_mul(1_000)
-    } else {
-        n
-    }
-}
-
-fn parse_time(text: &str) -> Option<i64> {
-    let text = text.trim();
-    if let Ok(n) = text.parse::<f64>() {
-        return Some(as_millis(n as i64));
-    }
-    // Un «+00:00» sin codificar llega como espacio
-    let iso = text.replace(' ', "+");
-    DateTime::parse_from_rfc3339(&iso)
-        .map(|d| d.timestamp_millis())
-        .ok()
-        .or_else(|| DateTime::parse_from_str(&iso, "%Y-%m-%dT%H:%M:%S%.f%z").ok().map(|d| d.timestamp_millis()))
-        .or_else(|| ["%Y-%m-%dT%H:%M:%S%.f", "%Y-%m-%dT%H:%M"].iter().find_map(|f| NaiveDateTime::parse_from_str(text, f).ok()).map(|d| d.and_utc().timestamp_millis()))
-        .or_else(|| NaiveDate::parse_from_str(text, "%Y-%m-%d").ok()?.and_hms_opt(0, 0, 0).map(|d| d.and_utc().timestamp_millis()))
-}
-
-fn iso(ms: i64) -> String {
-    DateTime::from_timestamp_millis(ms).map(|d| d.to_rfc3339_opts(SecondsFormat::Millis, true)).unwrap_or_default()
-}
-
-// --- Datos ----------------------------------------------------------------------------------------------------------
-
-fn entries(data: &SharedServerData, search: &Search) -> Vec<Value> {
-    search.take(&shown_readings(data), |r| (r.timestamp_ms, r.timestamp_ms), entry)
-}
-
-fn entry(r: &GlucoseReading) -> Value {
-    let mut item = reading_to_api_json(r);
-    let when = iso(r.timestamp_ms);
-    item["identifier"] = json!(r.id);
-    item["app"] = json!("Nivela");
-    item["mills"] = json!(r.timestamp_ms);
-    item["sysTime"] = json!(when);
-    item["dateString"] = json!(when);
-    item["utcOffset"] = json!(0);
-    item["noise"] = json!(1);
-    item["srvCreated"] = json!(r.timestamp_ms);
-    item["srvModified"] = json!(r.timestamp_ms);
-    item["isValid"] = json!(true);
-    item
-}
-
-fn treatments(data: &SharedServerData, search: &Search) -> Vec<Value> {
-    search.take(&data.treatments.guard().current, |s| (s.treatment.timestamp_ms, s.modified_ms), treatment)
-}
-
-fn treatment(s: &Stored) -> Value {
-    let t = &s.treatment;
-    let when = iso(t.timestamp_ms);
-    let mut item = json!({
-        "_id": t.id,
-        "identifier": t.id,
-        "app": "Nivela",
-        "enteredBy": "Nivela",
-        "eventType": t.event_type,
-        "created_at": when,
-        "sysTime": when,
-        "date": t.timestamp_ms,
-        "mills": t.timestamp_ms,
-        "timestamp": t.timestamp_ms,
-        "utcOffset": 0,
-        // Nightscout pone null cuando no hay, y hay clientes que cuentan con la clave
-        "carbs": t.carbs,
-        "insulin": t.insulin,
-        "srvCreated": s.modified_ms,
-        "srvModified": s.modified_ms,
-        "isValid": s.valid
-    });
-    if let Some(minutes) = t.duration_mins {
-        item["duration"] = json!(minutes);
-    }
-    if let Some(mgdl) = t.glucose_mgdl {
-        item["glucose"] = json!(mgdl);
-        item["glucoseType"] = json!("Finger");
-        item["units"] = json!("mg/dl");
-    }
-    if let Some(notes) = t.notes.as_deref().filter(|n| !n.trim().is_empty()) {
-        item["notes"] = json!(notes);
-    }
-    item
-}
-
-/// Lo nuevo, lo corregido y lo borrado (`isValid: false`) después de `since_ms`, en el orden en que cambió.
-fn treatment_changes(data: &SharedServerData, since_ms: i64, limit: usize) -> Value {
-    let log = data.treatments.guard();
-    let mut changed: Vec<_> = log.current.iter().chain(&log.deleted).filter(|s| s.modified_ms > since_ms).collect();
-    changed.sort_by_key(|s| s.modified_ms);
-    changed.into_iter().take(limit).map(treatment).collect()
-}
-
-fn last_modified(data: &SharedServerData) -> Value {
-    let entries = data.readings.guard().last().map_or(0, |r| r.timestamp_ms);
-    let treatments = data.treatments.guard().last_modified_ms;
-    json!({ "srvDate": Utc::now().timestamp_millis(), "collections": { "devicestatus": 0, "entries": entries, "treatments": treatments } })
-}
-
-fn status(data: &SharedServerData) -> Value {
-    let (low, high) = (*data.low_limit.guard(), *data.high_limit.guard());
-    let now = Utc::now();
-    json!({
-        "status": "ok",
-        "name": "Nivela Embedded",
-        "version": env!("CARGO_PKG_VERSION"),
-        "serverTime": now.to_rfc3339_opts(SecondsFormat::Millis, true),
-        "serverTimeEpoch": now.timestamp_millis(),
-        "apiEnabled": true,
-        "careportalEnabled": false,
-        "settings": {
-            "units": "mg/dl",
-            "thresholds": { "bgHigh": high, "bgTargetTop": high, "bgTargetBottom": low, "bgLow": low }
-        }
-    })
-}
-
-fn status_v3(with_permissions: bool) -> Value {
-    // La versión de Nightscout cuyo formato sigue (la misma que anunciaba Juggluco): hay clientes que la comprueban
-    let mut out = json!({ "version": "14.2.6", "apiVersion": "3.0.3-alpha", "srvDate": Utc::now().timestamp_millis() });
-    if with_permissions {
-        out["apiPermissions"] = json!({ "devicestatus": "r", "entries": "r", "treatments": "r" });
-    }
-    out
-}
-
-fn trend_number(direction: &str) -> u8 {
-    match direction {
-        "DoubleUp" => 1,
-        "SingleUp" => 2,
-        "FortyFiveUp" => 3,
-        "Flat" => 4,
-        "FortyFiveDown" => 5,
-        "SingleDown" => 6,
-        "DoubleDown" => 7,
-        _ => 0,
-    }
-}
-
-fn trend_arrow(direction: &str) -> &'static str {
-    ["-", "⇈", "↑", "↗", "→", "↘", "↓", "⇊"][usize::from(trend_number(direction))]
-}
-
-/// Cambio en unos 5 minutos. Si la anterior está más lejos, se reparte como hace Nightscout.
-fn change(latest: &GlucoseReading, before: &GlucoseReading) -> (i32, i32, bool) {
-    let absolute = latest.sgv_mgdl - before.sgv_mgdl;
-    let minutes = (latest.timestamp_ms - before.timestamp_ms) as f64 / 60_000.0;
-    let interpolated = minutes > 9.0;
-    let mgdl = if interpolated { (f64::from(absolute) / minutes * 5.0).round() as i32 } else { absolute };
-    (absolute, mgdl, interpolated)
-}
-
-/// Lo que leen las esferas de reloj hechas para Pebble, Garmin o Fitbit.
-fn pebble(data: &SharedServerData, params: &Params) -> Result<Value, String> {
-    let mmol = params.get("units") == Some("mmol");
-    let count = params.limit("count", 1, MAX_COUNT)?;
-    let store = shown_readings(data);
-    let bgs: Vec<_> = store
-        .iter()
-        .rev()
-        .take(count)
-        .enumerate()
-        .map(|(i, r)| {
-            let sgv = if mmol { format!("{:.1}", mgdl_to_mmol(r.sgv_mgdl)) } else { r.sgv_mgdl.to_string() };
-            let mut item = json!({ "sgv": sgv, "trend": trend_number(&r.direction), "direction": r.direction, "datetime": r.timestamp_ms });
-            if i == 0 {
-                let delta = reading_minutes_before(&store, r).map_or(0, |b| change(r, b).1);
-                item["bgdelta"] = if mmol { json!(format!("{:.1}", mgdl_to_mmol(delta))) } else { json!(delta) };
-            }
-            item
-        })
-        .collect();
-    Ok(json!({ "status": [{ "now": Utc::now().timestamp_millis() }], "bgs": bgs, "cals": [] }))
-}
-
-/// `bgnow`, `delta`, `direction` y `buckets`; todas o solo las de `names`, separadas por comas.
-fn properties(data: &SharedServerData, names: &str) -> Value {
-    let names = percent_decode(names);
-    let wants = |name: &str| names.is_empty() || names.split(',').any(|n| n.trim() == name);
-    let store = shown_readings(data);
-    let mut out = json!({});
-    let Some(latest) = store.last() else {
-        return out;
-    };
-    let group = |r: &GlucoseReading| json!({ "mean": r.sgv_mgdl, "last": r.sgv_mgdl, "mills": r.timestamp_ms, "sgvs": [sgv(r)] });
-    if wants("bgnow") {
-        out["bgnow"] = group(latest);
-    }
-    if wants("direction") {
-        out["direction"] = json!({ "display": null, "value": latest.direction, "label": trend_arrow(&latest.direction) });
-    }
-    if let Some(before) = reading_minutes_before(&store, latest).filter(|_| wants("delta")) {
-        let (absolute, mgdl, interpolated) = change(latest, before);
-        out["delta"] = json!({
-            "absolute": absolute,
-            "elapsedMins": (latest.timestamp_ms - before.timestamp_ms) as f64 / 60_000.0,
-            "interpolated": interpolated,
-            "mean5MinsAgo": latest.sgv_mgdl - mgdl,
-            "times": { "recent": latest.timestamp_ms, "previous": before.timestamp_ms },
-            "mgdl": mgdl,
-            "scaled": mgdl,
-            "display": format!("{mgdl:+}"),
-            "previous": group(before)
-        });
-    }
-    if wants("buckets") {
-        out["buckets"] = (0..4).map(|i| bucket(&store, latest, i)).collect();
-    }
-    out
-}
-
-fn bucket(store: &[GlucoseReading], latest: &GlucoseReading, index: i64) -> Value {
-    let to = latest.timestamp_ms - index * 5 * 60_000 + 150_000;
-    let from = to - 5 * 60_000;
-    let end = store.partition_point(|r| r.timestamp_ms < to);
-    let inside: Vec<_> =
-        store[..end].iter().rev().take_while(|r| r.timestamp_ms >= from).filter(|r| r.sensor_id == latest.sensor_id).collect();
-    let mut out = json!({ "index": index, "fromMills": from, "toMills": to, "sgvs": inside.iter().map(|r| sgv(r)).collect::<Vec<_>>() });
-    match inside.first() {
-        Some(last) => {
-            out["mean"] = json!(inside.iter().map(|r| f64::from(r.sgv_mgdl)).sum::<f64>() / inside.len() as f64);
-            out["last"] = json!(last.sgv_mgdl);
-            out["mills"] = json!(last.timestamp_ms);
-        }
-        None => out["isEmpty"] = json!(true),
-    }
-    out
-}
-
-fn sgv(r: &GlucoseReading) -> Value {
-    json!({
-        "_id": r.id,
-        "mgdl": r.sgv_mgdl,
-        "mills": r.timestamp_ms,
-        "device": if r.sensor_id.is_empty() { "Nivela" } else { &r.sensor_id },
-        "direction": r.direction,
-        "type": "sgv",
-        "scaled": r.sgv_mgdl
-    })
-}
-
 #[cfg(test)]
 mod tests {
     use std::sync::Arc;
 
+    use serde_json::json;
+
     use super::super::tests::{http_req, pair_node, serve};
     use super::super::upsert_readings_inner;
     use super::*;
+    use nivela_glucose::nightscout::iso;
 
     const T: i64 = 1_798_700_000_000;
 
@@ -756,14 +331,5 @@ mod tests {
         }
         assert_eq!(get(port, "/api/v2/properties"), json!({}));
         assert_eq!(get(port, "/pebble")["bgs"], json!([]));
-    }
-
-    #[test]
-    fn dates_are_read_in_every_form_clients_send() {
-        for text in ["1798700000000", "1798700000", "2026-12-31T06:53:20.000Z", "2026-12-31T06:53:20", "2026-12-31T00:53:20-06:00", "2026-12-31T00:53:20-0600"] {
-            assert_eq!(parse_time(text), Some(T), "{text}");
-        }
-        assert_eq!(parse_time("2026-12-31").map(iso).as_deref(), Some("2026-12-31T00:00:00.000Z"));
-        assert_eq!(parse_time("ayer"), None);
     }
 }
