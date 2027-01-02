@@ -1,7 +1,7 @@
 [package]
 name = "nivela-mesh-esp32"
 # La misma que mesh/Cargo.toml: la web la compara con la última versión publicada
-version = "0.2.6"
+version = "0.2.7"
 edition = "2021"
 license = "GPL-3.0-or-later"
 description = "Nivela Mesh node firmware for ESP32, built on the shared nivela-core mesh module"

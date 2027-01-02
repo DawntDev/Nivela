@@ -1,6 +1,6 @@
 [package]
 name = "nivela-mesh"
-version = "0.2.6"
+version = "0.2.7"
 edition = "2021"
 license = "GPL-3.0-or-later"
 description = "Nivela lightweight multi-sensor BLE passive scanner, Wi-Fi/LAN relay, and GATT leader-handoff mesh node"
