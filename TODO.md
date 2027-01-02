@@ -17,7 +17,7 @@
 | **Núcleo compartido (protocolos + métricas)** | `core/` | ✅ `nivela-core` (Rust + UniFFI Kotlin/Swift, **13 familias CGM portadas** + **servidor HTTP embebido en Rust**, cross-compilado a `arm64-v8a` y enlazado en `app/`) | **Rust (`nivela-core`) + UniFFI** | Modelos, deduplicación, métricas TIR/GMI/AGP, servidor embebido sin servidor propio y drivers BLE portados. Reutilizable en `back/`, Android, iOS, Linux y ESP32. |
 | **App móvil Android** | `app/` | ✅ `com.dawnt.nivela` en uso diario real (UI **100 % Nivela**: fuente de verdad clara, onboarding sensor-primero, QR embebido + dashboard web `:17580`, alimentos por país + OCR con *diff*, alarmas DND que abren la app, widgets `2×1`/`4×2`). Detrás de `NivelaBridge.kt` sigue el motor BLE/C++ heredado (~35–40 % pendiente de corte en Fase 4.5) | **Kotlin + Jetpack Compose + `nivela-core` (Rust)** *(corte final BLE/storage en Fase 4.5)* | Conserva todos los sensores hoy y permite sustituir el motor BLE/almacenamiento detrás de `NivelaBridge.kt` sin perder lecturas. |
 | **App móvil iOS (futuro)** | `ios/` | Hoy: **Nivela Web (PWA)** | **Swift + SwiftUI + `nivela-core` (Rust vía UniFFI)** | Mismo core BLE/cripto que Android sin duplicar lógica. |
-| **Nodos Mesh domésticos** | `mesh/` | ✅ Binarios nativos (`mesh-v0.2.6` en GitHub Releases: Windows `.exe`, Linux x86_64/ARM64, macOS, Android `.apk` y firmware para ESP32) | **Rust (`zbus`/BlueZ en Linux/Pi, `btleplug` en Windows/macOS, `esp-rs` en ESP32) + Kotlin (Android)** | PCs, laptops, Raspberry Pi, teléfonos Android viejos o ESP32 por toda la casa escuchando BLE y haciendo *relay* por Wi-Fi al backend central con deduplicación. |
+| **Nodos Mesh domésticos** | `mesh/` | ✅ Binarios nativos (`mesh-v0.2.7` en GitHub Releases: Windows `.exe`, Linux x86_64/ARM64, macOS, Android `.apk` y firmware para ESP32) | **Rust (`zbus`/BlueZ en Linux/Pi, `btleplug` en Windows/macOS, `esp-rs` en ESP32) + Kotlin (Android)** | PCs, laptops, Raspberry Pi, teléfonos Android viejos o ESP32 por toda la casa escuchando BLE y haciendo *relay* por Wi-Fi al backend central con deduplicación. |
 
 ### Flujo de datos objetivo
 
@@ -109,7 +109,7 @@
   - [x] Linux probado con Bluetooth real: volvió a oír con la escucha parada a propósito y también cuando BlueZ no contestó al empezar.
   - [x] Android probado en emulador. Con la pantalla apagada solo entrega anuncios de sensores, así que entonces no manda el dato.
   - [ ] Ver «Sensor lejos» y «Bluetooth parado» en un Windows y un Android reales.
-- [ ] Publicar la Mesh 0.2.7 con todo lo anterior.
+- [x] Publicar la Mesh 0.2.7 con todo lo anterior.
 - [x] Actualizar a la 0.2.3 un Windows real con el botón **Actualizar**: volvió en línea y entrega lecturas.
 - [ ] Probar en equipos reales: que el nodo arranque solo al reiniciar Windows, que siga oyendo tras suspenderlo, y la actualización en un Mac.
 - [x] Nodo dedicado de bajo costo en **ESP32** (`mesh/esp32/`): lee el AiDEX X, guarda lecturas sin red y se actualiza a distancia. Publicado en la 0.2.6.
