@@ -24,10 +24,10 @@ const MODELS: Record<Model, { name: string; color: string }> = {
   el30: { name: 'NV-EL30', color: 'var(--chart-red)' },
 };
 
-const PAD = { left: 46, right: 14, top: 14, bottom: 26 };
+export const PAD = { left: 46, right: 14, top: 14, bottom: 26 };
 
 /** El ancho real de la gráfica: así las letras miden lo mismo en el teléfono y en la computadora. */
-function useWidth() {
+export function useWidth() {
   const ref = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(680);
   useEffect(() => {
@@ -40,9 +40,9 @@ function useWidth() {
   return [ref, width] as const;
 }
 
-const path = (points: [number, number][]) => points.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join('');
-const clamp = (v: number, low: number, high: number) => Math.min(high, Math.max(low, v));
-const number = (v: number, digits = 0) => v.toFixed(digits).replace('.', ',').replace('-', '−');
+export const path = (points: [number, number][]) => points.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join('');
+export const clamp = (v: number, low: number, high: number) => Math.min(high, Math.max(low, v));
+export const number = (v: number, digits = 0) => v.toFixed(digits).replace('.', ',').replace('-', '−');
 
 function Choices({ label, options, value, onChange }: { label: string; options: [string, string][]; value: string; onChange: (id: string) => void }) {
   return (
@@ -68,7 +68,7 @@ function Key({ color, dashed, area, children }: { color: string; dashed?: boolea
   );
 }
 
-function Moment({ value, min, max, step, text, onChange }: { value: number; min: number; max: number; step: number; text: string; onChange: (v: number) => void }) {
+export function Moment({ value, min, max, step, text, onChange }: { value: number; min: number; max: number; step: number; text: string; onChange: (v: number) => void }) {
   const id = useId();
   return (
     <div className="mt-3">
@@ -91,7 +91,7 @@ function Moment({ value, min, max, step, text, onChange }: { value: number; min:
 }
 
 /** Rayas horizontales con su cifra a la izquierda. */
-function Grid({ ticks, y, width, format = String }: { ticks: number[]; y: (v: number) => number; width: number; format?: (v: number) => string }) {
+export function Grid({ ticks, y, width, format = String }: { ticks: number[]; y: (v: number) => number; width: number; format?: (v: number) => string }) {
   return (
     <>
       {ticks.map((t) => (
@@ -306,8 +306,8 @@ const SCENES: Record<Model, Scene> = {
     ahead: 30,
     limit: 70,
     cases: {
-      fast: { name: 'Bajada rápida', note: 'NV-EL30 cruza el límite y bajas 3 mg/dL por minuto o más: la alarma suena.', now: 90 },
-      slow: { name: 'Bajada lenta', note: 'NV-EL30 también cruza el límite, pero bajas despacio: la alarma no suena.', now: 130 },
+      fast: { name: 'Bajada rápida', note: 'NV-EL30 cruza el límite y bajas más de 1 mg/dL por minuto: la alarma suena.', now: 90 },
+      slow: { name: 'Bajada lenta', note: 'NV-EL30 también cruza el límite, pero bajas menos de 1 por minuto: la alarma no suena.', now: 130 },
       above: { name: 'Rápida, pero desde 260', note: 'Baja igual de rápido que la primera, pero en 30 minutos no llegaría al límite: no suena.', now: 90 },
       stops: { name: 'Se detiene sola', note: 'La alarma suena y la bajada se detiene poco antes del límite. Es el precio de avisar con tiempo.', now: 90 },
     },

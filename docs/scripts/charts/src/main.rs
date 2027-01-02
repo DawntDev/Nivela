@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Writes the data behind the charts of `src/pages/modelos.astro`. The readings are made up; the arrows and forecasts
-//! come from the real code. After changing a formula, from `docs/scripts/charts/`:
+//! Writes the data behind the charts of `src/pages/modelos.astro`. The readings are made up, except for `real.json`: nights
+//! and mornings of someone who uses Nivela and agreed to show them, without dates. The arrows and forecasts come from the
+//! real code. After changing a formula, from `docs/scripts/charts/`:
 //!
 //! ```sh
 //! cargo run > ../../src/data/models.json
+//! cargo run -- alarms > ../../src/data/alarms.json
 //! ```
 
 use nivela_glucose::forecast::{arrow_rates, forecast, trend, ForecastPoint, ForecastReading, Personal};
+use nivela_glucose::{pace, PaceLimits};
 use serde_json::{json, Value};
 
 const MIN: i64 = 60_000;
@@ -63,11 +66,56 @@ fn now_rate(all: &[ForecastReading], i: usize) -> Option<f64> {
     (minutes <= 16.0).then(|| (all[i].mgdl - before.mgdl) / minutes)
 }
 
-/// «Baja en camino» with its limit at 70, as in `conditions` of `Alarms.kt`.
+/// The limits the app starts with.
+const LIMITS: PaceLimits = PaceLimits { urgent: 54.0, low: 70.0, high: 250.0 };
+
+/// «Baja en camino», as in `conditions` of `Alarms.kt`.
 fn rings(all: &[ForecastReading]) -> bool {
-    let last = all[all.len() - 1].mgdl;
-    let ahead = trend(all).iter().rev().take(2).map(|p| p.mgdl).fold(f64::INFINITY, f64::min);
-    last >= 70.0 && ahead < 70.0 && last - ahead >= 5.0 && now_rate(all, all.len() - 1).is_some_and(|r| r <= -3.0)
+    all[all.len() - 1].mgdl >= LIMITS.low && pace(all, &LIMITS).is_some_and(|p| p.down.coming)
+}
+
+/// What the alarms look at on every reading: minute, mg/dL, change per minute over five minutes, NV-T, and the lowest and
+/// highest that NV-EL30 expects in half an hour. `src/lib/alarms.ts` turns it into alarms with the limits the reader picks.
+fn alarms(all: &[ForecastReading]) -> Value {
+    let rates = arrow_rates(all);
+    let rows: Vec<Value> = (0..all.len())
+        .filter(|&i| minute(all[i].time_ms) >= 0)
+        .map(|i| {
+            let now = all[i].mgdl;
+            let ahead: Vec<f64> = trend(&all[..=i]).iter().rev().take(2).map(|p| p.mgdl).collect();
+            let edge = |pick: fn(f64, f64) -> f64| round(ahead.iter().copied().fold(now, pick), 1);
+            json!([
+                minute(all[i].time_ms), now, now_rate(all, i).map(|r| round(r, 2)), rates[i].map(|r| round(r, 3)), edge(f64::min), edge(f64::max),
+            ])
+        })
+        .collect();
+    json!(rows)
+}
+
+fn alarm_scenes() -> Value {
+    let real: serde_json::Map<String, Value> = serde_json::from_str(include_str!("real.json")).expect("valid real.json");
+    let mut scenes: serde_json::Map<String, Value> = real
+        .iter()
+        .map(|(id, rows)| {
+            let number = |v: &Value| v.as_f64().expect("a number");
+            let rows = rows.as_array().expect("readings");
+            let all: Vec<ForecastReading> =
+                rows.iter().map(|r| ForecastReading { time_ms: START + number(&r[0]) as i64 * MIN, mgdl: number(&r[1]) }).collect();
+            (id.clone(), alarms(&all))
+        })
+        .collect();
+    let mut add = |id: &str, to: i64, value: &dyn Fn(f64) -> f64| scenes.insert(id.into(), alarms(&readings(-90, to, 1, value)));
+    add("fast", 150, &|m| 152.0 - 106.0 * step(m, 48.0, 10.0) + 72.0 * step(m, 100.0, 8.0));
+    add("slow", 180, &|m| 112.0 - 60.0 * step(m, 75.0, 22.0));
+    add("false", 120, &|m| 130.0 - 50.0 * step(m, 42.0, 8.0));
+    add("low", 180, &|m| 96.0 - 31.0 * step(m, 28.0, 8.0));
+    add("urgent", 180, &|m| 96.0 - 47.0 * step(m, 32.0, 9.0));
+    add("meal", 260, &|m| 125.0 + 165.0 * step(m, 52.0, 10.0) - 150.0 * step(m, 180.0, 18.0));
+    add("high", 330, &|m| 190.0 + 95.0 * step(m, 42.0, 13.0));
+    let mut gap = readings(-90, 120, 1, |m| 122.0 + 10.0 * (m / 31.0).sin());
+    gap.retain(|r| !(25..=78).contains(&minute(r.time_ms)));
+    scenes.insert("gap".into(), alarms(&gap));
+    json!(scenes)
 }
 
 fn arrow(name: &str, all: &[ForecastReading], from: i64) -> Value {
@@ -114,6 +162,10 @@ fn variant(name: &str, usual: f64, path: impl Fn(f64) -> f64) -> Value {
 }
 
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("alarms") {
+        return println!("{}", alarm_scenes());
+    }
+
     // A sensor that reports every minute
     let bump = readings(-120, 75, 1, |m| 150.0 - 19.0 * hill(m, 31.0, 4.5) + 9.0 * hill(m, 41.0, 4.0));
     let meal = readings(-120, 75, 1, |m| 112.0 + 88.0 * step(m, 38.0, 8.0));

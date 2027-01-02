@@ -134,10 +134,11 @@
   - [x] Separación estricta de 3 niveles de permisos en `back/`: Admin maestro (`NIVELA_API_SECRET`), Nodos Mesh (`role == "mesh-node"`) y Teléfonos vinculados (`role == "phone"`, solo lectura + lecturas/eventos; no pueden invitar dispositivos ni modificar nodos Mesh). Con `role == "phone-admin"`, que se elige al vincular y se puede revocar, sí pueden.
 - [ ] **Pendientes operativos de Fase 4:**
   - [ ] Verificar reconexión automática tras reinicio del teléfono (`BOOT_COMPLETED`) en `com.dawnt.nivela`.
-  - [ ] **Mejorar las alarmas de glucosa** (`domain/Alarms.kt`, `alarm/NivelaAlarmEngine.kt`):
+  - [ ] **Mejorar las alarmas de glucosa** (`core/glucose/src/alarms.rs`, `domain/Alarms.kt`, `alarm/NivelaAlarmEngine.kt`):
     - [x] Margen de 5 mg/dL para rearmarlas: 69 → 70 → 69 suena una sola vez.
     - [x] Alarma «Alta» (180): suena al pasar y se repite cada 30 a 120 minutos. Viene apagada. También en la web.
     - [x] Límites que se pueden cambiar, en una pantalla propia dentro de Ajustes.
+    - [x] Las repeticiones siguen el ritmo de la glucosa y se callan cuando ya va de vuelta. La app, la web y el servidor deciden con el mismo código en Rust.
     - [x] Probar una alarma real en el teléfono con No molestar.
     - [ ] Probar una alarma real con la app cerrada y que se abra sola.
   - [ ] Validar en uso diario los widgets y la lectura de etiquetas de alimentos con la cámara.

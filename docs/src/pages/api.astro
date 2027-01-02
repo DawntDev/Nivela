@@ -71,7 +71,7 @@ const routes = [
   ['Avisos Web Push', [
     ['GET', '/api/nivela/push/vapid-key', 'Clave pública VAPID para suscribir el navegador.', 'Lectura'],
     ['POST · DELETE', '/api/nivela/push/subscribe', 'Crear o quitar una suscripción de avisos (también <code>POST /push/unsubscribe</code>).', 'Lectura'],
-    ['POST', '/api/nivela/push/snooze · test', 'Posponer un aviso o enviar uno de prueba.', 'Lectura'],
+    ['POST', '/api/nivela/push/snooze · test', 'Silenciar una alarma o enviar una de prueba.', 'Lectura'],
     ['GET', '/api/nivela/push/subscriptions', 'Listar navegadores suscritos.', 'Administrador'],
   ]],
 ] as [string, string[][]][];

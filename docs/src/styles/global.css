@@ -504,6 +504,251 @@
   }
 }
 
+/* ---------- Prueba de alarmas ---------- */
+.alarm-Urgent { --alarm: #3d74ff; --alarm-ink: #ffffff; }
+.alarm-Low { --alarm: #7fdcff; }
+.alarm-Forecast { --alarm: #d79bff; }
+.alarm-Elevated { --alarm: #ffc24d; }
+.alarm-High { --alarm: #ff6b5e; }
+.alarm-Falling, .alarm-Rising { --alarm: #7be0b0; }
+.alarm-Lost { --alarm: #c3cbe8; }
+
+.alarm-mark circle {
+  fill: var(--alarm);
+  stroke: #0c1452;
+  stroke-width: 1.25;
+}
+
+.alarm-mark path {
+  fill: none;
+  stroke: var(--alarm-ink, #0c1452);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.alarm-sound {
+  fill: none;
+  stroke: var(--alarm);
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.alarm-pause,
+.alarm-pause-key {
+  fill: #050a28;
+  background-color: #050a28;
+  opacity: 0.55;
+}
+
+.alarm-pause-key {
+  width: 1.25rem;
+  height: 1rem;
+  border-radius: 4px;
+}
+
+.dark :is(.alarm-pause, .alarm-pause-key) {
+  fill: #01030d;
+  background-color: #01030d;
+  opacity: 0.7;
+}
+
+.alarm-pause-text {
+  font-size: 12px;
+  font-weight: 600;
+  fill: #ffffff;
+}
+
+.alarm-status {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  margin-top: 0.5rem;
+  padding: 0.85rem 1rem;
+  border-radius: 20px;
+  background-color: var(--surface-subtle);
+  color: var(--muted);
+}
+
+.alarm-status svg {
+  flex-shrink: 0;
+}
+
+.chart .alarm-status p {
+  max-width: none;
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+.alarm-status :is(strong, span) {
+  display: block;
+}
+
+.alarm-status strong {
+  font-size: 1.0625rem;
+  color: var(--ink);
+}
+
+.alarm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.75rem;
+}
+
+.alarm-actions button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.alarm-actions label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  font-size: 0.875rem;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.alarm-actions input {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--accent);
+}
+
+.alarm-settings-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 1.5rem;
+}
+
+.chart .alarm-settings-head p {
+  margin: 0;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.alarm-settings-head button {
+  min-height: 2.5rem;
+  padding: 0 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.alarm-settings-head button:disabled {
+  visibility: hidden;
+}
+
+.alarm-settings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 0 1.75rem;
+}
+
+.alarm-setting {
+  padding: 0.35rem 0 0.5rem;
+  border-top: 1px solid var(--border);
+}
+
+.alarm-setting > button {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 3.25rem;
+  text-align: left;
+}
+
+.alarm-setting :is(strong, small) {
+  display: block;
+  line-height: 1.35;
+}
+
+.alarm-setting strong {
+  font-size: 0.9375rem;
+  color: var(--ink);
+}
+
+.alarm-setting small {
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+.alarm-switch {
+  position: relative;
+  width: 2.75rem;
+  height: 1.6rem;
+  flex-shrink: 0;
+  border: 2px solid var(--muted);
+  border-radius: 999px;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+.alarm-switch::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0.2rem;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  background-color: var(--muted);
+  transform: translateY(-50%);
+  transition: transform 160ms ease, background-color 160ms ease;
+}
+
+[aria-checked='true'] > .alarm-switch {
+  border-color: var(--accent);
+  background-color: var(--accent);
+}
+
+[aria-checked='true'] > .alarm-switch::after {
+  background-color: var(--on-accent);
+  transform: translate(1.05rem, -50%);
+}
+
+.alarm-limit {
+  display: block;
+  width: 100%;
+  height: 2rem;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.alarm-every {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.alarm-every button {
+  flex: 1;
+  min-height: 2.5rem;
+  border-radius: 14px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  background-color: var(--surface-subtle);
+  color: var(--ink);
+}
+
+.alarm-every button[aria-pressed='true'] {
+  background-color: var(--accent);
+  color: var(--on-accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .alarm-switch,
+  .alarm-switch::after {
+    transition: none;
+  }
+}
+
 /* ---------- Comandos explicados ---------- */
 .code-block {
   margin: 1.25rem 0;

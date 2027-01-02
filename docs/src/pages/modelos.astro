@@ -1,6 +1,7 @@
 ---
 import DocsLayout from '../layouts/DocsLayout.astro';
 import Note from '../components/Note.astro';
+import { AlarmPlayground } from '../components/AlarmPlayground';
 import { ArrowChart, ForecastChart, VariantChart, WeightChart } from '../components/ModelCharts';
 import { REPO } from '../data/versions';
 
@@ -11,6 +12,7 @@ const headings = [
   { id: 'nv-g30', label: 'NV-G30: tu glucosa en 30 minutos' },
   { id: 'nv-g120', label: 'NV-G120: con tu historial' },
   { id: 'nv-el30', label: 'NV-EL30: la alarma de baja' },
+  { id: 'alarmas', label: 'Prueba las alarmas' },
   { id: 'aciertos', label: 'Cuánto aciertan' },
   { id: 'limites', label: 'Qué no saben' },
   { id: 'preguntas', label: 'Preguntas' },
@@ -213,17 +215,62 @@ const decimal = (v: number) => v.toFixed(1).replace('.', ',');
   </p>
   <ForecastChart client:visible model="el30" />
   <h3>Cuándo suena</h3>
-  <p>Tienen que cumplirse las cuatro:</p>
+  <p>Tienen que cumplirse las cuatro, en dos lecturas seguidas:</p>
   <ul>
     <li>Todavía no estás por debajo de tu límite de baja. Si ya lo estás, suena la alarma «Baja».</li>
     <li>NV-EL30 te pone por debajo de ese límite entre los 25 y los 30 minutos.</li>
     <li>Son al menos 5 mg/dL menos que ahora.</li>
-    <li>Bajas 3 mg/dL por minuto o más en este momento.</li>
+    <li>Bajas 1 mg/dL por minuto o más, comparando con hace 5 minutos.</li>
   </ul>
   <p>
-    La última hace falta porque NV-EL30 exagera: de cada 5 veces que se pone por debajo de 70, solo 1 se cumple a los 30
-    minutos. Con ella no avisa por bajadas lentas, que muchas veces se detienen solas. Mientras suena, no se calla porque la
-    bajada afloje un momento. <a href="/app#alarmas">Todas las alarmas</a>.
+    Si vas más despacio no avisa antes de tiempo, porque muchas de esas bajadas se detienen solas. Si no se detiene, suena
+    «Baja» al cruzar tu límite.
+  </p>
+
+  <h2 id="alarmas">Prueba las alarmas</h2>
+  <p>
+    Elige un ejemplo y toca <strong>Reproducir</strong>. Cuando suene una alarma, silénciala o deja que siga, y mira qué cambia
+    después. Abajo puedes encender y apagar alarmas y mover sus límites, como en la app.
+  </p>
+  <AlarmPlayground client:visible />
+
+  <h3>Cada cuánto se repite</h3>
+  <p>Depende de si vas a peor, no solo de tu cifra. Así se repite mientras nadie la silencie:</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Qué está pasando</th><th>Cuándo vuelve a sonar</th></tr></thead>
+      <tbody>
+        <tr><th>Vas hacia una muy baja</th><td>De 15 a 3 minutos, cada vez más seguido conforme te acercas</td></tr>
+        <tr><th>Baja, pero estable</th><td>No se repite. Suena otra vez si bajas 10 más o si empiezas a bajar</td></tr>
+        <tr><th>Muy baja, pero estable</th><td>Cada 30 minutos, o si bajas 5 más</td></tr>
+        <tr><th>Muy alta y subiendo</th><td>Cada hora</td></tr>
+        <tr><th>Muy alta, pero estable</th><td>Cada 2 horas, o si subes 50 más</td></tr>
+        <tr><th>Ya vas de vuelta a tu rango</th><td>No se repite</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>
+    Mientras bajas, la espera es <strong>un tercio de lo que tardarías en llegar a tu límite de muy baja</strong> al ritmo de la
+    flecha. Si estás a 27 minutos, suena en 9; si estás a 9, en 3. Por debajo de ese límite, cada 3 minutos si bajas rápido.
+  </p>
+  <p>
+    Al cruzar un límite suena hasta 10 minutos. Los avisos de «Baja en camino» y las repeticiones duran 1 minuto, salvo los de
+    «Muy baja», que siempre duran 10. Si faltan lecturas para saber hacia dónde vas, descansa 5 minutos y suena de nuevo.
+  </p>
+  <h3>Por qué silenciar son siempre 15 minutos</h3>
+  <p>
+    Las repeticiones son para cuando nadie responde. <strong>Silenciar significa que ya lo atendiste</strong>: comiste algo, te
+    pusiste insulina o decidiste esperar. Una baja no se corrige en 3 minutos, así que repetir la alarma a ese ritmo solo
+    molestaría. Por eso hay un solo botón y no uno para detenerla y otro para pausarla.
+  </p>
+  <p>
+    La pausa no tapa algo peor. Si silencias «Baja en camino» y cruzas el límite, suena «Baja». Si silencias «Baja», suena al
+    bajar 10 más o al llegar a «Muy baja», y esta, al bajar 5 más. «Alta» descansa lo que hayas elegido.
+  </p>
+  <h3>Por qué hacia arriba es más lenta</h3>
+  <p>
+    La insulina tarda en hacer efecto. Si la alarma insistiera cada pocos minutos, sería fácil ponerse una dosis de más y
+    acabar en una baja.
   </p>
 
   <h2 id="aciertos">Cuánto aciertan</h2>
@@ -338,6 +385,7 @@ const decimal = (v: number) => v.toFixed(1).replace('.', ',');
   <h2 id="codigo">Código y datos</h2>
   <ul>
     <li><a href={`${engine}/engine.rs`}>engine.rs</a>: NV-T, NV-G30 y NV-EL30.</li>
+    <li><a href={`${REPO}/blob/master/core/glucose/src/pace.rs`}>pace.rs</a>: cada cuánto se repiten las alarmas.</li>
     <li><a href={`${engine}/personal.rs`}>personal.rs</a>: NV-G120.</li>
     <li><a href={`${REPO}/tree/master/docs/scripts/charts`}>docs/scripts/charts</a>: genera las gráficas de esta página. Las lecturas son inventadas, pero lo que dice cada cálculo sale del código real.</li>
   </ul>
