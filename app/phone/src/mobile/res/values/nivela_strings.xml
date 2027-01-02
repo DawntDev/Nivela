@@ -263,8 +263,8 @@
     <string name="nivela_mesh_update_failed">Couldn’t update. It keeps running the same version.</string>
     <string name="nivela_alarms">Alarms</string>
     <string name="nivela_alarms_note">They sound even in silent mode or Do Not Disturb.</string>
-    <string name="nivela_alarms_ready">Alarms ready to sound</string>
-    <string name="nivela_alarms_ready_note">Permissions are in order. Run a test now and then.</string>
+    <string name="nivela_alarms_ready">Ready to ring</string>
+    <string name="nivela_alarms_ready_note">Permissions are in order</string>
     <string name="nivela_alarm_urgent">Very low</string>
     <string name="nivela_alarm_low">Low</string>
     <string name="nivela_alarm_high">Very high</string>
@@ -277,6 +277,7 @@
     <string name="nivela_every_hour_long">1 hour</string>
     <string name="nivela_every_hour_half">1 h 30</string>
     <string name="nivela_every_two">2 hours</string>
+    <string name="nivela_alarms_setup">Set up alarms</string>
     <string name="nivela_alarms_menu">Limits, other alerts and sound</string>
     <string name="nivela_alarms_glucose">Glucose</string>
     <string name="nivela_alarms_other">Other alerts</string>

@@ -107,7 +107,8 @@ fun SettingsSheet(ui: NivelaUi, state: DashboardState, nav: Nav, actions: Nivela
     )
     val found = remember(query, config) { searchSettings(query) { context.getString(it) } } - hidden
     SearchField(query, { query = it })
-    if (!searching) Summary(ui, actions)
+    // Solo si algo impide que suenen. Lo demás lo dice la tarjeta de Alarmas
+    if (!searching && missing(ui, actions).any { it.blocks }) Summary(ui, actions)
     if (found.isEmpty()) Text(
         stringResource(R.string.nivela_search_none, query.trim()), NivelaType.body, NivelaTheme.colors.muted,
         Modifier.padding(horizontal = 4.dp, vertical = 12.dp).semantics { liveRegion = LiveRegionMode.Polite },
@@ -115,10 +116,10 @@ fun SettingsSheet(ui: NivelaUi, state: DashboardState, nav: Nav, actions: Nivela
     // El teclado, el foco y lo desplegado no se mezclan entre grupos aunque aparezcan y desaparezcan
     for (group in SettingGroup.entries) if (found.any { it.group == group }) key(group) {
         when (group) {
-            // Su menú va en otra hoja; al buscar, cada ajuste sale aquí mismo
-            SettingGroup.Alarms -> if (searching) Section(R.string.nivela_alarms, R.string.nivela_alarms_note) { AlarmSettings(ui, state.unit, nav, actions, found) } else RowsCard({
-                OpenRow(R.drawable.nivela_ic_bell, stringResource(R.string.nivela_alarms), stringResource(R.string.nivela_alarms_menu), { nav.show(Sheet.Alarms) })
-            })
+            // Los ajustes van en su propia pantalla; al buscar, cada uno sale aquí mismo
+            SettingGroup.Alarms -> Section(R.string.nivela_alarms, if (searching) R.string.nivela_alarms_note else R.string.nivela_alarms_menu) {
+                if (searching) AlarmSettings(ui, state.unit, nav, actions, found) else AlarmsCard(ui, state.unit, nav, actions)
+            }
             SettingGroup.Foods -> Section(R.string.nivela_foods, R.string.nivela_foods_note) { FoodCatalog(ui, actions, found) { nav.show(Sheet.Foods) } }
             SettingGroup.Units -> Units(ui, state, actions)
             SettingGroup.Appearance -> Appearance(ui.settings, state.unit, actions, found)
@@ -145,20 +146,21 @@ private fun Section(title: Int, note: Int, content: @Composable ColumnScope.() -
     }
 }
 
-internal class Missing(@param:StringRes val text: Int, @param:StringRes val button: Int, val fix: () -> Unit)
+/** Con [blocks], la alarma no se oiría o ni siquiera saldría. */
+internal class Missing(@param:StringRes val text: Int, @param:StringRes val button: Int, val blocks: Boolean = false, val fix: () -> Unit)
 
 /** Lo que impide que las alarmas suenen, lo más grave primero. */
 internal fun missing(ui: NivelaUi, actions: NivelaActions): List<Missing> = buildList {
     val fix = R.string.nivela_fix_now
-    if (!ui.settings.monitor) add(Missing(R.string.nivela_warn_monitor, R.string.nivela_monitor_on) { actions.update { it.copy(monitor = true) } })
+    if (!ui.settings.monitor) add(Missing(R.string.nivela_warn_monitor, R.string.nivela_monitor_on, blocks = true) { actions.update { it.copy(monitor = true) } })
     if (!ui.settings.alarms.urgent) {
         add(Missing(R.string.nivela_warn_urgent, R.string.nivela_urgent_on) { actions.update { it.copy(alarms = it.alarms.copy(urgent = true)) } })
     }
     for (problem in Problem.entries) if (problem in ui.problems) add(
         when (problem) {
-            Problem.Volume -> Missing(R.string.nivela_warn_volume, R.string.nivela_raise_volume) { actions.fix(problem) }
-            Problem.DndMutesAlarms -> Missing(R.string.nivela_warn_dnd_mutes, fix) { actions.fix(problem) }
-            Problem.Notifications -> Missing(R.string.nivela_warn_notifications, fix) { actions.fix(problem) }
+            Problem.Volume -> Missing(R.string.nivela_warn_volume, R.string.nivela_raise_volume, blocks = true) { actions.fix(problem) }
+            Problem.DndMutesAlarms -> Missing(R.string.nivela_warn_dnd_mutes, fix, blocks = true) { actions.fix(problem) }
+            Problem.Notifications -> Missing(R.string.nivela_warn_notifications, fix, blocks = true) { actions.fix(problem) }
             Problem.Dnd -> Missing(R.string.nivela_warn_dnd, fix) { actions.fix(problem) }
             Problem.FullScreen -> Missing(R.string.nivela_warn_full_screen, fix) { actions.fix(problem) }
             Problem.Battery -> Missing(R.string.nivela_warn_battery, fix) { actions.fix(problem) }
@@ -170,25 +172,41 @@ internal fun missing(ui: NivelaUi, actions: NivelaActions): List<Missing> = buil
 
 @Composable
 internal fun Summary(ui: NivelaUi, actions: NivelaActions) {
-    val colors = NivelaTheme.colors
     val missing = missing(ui, actions)
-    val ok = missing.isEmpty()
-    val ink = if (ok) colors.onAccent else WarnInk
-    Column(Modifier.fillMaxWidth().background(if (ok) colors.accent else WarnFill, CardShape).padding(18.dp)) {
+    val first = missing.firstOrNull() ?: return
+    Column(Modifier.fillMaxWidth().background(WarnFill, CardShape).padding(18.dp)) {
         Row {
-            Icon(if (ok) R.drawable.nivela_ic_bell else R.drawable.nivela_ic_warn, ink, size = 30.dp)
+            Icon(R.drawable.nivela_ic_warn, WarnInk, size = 30.dp)
             Column(Modifier.padding(start = 14.dp)) {
                 Text(
-                    if (ok) stringResource(R.string.nivela_alarms_ready) else pluralStringResource(R.plurals.nivela_missing, missing.size, missing.size),
-                    NivelaType.title.copy(fontSize = 21.sp, lineHeight = 26.sp), ink, Modifier.semantics { heading() },
+                    pluralStringResource(R.plurals.nivela_missing, missing.size, missing.size),
+                    NivelaType.title.copy(fontSize = 21.sp, lineHeight = 26.sp), WarnInk, Modifier.semantics { heading() },
                 )
-                Text(stringResource(missing.firstOrNull()?.text ?: R.string.nivela_alarms_ready_note), NivelaType.small, ink, Modifier.padding(top = 4.dp))
+                Text(stringResource(first.text), NivelaType.small, WarnInk, Modifier.padding(top = 4.dp))
             }
         }
-        missing.firstOrNull()?.let {
-            WideButton(stringResource(it.button), it.fix, Modifier.padding(top = 14.dp), background = WarnInk, ink = Color.White)
-        }
+        WideButton(stringResource(first.button), first.fix, Modifier.padding(top = 14.dp), background = WarnInk, ink = Color.White)
     }
+}
+
+/** Dónde empieza cada alarma, si van a sonar y el botón que abre sus ajustes. */
+@Composable
+private fun ColumnScope.AlarmsCard(ui: NivelaUi, unit: GlucoseUnit, nav: Nav, actions: NivelaActions) {
+    val colors = NivelaTheme.colors
+    val missing = missing(ui, actions)
+    val open = { nav.show(Sheet.Alarms) }
+    RowsCard(
+        { AlarmScale(ui.settings.alarms, unit, Modifier.padding(top = 12.dp, bottom = 16.dp)) },
+        // Si algo impide que suenen, ya lo dice el bloque amarillo de arriba
+        if (missing.any { it.blocks }) null else ({
+            if (missing.isEmpty()) SettingRow(R.drawable.nivela_ic_check, stringResource(R.string.nivela_alarms_ready), stringResource(R.string.nivela_alarms_ready_note), tint = colors.zones.inRange)
+            else OpenRow(
+                R.drawable.nivela_ic_warn, pluralStringResource(R.plurals.nivela_missing, missing.size, missing.size), stringResource(missing.first().text), open,
+                tint = colors.zones.high,
+            )
+        }),
+    )
+    WideButton(stringResource(R.string.nivela_alarms_setup), open, icon = R.drawable.nivela_ic_bell)
 }
 
 @Composable

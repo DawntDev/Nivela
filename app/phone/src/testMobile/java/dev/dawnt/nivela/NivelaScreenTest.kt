@@ -231,7 +231,7 @@ class NivelaScreenTest {
     private fun openShare() { rule.onNodeWithContentDescription(text(R.string.nivela_share_title)).performClick(); settle() }
     private fun openSettings() { rule.onNodeWithContentDescription(text(R.string.nivela_settings)).performClick(); settle() }
 
-    private fun openAlarms() { openSettings(); scrollAndTap(R.string.nivela_alarms) }
+    private fun openAlarms() { openSettings(); scrollAndTap(R.string.nivela_alarms_setup) }
     private fun scrollAndSwitch(id: Int) { rule.onNode(hasContentDescriptionExactly(text(id)) and isToggleable()).performScrollTo().performClick(); settle() }
 
     private fun show() {
@@ -861,7 +861,7 @@ class NivelaScreenTest {
         }
         openSettings()
         shoot("large-settings")
-        scrollAndTap(R.string.nivela_alarms)
+        scrollAndTap(R.string.nivela_alarms_setup)
         shoot("large-alarms")
         rule.onNodeWithText(text(R.string.nivela_test_alarm)).performScrollTo().assertIsDisplayed()
         shoot("large-settings-2")
@@ -1171,11 +1171,27 @@ class NivelaScreenTest {
         rule.onNodeWithContentDescription(text(R.string.nivela_search_clear)).performClick()
         settle()
         rule.onNodeWithText(text(R.string.nivela_units)).assertExists()
-        scrollAndTap(R.string.nivela_alarms)
+        scrollAndTap(R.string.nivela_alarms_setup)
         scrollAndTap(R.string.nivela_alarm_forecast)
         scrollAndTap(R.string.nivela_alarm_rate)
         assertEquals(true to true, ui.settings.alarms.forecast to ui.settings.alarms.rate)
         shoot("settings-alarms")
+    }
+
+    @Test
+    fun `el bloque amarillo solo sale si algo impide que suenen`() {
+        show()
+        openSettings()
+        rule.onNodeWithText(text(R.string.nivela_alarms_ready)).assertExists()
+        ui = ui.copy(problems = setOf(Problem.Battery))
+        settle()
+        rule.onNodeWithText(text(R.string.nivela_warn_battery)).assertExists()
+        rule.onNodeWithText(text(R.string.nivela_fix_now)).assertDoesNotExist()
+        ui = ui.copy(problems = setOf(Problem.Volume))
+        settle()
+        rule.onNodeWithText(text(R.string.nivela_raise_volume)).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.nivela_warn_volume)).assertExists() // una sola vez: con dos, falla
+        shoot("settings-blocked")
     }
 
     @Test

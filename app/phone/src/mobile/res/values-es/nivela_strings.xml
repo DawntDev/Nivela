@@ -263,8 +263,8 @@
     <string name="nivela_mesh_update_failed">No se pudo actualizar. Sigue con la misma versión.</string>
     <string name="nivela_alarms">Alarmas</string>
     <string name="nivela_alarms_note">Suenan aunque el teléfono esté en silencio o en No molestar.</string>
-    <string name="nivela_alarms_ready">Alarmas listas para sonar</string>
-    <string name="nivela_alarms_ready_note">Permisos en orden. Haz una prueba de vez en cuando.</string>
+    <string name="nivela_alarms_ready">Listas para sonar</string>
+    <string name="nivela_alarms_ready_note">Los permisos están en orden</string>
     <string name="nivela_alarm_urgent">Muy baja</string>
     <string name="nivela_alarm_low">Baja</string>
     <string name="nivela_alarm_high">Muy alta</string>
@@ -277,6 +277,7 @@
     <string name="nivela_every_hour_long">1 hora</string>
     <string name="nivela_every_hour_half">1 h 30</string>
     <string name="nivela_every_two">2 horas</string>
+    <string name="nivela_alarms_setup">Configurar alarmas</string>
     <string name="nivela_alarms_menu">Límites, otros avisos y cómo suena</string>
     <string name="nivela_alarms_glucose">Glucosa</string>
     <string name="nivela_alarms_other">Otros avisos</string>

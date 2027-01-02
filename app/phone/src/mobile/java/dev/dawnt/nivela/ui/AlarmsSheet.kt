@@ -90,7 +90,7 @@ import kotlin.math.roundToInt
 @Composable
 fun AlarmsSheet(ui: NivelaUi, state: DashboardState, nav: Nav, actions: NivelaActions) = SheetFrame(stringResource(R.string.nivela_alarms), nav, full = true) {
     if (missing(ui, actions).isNotEmpty()) Summary(ui, actions)
-    AlarmScale(ui.settings.alarms, state.unit)
+    Card { AlarmScale(ui.settings.alarms, state.unit) }
     AlarmSettings(ui, state.unit, nav, actions, remember { Setting.entries.filterTo(LinkedHashSet()) { it.group == SettingGroup.Alarms } }, titles = true)
 }
 
@@ -172,7 +172,7 @@ private fun at(mgdl: Int): Float = (ln(mgdl / SCALE_MIN) / ln(SCALE_MAX / SCALE_
 
 /** La barra de glucosa, con una campana donde empieza a sonar cada alarma encendida. */
 @Composable
-private fun AlarmScale(on: AlarmSwitches, unit: GlucoseUnit) {
+internal fun AlarmScale(on: AlarmSwitches, unit: GlucoseUnit, modifier: Modifier = Modifier) {
     val colors = NivelaTheme.colors
     val kinds = AlarmLimits.KINDS.filter(on::allows)
     val names = kinds.map { "${stringResource(it.short)} ${formatGlucose(on.limits[it].toDouble(), unit)}" }
@@ -185,28 +185,26 @@ private fun AlarmScale(on: AlarmSwitches, unit: GlucoseUnit) {
             else -> colors.zones.veryHigh
         }
     }
-    Card(Modifier.clearAndSetSemantics { contentDescription = spoken }) {
-        BoxWithConstraints(Modifier.fillMaxWidth().height(80.dp)) {
-            val width = maxWidth
-            Box(
-                Modifier.fillMaxWidth().padding(top = 62.dp).height(18.dp).clip(CircleShape).background(colors.surfaceSubtle).drawBehind {
-                    kinds.forEachIndexed { i, kind ->
-                        val low = kind == AlarmKind.Urgent || kind == AlarmKind.Low
-                        val from = if (!low) at(on.limits[kind]) else if (i == 0) 0f else at(on.limits[kinds[i - 1]])
-                        val to = if (low) at(on.limits[kind]) else kinds.getOrNull(i + 1)?.let { at(on.limits[it]) } ?: 1f
-                        drawRect(color(kind), Offset(from * size.width, 0f), Size((to - from) * size.width - if (to < 1f) 2.dp.toPx() else 0f, size.height))
-                    }
-                },
+    BoxWithConstraints(modifier.fillMaxWidth().height(80.dp).clearAndSetSemantics { contentDescription = spoken }) {
+        val width = maxWidth
+        Box(
+            Modifier.fillMaxWidth().padding(top = 62.dp).height(18.dp).clip(CircleShape).background(colors.surfaceSubtle).drawBehind {
+                kinds.forEachIndexed { i, kind ->
+                    val low = kind == AlarmKind.Urgent || kind == AlarmKind.Low
+                    val from = if (!low) at(on.limits[kind]) else if (i == 0) 0f else at(on.limits[kinds[i - 1]])
+                    val to = if (low) at(on.limits[kind]) else kinds.getOrNull(i + 1)?.let { at(on.limits[it]) } ?: 1f
+                    drawRect(color(kind), Offset(from * size.width, 0f), Size((to - from) * size.width - if (to < 1f) 2.dp.toPx() else 0f, size.height))
+                }
+            },
+        )
+        val scale = LocalDensity.current.fontScale
+        for (kind in kinds) Column(Modifier.offset(width * at(on.limits[kind]) - 24.dp).width(48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                formatGlucose(on.limits[kind].toDouble(), unit), NivelaType.smallStrong.copy(textAlign = TextAlign.Center, fontSize = (15 * minOf(scale, 1.2f) / scale).sp, lineHeight = (20 * minOf(scale, 1.1f) / scale).sp),
+                colors.ink, maxLines = 1,
             )
-            val scale = LocalDensity.current.fontScale
-            for (kind in kinds) Column(Modifier.offset(width * at(on.limits[kind]) - 24.dp).width(48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    formatGlucose(on.limits[kind].toDouble(), unit), NivelaType.smallStrong.copy(textAlign = TextAlign.Center, fontSize = (15 * minOf(scale, 1.2f) / scale).sp, lineHeight = (20 * minOf(scale, 1.1f) / scale).sp),
-                    colors.ink, maxLines = 1,
-                )
-                Box(Modifier.size(28.dp).background(color(kind), CircleShape), Alignment.Center) { Icon(R.drawable.nivela_ic_bell, colors.surface, size = 17.dp) }
-                Box(Modifier.width(3.dp).height(14.dp).background(color(kind)))
-            }
+            Box(Modifier.size(28.dp).background(color(kind), CircleShape), Alignment.Center) { Icon(R.drawable.nivela_ic_bell, colors.surface, size = 17.dp) }
+            Box(Modifier.width(3.dp).height(14.dp).background(color(kind)))
         }
     }
 }
