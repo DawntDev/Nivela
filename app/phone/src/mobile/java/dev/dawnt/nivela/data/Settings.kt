@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.net.URI
 import java.security.SecureRandom
+import tk.glucodata.BuildConfig
 
 enum class ThemeChoice { System, Electric, Midnight }
 
@@ -68,6 +69,8 @@ data class Settings(
     val clarityDiary: Boolean = false,
     /** Desde cuándo se suben. Se fija la primera vez que se enciende y ya no se mueve. */
     val claritySinceMs: Long = 0,
+    /** El motor nuevo trabaja a la vez que el de Juggluco y se comparan. Ver [EngineTrial]. */
+    val engineTrial: Boolean = BuildConfig.DEBUG,
 ) {
     /** Enciende o apaga la predicción con el historial. Al encenderla, se enciende también la de la gráfica. */
     fun learning(on: Boolean) = copy(personalForecast = on, forecast = forecast || on)
@@ -153,6 +156,7 @@ class SettingsStore(context: Context) {
             clarity = prefs.getBoolean("clarity", default.clarity),
             clarityDiary = prefs.getBoolean("clarity.diary", default.clarityDiary),
             claritySinceMs = prefs.getLong("clarity.since", default.claritySinceMs),
+            engineTrial = prefs.getBoolean("engine.trial", default.engineTrial),
         )
     }
 
@@ -193,6 +197,7 @@ class SettingsStore(context: Context) {
         putBoolean("clarity", s.clarity)
         putBoolean("clarity.diary", s.clarityDiary)
         putLong("clarity.since", s.claritySinceMs)
+        putBoolean("engine.trial", s.engineTrial)
         if (s.server == null) {
             remove("server.url")
             remove("server.secret")

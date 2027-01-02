@@ -714,4 +714,26 @@
     <string name="nivela_clarity_finishing">Connecting your account…</string>
     <string name="nivela_clarity_page_failed">Couldn’t open Dexcom’s page.</string>
     <string name="nivela_retry">Try again</string>
+
+    <!-- New engine in shadow mode -->
+    <string name="nivela_engine">New engine</string>
+    <string name="nivela_engine_note">Compare it with the one you use, without changing anything</string>
+    <string name="nivela_engine_intro">The new engine reads the sensor alongside the current one and the two are compared. Your readings and alarms still come from the current one.</string>
+    <string name="nivela_engine_compare">Compare both engines</string>
+    <string name="nivela_engine_compare_note">With AiDEX X, LinX and Lumi. For other sensors it only copies the readings</string>
+    <string name="nivela_engine_copy">Copied readings</string>
+    <string name="nivela_engine_copy_count">%1$s in total</string>
+    <string name="nivela_engine_readings">Sensor readings</string>
+    <string name="nivela_engine_answers">Replies to the sensor</string>
+    <plurals name="nivela_engine_same">
+        <item quantity="one">%1$s matches</item>
+        <item quantity="other">%1$s match</item>
+    </plurals>
+    <plurals name="nivela_engine_different">
+        <item quantity="one">%1$s differs</item>
+        <item quantity="other">%1$s differ</item>
+    </plurals>
+    <string name="nivela_engine_since">Comparison started: %1$s</string>
+    <string name="nivela_engine_waiting">Starts the next time the sensor connects</string>
+    <string name="nivela_engine_copy_failed">The copy could not be saved. Readings and alarms are not affected.</string>
 </resources>

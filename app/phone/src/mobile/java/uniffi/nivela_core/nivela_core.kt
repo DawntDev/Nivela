@@ -967,6 +967,68 @@ internal open class UniffiVTableCallbackInterfaceClarityPlatform(
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 // A JNA Library to expose the extern-C FFI definitions.
 // This is an implementation detail which will be called internally by the public API.
 
@@ -987,6 +1049,56 @@ internal interface UniffiLib : Library {
         }
     }
 
+    fun uniffi_nivela_core_fn_clone_aidexsession(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): Pointer
+    fun uniffi_nivela_core_fn_free_aidexsession(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    fun uniffi_nivela_core_fn_constructor_aidexsession_new(`state`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Pointer
+    fun uniffi_nivela_core_fn_method_aidexsession_ask_key(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nivela_core_fn_method_aidexsession_connected(`ptr`: Pointer,`bonded`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+    ): Byte
+    fun uniffi_nivela_core_fn_method_aidexsession_on_advert(`ptr`: Pointer,`value`: RustBuffer.ByValue,`now`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nivela_core_fn_method_aidexsession_on_control(`ptr`: Pointer,`value`: RustBuffer.ByValue,`bonded`: Byte,`clock`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nivela_core_fn_method_aidexsession_on_current(`ptr`: Pointer,`value`: RustBuffer.ByValue,`now`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nivela_core_fn_method_aidexsession_on_key(`ptr`: Pointer,`value`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Byte
+    fun uniffi_nivela_core_fn_method_aidexsession_on_session_key(`ptr`: Pointer,`value`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nivela_core_fn_method_aidexsession_request_clear(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    fun uniffi_nivela_core_fn_method_aidexsession_request_unpair(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    fun uniffi_nivela_core_fn_method_aidexsession_state(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nivela_core_fn_clone_aidextrial(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): Pointer
+    fun uniffi_nivela_core_fn_free_aidextrial(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    fun uniffi_nivela_core_fn_constructor_aidextrial_new(`store`: Pointer,`sensor`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Pointer
+    fun uniffi_nivela_core_fn_method_aidextrial_advert(`ptr`: Pointer,`value`: RustBuffer.ByValue,`now`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    fun uniffi_nivela_core_fn_method_aidextrial_connected(`ptr`: Pointer,`engine`: RustBuffer.ByValue,`tail`: RustBuffer.ByValue,`bonded`: Byte,`now`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    fun uniffi_nivela_core_fn_method_aidextrial_control(`ptr`: Pointer,`value`: RustBuffer.ByValue,`answer`: RustBuffer.ByValue,`bonded`: Byte,`clock`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    fun uniffi_nivela_core_fn_method_aidextrial_current(`ptr`: Pointer,`value`: RustBuffer.ByValue,`ended`: Byte,`now`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    fun uniffi_nivela_core_fn_method_aidextrial_key(`ptr`: Pointer,`value`: RustBuffer.ByValue,`now`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    fun uniffi_nivela_core_fn_method_aidextrial_leave(`ptr`: Pointer,`clear`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    fun uniffi_nivela_core_fn_method_aidextrial_report(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nivela_core_fn_method_aidextrial_restart(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    fun uniffi_nivela_core_fn_method_aidextrial_session_key(`ptr`: Pointer,`value`: RustBuffer.ByValue,`answer`: RustBuffer.ByValue,`now`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
     fun uniffi_nivela_core_fn_clone_alarmkeeper(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
     ): Pointer
     fun uniffi_nivela_core_fn_free_alarmkeeper(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
@@ -1029,6 +1141,24 @@ internal interface UniffiLib : Library {
     ): Unit
     fun uniffi_nivela_core_fn_method_personalforecaster_forecast(`ptr`: Pointer,`readings`: RustBuffer.ByValue,`utcOffsetMs`: Int,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
+    fun uniffi_nivela_core_fn_clone_readingstore(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): Pointer
+    fun uniffi_nivela_core_fn_free_readingstore(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    fun uniffi_nivela_core_fn_constructor_readingstore_open(`path`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Pointer
+    fun uniffi_nivela_core_fn_method_readingstore_check(`ptr`: Pointer,`sensor`: RustBuffer.ByValue,`from`: Long,`engine`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nivela_core_fn_method_readingstore_copy(`ptr`: Pointer,`sensor`: RustBuffer.ByValue,`first`: Int,`raw`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Int
+    fun uniffi_nivela_core_fn_method_readingstore_count(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): Int
+    fun uniffi_nivela_core_fn_method_readingstore_history(`ptr`: Pointer,`sensor`: RustBuffer.ByValue,`from`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nivela_core_fn_method_readingstore_sensors(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nivela_core_fn_method_readingstore_set_calibrations(`ptr`: Pointer,`sensor`: RustBuffer.ByValue,`past`: Byte,`points`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
     fun uniffi_nivela_core_fn_init_callback_vtable_clarityplatform(`vtable`: UniffiVTableCallbackInterfaceClarityPlatform,
     ): Unit
     fun uniffi_nivela_core_fn_func_accu_build_ask_values_cmd(`lastIndex`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -1511,6 +1641,44 @@ internal interface UniffiLib : Library {
     ): Short
     fun uniffi_nivela_core_checksum_func_sibionics_rc4_xor(
     ): Short
+    fun uniffi_nivela_core_checksum_method_aidexsession_ask_key(
+    ): Short
+    fun uniffi_nivela_core_checksum_method_aidexsession_connected(
+    ): Short
+    fun uniffi_nivela_core_checksum_method_aidexsession_on_advert(
+    ): Short
+    fun uniffi_nivela_core_checksum_method_aidexsession_on_control(
+    ): Short
+    fun uniffi_nivela_core_checksum_method_aidexsession_on_current(
+    ): Short
+    fun uniffi_nivela_core_checksum_method_aidexsession_on_key(
+    ): Short
+    fun uniffi_nivela_core_checksum_method_aidexsession_on_session_key(
+    ): Short
+    fun uniffi_nivela_core_checksum_method_aidexsession_request_clear(
+    ): Short
+    fun uniffi_nivela_core_checksum_method_aidexsession_request_unpair(
+    ): Short
+    fun uniffi_nivela_core_checksum_method_aidexsession_state(
+    ): Short
+    fun uniffi_nivela_core_checksum_method_aidextrial_advert(
+    ): Short
+    fun uniffi_nivela_core_checksum_method_aidextrial_connected(
+    ): Short
+    fun uniffi_nivela_core_checksum_method_aidextrial_control(
+    ): Short
+    fun uniffi_nivela_core_checksum_method_aidextrial_current(
+    ): Short
+    fun uniffi_nivela_core_checksum_method_aidextrial_key(
+    ): Short
+    fun uniffi_nivela_core_checksum_method_aidextrial_leave(
+    ): Short
+    fun uniffi_nivela_core_checksum_method_aidextrial_report(
+    ): Short
+    fun uniffi_nivela_core_checksum_method_aidextrial_restart(
+    ): Short
+    fun uniffi_nivela_core_checksum_method_aidextrial_session_key(
+    ): Short
     fun uniffi_nivela_core_checksum_method_alarmkeeper_check(
     ): Short
     fun uniffi_nivela_core_checksum_method_alarmkeeper_interrupted(
@@ -1537,9 +1705,27 @@ internal interface UniffiLib : Library {
     ): Short
     fun uniffi_nivela_core_checksum_method_personalforecaster_forecast(
     ): Short
+    fun uniffi_nivela_core_checksum_method_readingstore_check(
+    ): Short
+    fun uniffi_nivela_core_checksum_method_readingstore_copy(
+    ): Short
+    fun uniffi_nivela_core_checksum_method_readingstore_count(
+    ): Short
+    fun uniffi_nivela_core_checksum_method_readingstore_history(
+    ): Short
+    fun uniffi_nivela_core_checksum_method_readingstore_sensors(
+    ): Short
+    fun uniffi_nivela_core_checksum_method_readingstore_set_calibrations(
+    ): Short
+    fun uniffi_nivela_core_checksum_constructor_aidexsession_new(
+    ): Short
+    fun uniffi_nivela_core_checksum_constructor_aidextrial_new(
+    ): Short
     fun uniffi_nivela_core_checksum_constructor_alarmkeeper_new(
     ): Short
     fun uniffi_nivela_core_checksum_constructor_clarity_new(
+    ): Short
+    fun uniffi_nivela_core_checksum_constructor_readingstore_open(
     ): Short
     fun uniffi_nivela_core_checksum_method_clarityplatform_post(
     ): Short
@@ -1840,6 +2026,63 @@ private fun uniffiCheckApiChecksums(lib: UniffiLib) {
     if (lib.uniffi_nivela_core_checksum_func_sibionics_rc4_xor() != 62084.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_nivela_core_checksum_method_aidexsession_ask_key() != 29820.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_method_aidexsession_connected() != 63778.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_method_aidexsession_on_advert() != 42481.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_method_aidexsession_on_control() != 55970.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_method_aidexsession_on_current() != 9084.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_method_aidexsession_on_key() != 31448.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_method_aidexsession_on_session_key() != 30857.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_method_aidexsession_request_clear() != 42498.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_method_aidexsession_request_unpair() != 33798.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_method_aidexsession_state() != 62165.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_method_aidextrial_advert() != 36140.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_method_aidextrial_connected() != 35862.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_method_aidextrial_control() != 19082.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_method_aidextrial_current() != 45137.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_method_aidextrial_key() != 44131.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_method_aidextrial_leave() != 28754.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_method_aidextrial_report() != 26736.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_method_aidextrial_restart() != 32569.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_method_aidextrial_session_key() != 43163.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_nivela_core_checksum_method_alarmkeeper_check() != 20369.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1879,10 +2122,37 @@ private fun uniffiCheckApiChecksums(lib: UniffiLib) {
     if (lib.uniffi_nivela_core_checksum_method_personalforecaster_forecast() != 20003.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_nivela_core_checksum_method_readingstore_check() != 60265.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_method_readingstore_copy() != 31889.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_method_readingstore_count() != 47488.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_method_readingstore_history() != 26462.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_method_readingstore_sensors() != 41748.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_method_readingstore_set_calibrations() != 56902.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_constructor_aidexsession_new() != 6926.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_constructor_aidextrial_new() != 19979.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_nivela_core_checksum_constructor_alarmkeeper_new() != 33395.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_nivela_core_checksum_constructor_clarity_new() != 54786.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_constructor_readingstore_open() != 58422.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_nivela_core_checksum_method_clarityplatform_post() != 423.toShort()) {
@@ -2432,6 +2702,827 @@ private class JavaLangRefCleanable(
 ) : UniffiCleaner.Cleanable {
     override fun clean() = cleanable.clean()
 }
+public interface AidexSessionInterface {
+    
+    /**
+     * Lo que se escribe en `f001` para que el sensor mande su clave.
+     */
+    fun `askKey`(): kotlin.ByteArray
+    
+    /**
+     * Se abrió la conexión. Cierto si vale la clave que ya había; si no, hay que pedirla con [`ask_key`](Self::ask_key).
+     */
+    fun `connected`(`bonded`: kotlin.Boolean): kotlin.Boolean
+    
+    /**
+     * Un anuncio completo, de 62 bytes, oído sin conectarse.
+     */
+    fun `onAdvert`(`value`: kotlin.ByteArray, `now`: kotlin.Long): List<AidexPoint>
+    
+    /**
+     * Lo que llegó por `f002`. `bonded`: el teléfono ya está vinculado en este momento.
+     */
+    fun `onControl`(`value`: kotlin.ByteArray, `bonded`: kotlin.Boolean, `clock`: AidexClock): AidexStep
+    
+    /**
+     * Lo que llegó por `f003`.
+     */
+    fun `onCurrent`(`value`: kotlin.ByteArray, `now`: kotlin.Long): AidexStep
+    
+    /**
+     * Lo que llegó por `f001`. Falso si no es una clave.
+     */
+    fun `onKey`(`value`: kotlin.ByteArray): kotlin.Boolean
+    
+    /**
+     * Lo que se leyó de `f002`: la clave de esta conexión, cifrada con la del sensor.
+     */
+    fun `onSessionKey`(`value`: kotlin.ByteArray): AidexNext
+    
+    /**
+     * Al volver a conectar se borra el sensor, que queda sin activar.
+     */
+    fun `requestClear`()
+    
+    /**
+     * Al volver a conectar, en vez de seguir, se desvincula.
+     */
+    fun `requestUnpair`()
+    
+    /**
+     * Para guardarlo. Vale en cualquier momento.
+     */
+    fun `state`(): AidexState
+    
+    companion object
+}
+
+open class AidexSession: Disposable, AutoCloseable, AidexSessionInterface {
+
+    constructor(pointer: Pointer) {
+        this.pointer = pointer
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(pointer))
+    }
+
+    /**
+     * This constructor can be used to instantiate a fake object. Only used for tests. Any
+     * attempt to actually use an object constructed this way will fail as there is no
+     * connected Rust object.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    constructor(noPointer: NoPointer) {
+        this.pointer = null
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(pointer))
+    }
+    constructor(`state`: AidexState) :
+        this(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_constructor_aidexsession_new(
+        FfiConverterTypeAidexState.lower(`state`),_status)
+}
+    )
+
+    protected val pointer: Pointer?
+    protected val cleanable: UniffiCleaner.Cleanable
+
+    private val wasDestroyed = AtomicBoolean(false)
+    private val callCounter = AtomicLong(1)
+
+    override fun destroy() {
+        // Only allow a single call to this method.
+        // TODO: maybe we should log a warning if called more than once?
+        if (this.wasDestroyed.compareAndSet(false, true)) {
+            // This decrement always matches the initial count of 1 given at creation time.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    @Synchronized
+    override fun close() {
+        this.destroy()
+    }
+
+    internal inline fun <R> callWithPointer(block: (ptr: Pointer) -> R): R {
+        // Check and increment the call counter, to keep the object alive.
+        // This needs a compare-and-set retry loop in case of concurrent updates.
+        do {
+            val c = this.callCounter.get()
+            if (c == 0L) {
+                throw IllegalStateException("${this.javaClass.simpleName} object has already been destroyed")
+            }
+            if (c == Long.MAX_VALUE) {
+                throw IllegalStateException("${this.javaClass.simpleName} call counter would overflow")
+            }
+        } while (! this.callCounter.compareAndSet(c, c + 1L))
+        // Now we can safely do the method call without the pointer being freed concurrently.
+        try {
+            return block(this.uniffiClonePointer())
+        } finally {
+            // This decrement always matches the increment we performed above.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    // Use a static inner class instead of a closure so as not to accidentally
+    // capture `this` as part of the cleanable's action.
+    private class UniffiCleanAction(private val pointer: Pointer?) : Runnable {
+        override fun run() {
+            pointer?.let { ptr ->
+                uniffiRustCall { status ->
+                    UniffiLib.INSTANCE.uniffi_nivela_core_fn_free_aidexsession(ptr, status)
+                }
+            }
+        }
+    }
+
+    fun uniffiClonePointer(): Pointer {
+        return uniffiRustCall() { status ->
+            UniffiLib.INSTANCE.uniffi_nivela_core_fn_clone_aidexsession(pointer!!, status)
+        }
+    }
+
+    
+    /**
+     * Lo que se escribe en `f001` para que el sensor mande su clave.
+     */override fun `askKey`(): kotlin.ByteArray {
+            return FfiConverterByteArray.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_method_aidexsession_ask_key(
+        it, _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Se abrió la conexión. Cierto si vale la clave que ya había; si no, hay que pedirla con [`ask_key`](Self::ask_key).
+     */override fun `connected`(`bonded`: kotlin.Boolean): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_method_aidexsession_connected(
+        it, FfiConverterBoolean.lower(`bonded`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Un anuncio completo, de 62 bytes, oído sin conectarse.
+     */override fun `onAdvert`(`value`: kotlin.ByteArray, `now`: kotlin.Long): List<AidexPoint> {
+            return FfiConverterSequenceTypeAidexPoint.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_method_aidexsession_on_advert(
+        it, FfiConverterByteArray.lower(`value`),FfiConverterLong.lower(`now`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Lo que llegó por `f002`. `bonded`: el teléfono ya está vinculado en este momento.
+     */override fun `onControl`(`value`: kotlin.ByteArray, `bonded`: kotlin.Boolean, `clock`: AidexClock): AidexStep {
+            return FfiConverterTypeAidexStep.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_method_aidexsession_on_control(
+        it, FfiConverterByteArray.lower(`value`),FfiConverterBoolean.lower(`bonded`),FfiConverterTypeAidexClock.lower(`clock`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Lo que llegó por `f003`.
+     */override fun `onCurrent`(`value`: kotlin.ByteArray, `now`: kotlin.Long): AidexStep {
+            return FfiConverterTypeAidexStep.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_method_aidexsession_on_current(
+        it, FfiConverterByteArray.lower(`value`),FfiConverterLong.lower(`now`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Lo que llegó por `f001`. Falso si no es una clave.
+     */override fun `onKey`(`value`: kotlin.ByteArray): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_method_aidexsession_on_key(
+        it, FfiConverterByteArray.lower(`value`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Lo que se leyó de `f002`: la clave de esta conexión, cifrada con la del sensor.
+     */override fun `onSessionKey`(`value`: kotlin.ByteArray): AidexNext {
+            return FfiConverterTypeAidexNext.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_method_aidexsession_on_session_key(
+        it, FfiConverterByteArray.lower(`value`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Al volver a conectar se borra el sensor, que queda sin activar.
+     */override fun `requestClear`()
+        = 
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_method_aidexsession_request_clear(
+        it, _status)
+}
+    }
+    
+    
+
+    
+    /**
+     * Al volver a conectar, en vez de seguir, se desvincula.
+     */override fun `requestUnpair`()
+        = 
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_method_aidexsession_request_unpair(
+        it, _status)
+}
+    }
+    
+    
+
+    
+    /**
+     * Para guardarlo. Vale en cualquier momento.
+     */override fun `state`(): AidexState {
+            return FfiConverterTypeAidexState.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_method_aidexsession_state(
+        it, _status)
+}
+    }
+    )
+    }
+    
+
+    
+
+    
+    
+    companion object
+    
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAidexSession: FfiConverter<AidexSession, Pointer> {
+
+    override fun lower(value: AidexSession): Pointer {
+        return value.uniffiClonePointer()
+    }
+
+    override fun lift(value: Pointer): AidexSession {
+        return AidexSession(value)
+    }
+
+    override fun read(buf: ByteBuffer): AidexSession {
+        // The Rust code always writes pointers as 8 bytes, and will
+        // fail to compile if they don't fit.
+        return lift(Pointer(buf.getLong()))
+    }
+
+    override fun allocationSize(value: AidexSession) = 8UL
+
+    override fun write(value: AidexSession, buf: ByteBuffer) {
+        // The Rust code always expects pointers written as 8 bytes,
+        // and will fail to compile if they don't fit.
+        buf.putLong(Pointer.nativeValue(lower(value)))
+    }
+}
+
+
+// This template implements a class for working with a Rust struct via a Pointer/Arc<T>
+// to the live Rust struct on the other side of the FFI.
+//
+// Each instance implements core operations for working with the Rust `Arc<T>` and the
+// Kotlin Pointer to work with the live Rust struct on the other side of the FFI.
+//
+// There's some subtlety here, because we have to be careful not to operate on a Rust
+// struct after it has been dropped, and because we must expose a public API for freeing
+// theq Kotlin wrapper object in lieu of reliable finalizers. The core requirements are:
+//
+//   * Each instance holds an opaque pointer to the underlying Rust struct.
+//     Method calls need to read this pointer from the object's state and pass it in to
+//     the Rust FFI.
+//
+//   * When an instance is no longer needed, its pointer should be passed to a
+//     special destructor function provided by the Rust FFI, which will drop the
+//     underlying Rust struct.
+//
+//   * Given an instance, calling code is expected to call the special
+//     `destroy` method in order to free it after use, either by calling it explicitly
+//     or by using a higher-level helper like the `use` method. Failing to do so risks
+//     leaking the underlying Rust struct.
+//
+//   * We can't assume that calling code will do the right thing, and must be prepared
+//     to handle Kotlin method calls executing concurrently with or even after a call to
+//     `destroy`, and to handle multiple (possibly concurrent!) calls to `destroy`.
+//
+//   * We must never allow Rust code to operate on the underlying Rust struct after
+//     the destructor has been called, and must never call the destructor more than once.
+//     Doing so may trigger memory unsafety.
+//
+//   * To mitigate many of the risks of leaking memory and use-after-free unsafety, a `Cleaner`
+//     is implemented to call the destructor when the Kotlin object becomes unreachable.
+//     This is done in a background thread. This is not a panacea, and client code should be aware that
+//      1. the thread may starve if some there are objects that have poorly performing
+//     `drop` methods or do significant work in their `drop` methods.
+//      2. the thread is shared across the whole library. This can be tuned by using `android_cleaner = true`,
+//         or `android = true` in the [`kotlin` section of the `uniffi.toml` file](https://mozilla.github.io/uniffi-rs/kotlin/configuration.html).
+//
+// If we try to implement this with mutual exclusion on access to the pointer, there is the
+// possibility of a race between a method call and a concurrent call to `destroy`:
+//
+//    * Thread A starts a method call, reads the value of the pointer, but is interrupted
+//      before it can pass the pointer over the FFI to Rust.
+//    * Thread B calls `destroy` and frees the underlying Rust struct.
+//    * Thread A resumes, passing the already-read pointer value to Rust and triggering
+//      a use-after-free.
+//
+// One possible solution would be to use a `ReadWriteLock`, with each method call taking
+// a read lock (and thus allowed to run concurrently) and the special `destroy` method
+// taking a write lock (and thus blocking on live method calls). However, we aim not to
+// generate methods with any hidden blocking semantics, and a `destroy` method that might
+// block if called incorrectly seems to meet that bar.
+//
+// So, we achieve our goals by giving each instance an associated `AtomicLong` counter to track
+// the number of in-flight method calls, and an `AtomicBoolean` flag to indicate whether `destroy`
+// has been called. These are updated according to the following rules:
+//
+//    * The initial value of the counter is 1, indicating a live object with no in-flight calls.
+//      The initial value for the flag is false.
+//
+//    * At the start of each method call, we atomically check the counter.
+//      If it is 0 then the underlying Rust struct has already been destroyed and the call is aborted.
+//      If it is nonzero them we atomically increment it by 1 and proceed with the method call.
+//
+//    * At the end of each method call, we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+//    * When `destroy` is called, we atomically flip the flag from false to true.
+//      If the flag was already true we silently fail.
+//      Otherwise we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+// Astute readers may observe that this all sounds very similar to the way that Rust's `Arc<T>` works,
+// and indeed it is, with the addition of a flag to guard against multiple calls to `destroy`.
+//
+// The overall effect is that the underlying Rust struct is destroyed only when `destroy` has been
+// called *and* all in-flight method calls have completed, avoiding violating any of the expectations
+// of the underlying Rust code.
+//
+// This makes a cleaner a better alternative to _not_ calling `destroy()` as
+// and when the object is finished with, but the abstraction is not perfect: if the Rust object's `drop`
+// method is slow, and/or there are many objects to cleanup, and it's on a low end Android device, then the cleaner
+// thread may be starved, and the app will leak memory.
+//
+// In this case, `destroy`ing manually may be a better solution.
+//
+// The cleaner can live side by side with the manual calling of `destroy`. In the order of responsiveness, uniffi objects
+// with Rust peers are reclaimed:
+//
+// 1. By calling the `destroy` method of the object, which calls `rustObject.free()`. If that doesn't happen:
+// 2. When the object becomes unreachable, AND the Cleaner thread gets to call `rustObject.free()`. If the thread is starved then:
+// 3. The memory is reclaimed when the process terminates.
+//
+// [1] https://stackoverflow.com/questions/24376768/can-java-finalize-an-object-when-it-is-still-in-scope/24380219
+//
+
+
+public interface AidexTrialInterface {
+    
+    fun `advert`(`value`: kotlin.ByteArray, `now`: kotlin.Long)
+    
+    /**
+     * Se abrió la conexión. `engine` es lo que el motor recuerda del sensor y `tail`, su historial desde
+     * `engine.received + 1`. La primera vez en cada arranque se sigue desde ahí; después, solo se compara.
+     */
+    fun `connected`(`engine`: AidexState, `tail`: kotlin.ByteArray, `bonded`: kotlin.Boolean, `now`: kotlin.Long)
+    
+    fun `control`(`value`: kotlin.ByteArray, `answer`: kotlin.ByteArray?, `bonded`: kotlin.Boolean, `clock`: AidexClock)
+    
+    /**
+     * `ended`: el motor cerró la conexión con este mensaje.
+     */
+    fun `current`(`value`: kotlin.ByteArray, `ended`: kotlin.Boolean, `now`: kotlin.Long)
+    
+    /**
+     * La clave que llegó por `f001` y el motor aceptó.
+     */
+    fun `key`(`value`: kotlin.ByteArray, `now`: kotlin.Long)
+    
+    /**
+     * La persona pidió desvincular el sensor, o borrarlo para empezar de nuevo.
+     */
+    fun `leave`(`clear`: kotlin.Boolean)
+    
+    fun `report`(): TrialReport?
+    
+    /**
+     * Empieza la cuenta de nuevo. Hace falta tras un rato apagado: lo de ese rato no lo oyó.
+     */
+    fun `restart`()
+    
+    /**
+     * Lo leído de `f002` y la orden con la que respondió el motor.
+     */
+    fun `sessionKey`(`value`: kotlin.ByteArray, `answer`: kotlin.ByteArray?, `now`: kotlin.Long)
+    
+    companion object
+}
+
+open class AidexTrial: Disposable, AutoCloseable, AidexTrialInterface {
+
+    constructor(pointer: Pointer) {
+        this.pointer = pointer
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(pointer))
+    }
+
+    /**
+     * This constructor can be used to instantiate a fake object. Only used for tests. Any
+     * attempt to actually use an object constructed this way will fail as there is no
+     * connected Rust object.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    constructor(noPointer: NoPointer) {
+        this.pointer = null
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(pointer))
+    }
+    /**
+     * `sensor` ya tiene que estar en `store`.
+     */
+    constructor(`store`: ReadingStore, `sensor`: kotlin.String) :
+        this(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_constructor_aidextrial_new(
+        FfiConverterTypeReadingStore.lower(`store`),FfiConverterString.lower(`sensor`),_status)
+}
+    )
+
+    protected val pointer: Pointer?
+    protected val cleanable: UniffiCleaner.Cleanable
+
+    private val wasDestroyed = AtomicBoolean(false)
+    private val callCounter = AtomicLong(1)
+
+    override fun destroy() {
+        // Only allow a single call to this method.
+        // TODO: maybe we should log a warning if called more than once?
+        if (this.wasDestroyed.compareAndSet(false, true)) {
+            // This decrement always matches the initial count of 1 given at creation time.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    @Synchronized
+    override fun close() {
+        this.destroy()
+    }
+
+    internal inline fun <R> callWithPointer(block: (ptr: Pointer) -> R): R {
+        // Check and increment the call counter, to keep the object alive.
+        // This needs a compare-and-set retry loop in case of concurrent updates.
+        do {
+            val c = this.callCounter.get()
+            if (c == 0L) {
+                throw IllegalStateException("${this.javaClass.simpleName} object has already been destroyed")
+            }
+            if (c == Long.MAX_VALUE) {
+                throw IllegalStateException("${this.javaClass.simpleName} call counter would overflow")
+            }
+        } while (! this.callCounter.compareAndSet(c, c + 1L))
+        // Now we can safely do the method call without the pointer being freed concurrently.
+        try {
+            return block(this.uniffiClonePointer())
+        } finally {
+            // This decrement always matches the increment we performed above.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    // Use a static inner class instead of a closure so as not to accidentally
+    // capture `this` as part of the cleanable's action.
+    private class UniffiCleanAction(private val pointer: Pointer?) : Runnable {
+        override fun run() {
+            pointer?.let { ptr ->
+                uniffiRustCall { status ->
+                    UniffiLib.INSTANCE.uniffi_nivela_core_fn_free_aidextrial(ptr, status)
+                }
+            }
+        }
+    }
+
+    fun uniffiClonePointer(): Pointer {
+        return uniffiRustCall() { status ->
+            UniffiLib.INSTANCE.uniffi_nivela_core_fn_clone_aidextrial(pointer!!, status)
+        }
+    }
+
+    
+    @Throws(StoreException::class)override fun `advert`(`value`: kotlin.ByteArray, `now`: kotlin.Long)
+        = 
+    callWithPointer {
+    uniffiRustCallWithError(StoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_method_aidextrial_advert(
+        it, FfiConverterByteArray.lower(`value`),FfiConverterLong.lower(`now`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * Se abrió la conexión. `engine` es lo que el motor recuerda del sensor y `tail`, su historial desde
+     * `engine.received + 1`. La primera vez en cada arranque se sigue desde ahí; después, solo se compara.
+     */
+    @Throws(StoreException::class)override fun `connected`(`engine`: AidexState, `tail`: kotlin.ByteArray, `bonded`: kotlin.Boolean, `now`: kotlin.Long)
+        = 
+    callWithPointer {
+    uniffiRustCallWithError(StoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_method_aidextrial_connected(
+        it, FfiConverterTypeAidexState.lower(`engine`),FfiConverterByteArray.lower(`tail`),FfiConverterBoolean.lower(`bonded`),FfiConverterLong.lower(`now`),_status)
+}
+    }
+    
+    
+
+    
+    @Throws(StoreException::class)override fun `control`(`value`: kotlin.ByteArray, `answer`: kotlin.ByteArray?, `bonded`: kotlin.Boolean, `clock`: AidexClock)
+        = 
+    callWithPointer {
+    uniffiRustCallWithError(StoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_method_aidextrial_control(
+        it, FfiConverterByteArray.lower(`value`),FfiConverterOptionalByteArray.lower(`answer`),FfiConverterBoolean.lower(`bonded`),FfiConverterTypeAidexClock.lower(`clock`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * `ended`: el motor cerró la conexión con este mensaje.
+     */
+    @Throws(StoreException::class)override fun `current`(`value`: kotlin.ByteArray, `ended`: kotlin.Boolean, `now`: kotlin.Long)
+        = 
+    callWithPointer {
+    uniffiRustCallWithError(StoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_method_aidextrial_current(
+        it, FfiConverterByteArray.lower(`value`),FfiConverterBoolean.lower(`ended`),FfiConverterLong.lower(`now`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * La clave que llegó por `f001` y el motor aceptó.
+     */
+    @Throws(StoreException::class)override fun `key`(`value`: kotlin.ByteArray, `now`: kotlin.Long)
+        = 
+    callWithPointer {
+    uniffiRustCallWithError(StoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_method_aidextrial_key(
+        it, FfiConverterByteArray.lower(`value`),FfiConverterLong.lower(`now`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * La persona pidió desvincular el sensor, o borrarlo para empezar de nuevo.
+     */override fun `leave`(`clear`: kotlin.Boolean)
+        = 
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_method_aidextrial_leave(
+        it, FfiConverterBoolean.lower(`clear`),_status)
+}
+    }
+    
+    
+
+    
+    @Throws(StoreException::class)override fun `report`(): TrialReport? {
+            return FfiConverterOptionalTypeTrialReport.lift(
+    callWithPointer {
+    uniffiRustCallWithError(StoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_method_aidextrial_report(
+        it, _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Empieza la cuenta de nuevo. Hace falta tras un rato apagado: lo de ese rato no lo oyó.
+     */
+    @Throws(StoreException::class)override fun `restart`()
+        = 
+    callWithPointer {
+    uniffiRustCallWithError(StoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_method_aidextrial_restart(
+        it, _status)
+}
+    }
+    
+    
+
+    
+    /**
+     * Lo leído de `f002` y la orden con la que respondió el motor.
+     */
+    @Throws(StoreException::class)override fun `sessionKey`(`value`: kotlin.ByteArray, `answer`: kotlin.ByteArray?, `now`: kotlin.Long)
+        = 
+    callWithPointer {
+    uniffiRustCallWithError(StoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_method_aidextrial_session_key(
+        it, FfiConverterByteArray.lower(`value`),FfiConverterOptionalByteArray.lower(`answer`),FfiConverterLong.lower(`now`),_status)
+}
+    }
+    
+    
+
+    
+
+    
+    
+    companion object
+    
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAidexTrial: FfiConverter<AidexTrial, Pointer> {
+
+    override fun lower(value: AidexTrial): Pointer {
+        return value.uniffiClonePointer()
+    }
+
+    override fun lift(value: Pointer): AidexTrial {
+        return AidexTrial(value)
+    }
+
+    override fun read(buf: ByteBuffer): AidexTrial {
+        // The Rust code always writes pointers as 8 bytes, and will
+        // fail to compile if they don't fit.
+        return lift(Pointer(buf.getLong()))
+    }
+
+    override fun allocationSize(value: AidexTrial) = 8UL
+
+    override fun write(value: AidexTrial, buf: ByteBuffer) {
+        // The Rust code always expects pointers written as 8 bytes,
+        // and will fail to compile if they don't fit.
+        buf.putLong(Pointer.nativeValue(lower(value)))
+    }
+}
+
+
+// This template implements a class for working with a Rust struct via a Pointer/Arc<T>
+// to the live Rust struct on the other side of the FFI.
+//
+// Each instance implements core operations for working with the Rust `Arc<T>` and the
+// Kotlin Pointer to work with the live Rust struct on the other side of the FFI.
+//
+// There's some subtlety here, because we have to be careful not to operate on a Rust
+// struct after it has been dropped, and because we must expose a public API for freeing
+// theq Kotlin wrapper object in lieu of reliable finalizers. The core requirements are:
+//
+//   * Each instance holds an opaque pointer to the underlying Rust struct.
+//     Method calls need to read this pointer from the object's state and pass it in to
+//     the Rust FFI.
+//
+//   * When an instance is no longer needed, its pointer should be passed to a
+//     special destructor function provided by the Rust FFI, which will drop the
+//     underlying Rust struct.
+//
+//   * Given an instance, calling code is expected to call the special
+//     `destroy` method in order to free it after use, either by calling it explicitly
+//     or by using a higher-level helper like the `use` method. Failing to do so risks
+//     leaking the underlying Rust struct.
+//
+//   * We can't assume that calling code will do the right thing, and must be prepared
+//     to handle Kotlin method calls executing concurrently with or even after a call to
+//     `destroy`, and to handle multiple (possibly concurrent!) calls to `destroy`.
+//
+//   * We must never allow Rust code to operate on the underlying Rust struct after
+//     the destructor has been called, and must never call the destructor more than once.
+//     Doing so may trigger memory unsafety.
+//
+//   * To mitigate many of the risks of leaking memory and use-after-free unsafety, a `Cleaner`
+//     is implemented to call the destructor when the Kotlin object becomes unreachable.
+//     This is done in a background thread. This is not a panacea, and client code should be aware that
+//      1. the thread may starve if some there are objects that have poorly performing
+//     `drop` methods or do significant work in their `drop` methods.
+//      2. the thread is shared across the whole library. This can be tuned by using `android_cleaner = true`,
+//         or `android = true` in the [`kotlin` section of the `uniffi.toml` file](https://mozilla.github.io/uniffi-rs/kotlin/configuration.html).
+//
+// If we try to implement this with mutual exclusion on access to the pointer, there is the
+// possibility of a race between a method call and a concurrent call to `destroy`:
+//
+//    * Thread A starts a method call, reads the value of the pointer, but is interrupted
+//      before it can pass the pointer over the FFI to Rust.
+//    * Thread B calls `destroy` and frees the underlying Rust struct.
+//    * Thread A resumes, passing the already-read pointer value to Rust and triggering
+//      a use-after-free.
+//
+// One possible solution would be to use a `ReadWriteLock`, with each method call taking
+// a read lock (and thus allowed to run concurrently) and the special `destroy` method
+// taking a write lock (and thus blocking on live method calls). However, we aim not to
+// generate methods with any hidden blocking semantics, and a `destroy` method that might
+// block if called incorrectly seems to meet that bar.
+//
+// So, we achieve our goals by giving each instance an associated `AtomicLong` counter to track
+// the number of in-flight method calls, and an `AtomicBoolean` flag to indicate whether `destroy`
+// has been called. These are updated according to the following rules:
+//
+//    * The initial value of the counter is 1, indicating a live object with no in-flight calls.
+//      The initial value for the flag is false.
+//
+//    * At the start of each method call, we atomically check the counter.
+//      If it is 0 then the underlying Rust struct has already been destroyed and the call is aborted.
+//      If it is nonzero them we atomically increment it by 1 and proceed with the method call.
+//
+//    * At the end of each method call, we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+//    * When `destroy` is called, we atomically flip the flag from false to true.
+//      If the flag was already true we silently fail.
+//      Otherwise we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+// Astute readers may observe that this all sounds very similar to the way that Rust's `Arc<T>` works,
+// and indeed it is, with the addition of a flag to guard against multiple calls to `destroy`.
+//
+// The overall effect is that the underlying Rust struct is destroyed only when `destroy` has been
+// called *and* all in-flight method calls have completed, avoiding violating any of the expectations
+// of the underlying Rust code.
+//
+// This makes a cleaner a better alternative to _not_ calling `destroy()` as
+// and when the object is finished with, but the abstraction is not perfect: if the Rust object's `drop`
+// method is slow, and/or there are many objects to cleanup, and it's on a low end Android device, then the cleaner
+// thread may be starved, and the app will leak memory.
+//
+// In this case, `destroy`ing manually may be a better solution.
+//
+// The cleaner can live side by side with the manual calling of `destroy`. In the order of responsiveness, uniffi objects
+// with Rust peers are reclaimed:
+//
+// 1. By calling the `destroy` method of the object, which calls `rustObject.free()`. If that doesn't happen:
+// 2. When the object becomes unreachable, AND the Cleaner thread gets to call `rustObject.free()`. If the thread is starved then:
+// 3. The memory is reclaimed when the process terminates.
+//
+// [1] https://stackoverflow.com/questions/24376768/can-java-finalize-an-object-when-it-is-still-in-scope/24380219
+//
+
+
 /**
  * Decide qué alarma suena y recuerda lo que ya sonó. No guarda nada en disco: eso lo hace la app con `saved`.
  */
@@ -3277,6 +4368,354 @@ public object FfiConverterTypePersonalForecaster: FfiConverter<PersonalForecaste
 }
 
 
+// This template implements a class for working with a Rust struct via a Pointer/Arc<T>
+// to the live Rust struct on the other side of the FFI.
+//
+// Each instance implements core operations for working with the Rust `Arc<T>` and the
+// Kotlin Pointer to work with the live Rust struct on the other side of the FFI.
+//
+// There's some subtlety here, because we have to be careful not to operate on a Rust
+// struct after it has been dropped, and because we must expose a public API for freeing
+// theq Kotlin wrapper object in lieu of reliable finalizers. The core requirements are:
+//
+//   * Each instance holds an opaque pointer to the underlying Rust struct.
+//     Method calls need to read this pointer from the object's state and pass it in to
+//     the Rust FFI.
+//
+//   * When an instance is no longer needed, its pointer should be passed to a
+//     special destructor function provided by the Rust FFI, which will drop the
+//     underlying Rust struct.
+//
+//   * Given an instance, calling code is expected to call the special
+//     `destroy` method in order to free it after use, either by calling it explicitly
+//     or by using a higher-level helper like the `use` method. Failing to do so risks
+//     leaking the underlying Rust struct.
+//
+//   * We can't assume that calling code will do the right thing, and must be prepared
+//     to handle Kotlin method calls executing concurrently with or even after a call to
+//     `destroy`, and to handle multiple (possibly concurrent!) calls to `destroy`.
+//
+//   * We must never allow Rust code to operate on the underlying Rust struct after
+//     the destructor has been called, and must never call the destructor more than once.
+//     Doing so may trigger memory unsafety.
+//
+//   * To mitigate many of the risks of leaking memory and use-after-free unsafety, a `Cleaner`
+//     is implemented to call the destructor when the Kotlin object becomes unreachable.
+//     This is done in a background thread. This is not a panacea, and client code should be aware that
+//      1. the thread may starve if some there are objects that have poorly performing
+//     `drop` methods or do significant work in their `drop` methods.
+//      2. the thread is shared across the whole library. This can be tuned by using `android_cleaner = true`,
+//         or `android = true` in the [`kotlin` section of the `uniffi.toml` file](https://mozilla.github.io/uniffi-rs/kotlin/configuration.html).
+//
+// If we try to implement this with mutual exclusion on access to the pointer, there is the
+// possibility of a race between a method call and a concurrent call to `destroy`:
+//
+//    * Thread A starts a method call, reads the value of the pointer, but is interrupted
+//      before it can pass the pointer over the FFI to Rust.
+//    * Thread B calls `destroy` and frees the underlying Rust struct.
+//    * Thread A resumes, passing the already-read pointer value to Rust and triggering
+//      a use-after-free.
+//
+// One possible solution would be to use a `ReadWriteLock`, with each method call taking
+// a read lock (and thus allowed to run concurrently) and the special `destroy` method
+// taking a write lock (and thus blocking on live method calls). However, we aim not to
+// generate methods with any hidden blocking semantics, and a `destroy` method that might
+// block if called incorrectly seems to meet that bar.
+//
+// So, we achieve our goals by giving each instance an associated `AtomicLong` counter to track
+// the number of in-flight method calls, and an `AtomicBoolean` flag to indicate whether `destroy`
+// has been called. These are updated according to the following rules:
+//
+//    * The initial value of the counter is 1, indicating a live object with no in-flight calls.
+//      The initial value for the flag is false.
+//
+//    * At the start of each method call, we atomically check the counter.
+//      If it is 0 then the underlying Rust struct has already been destroyed and the call is aborted.
+//      If it is nonzero them we atomically increment it by 1 and proceed with the method call.
+//
+//    * At the end of each method call, we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+//    * When `destroy` is called, we atomically flip the flag from false to true.
+//      If the flag was already true we silently fail.
+//      Otherwise we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+// Astute readers may observe that this all sounds very similar to the way that Rust's `Arc<T>` works,
+// and indeed it is, with the addition of a flag to guard against multiple calls to `destroy`.
+//
+// The overall effect is that the underlying Rust struct is destroyed only when `destroy` has been
+// called *and* all in-flight method calls have completed, avoiding violating any of the expectations
+// of the underlying Rust code.
+//
+// This makes a cleaner a better alternative to _not_ calling `destroy()` as
+// and when the object is finished with, but the abstraction is not perfect: if the Rust object's `drop`
+// method is slow, and/or there are many objects to cleanup, and it's on a low end Android device, then the cleaner
+// thread may be starved, and the app will leak memory.
+//
+// In this case, `destroy`ing manually may be a better solution.
+//
+// The cleaner can live side by side with the manual calling of `destroy`. In the order of responsiveness, uniffi objects
+// with Rust peers are reclaimed:
+//
+// 1. By calling the `destroy` method of the object, which calls `rustObject.free()`. If that doesn't happen:
+// 2. When the object becomes unreachable, AND the Cleaner thread gets to call `rustObject.free()`. If the thread is starved then:
+// 3. The memory is reclaimed when the process terminates.
+//
+// [1] https://stackoverflow.com/questions/24376768/can-java-finalize-an-object-when-it-is-still-in-scope/24380219
+//
+
+
+public interface ReadingStoreInterface {
+    
+    /**
+     * Compara [`history`](Self::history) con lo que el motor enseña para las mismas fechas.
+     */
+    fun `check`(`sensor`: kotlin.String, `from`: kotlin.Long, `engine`: List<StoredReading>): StoreCheck
+    
+    /**
+     * Copia un tramo del historial del motor. `first` es el lugar del primer registro de `raw`. Devuelve cuántas
+     * lecturas eran nuevas o cambiaron; lo que ya no esté en el motor se queda.
+     */
+    fun `copy`(`sensor`: StoredSensor, `first`: kotlin.Int, `raw`: kotlin.ByteArray): kotlin.UInt
+    
+    fun `count`(): kotlin.UInt
+    
+    /**
+     * Las lecturas de un sensor desde esa hora, ya calibradas, de la más antigua a la más reciente.
+     */
+    fun `history`(`sensor`: kotlin.String, `from`: kotlin.Long): List<StoredReading>
+    
+    fun `sensors`(): List<StoredSensor>
+    
+    /**
+     * Sustituye las calibraciones de un sensor. Sin puntos, se quedan sus lecturas tal cual.
+     */
+    fun `setCalibrations`(`sensor`: kotlin.String, `past`: kotlin.Boolean, `points`: List<StoredCalibration>)
+    
+    companion object
+}
+
+open class ReadingStore: Disposable, AutoCloseable, ReadingStoreInterface {
+
+    constructor(pointer: Pointer) {
+        this.pointer = pointer
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(pointer))
+    }
+
+    /**
+     * This constructor can be used to instantiate a fake object. Only used for tests. Any
+     * attempt to actually use an object constructed this way will fail as there is no
+     * connected Rust object.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    constructor(noPointer: NoPointer) {
+        this.pointer = null
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(pointer))
+    }
+
+    protected val pointer: Pointer?
+    protected val cleanable: UniffiCleaner.Cleanable
+
+    private val wasDestroyed = AtomicBoolean(false)
+    private val callCounter = AtomicLong(1)
+
+    override fun destroy() {
+        // Only allow a single call to this method.
+        // TODO: maybe we should log a warning if called more than once?
+        if (this.wasDestroyed.compareAndSet(false, true)) {
+            // This decrement always matches the initial count of 1 given at creation time.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    @Synchronized
+    override fun close() {
+        this.destroy()
+    }
+
+    internal inline fun <R> callWithPointer(block: (ptr: Pointer) -> R): R {
+        // Check and increment the call counter, to keep the object alive.
+        // This needs a compare-and-set retry loop in case of concurrent updates.
+        do {
+            val c = this.callCounter.get()
+            if (c == 0L) {
+                throw IllegalStateException("${this.javaClass.simpleName} object has already been destroyed")
+            }
+            if (c == Long.MAX_VALUE) {
+                throw IllegalStateException("${this.javaClass.simpleName} call counter would overflow")
+            }
+        } while (! this.callCounter.compareAndSet(c, c + 1L))
+        // Now we can safely do the method call without the pointer being freed concurrently.
+        try {
+            return block(this.uniffiClonePointer())
+        } finally {
+            // This decrement always matches the increment we performed above.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    // Use a static inner class instead of a closure so as not to accidentally
+    // capture `this` as part of the cleanable's action.
+    private class UniffiCleanAction(private val pointer: Pointer?) : Runnable {
+        override fun run() {
+            pointer?.let { ptr ->
+                uniffiRustCall { status ->
+                    UniffiLib.INSTANCE.uniffi_nivela_core_fn_free_readingstore(ptr, status)
+                }
+            }
+        }
+    }
+
+    fun uniffiClonePointer(): Pointer {
+        return uniffiRustCall() { status ->
+            UniffiLib.INSTANCE.uniffi_nivela_core_fn_clone_readingstore(pointer!!, status)
+        }
+    }
+
+    
+    /**
+     * Compara [`history`](Self::history) con lo que el motor enseña para las mismas fechas.
+     */
+    @Throws(StoreException::class)override fun `check`(`sensor`: kotlin.String, `from`: kotlin.Long, `engine`: List<StoredReading>): StoreCheck {
+            return FfiConverterTypeStoreCheck.lift(
+    callWithPointer {
+    uniffiRustCallWithError(StoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_method_readingstore_check(
+        it, FfiConverterString.lower(`sensor`),FfiConverterLong.lower(`from`),FfiConverterSequenceTypeStoredReading.lower(`engine`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Copia un tramo del historial del motor. `first` es el lugar del primer registro de `raw`. Devuelve cuántas
+     * lecturas eran nuevas o cambiaron; lo que ya no esté en el motor se queda.
+     */
+    @Throws(StoreException::class)override fun `copy`(`sensor`: StoredSensor, `first`: kotlin.Int, `raw`: kotlin.ByteArray): kotlin.UInt {
+            return FfiConverterUInt.lift(
+    callWithPointer {
+    uniffiRustCallWithError(StoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_method_readingstore_copy(
+        it, FfiConverterTypeStoredSensor.lower(`sensor`),FfiConverterInt.lower(`first`),FfiConverterByteArray.lower(`raw`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(StoreException::class)override fun `count`(): kotlin.UInt {
+            return FfiConverterUInt.lift(
+    callWithPointer {
+    uniffiRustCallWithError(StoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_method_readingstore_count(
+        it, _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Las lecturas de un sensor desde esa hora, ya calibradas, de la más antigua a la más reciente.
+     */
+    @Throws(StoreException::class)override fun `history`(`sensor`: kotlin.String, `from`: kotlin.Long): List<StoredReading> {
+            return FfiConverterSequenceTypeStoredReading.lift(
+    callWithPointer {
+    uniffiRustCallWithError(StoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_method_readingstore_history(
+        it, FfiConverterString.lower(`sensor`),FfiConverterLong.lower(`from`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    @Throws(StoreException::class)override fun `sensors`(): List<StoredSensor> {
+            return FfiConverterSequenceTypeStoredSensor.lift(
+    callWithPointer {
+    uniffiRustCallWithError(StoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_method_readingstore_sensors(
+        it, _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Sustituye las calibraciones de un sensor. Sin puntos, se quedan sus lecturas tal cual.
+     */
+    @Throws(StoreException::class)override fun `setCalibrations`(`sensor`: kotlin.String, `past`: kotlin.Boolean, `points`: List<StoredCalibration>)
+        = 
+    callWithPointer {
+    uniffiRustCallWithError(StoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_method_readingstore_set_calibrations(
+        it, FfiConverterString.lower(`sensor`),FfiConverterBoolean.lower(`past`),FfiConverterSequenceTypeStoredCalibration.lower(`points`),_status)
+}
+    }
+    
+    
+
+    
+
+    
+    companion object {
+        
+    @Throws(StoreException::class) fun `open`(`path`: kotlin.String): ReadingStore {
+            return FfiConverterTypeReadingStore.lift(
+    uniffiRustCallWithError(StoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_constructor_readingstore_open(
+        FfiConverterString.lower(`path`),_status)
+}
+    )
+    }
+    
+
+        
+    }
+    
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeReadingStore: FfiConverter<ReadingStore, Pointer> {
+
+    override fun lower(value: ReadingStore): Pointer {
+        return value.uniffiClonePointer()
+    }
+
+    override fun lift(value: Pointer): ReadingStore {
+        return ReadingStore(value)
+    }
+
+    override fun read(buf: ByteBuffer): ReadingStore {
+        // The Rust code always writes pointers as 8 bytes, and will
+        // fail to compile if they don't fit.
+        return lift(Pointer(buf.getLong()))
+    }
+
+    override fun allocationSize(value: ReadingStore) = 8UL
+
+    override fun write(value: ReadingStore, buf: ByteBuffer) {
+        // The Rust code always expects pointers written as 8 bytes,
+        // and will fail to compile if they don't fit.
+        buf.putLong(Pointer.nativeValue(lower(value)))
+    }
+}
+
+
 
 /**
  * Hourly AGP 24-hour percentile bucket.
@@ -3373,6 +4812,48 @@ public object FfiConverterTypeAidexAdvertiseResult: FfiConverterRustBuffer<Aidex
 
 
 /**
+ * La hora del teléfono, que se le da al sensor al activarlo.
+ */
+data class AidexClock (
+    var `now`: kotlin.Long, 
+    /**
+     * Segundos respecto a UTC, con el horario de verano incluido.
+     */
+    var `utcOffset`: kotlin.Int, 
+    var `summerTime`: kotlin.Boolean
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAidexClock: FfiConverterRustBuffer<AidexClock> {
+    override fun read(buf: ByteBuffer): AidexClock {
+        return AidexClock(
+            FfiConverterLong.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: AidexClock) = (
+            FfiConverterLong.allocationSize(value.`now`) +
+            FfiConverterInt.allocationSize(value.`utcOffset`) +
+            FfiConverterBoolean.allocationSize(value.`summerTime`)
+    )
+
+    override fun write(value: AidexClock, buf: ByteBuffer) {
+            FfiConverterLong.write(value.`now`, buf)
+            FfiConverterInt.write(value.`utcOffset`, buf)
+            FfiConverterBoolean.write(value.`summerTime`, buf)
+    }
+}
+
+
+
+/**
  * Decoded 2-byte `HistoryGlucose` entry.
  */
 data class AidexHistoryPoint (
@@ -3406,6 +4887,52 @@ public object FfiConverterTypeAidexHistoryPoint: FfiConverterRustBuffer<AidexHis
             FfiConverterInt.write(value.`mgdl`, buf)
             FfiConverterBoolean.write(value.`warmup`, buf)
             FfiConverterBoolean.write(value.`valid`, buf)
+    }
+}
+
+
+
+data class AidexPoint (
+    var `minute`: kotlin.Int, 
+    /**
+     * En segundos.
+     */
+    var `time`: kotlin.Long, 
+    var `mgdl`: kotlin.Int, 
+    /**
+     * mg/dL por minuto. Solo la traen las lecturas del momento, no las del historial.
+     */
+    var `rate`: kotlin.Float?
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAidexPoint: FfiConverterRustBuffer<AidexPoint> {
+    override fun read(buf: ByteBuffer): AidexPoint {
+        return AidexPoint(
+            FfiConverterInt.read(buf),
+            FfiConverterLong.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterOptionalFloat.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: AidexPoint) = (
+            FfiConverterInt.allocationSize(value.`minute`) +
+            FfiConverterLong.allocationSize(value.`time`) +
+            FfiConverterInt.allocationSize(value.`mgdl`) +
+            FfiConverterOptionalFloat.allocationSize(value.`rate`)
+    )
+
+    override fun write(value: AidexPoint, buf: ByteBuffer) {
+            FfiConverterInt.write(value.`minute`, buf)
+            FfiConverterLong.write(value.`time`, buf)
+            FfiConverterInt.write(value.`mgdl`, buf)
+            FfiConverterOptionalFloat.write(value.`rate`, buf)
     }
 }
 
@@ -3465,6 +4992,132 @@ public object FfiConverterTypeAidexReading: FfiConverterRustBuffer<AidexReading>
             FfiConverterUByte.write(value.`quality`, buf)
             FfiConverterBoolean.write(value.`valid`, buf)
             FfiConverterBoolean.write(value.`warmup`, buf)
+    }
+}
+
+
+
+/**
+ * Lo que hay que recordar de un sensor entre una conexión y otra.
+ *
+ * Los minutos se cuentan desde la primera vez que se puso. Si el sensor se reinicia vuelve a contar desde cero, y
+ * `offset` es lo que hay que sumarle para seguir la misma cuenta.
+ */
+data class AidexState (
+    var `serial`: kotlin.String, 
+    /**
+     * La que da el sensor al emparejar; vacía si aún no la dio.
+     */
+    var `key`: kotlin.ByteArray, 
+    /**
+     * Cuándo se puso, en segundos; 0 si no se sabe.
+     */
+    var `start`: kotlin.Long, 
+    var `offset`: kotlin.Int, 
+    /**
+     * Segundos que no caben en los minutos de `offset`.
+     */
+    var `shift`: kotlin.Int, 
+    /**
+     * La hora de inicio sigue valiendo: no hay que volver a preguntarla.
+     */
+    var `timed`: kotlin.Boolean, 
+    /**
+     * Hasta este minuto no falta ninguna lectura.
+     */
+    var `received`: kotlin.Int, 
+    /**
+     * El último minuto que el sensor dice tener.
+     */
+    var `present`: kotlin.Int, 
+    /**
+     * Uno más que el último minuto guardado.
+     */
+    var `count`: kotlin.Int, 
+    /**
+     * Minutos entre `received` y `count` de los que no llegó nada.
+     */
+    var `missing`: List<kotlin.Int>
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAidexState: FfiConverterRustBuffer<AidexState> {
+    override fun read(buf: ByteBuffer): AidexState {
+        return AidexState(
+            FfiConverterString.read(buf),
+            FfiConverterByteArray.read(buf),
+            FfiConverterLong.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterSequenceInt.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: AidexState) = (
+            FfiConverterString.allocationSize(value.`serial`) +
+            FfiConverterByteArray.allocationSize(value.`key`) +
+            FfiConverterLong.allocationSize(value.`start`) +
+            FfiConverterInt.allocationSize(value.`offset`) +
+            FfiConverterInt.allocationSize(value.`shift`) +
+            FfiConverterBoolean.allocationSize(value.`timed`) +
+            FfiConverterInt.allocationSize(value.`received`) +
+            FfiConverterInt.allocationSize(value.`present`) +
+            FfiConverterInt.allocationSize(value.`count`) +
+            FfiConverterSequenceInt.allocationSize(value.`missing`)
+    )
+
+    override fun write(value: AidexState, buf: ByteBuffer) {
+            FfiConverterString.write(value.`serial`, buf)
+            FfiConverterByteArray.write(value.`key`, buf)
+            FfiConverterLong.write(value.`start`, buf)
+            FfiConverterInt.write(value.`offset`, buf)
+            FfiConverterInt.write(value.`shift`, buf)
+            FfiConverterBoolean.write(value.`timed`, buf)
+            FfiConverterInt.write(value.`received`, buf)
+            FfiConverterInt.write(value.`present`, buf)
+            FfiConverterInt.write(value.`count`, buf)
+            FfiConverterSequenceInt.write(value.`missing`, buf)
+    }
+}
+
+
+
+data class AidexStep (
+    var `points`: List<AidexPoint>, 
+    var `next`: AidexNext
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAidexStep: FfiConverterRustBuffer<AidexStep> {
+    override fun read(buf: ByteBuffer): AidexStep {
+        return AidexStep(
+            FfiConverterSequenceTypeAidexPoint.read(buf),
+            FfiConverterTypeAidexNext.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: AidexStep) = (
+            FfiConverterSequenceTypeAidexPoint.allocationSize(value.`points`) +
+            FfiConverterTypeAidexNext.allocationSize(value.`next`)
+    )
+
+    override fun write(value: AidexStep, buf: ByteBuffer) {
+            FfiConverterSequenceTypeAidexPoint.write(value.`points`, buf)
+            FfiConverterTypeAidexNext.write(value.`next`, buf)
     }
 }
 
@@ -5716,6 +7369,231 @@ public object FfiConverterTypeSibionicsRecord: FfiConverterRustBuffer<SibionicsR
 
 
 /**
+ * Cuántas lecturas coinciden entre dos copias del mismo historial.
+ */
+data class StoreCheck (
+    var `same`: kotlin.UInt, 
+    var `different`: kotlin.UInt, 
+    /**
+     * Están en el motor y aquí no.
+     */
+    var `absent`: kotlin.UInt
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeStoreCheck: FfiConverterRustBuffer<StoreCheck> {
+    override fun read(buf: ByteBuffer): StoreCheck {
+        return StoreCheck(
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: StoreCheck) = (
+            FfiConverterUInt.allocationSize(value.`same`) +
+            FfiConverterUInt.allocationSize(value.`different`) +
+            FfiConverterUInt.allocationSize(value.`absent`)
+    )
+
+    override fun write(value: StoreCheck, buf: ByteBuffer) {
+            FfiConverterUInt.write(value.`same`, buf)
+            FfiConverterUInt.write(value.`different`, buf)
+            FfiConverterUInt.write(value.`absent`, buf)
+    }
+}
+
+
+
+data class StoredCalibration (
+    var `timeMs`: kotlin.Long, 
+    var `a`: kotlin.Double, 
+    /**
+     * En mg/dL.
+     */
+    var `b`: kotlin.Double
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeStoredCalibration: FfiConverterRustBuffer<StoredCalibration> {
+    override fun read(buf: ByteBuffer): StoredCalibration {
+        return StoredCalibration(
+            FfiConverterLong.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: StoredCalibration) = (
+            FfiConverterLong.allocationSize(value.`timeMs`) +
+            FfiConverterDouble.allocationSize(value.`a`) +
+            FfiConverterDouble.allocationSize(value.`b`)
+    )
+
+    override fun write(value: StoredCalibration, buf: ByteBuffer) {
+            FfiConverterLong.write(value.`timeMs`, buf)
+            FfiConverterDouble.write(value.`a`, buf)
+            FfiConverterDouble.write(value.`b`, buf)
+    }
+}
+
+
+
+data class StoredReading (
+    /**
+     * En segundos.
+     */
+    var `time`: kotlin.Long, 
+    /**
+     * Ya calibrada, si había calibración.
+     */
+    var `mgdl`: kotlin.Int
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeStoredReading: FfiConverterRustBuffer<StoredReading> {
+    override fun read(buf: ByteBuffer): StoredReading {
+        return StoredReading(
+            FfiConverterLong.read(buf),
+            FfiConverterInt.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: StoredReading) = (
+            FfiConverterLong.allocationSize(value.`time`) +
+            FfiConverterInt.allocationSize(value.`mgdl`)
+    )
+
+    override fun write(value: StoredReading, buf: ByteBuffer) {
+            FfiConverterLong.write(value.`time`, buf)
+            FfiConverterInt.write(value.`mgdl`, buf)
+    }
+}
+
+
+
+data class StoredSensor (
+    var `name`: kotlin.String, 
+    /**
+     * El código de familia del motor.
+     */
+    var `generation`: kotlin.Int, 
+    /**
+     * En segundos; 0 si no se sabe.
+     */
+    var `start`: kotlin.Long
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeStoredSensor: FfiConverterRustBuffer<StoredSensor> {
+    override fun read(buf: ByteBuffer): StoredSensor {
+        return StoredSensor(
+            FfiConverterString.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterLong.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: StoredSensor) = (
+            FfiConverterString.allocationSize(value.`name`) +
+            FfiConverterInt.allocationSize(value.`generation`) +
+            FfiConverterLong.allocationSize(value.`start`)
+    )
+
+    override fun write(value: StoredSensor, buf: ByteBuffer) {
+            FfiConverterString.write(value.`name`, buf)
+            FfiConverterInt.write(value.`generation`, buf)
+            FfiConverterLong.write(value.`start`, buf)
+    }
+}
+
+
+
+data class TrialReport (
+    /**
+     * En segundos.
+     */
+    var `since`: kotlin.Long, 
+    var `readingsSame`: kotlin.UInt, 
+    var `readingsDifferent`: kotlin.UInt, 
+    /**
+     * Las tiene el motor de siempre y al nuevo se le escaparon.
+     */
+    var `readingsAbsent`: kotlin.UInt, 
+    /**
+     * Solo las dio el nuevo.
+     */
+    var `readingsExtra`: kotlin.UInt, 
+    /**
+     * Respuestas al sensor.
+     */
+    var `answersSame`: kotlin.UInt, 
+    var `answersDifferent`: kotlin.UInt
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeTrialReport: FfiConverterRustBuffer<TrialReport> {
+    override fun read(buf: ByteBuffer): TrialReport {
+        return TrialReport(
+            FfiConverterLong.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: TrialReport) = (
+            FfiConverterLong.allocationSize(value.`since`) +
+            FfiConverterUInt.allocationSize(value.`readingsSame`) +
+            FfiConverterUInt.allocationSize(value.`readingsDifferent`) +
+            FfiConverterUInt.allocationSize(value.`readingsAbsent`) +
+            FfiConverterUInt.allocationSize(value.`readingsExtra`) +
+            FfiConverterUInt.allocationSize(value.`answersSame`) +
+            FfiConverterUInt.allocationSize(value.`answersDifferent`)
+    )
+
+    override fun write(value: TrialReport, buf: ByteBuffer) {
+            FfiConverterLong.write(value.`since`, buf)
+            FfiConverterUInt.write(value.`readingsSame`, buf)
+            FfiConverterUInt.write(value.`readingsDifferent`, buf)
+            FfiConverterUInt.write(value.`readingsAbsent`, buf)
+            FfiConverterUInt.write(value.`readingsExtra`, buf)
+            FfiConverterUInt.write(value.`answersSame`, buf)
+            FfiConverterUInt.write(value.`answersDifferent`, buf)
+    }
+}
+
+
+
+/**
  * Decoded outcome from an Accu-Chek SmartGuide CGM measurement notification.
  */
 sealed class AccuPacketOutcome {
@@ -5844,6 +7722,146 @@ public object FfiConverterTypeAccuPacketOutcome : FfiConverterRustBuffer<AccuPac
             }
             is AccuPacketOutcome.InvalidPacket -> {
                 buf.putInt(4)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+}
+
+
+
+
+
+/**
+ * Qué hacer después de un mensaje del sensor.
+ */
+sealed class AidexNext {
+    
+    object Wait : AidexNext()
+    
+    
+    /**
+     * Escribirlo en `f002`, ya cifrado.
+     */
+    data class Write(
+        val `command`: kotlin.ByteArray) : AidexNext() {
+        companion object
+    }
+    
+    object Disconnect : AidexNext()
+    
+    
+    object Unpaired : AidexNext()
+    
+    
+    object UnpairFailed : AidexNext()
+    
+    
+    object Cleared : AidexNext()
+    
+    
+    object ClearFailed : AidexNext()
+    
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAidexNext : FfiConverterRustBuffer<AidexNext>{
+    override fun read(buf: ByteBuffer): AidexNext {
+        return when(buf.getInt()) {
+            1 -> AidexNext.Wait
+            2 -> AidexNext.Write(
+                FfiConverterByteArray.read(buf),
+                )
+            3 -> AidexNext.Disconnect
+            4 -> AidexNext.Unpaired
+            5 -> AidexNext.UnpairFailed
+            6 -> AidexNext.Cleared
+            7 -> AidexNext.ClearFailed
+            else -> throw RuntimeException("invalid enum value, something is very wrong!!")
+        }
+    }
+
+    override fun allocationSize(value: AidexNext) = when(value) {
+        is AidexNext.Wait -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is AidexNext.Write -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterByteArray.allocationSize(value.`command`)
+            )
+        }
+        is AidexNext.Disconnect -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is AidexNext.Unpaired -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is AidexNext.UnpairFailed -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is AidexNext.Cleared -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is AidexNext.ClearFailed -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+    }
+
+    override fun write(value: AidexNext, buf: ByteBuffer) {
+        when(value) {
+            is AidexNext.Wait -> {
+                buf.putInt(1)
+                Unit
+            }
+            is AidexNext.Write -> {
+                buf.putInt(2)
+                FfiConverterByteArray.write(value.`command`, buf)
+                Unit
+            }
+            is AidexNext.Disconnect -> {
+                buf.putInt(3)
+                Unit
+            }
+            is AidexNext.Unpaired -> {
+                buf.putInt(4)
+                Unit
+            }
+            is AidexNext.UnpairFailed -> {
+                buf.putInt(5)
+                Unit
+            }
+            is AidexNext.Cleared -> {
+                buf.putInt(6)
+                Unit
+            }
+            is AidexNext.ClearFailed -> {
+                buf.putInt(7)
                 Unit
             }
         }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
@@ -6438,6 +8456,65 @@ public object FfiConverterTypeSibionicsPacket : FfiConverterRustBuffer<Sibionics
 }
 
 
+
+
+
+
+
+sealed class StoreException: kotlin.Exception() {
+    
+    class Failed(
+        
+        val `detail`: kotlin.String
+        ) : StoreException() {
+        override val message
+            get() = "detail=${ `detail` }"
+    }
+    
+
+    companion object ErrorHandler : UniffiRustCallStatusErrorHandler<StoreException> {
+        override fun lift(error_buf: RustBuffer.ByValue): StoreException = FfiConverterTypeStoreError.lift(error_buf)
+    }
+
+    
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeStoreError : FfiConverterRustBuffer<StoreException> {
+    override fun read(buf: ByteBuffer): StoreException {
+        
+
+        return when(buf.getInt()) {
+            1 -> StoreException.Failed(
+                FfiConverterString.read(buf),
+                )
+            else -> throw RuntimeException("invalid error enum value, something is very wrong!!")
+        }
+    }
+
+    override fun allocationSize(value: StoreException): ULong {
+        return when(value) {
+            is StoreException.Failed -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+                + FfiConverterString.allocationSize(value.`detail`)
+            )
+        }
+    }
+
+    override fun write(value: StoreException, buf: ByteBuffer) {
+        when(value) {
+            is StoreException.Failed -> {
+                buf.putInt(1)
+                FfiConverterString.write(value.`detail`, buf)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+
+}
 
 
 
@@ -7438,6 +9515,38 @@ public object FfiConverterOptionalTypeMqFrame: FfiConverterRustBuffer<MqFrame?> 
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeTrialReport: FfiConverterRustBuffer<TrialReport?> {
+    override fun read(buf: ByteBuffer): TrialReport? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeTrialReport.read(buf)
+    }
+
+    override fun allocationSize(value: TrialReport?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeTrialReport.allocationSize(value)
+        }
+    }
+
+    override fun write(value: TrialReport?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeTrialReport.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalTypeAlarm: FfiConverterRustBuffer<Alarm?> {
     override fun read(buf: ByteBuffer): Alarm? {
         if (buf.get().toInt() == 0) {
@@ -7664,6 +9773,34 @@ public object FfiConverterSequenceTypeAgpBucket: FfiConverterRustBuffer<List<Agp
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeAgpBucket.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeAidexPoint: FfiConverterRustBuffer<List<AidexPoint>> {
+    override fun read(buf: ByteBuffer): List<AidexPoint> {
+        val len = buf.getInt()
+        return List<AidexPoint>(len) {
+            FfiConverterTypeAidexPoint.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<AidexPoint>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeAidexPoint.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<AidexPoint>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeAidexPoint.write(it, buf)
         }
     }
 }
@@ -8168,6 +10305,90 @@ public object FfiConverterSequenceTypeSibionicsRecord: FfiConverterRustBuffer<Li
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeSibionicsRecord.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeStoredCalibration: FfiConverterRustBuffer<List<StoredCalibration>> {
+    override fun read(buf: ByteBuffer): List<StoredCalibration> {
+        val len = buf.getInt()
+        return List<StoredCalibration>(len) {
+            FfiConverterTypeStoredCalibration.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<StoredCalibration>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeStoredCalibration.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<StoredCalibration>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeStoredCalibration.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeStoredReading: FfiConverterRustBuffer<List<StoredReading>> {
+    override fun read(buf: ByteBuffer): List<StoredReading> {
+        val len = buf.getInt()
+        return List<StoredReading>(len) {
+            FfiConverterTypeStoredReading.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<StoredReading>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeStoredReading.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<StoredReading>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeStoredReading.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeStoredSensor: FfiConverterRustBuffer<List<StoredSensor>> {
+    override fun read(buf: ByteBuffer): List<StoredSensor> {
+        val len = buf.getInt()
+        return List<StoredSensor>(len) {
+            FfiConverterTypeStoredSensor.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<StoredSensor>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeStoredSensor.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<StoredSensor>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeStoredSensor.write(it, buf)
         }
     }
 }

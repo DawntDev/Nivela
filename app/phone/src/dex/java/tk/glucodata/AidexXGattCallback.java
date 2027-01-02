@@ -57,6 +57,14 @@ AidexXGattCallback(String SerialNumber, long dataptr) {
     }
 
 
+private void tapped(java.util.function.Consumer<AidexXTap> event) {
+    final var listener=aidextap;
+    if(listener!=null) {
+        try { event.accept(listener); }
+        catch(Throwable th) { Log.stack(LOG_ID,"tap",th); }
+        }
+    }
+
 private boolean writeCharDefault(BluetoothGatt bluetoothGatt, BluetoothGattCharacteristic cha,byte[] cmd) {
         return writeCharAlg(bluetoothGatt,cha,cmd,BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT);
         }
@@ -141,6 +149,7 @@ private boolean connected=false;
              constatchange[0] = tim;
              connected=true;
              keywhenconnecting=Natives.aidexHasKey(dataptr)&&bondstate==BOND_BONDED;
+             tapped(t->t.connected(SerialNumber,Natives.getsensorptr(dataptr),bondstate==BOND_BONDED));
              bluetoothGatt.discoverServices();
         } else {
 
@@ -318,7 +327,8 @@ private byte[] cmdlater;
             };
        int instance= bluetoothGattCharacteristic.getInstanceId();
        if(instance== charactInstance) {
-           var cmd = Natives.aidexXstartCommand(keywhenconnecting,dataptr, value);
+           final var cmd = Natives.aidexXstartCommand(keywhenconnecting,dataptr, value);
+           tapped(t->t.sessionKey(SerialNumber,value,cmd));
            if(cmd == null) {
                handshake = "key failed";
                wrotepass[1] = System.currentTimeMillis();
@@ -395,6 +405,7 @@ void unpair(BooleanConsumer runa) {
     Log.i(LOG_ID,"unpair");
     divorce=runa;
     Natives.aidexXunpair(dataptr);
+    tapped(t->t.leaving(SerialNumber,false));
     disconnect();
      Applic.scheduler.schedule(() -> { 
                setUnpairReady(Applic.app.getString(R.string.timedout),false);
@@ -414,6 +425,7 @@ void clear(BooleanConsumer runa) {
     Log.i(LOG_ID,"clear");
     divorce=runa;
     Natives.aidexXclear(dataptr);
+    tapped(t->t.leaving(SerialNumber,true));
     disconnect();
      Applic.scheduler.schedule(() -> { 
                setUnpairReady(Applic.app.getString(R.string.timedout),false);
@@ -431,6 +443,7 @@ private int refreshiter=0;
                 final long timmsec = System.currentTimeMillis();
                 long[] timear={timmsec};
                 final long res=Natives.aidexXprocessCurrentData(dataptr,value,timear);
+                tapped(t->t.current(SerialNumber,value,res==1L));
                 if(res==1L) {
                     disconnect();
                     return;
@@ -444,7 +457,9 @@ private int refreshiter=0;
                 }
         if(inst==charactInstance) {
                 ++changed;
-                final byte[] cmd=Natives.aidexXprocessHistoryData(dataptr, mActiveBluetoothDevice.getBondState()!=BluetoothDevice.BOND_NONE,value);
+                final boolean bondednow=mActiveBluetoothDevice.getBondState()!=BluetoothDevice.BOND_NONE;
+                final byte[] cmd=Natives.aidexXprocessHistoryData(dataptr, bondednow,value);
+                tapped(t->t.control(SerialNumber,value,cmd,bondednow));
                 if(cmd!=null) {
                     if(refreshiter++%13==12)
                         Applic.app.redraw();
@@ -533,6 +548,7 @@ if(retrywrite)  {
                          disconnect();
                          return;
                          }
+                      tapped(t->t.key(SerialNumber,value));
                       }
                    handshake = "Masterkey";
                    if(unbondedwrite) {
@@ -665,6 +681,7 @@ protected void unbond() {
 boolean asAdvertised(byte[] value) {
      long[] timebuf={System.currentTimeMillis()};
      long res=Natives.aidexXscanBytes(dataptr,value,timebuf);
+     tapped(t->t.advert(SerialNumber,value));
      if(res>3L)
                handleGlucoseResult(res,timebuf[0]);
       return true;

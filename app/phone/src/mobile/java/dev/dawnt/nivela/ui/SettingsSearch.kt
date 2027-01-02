@@ -72,6 +72,7 @@ enum class Setting(val group: SettingGroup, @param:StringRes vararg val texts: I
     Backup(SettingGroup.Advanced, R.string.nivela_backup, R.string.nivela_backup_note, R.string.nivela_backup_restore),
     Compat(SettingGroup.Advanced, R.string.nivela_compat, R.string.nivela_compat_note),
     Clarity(SettingGroup.Advanced, R.string.nivela_clarity, R.string.nivela_clarity_note, R.string.nivela_clarity_intro),
+    Engine(SettingGroup.Advanced, R.string.nivela_engine, R.string.nivela_engine_note, R.string.nivela_engine_compare),
     Classic(SettingGroup.Advanced, R.string.nivela_classic, R.string.nivela_classic_note),
     Credits(SettingGroup.Advanced, R.string.nivela_credits, R.string.nivela_credits_note, R.string.nivela_medical_note),
 }

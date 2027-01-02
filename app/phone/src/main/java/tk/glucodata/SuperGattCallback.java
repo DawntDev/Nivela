@@ -273,6 +273,7 @@ static notGlucose previousglucose=null;
 static float previousglucosevalue=0.0f;
 /** Told after every new reading, on the thread that delivered it. Set by the Nivela screens; null on watches. */
 static volatile Runnable onreading=null;
+static volatile AidexXTap aidextap=null;
 
 static public void initAlarmTalk() {
     if(glucosealarms==null) glucosealarms=new tk.glucodata.GlucoseAlarms(Applic.app);

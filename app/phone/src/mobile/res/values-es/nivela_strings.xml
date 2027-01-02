@@ -720,4 +720,28 @@
     <string name="nivela_clarity_finishing">Conectando tu cuenta…</string>
     <string name="nivela_clarity_page_failed">No se pudo abrir la página de Dexcom.</string>
     <string name="nivela_retry">Reintentar</string>
+
+    <!-- Motor nuevo en modo sombra -->
+    <string name="nivela_engine">Motor nuevo</string>
+    <string name="nivela_engine_note">Compáralo con el que usas, sin cambiar nada</string>
+    <string name="nivela_engine_intro">El motor nuevo lee el sensor a la vez que el de siempre y se comparan los dos. Tus lecturas y tus alarmas siguen saliendo del de siempre.</string>
+    <string name="nivela_engine_compare">Comparar los dos motores</string>
+    <string name="nivela_engine_compare_note">Con AiDEX X, LinX y Lumi. De los demás sensores solo copia las lecturas</string>
+    <string name="nivela_engine_copy">Lecturas copiadas</string>
+    <string name="nivela_engine_copy_count">%1$s en total</string>
+    <string name="nivela_engine_readings">Lecturas del sensor</string>
+    <string name="nivela_engine_answers">Respuestas al sensor</string>
+    <plurals name="nivela_engine_same">
+        <item quantity="one">%1$s igual</item>
+        <item quantity="many">%1$s iguales</item>
+        <item quantity="other">%1$s iguales</item>
+    </plurals>
+    <plurals name="nivela_engine_different">
+        <item quantity="one">%1$s no coincide</item>
+        <item quantity="many">%1$s no coinciden</item>
+        <item quantity="other">%1$s no coinciden</item>
+    </plurals>
+    <string name="nivela_engine_since">Inicio de la comparación: %1$s</string>
+    <string name="nivela_engine_waiting">Empieza cuando el sensor se vuelva a conectar</string>
+    <string name="nivela_engine_copy_failed">No se pudo guardar la copia. Las lecturas y las alarmas siguen igual.</string>
 </resources>

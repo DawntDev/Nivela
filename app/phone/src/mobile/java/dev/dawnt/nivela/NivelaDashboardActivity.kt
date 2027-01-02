@@ -378,6 +378,8 @@ class NivelaDashboardActivity : ComponentActivity(), NivelaActions {
         }
     }
 
+    override fun checkEngine() = graph.engineTrial.check()
+
     override fun backupFolder(tree: Uri?) = graph.backups.useFolder(tree)
     override fun backupServer(on: Boolean) = graph.backups.useServer(on)
     override fun backupNow() = graph.backups.now()

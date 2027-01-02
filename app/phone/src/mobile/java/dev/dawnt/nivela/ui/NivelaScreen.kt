@@ -156,6 +156,7 @@ private fun Shell(ui: NivelaUi, state: DashboardState, nav: Nav, actions: Nivela
                 Sheet.Food -> FoodSheet(ui, state, nav, actions)
                 Sheet.FoodEdit -> FoodEditSheet(nav, actions)
                 Sheet.Clarity -> ClaritySheet(ui, state.nowMs, nav, actions)
+                Sheet.Engine -> EngineSheet(ui, state.nowMs, nav, actions)
                 Sheet.Backup -> BackupSheet(ui, state.nowMs, nav, actions)
             }
         }

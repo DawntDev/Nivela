@@ -516,6 +516,10 @@ private fun Advanced(settings: Settings, nav: Nav, actions: NivelaActions, found
             Divider()
             OpenRow(R.drawable.nivela_ic_share, stringResource(R.string.nivela_clarity), stringResource(R.string.nivela_clarity_note), { nav.show(Sheet.Clarity) }, tint = colors.muted)
         }
+        if (Setting.Engine in found) {
+            Divider()
+            OpenRow(R.drawable.nivela_ic_sensor, stringResource(R.string.nivela_engine), stringResource(R.string.nivela_engine_note), { nav.show(Sheet.Engine) }, tint = colors.muted)
+        }
         if (Setting.Classic in found) {
             Divider()
             SettingRow(R.drawable.nivela_ic_phone, stringResource(R.string.nivela_classic), stringResource(R.string.nivela_classic_note), tint = colors.muted) {

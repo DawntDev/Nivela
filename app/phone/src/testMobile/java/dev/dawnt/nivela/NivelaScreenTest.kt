@@ -4,6 +4,8 @@ package dev.dawnt.nivela
 import dev.dawnt.nivela.data.PeriodData
 import dev.dawnt.nivela.data.ClarityProblem
 import dev.dawnt.nivela.data.ClarityState
+import dev.dawnt.nivela.data.EngineTrialState
+import uniffi.nivela_core.TrialReport
 import org.junit.Assert.assertFalse
 import android.app.Activity
 import android.app.Application
@@ -1204,6 +1206,23 @@ class NivelaScreenTest {
         rule.onNodeWithText(text(R.string.nivela_clarity_keys)).assertDoesNotExist()
         tap(R.string.nivela_clarity_sign_in)
         assertEquals(1, clarityLogins)
+    }
+
+    @Test
+    fun `el motor nuevo se enciende y dice en que coincide`() {
+        ui = ui.copy(settings = ui.settings.copy(engineTrial = false))
+        show()
+        nav.show(Sheet.Engine)
+        settle()
+        rule.onNodeWithText(text(R.string.nivela_engine_copy)).assertDoesNotExist()
+        rule.onNodeWithText(text(R.string.nivela_engine_compare)).performScrollTo().performClick()
+        settle()
+        assertTrue(ui.settings.engineTrial)
+        rule.onNodeWithText(text(R.string.nivela_engine_waiting)).assertIsDisplayed()
+        ui = ui.copy(engine = EngineTrialState(copied = 9000, copySame = 800, trial = TrialReport(ui.sensors.size.toLong(), 42u, 1u, 2u, 0u, 7u, 0u)))
+        settle()
+        rule.onNodeWithText(rule.activity.resources.getQuantityString(R.plurals.nivela_engine_same, 42, "42") + " · " + rule.activity.resources.getQuantityString(R.plurals.nivela_engine_different, 3, "3")).assertIsDisplayed()
+        rule.onNodeWithText(rule.activity.resources.getQuantityString(R.plurals.nivela_engine_same, 7, "7")).assertIsDisplayed()
     }
 
     @Test

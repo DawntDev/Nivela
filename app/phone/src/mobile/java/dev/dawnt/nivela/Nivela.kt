@@ -19,6 +19,7 @@ import dev.dawnt.nivela.data.ClarityUploader
 import dev.dawnt.nivela.data.EmbeddedServerController
 import dev.dawnt.nivela.data.EmbeddedServerStatus
 import dev.dawnt.nivela.data.Diary
+import dev.dawnt.nivela.data.EngineTrial
 import dev.dawnt.nivela.data.EventStore
 import dev.dawnt.nivela.data.FoodStore
 import dev.dawnt.nivela.data.GlucoseHub
@@ -129,6 +130,8 @@ class NivelaGraph(
         label = { context.getString(it.label) }, sensors = ::sensorsForClarity,
     )
     val backups = Backups(context, scope, server, { settings.settings.value.server }, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)
+    /** El motor nuevo, en modo sombra. Una copia más no hace falta en los respaldos. */
+    val engineTrial = EngineTrial(File(context.noBackupFilesDir, "nivela-readings.db"), scope, settings.settings.map { it.engineTrial })
     private val embeddedStateFile = File(context.filesDir, "nivela-embedded-mesh.json")
     val notifications = Notifications(context)
     val player = AlarmPlayer(context)
@@ -224,6 +227,7 @@ class NivelaGraph(
             repository.refresh()
             hub.poke()
             clarity.poke()
+            engineTrial.poke()
             scope.launch { checkSensors() }
             backups.poke()
         }

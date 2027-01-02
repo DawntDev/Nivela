@@ -1069,6 +1069,11 @@ public static native byte[] aidexXprocessHistoryData(long dataptr,boolean bonded
 public static native long aidexXprocessCurrentData(long dataptr,byte[] value,long[] time);
 public static native boolean aidexHasKey(long dataptr);
 public static native void aidexXunpair(long dataptr);
+public static native long[] allSensorPtrs();
+public static native byte[] rawPolls(long sensorptr,int from);
+public static native long sensorStart(long sensorptr);
+public static native byte[] aidexXkey(long sensorptr);
+public static native long[] aidexXstate(long sensorptr);
 
 public static native int getManualWarmupMinutes(long sensorptr);
 public static native void setManualWarmupMinutes(long sensorptr,int min);

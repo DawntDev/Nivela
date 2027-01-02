@@ -6,6 +6,8 @@ import android.content.Context
 import android.content.Intent
 import dev.dawnt.nivela.data.Calibration
 import dev.dawnt.nivela.data.SensorCalibration
+import uniffi.nivela_core.AidexState
+import uniffi.nivela_core.StoredSensor
 
 /**
  * Lo único que la pantalla Nivela conoce del motor de Juggluco. Está en este paquete porque parte de lo
@@ -143,21 +145,44 @@ object NivelaBridge {
     }
 
     /**
-     * Las calibraciones de los sensores activos que el motor aplica a las lecturas de [history]. Sin puntos si no hay o si
+     * Las calibraciones de [sensors], o de los activos, que el motor aplica a las lecturas de [history]. Sin puntos si no hay o si
      * están apagadas. Hilo principal, como [activeSensors].
      */
-    fun calibrations(): List<SensorCalibration> {
+    fun calibrations(sensors: LongArray? = null): List<SensorCalibration> {
         if (!ready) return emptyList()
         val on = Natives.getDoCalibrate()
         // El motor da `b` en la unidad de la pantalla
         val unit = if (usesMmol) Applic.mgdLmult.toDouble() else 1.0
         val point = CaliPara()
-        return activeSensors().filter { it != 0L }.map { sensor ->
+        return (sensors ?: activeSensors()).filter { it != 0L }.map { sensor ->
             val points = (0 until if (on) Natives.calibrateNR(sensor, STREAM) else 0)
                 // El motor escribe siempre en el mismo objeto: hay que copiarlo antes de pedir el siguiente
                 .mapNotNull { if (Natives.getCalibrator(sensor, STREAM, it, point)) Calibration(point.time, point.a, point.b * unit) else null }
             SensorCalibration(nameOf(sensor), Natives.getCalibratePast(), points)
         }
+    }
+
+    /** Todos los guardados, también los terminados, del más nuevo al más viejo. Hilo principal, como [activeSensors]. */
+    fun allSensors(): LongArray = Natives.allSensorPtrs() ?: LongArray(0)
+
+    fun stored(sensor: Long) = StoredSensor(nameOf(sensor), Natives.getSensorptrLibreVersion(sensor), Natives.sensorStart(sensor))
+
+    /** Las lecturas sin calibrar desde la posición [from], como las lee `core/src/store.rs`. */
+    fun rawReadings(sensor: Long, from: Int): ByteArray = Natives.rawPolls(sensor, from) ?: ByteArray(0)
+
+    /** Lo que el motor recuerda de un AiDEX X; null si es otro sensor. */
+    fun aidexState(sensor: Long): AidexState? {
+        val s = Natives.aidexXstate(sensor) ?: return null
+        return AidexState(
+            serial = nameOf(sensor), key = Natives.aidexXkey(sensor) ?: ByteArray(0),
+            start = s[0], offset = s[1].toInt(), shift = s[2].toInt(), timed = s[3] != 0L,
+            received = s[4].toInt(), present = s[5].toInt(), count = s[6].toInt(), missing = emptyList(),
+        )
+    }
+
+    /** Lo que pasa por la conexión de un AiDEX X. Ver [AidexXTap]. */
+    fun onAidex(listener: AidexXTap?) {
+        SuperGattCallback.aidextap = listener
     }
 
     /** La última lectura con el texto exacto que muestra la notificación. */

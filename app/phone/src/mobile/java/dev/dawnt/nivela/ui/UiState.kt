@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import dev.dawnt.nivela.alarm.AlarmState
 import dev.dawnt.nivela.data.BackupState
 import dev.dawnt.nivela.data.ClarityState
+import dev.dawnt.nivela.data.EngineTrialState
 import dev.dawnt.nivela.data.EmbeddedServerStatus
 import dev.dawnt.nivela.data.FoodLibrary
 import dev.dawnt.nivela.data.GlucoseSnapshot
@@ -83,6 +84,7 @@ data class NivelaUi(
     val foods: FoodLibrary = FoodLibrary(),
     val clarity: ClarityState = ClarityState(),
     val backup: BackupState = BackupState(),
+    val engine: EngineTrialState = EngineTrialState(),
     /** La proyección aprendida de esta persona; null si no la usa o si aún se calcula. */
     val personalForecast: PersonalForecast? = null,
 ) {
@@ -167,6 +169,9 @@ interface NivelaActions {
     /** Guarda en este teléfono el archivo de claves elegido. */
     fun clarityKeys(file: Uri) = Unit
 
+    /** Vuelve a contar en qué coinciden los dos motores. */
+    fun checkEngine() = Unit
+
     /** Carpeta elegida para los respaldos; null para dejar de usarla. */
     fun backupFolder(tree: Uri?) = Unit
     fun backupServer(on: Boolean) = Unit
@@ -203,7 +208,7 @@ interface FoodActions {
 
 enum class Tab { Today, History, Sensor, Home }
 
-enum class Sheet { Settings, Alarms, Log, Event, Pair, Calibrate, Server, Link, Mesh, Share, Foods, Food, FoodEdit, Clarity, Backup }
+enum class Sheet { Settings, Alarms, Log, Event, Pair, Calibrate, Server, Link, Mesh, Share, Foods, Food, FoodEdit, Clarity, Backup, Engine }
 
 /** Lo que se está escribiendo en el editor: un alimento guardado si hay [id], o uno nuevo con lo que ya se sepa. */
 data class FoodDraft(
