@@ -18,4 +18,5 @@ web/.env
 web/.env.*
 web/*.tsbuildinfo
 web/src/report.wasm.gz
+web/src/alarms.wasm
 !LICENSE.txt

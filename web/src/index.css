@@ -425,6 +425,7 @@
     border-width: 2.5px;
   }
   .alarm-scale {
+    container-type: inline-size;
     display: grid;
     grid-template-rows: 3.75rem 1.125rem;
     margin-top: 1rem;
@@ -454,6 +455,11 @@
     font-size: 0.9375rem;
     line-height: 1.25rem;
     white-space: nowrap;
+  }
+  /* Dos límites muy juntos: cada campana se aparta lo justo para no taparse, y su raya se queda en el sitio */
+  .alarm-pin b,
+  .alarm-pin span {
+    translate: calc(var(--side, 0) * max(0px, (2.125rem - var(--gap, 100) * 1cqw) / 2));
   }
   .alarm-pin b {
     color: var(--ink);
@@ -983,16 +989,8 @@ dialog[open]::backdrop {
   border-radius: 36px;
   background: #e6f0ff;
   color: #0a1238;
-  font-size: min(2.75rem, 12vw);
+  font-size: min(2.75rem, 10.5vw);
   font-weight: 700;
-}
-.bedside-snooze {
-  min-height: 4rem;
-  border-radius: 999px;
-  background: rgba(133, 147, 196, 0.22);
-  color: #e6f0ff;
-  font-size: 1.25rem;
-  font-weight: 600;
 }
 .bedside[data-ringing='true'] .bedside-reading {
   font-size: min(46vw, 28dvh);

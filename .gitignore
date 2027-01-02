@@ -3,6 +3,7 @@ node_modules/
 web/dist/
 web/.vite/
 web/src/report.wasm.gz
+web/src/alarms.wasm
 *.tsbuildinfo
 
 # Local env & data

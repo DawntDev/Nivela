@@ -1,16 +1,20 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Bell, ChevronDown, Minus, Play, Plus, Upload } from 'lucide-react';
 import type { GlucoseUnit } from '../types';
 import {
+  ALARM_INFO,
   ALERT_ZONES,
   HIGH_REPEATS,
+  highRepeat,
   limitRange,
-  repeatMin,
-  RING_MIN,
   STALE_RANGE,
   STALE_REPEAT_MIN,
+  withAlert,
+  type AlertId,
   type AlertSettings,
+  type AlertSound,
   type AlertZone,
+  type TrendAlert,
   type ZoneAlert,
 } from '../lib/alerts';
 import { formatGlucose, getZoneLabel, MGDL_PER_MMOL } from '../lib/glucose';
@@ -26,7 +30,7 @@ interface AlertsModalProps {
   onClose: () => void;
 }
 
-type RowId = AlertZone | 'stale';
+type RowId = AlertId | 'stale';
 
 const PROBLEM: Partial<Record<NotifyStatus, string>> = {
   insecure:
@@ -51,7 +55,7 @@ export function AlertsModal({ alerts, unit, demo, onClose }: AlertsModalProps) {
     <Dialog ref={ref} id="alerts-title" title="Alarmas" onClose={onClose}>
       {!settings.on ? (
         <>
-          <p className="mt-3 text-base">Suenan cuando tu glucosa pasa un límite, hasta que las detienes. Para sonar, esta página tiene que estar abierta.</p>
+          <p className="mt-3 text-base">Suenan cuando tu glucosa pasa un límite, hasta que las silencias. Para sonar, esta página tiene que estar abierta.</p>
           <button type="button" className="btn-primary mt-6" onClick={() => void alerts.enable()}>
             Activar alarmas
           </button>
@@ -86,9 +90,12 @@ export function AlertsModal({ alerts, unit, demo, onClose }: AlertsModalProps) {
 
           <h2 className="mt-6 mb-2 text-base font-semibold">Cuándo suena</h2>
           <ul className="rounded-3xl px-4 sm:px-[18px]" style={{ backgroundColor: 'var(--canvas)' }}>
-            {ALERT_ZONES.map((zone) => (
-              <ZoneRow key={zone} zone={zone} unit={unit} alerts={alerts} {...row(zone)} />
-            ))}
+            <ZoneRow zone="very-low" unit={unit} alerts={alerts} {...row('very-low')} />
+            <ZoneRow zone="low" unit={unit} alerts={alerts} {...row('low')} />
+            <TrendRow id="forecast" unit={unit} alerts={alerts} {...row('forecast')} />
+            <ZoneRow zone="high" unit={unit} alerts={alerts} {...row('high')} />
+            <ZoneRow zone="very-high" unit={unit} alerts={alerts} {...row('very-high')} />
+            <TrendRow id="rate" unit={unit} alerts={alerts} {...row('rate')} />
             <StaleRow alerts={alerts} {...row('stale')} />
           </ul>
 
@@ -107,8 +114,8 @@ export function AlertsModal({ alerts, unit, demo, onClose }: AlertsModalProps) {
           </label>
 
           {alerts.ringing ? (
-            <button type="button" className="btn-primary mt-4 w-full" onClick={alerts.stop}>
-              Detener sonido
+            <button type="button" className="btn-primary mt-4 w-full" onClick={alerts.silence}>
+              {alerts.silenceLabel}
             </button>
           ) : (
             <button type="button" className="btn-primary mt-4 w-full" onClick={() => alerts.test(open && open !== 'stale' ? open : 'very-low')}>
@@ -132,6 +139,8 @@ export function AlertsModal({ alerts, unit, demo, onClose }: AlertsModalProps) {
   );
 }
 
+const isLow = (zone: AlertZone) => zone === 'very-low' || zone === 'low';
+
 /** Dónde cae una glucosa en la barra. Escala logarítmica: 54 y 70 están tan separados como 180 y 250. */
 const SCALE = { min: 40, max: 400 };
 const at = (mgdl: number) => (Math.log(mgdl / SCALE.min) / Math.log(SCALE.max / SCALE.min)) * 100;
@@ -140,8 +149,13 @@ const at = (mgdl: number) => (Math.log(mgdl / SCALE.min) / Math.log(SCALE.max / 
 function Scale({ settings, unit }: { settings: AlertSettings; unit: GlucoseUnit }) {
   const on = ALERT_ZONES.filter((z) => settings.zones[z].on).map((zone) => ({ zone, limit: settings.zones[zone].limit }));
   const spans = on.map(({ zone, limit }, i) =>
-    zone === 'very-low' ? { zone, from: SCALE.min, to: limit } : { zone, from: limit, to: on[i + 1]?.limit ?? SCALE.max }
+    isLow(zone) ? { zone, from: on[i - 1]?.limit ?? SCALE.min, to: limit } : { zone, from: limit, to: on[i + 1]?.limit ?? SCALE.max }
   );
+  const apart = (zone: AlertZone) => {
+    const pair: AlertZone[] = isLow(zone) ? ['very-low', 'low'] : ['high', 'very-high'];
+    const [a, b] = pair.map((z) => settings.zones[z]);
+    return a.on && b.on ? ({ '--side': zone === pair[0] ? -1 : 1, '--gap': at(b.limit) - at(a.limit) } as CSSProperties) : {};
+  };
   const text = on.map(({ zone, limit }) => `${getZoneLabel(zone)}, ${formatGlucose(limit, unit)}`).join('. ');
   return (
     <div
@@ -155,7 +169,7 @@ function Scale({ settings, unit }: { settings: AlertSettings; unit: GlucoseUnit 
         ))}
       </div>
       {on.map(({ zone, limit }) => (
-        <div key={zone} className="alarm-pin tnum" style={{ left: `${at(limit)}%`, color: `var(--${zone})` }}>
+        <div key={zone} className="alarm-pin tnum" style={{ left: `${at(limit)}%`, color: `var(--${zone})`, ...apart(zone) }}>
           <b>{formatGlucose(limit, unit)}</b>
           <span>
             <Bell aria-hidden="true" className="h-4 w-4" strokeWidth={2.75} />
@@ -257,44 +271,28 @@ function Stepper(p: {
 
 /** Los altos van de 5 en 5 mg/dL (0.5 mmol/L) y los bajos de 1 en 1 (0.1): ahí cada punto cuenta. */
 function stepLimit(mgdl: number, direction: -1 | 1, zone: AlertZone, unit: GlucoseUnit): number {
-  const fine = zone === 'very-low';
+  const fine = isLow(zone);
   if (unit === 'mg/dL') return fine ? mgdl + direction : (direction > 0 ? Math.floor(mgdl / 5) + 1 : Math.ceil(mgdl / 5) - 1) * 5;
   return Math.round((Math.round((mgdl / MGDL_PER_MMOL) * 10) / 10 + direction * (fine ? 0.1 : 0.5)) * MGDL_PER_MMOL);
 }
 
 function ZoneRow({ zone, unit, alerts, ...row }: RowProps & { zone: AlertZone; unit: GlucoseUnit; alerts: Alerts }) {
   const { settings } = alerts;
-  const file = useRef<HTMLInputElement | null>(null);
-  const [error, setError] = useState('');
   const value = settings.zones[zone];
   const name = getZoneLabel(zone);
-  const low = zone === 'very-low';
   const limit = formatGlucose(value.limit, unit);
-  const every = repeatMin(zone, settings);
-  const set = (next: Partial<ZoneAlert>) =>
-    alerts.update({ ...settings, zones: { ...settings.zones, [zone]: { ...value, ...next } } });
-
-  const pick = async (picked: File | undefined) => {
-    if (!picked) return;
-    setError('');
-    try {
-      await saveSoundFile(zone, picked);
-      set({ tone: 'file', fileName: picked.name });
-      alerts.listen(zone, 'file');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo usar ese archivo.');
-    }
-  };
+  const every = highRepeat(settings);
+  const set = (next: Partial<ZoneAlert>) => alerts.update(withAlert(settings, zone, next));
 
   return (
     <Row
       {...row}
       name={name}
-      note={`En cuanto ${low ? 'bajas' : 'pasas'} de ${limit}${zone === 'high' ? ` y cada ${EVERY[every] ?? `${every} min`}` : ''}`}
+      note={`En cuanto ${isLow(zone) ? 'bajas' : 'pasas'} de ${limit}${zone === 'high' ? ` y cada ${EVERY[every] ?? `${every} min`}` : ''}`}
       color={`var(--${zone})`}
       on={value.on}
       onSwitch={(on) => {
-        if (!on && alerts.ringing?.zone === zone) alerts.stop();
+        if (!on && alerts.ringing?.kind === zone) alerts.hush();
         set({ on });
       }}
     >
@@ -307,7 +305,7 @@ function ZoneRow({ zone, unit, alerts, ...row }: RowProps & { zone: AlertZone; u
         next={(direction) => stepLimit(value.limit, direction, zone, unit)}
         onChange={(mgdl) => set({ limit: mgdl })}
       />
-      {zone === 'high' ? (
+      {zone === 'high' && (
         <fieldset className="mt-1 mb-4">
           <legend className="mb-2 text-[0.9375rem]">Si sigues alta, vuelve a sonar cada</legend>
           <div className="grid grid-cols-2 gap-2 min-[22rem]:grid-cols-4">
@@ -319,18 +317,65 @@ function ZoneRow({ zone, unit, alerts, ...row }: RowProps & { zone: AlertZone; u
             ))}
           </div>
         </fieldset>
-      ) : (
-        <p className="mb-3 text-[0.9375rem]" style={{ color: 'var(--muted)' }}>
-          Suena {RING_MIN} min como máximo. Si sigues igual, vuelve a los {every} min.
-        </p>
       )}
+      <SoundPicker id={zone} name={name} alerts={alerts} />
+    </Row>
+  );
+}
+
+/** Las que no tienen un límite propio: miran hacia dónde vas. */
+function TrendRow({ id, unit, alerts, ...row }: RowProps & { id: TrendAlert; unit: GlucoseUnit; alerts: Alerts }) {
+  const { settings } = alerts;
+  const name = id === 'forecast' ? 'Baja en camino' : 'Cambio rápido';
+  return (
+    <Row
+      {...row}
+      name={name}
+      note={
+        id === 'forecast'
+          ? `Si vas bajando y en media hora estarías por debajo de ${formatGlucose(settings.zones.low.limit, unit)}`
+          : `Si sube o baja ${formatGlucose(3, unit)} ${unit} por minuto o más`
+      }
+      color={id === 'forecast' ? 'var(--low)' : undefined}
+      on={settings.zones[id].on}
+      onSwitch={(on) => {
+        if (!on && alerts.ringing && ALARM_INFO[alerts.ringing.kind].id === id) alerts.hush();
+        alerts.update(withAlert(settings, id, { on }));
+      }}
+    >
+      <SoundPicker id={id} name={name} alerts={alerts} />
+    </Row>
+  );
+}
+
+/** Con qué suena una alarma: un tono incluido o un archivo propio. */
+function SoundPicker({ id, name, alerts }: { id: AlertId; name: string; alerts: Alerts }) {
+  const file = useRef<HTMLInputElement | null>(null);
+  const [error, setError] = useState('');
+  const value = alerts.settings.zones[id];
+  const set = (next: Partial<AlertSound>) => alerts.update(withAlert(alerts.settings, id, next));
+
+  const pick = async (picked: File | undefined) => {
+    if (!picked) return;
+    setError('');
+    try {
+      await saveSoundFile(id, picked);
+      set({ tone: 'file', fileName: picked.name });
+      alerts.listen(id, 'file');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo usar ese archivo.');
+    }
+  };
+
+  return (
+    <>
       <div className="flex flex-wrap gap-2">
         <select
           value={value.tone}
           onChange={(e) => {
-            const tone = e.target.value as ZoneAlert['tone'];
+            const tone = e.target.value as AlertSound['tone'];
             set({ tone });
-            alerts.listen(zone, tone);
+            alerts.listen(id, tone);
           }}
           aria-label={`Sonido para ${name.toLowerCase()}`}
           className="field mt-0! w-auto! flex-1 basis-36"
@@ -342,7 +387,7 @@ function ZoneRow({ zone, unit, alerts, ...row }: RowProps & { zone: AlertZone; u
           ))}
           {value.fileName && <option value="file">{value.fileName}</option>}
         </select>
-        <button type="button" className="round-button" aria-label={`Escuchar el sonido de ${name.toLowerCase()}`} title="Escuchar" onClick={() => alerts.listen(zone)}>
+        <button type="button" className="round-button" aria-label={`Escuchar el sonido de ${name.toLowerCase()}`} title="Escuchar" onClick={() => alerts.listen(id)}>
           <Play aria-hidden="true" className="h-5 w-5" />
         </button>
         <button
@@ -371,7 +416,7 @@ function ZoneRow({ zone, unit, alerts, ...row }: RowProps & { zone: AlertZone; u
           {error}
         </p>
       )}
-    </Row>
+    </>
   );
 }
 

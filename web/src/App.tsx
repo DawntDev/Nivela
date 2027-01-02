@@ -262,7 +262,7 @@ export function App() {
   const { apiSecret, shareToken } = config;
   const hosted = config.mode === 'nivela' && config.baseUrl.replace(/\/+$/, '') === window.location.origin;
   const server = useMemo(() => (hosted ? { apiSecret, shareToken } : null), [hosted, apiSecret, shareToken]);
-  const alerts = useAlerts({ latest, now, unit, demo: config.mode === 'demo', server });
+  const alerts = useAlerts({ points, now, unit, demo: config.mode === 'demo', server });
   /** Un enlace compartido es solo para mirar; sin secreto, el formulario lo pide. */
   const canRecord = config.mode === 'nivela' && !shareToken && data.readOnly !== undefined;
   const present = Math.max(now, latest?.timestamp ?? 0);

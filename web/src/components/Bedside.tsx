@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, X } from 'lucide-react';
 import type { GlucosePoint, GlucoseUnit } from '../types';
-import { SNOOZE_MIN } from '../lib/alerts';
 import { formatAge, formatDelta, getGlucoseZone, getTrendMeta, getZoneColorVar, getZoneLabel } from '../lib/glucose';
 import type { Alerts } from '../lib/useAlerts';
 import { useWakeLock } from '../lib/useWakeLock';
@@ -64,6 +63,7 @@ export function Bedside({ latest, now, unit, alerts, demo, offline, onClose }: B
     demo && 'Datos de demostración: la alarma no suena sola.',
     !demo && !settings.on && 'Las alarmas están apagadas: no sonará ninguna.',
     !demo && offline && 'Sin conexión con el servidor.',
+    !demo && settings.on && alerts.broken && 'Las alarmas no funcionan en este navegador.',
     alerts.soundFailed && 'El navegador no dejó sonar la alarma.',
     !screenOn && 'La pantalla puede apagarse: aquí el navegador no deja mantenerla encendida.',
   ].filter(Boolean);
@@ -115,14 +115,9 @@ export function Bedside({ latest, now, unit, alerts, demo, offline, onClose }: B
       {ringing ? (
         <div role="alert" className="bedside-alarm">
           <span className="sr-only">{ringing.title}</span>
-          <button type="button" className="bedside-stop font-display" onClick={alerts.stop}>
-            Detener
+          <button type="button" className="bedside-stop font-display" onClick={alerts.silence}>
+            {alerts.silenceLabel}
           </button>
-          {!ringing.test && ringing.zone !== 'high' && (
-            <button type="button" className="bedside-snooze" onClick={alerts.snooze}>
-              Posponer {SNOOZE_MIN} min
-            </button>
-          )}
         </div>
       ) : (
         warnings.length > 0 && (

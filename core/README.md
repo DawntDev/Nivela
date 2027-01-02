@@ -41,7 +41,7 @@ Para compilar `libnivela_core.so` (`arm64-v8a` y `armeabi-v7a`) y regenerar `niv
 
 Gradle compila además una copia para la computadora (`core/scripts/build-host.sh`) con la que corren las pruebas de la app. Necesita Docker.
 
-La web necesita el reporte en WebAssembly (`web/src/report.wasm.gz`, no está en git). Antes de `pnpm dev` o `pnpm build`, y cada vez que cambie `core/report`:
+La web necesita el reporte y las alarmas en WebAssembly (`web/src/report.wasm.gz` y `web/src/alarms.wasm`, no están en git). Antes de `pnpm dev` o `pnpm build`, y cada vez que cambie `core/report` o `core/glucose`:
 
 ```bash
 ./core/scripts/build-web.sh

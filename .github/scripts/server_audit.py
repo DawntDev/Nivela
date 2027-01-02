@@ -27,7 +27,7 @@ WORKFLOW = ".github/workflows/server-image.yml"
 # They decide what runs on people's servers
 REVIEW = IMAGE_FILES | {
     "docker/publish.sh", "back/scripts/backup.sh", "back/Dockerfile", "back/Cargo.toml", "back/Cargo.lock", "core/glucose/Cargo.toml",
-    "core/Cargo.toml", "core/Cargo.lock", "core/report/Cargo.toml", "core/report/src/web.rs",
+    "core/Cargo.toml", "core/Cargo.lock", "core/report/Cargo.toml", "core/report/src/web.rs", "core/glucose/src/web.rs",
     "back/src/main.rs", "back/src/health.rs", "web/package.json", "web/pnpm-lock.yaml", "web/pnpm-workspace.yaml", "web/vite.config.ts", "web/index.html",
     "web/public/sw.js",
 }
@@ -44,6 +44,8 @@ HEALTH = "back/src/health.rs"
 HEALTH_LINES = {"use std::net::TcpStream;", "let mut stream = TcpStream::connect_timeout(&([127, 0, 0, 1], 8080).into(), TIMEOUT)?;"}
 # The report engine of the web app: WebAssembly built from core/report in the same Dockerfile. Only these files open and load it
 REPORT, REPORT_DOOR = "web/src/lib/report.ts", "core/report/src/web.rs"
+# The same for the alarms, built from core/glucose
+ALARMS, ALARMS_DOOR = "web/src/lib/alertEngine.ts", "core/glucose/src/web.rs"
 # Its fonts and the logo
 REPORT_ART = {"core/report/src/scene.rs", "core/report/src/pages.rs"}
 SHELL = {"docker/publish.sh", "back/scripts/backup.sh"}
@@ -53,7 +55,7 @@ RUST, WEB, ANY = (".rs", ".toml"), (".ts", ".tsx", ".js", ".mjs", ".cjs", ".html
 RULES = [
     (RUST, "runs programs", r"\bCommand\b|\bprocess::(Command|\*)|\b(tokio|std)::process::\{|\bexecv\w*|\bposix_spawn\w*", set()),
     (RUST, "uses unsafe or foreign code", r"\bunsafe\b|\blibc::|\blibloading\b|\bglobal_asm!|\basm!", set()),
-    (RUST, "uses unsafe or foreign code", r"\bextern\s+\"", {REPORT_DOOR}),
+    (RUST, "uses unsafe or foreign code", r"\bextern\s+\"", {REPORT_DOOR, ALARMS_DOOR}),
     (RUST, "opens connections", r"\breqwest\b", {PUSH, JUGGLUCO, "back/Cargo.toml"}),
     (RUST, "opens connections", r"\bTcpStream\b", {HEALTH}),
     (RUST, "opens connections or forwards traffic", r"\b(TcpSocket|UdpSocket|UnixStream|UnixListener|UnixDatagram|ToSocketAddrs|lookup_host)\b"
@@ -62,7 +64,7 @@ RULES = [
     (RUST, "opens a port", r"\bTcpListener\b|\baxum_server\b|\bUPnP\b|\bigd(_next)?\b", {MAIN}),
     (RUST, "embeds another file", r"\binclude(_bytes|_str)?!|\bproc-macro\s*=|^\s*build\s*=|#\[\s*path\b", REPORT_ART),
     (WEB, "runs text as code", r"\beval\b|\bnew\s+Function\b|\bFunction\s*\(|\bsetTimeout\(\s*['\"`]|\bdocument\.write|\bjavascript:|\bsrcdoc\b|\bimportScripts\b", set()),
-    (WEB, "runs compiled code", r"\bWebAssembly\b", {REPORT}),
+    (WEB, "runs compiled code", r"\bWebAssembly\b", {REPORT, ALARMS}),
     (WEB, "inserts raw HTML", r"dangerouslySetInnerHTML|\b(inner|outer)HTML\b|insertAdjacentHTML", {"web/src/components/PairDevicePanel.tsx"}),
     (WEB, "opens connections", r"\bfetch\b(?!-)", {"web/src/lib/nivela.ts", "web/src/lib/juggluco.ts", "web/src/lib/push.ts", REPORT}),
     (WEB, "opens connections", r"\bEventSource\b(?!\s+no\b)", {"web/src/lib/nivela.ts"}),

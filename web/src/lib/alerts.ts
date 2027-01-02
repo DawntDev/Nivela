@@ -1,26 +1,59 @@
-import type { GlucosePoint } from '../types';
 import type { Tone } from './sound';
 
 /** Las zonas de la página (glucose.ts) que pueden sonar, de menor a mayor glucosa. */
-export type AlertZone = 'very-low' | 'high' | 'very-high';
-export const ALERT_ZONES: AlertZone[] = ['very-low', 'high', 'very-high'];
+export type AlertZone = 'very-low' | 'low' | 'high' | 'very-high';
+export const ALERT_ZONES: AlertZone[] = ['very-low', 'low', 'high', 'very-high'];
+/** Las que miran hacia dónde va la glucosa. */
+export type TrendAlert = 'forecast' | 'rate';
+export type AlertId = AlertZone | TrendAlert;
+const ALERTS: AlertId[] = [...ALERT_ZONES, 'forecast', 'rate'];
 
-export interface ZoneAlert {
+/** Las alarmas como las nombran el servidor y core/glucose/src/alarms.rs. */
+export type AlarmKind = AlertZone | 'forecast' | 'falling' | 'rising';
+
+/** Cómo se anuncia cada una, con qué color, y el ajuste que manda sobre ella. */
+export const ALARM_INFO: Record<AlarmKind, { id: AlertId; title: string; color: string }> = {
+  'very-low': { id: 'very-low', title: 'Glucosa muy baja', color: 'var(--very-low)' },
+  low: { id: 'low', title: 'Glucosa baja', color: 'var(--low)' },
+  forecast: { id: 'forecast', title: 'Baja en camino', color: 'var(--low)' },
+  falling: { id: 'rate', title: 'Glucosa bajando rápido', color: 'var(--low)' },
+  rising: { id: 'rate', title: 'Glucosa subiendo rápido', color: 'var(--high)' },
+  high: { id: 'high', title: 'Glucosa alta', color: 'var(--high)' },
+  'very-high': { id: 'very-high', title: 'Glucosa muy alta', color: 'var(--very-high)' },
+};
+
+export interface AlertSound {
   on: boolean;
-  /** A partir de qué lectura avisa, en mg/dL. */
-  limit: number;
-  /** Un tono incluido o `file`, el archivo propio guardado para esta zona. */
+  /** Un tono incluido o `file`, el archivo propio guardado para esta alarma. */
   tone: Tone | 'file';
   fileName?: string;
+}
+export interface ZoneAlert extends AlertSound {
+  /** A partir de qué lectura avisa, en mg/dL. */
+  limit: number;
   /** Solo «alta»: cada cuántos minutos vuelve a sonar mientras siga alta. */
   repeat?: number;
 }
 
-/** Entre qué valores se puede mover cada límite. «Alta» se queda siempre por debajo de «muy alta». */
+const GAP = 5;
+
+/** Entre qué valores se puede mover cada límite sin que dos se crucen. */
 export function limitRange(zone: AlertZone, zones: AlertSettings['zones']): { min: number; max: number } {
-  if (zone === 'very-low') return { min: 40, max: 120 };
-  if (zone === 'high') return { min: 130, max: Math.max(130, Math.min(300, zones['very-high'].limit - 5)) };
-  return { min: Math.min(zones['very-high'].limit, Math.max(130, zones.high.limit + 5)), max: 400 };
+  const { 'very-low': veryLow, low, high, 'very-high': veryHigh } = zones;
+  if (zone === 'very-low') {
+    // Con «baja» y «baja en camino» apagadas, su límite no estorba: lo empuja raiseLow
+    const inUse = low.on || zones.forecast.on;
+    return { min: 40, max: inUse ? Math.max(veryLow.limit, low.limit - GAP) : 120 };
+  }
+  if (zone === 'low') return { min: Math.max(60, veryLow.limit + GAP), max: Math.max(100, veryLow.limit + GAP) };
+  if (zone === 'high') return { min: 130, max: Math.max(130, Math.min(300, veryHigh.limit - GAP)) };
+  return { min: Math.min(veryHigh.limit, Math.max(130, high.limit + GAP)), max: 400 };
+}
+
+/** «Baja» empieza siempre por encima de «muy baja». */
+function raiseLow(zones: AlertSettings['zones']): AlertSettings['zones'] {
+  const min = zones['very-low'].limit + GAP;
+  return zones.low.limit >= min ? zones : { ...zones, low: { ...zones.low, limit: min } };
 }
 
 /** Cada cuánto puede repetir «alta», en minutos. */
@@ -36,29 +69,16 @@ export interface AlertSettings {
   volume: number; // 0..1
   /** Aviso de sensor sin señal: lo manda el servidor como notificación normal, sin alarma. */
   stale: { on: boolean; minutes: number };
-  zones: Record<AlertZone, ZoneAlert>;
+  zones: Record<AlertZone, ZoneAlert> & Record<TrendAlert, AlertSound>;
 }
 
-export interface AlertState {
-  zone: AlertZone | null;
-  /** Mientras siga en la misma zona, no se repite antes de este momento. */
-  nextAt: number;
-}
-
-const MIN = 60_000;
-const FRESH_MS = 15 * MIN;
-/** Hay que volver a entrar al rango por este margen para dar el episodio por terminado. */
-const MARGIN = 5;
-/** Descanso entre que la alarma calla y vuelve a sonar si la lectura sigue igual. */
-const REPEAT_MIN = { 'very-low': 5, 'very-high': 30 };
-export const repeatMin = (zone: AlertZone, { zones }: AlertSettings): number =>
-  zone === 'high' ? (zones.high.repeat ?? 60) : REPEAT_MIN[zone];
-export const SNOOZE_MIN = 30;
-/** La alarma suena sin parar hasta que alguien la detiene, con este tope. */
-export const RING_MIN = 10;
+/** Silenciar significa que ya atendiste lo que pasa. «Alta» descansa lo que se haya elegido. */
+const SNOOZE_MIN = 15;
+export const highRepeat = ({ zones }: AlertSettings) => zones.high.repeat ?? 60;
+export const snoozeMin = (kind: AlarmKind, settings: AlertSettings) => (kind === 'high' ? highRepeat(settings) : SNOOZE_MIN);
 
 const SETTINGS_KEY = 'nivela.alerts.v2';
-const STATE_KEY = 'nivela.alerts.state';
+const MEMORY_KEY = 'nivela.alerts.memory';
 
 const DEFAULTS: AlertSettings = {
   on: false,
@@ -66,12 +86,14 @@ const DEFAULTS: AlertSettings = {
   stale: { on: false, minutes: 20 },
   zones: {
     'very-low': { on: true, limit: 60, tone: 'despertador' },
+    low: { on: false, limit: 70, tone: 'bocina' },
+    forecast: { on: false, tone: 'campana' },
+    rate: { on: false, tone: 'campana' },
     // Apagada: suena al pasar de 180, y eso ocurre después de muchas comidas
     high: { on: false, limit: 180, tone: 'campana', repeat: 60 },
     'very-high': { on: true, limit: 270, tone: 'sirena' },
   },
 };
-export const IDLE: AlertState = { zone: null, nextAt: 0 };
 
 function read<T>(key: string): Partial<T> {
   try {
@@ -104,50 +126,29 @@ export function loadSettings(): AlertSettings {
   const saved = read<AlertSettings>(SETTINGS_KEY);
   if (!saved.zones) return fromV1();
   const zones = { ...DEFAULTS.zones };
-  for (const z of ALERT_ZONES) zones[z] = { ...zones[z], ...saved.zones[z] };
-  return { ...DEFAULTS, ...saved, stale: { ...DEFAULTS.stale, ...saved.stale }, zones };
+  for (const id of ALERTS) Object.assign(zones, { [id]: { ...zones[id], ...saved.zones[id] } });
+  return { ...DEFAULTS, ...saved, stale: { ...DEFAULTS.stale, ...saved.stale }, zones: raiseLow(zones) };
 }
 export const saveSettings = (s: AlertSettings) => write(SETTINGS_KEY, s);
 // En localStorage para que recargar, u otra pestaña abierta, no repita un aviso ya dado
-export function loadState(): AlertState {
-  const saved = { ...IDLE, ...read<AlertState>(STATE_KEY) };
-  return saved.zone && ALERT_ZONES.includes(saved.zone) ? saved : IDLE;
-}
-export const saveState = (s: AlertState) => write(STATE_KEY, s);
+export const loadMemory = () => read<Record<string, unknown>>(MEMORY_KEY);
+export const saveMemory = (memory: Record<string, unknown>) => write(MEMORY_KEY, memory);
 
-/** Decide si la última lectura merece un aviso. Función pura: recibe el estado y devuelve el siguiente. */
-export function evaluate(
-  latest: GlucosePoint | null,
-  settings: AlertSettings,
-  state: AlertState,
-  now: number
-): { state: AlertState; fire: AlertZone | null } {
-  if (!latest || now - latest.timestamp > FRESH_MS) return { state, fire: null };
-  const { mgdl } = latest;
-  const { 'very-low': low, high, 'very-high': veryHigh } = settings.zones;
-  // Con «muy alta» apagada, «alta» cubre también lo que pase de ese límite
-  const zone: AlertZone | null =
-    mgdl < low.limit ? 'very-low' : veryHigh.on && mgdl > veryHigh.limit ? 'very-high' : high.on && mgdl > high.limit ? 'high' : null;
-  if (!zone) {
-    const settled = state.zone && (state.zone === 'very-low' ? mgdl >= low.limit + MARGIN : mgdl <= settings.zones[state.zone].limit - MARGIN);
-    return { state: settled ? IDLE : state, fire: null };
-  }
-  if (!settings.zones[zone].on) return { state, fire: null };
-  const repeat = repeatMin(zone, settings) * MIN;
-  if (zone === 'high') {
-    // Al volver de «muy alta» no hay nada nuevo que decir: solo empieza a contar su intervalo
-    if (state.zone === 'very-high') {
-      return { state: mgdl > veryHigh.limit - MARGIN ? state : { zone, nextAt: now + repeat }, fire: null };
-    }
-    // Ya va bajando: no hace falta avisar
-    if (latest.direction.endsWith('Down')) return { state: state.zone === 'high' ? state : IDLE, fire: null };
-  }
-  // Pasar de un extremo al otro avisa siempre, aunque el anterior esté pospuesto
-  if (zone === state.zone && now < state.nextAt) return { state, fire: null };
-  // El intervalo de «alta» se cuenta desde que empezó a sonar; el de las otras, desde que calla
-  return { state: { zone, nextAt: now + repeat + (zone === 'high' ? 0 : RING_MIN * MIN) }, fire: zone };
+export function withAlert(settings: AlertSettings, id: AlertId, next: Partial<ZoneAlert>): AlertSettings {
+  return { ...settings, zones: raiseLow({ ...settings.zones, [id]: { ...settings.zones[id], ...next } }) };
 }
 
-/** Al detener la alarma, el descanso empieza a contar desde ese momento. */
-export const pauseFor = (state: AlertState, minutes: number, now: number): AlertState =>
-  state.zone ? { ...state, nextAt: now + minutes * MIN } : state;
+/** `AlarmRules` de core/glucose/src/alarms.rs. */
+export function rulesOf(settings: AlertSettings) {
+  const { zones } = settings;
+  const limit = ({ on, limit }: ZoneAlert) => ({ on, limit });
+  return {
+    veryLow: limit(zones['very-low']),
+    low: limit(zones.low),
+    high: limit(zones.high),
+    veryHigh: limit(zones['very-high']),
+    highRepeat: highRepeat(settings),
+    forecast: zones.forecast.on,
+    rate: zones.rate.on,
+  };
+}

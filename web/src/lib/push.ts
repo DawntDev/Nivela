@@ -1,5 +1,5 @@
 import type { GlucoseUnit } from '../types';
-import type { AlertSettings, AlertZone } from './alerts';
+import type { AlarmKind, AlertSettings } from './alerts';
 import { notifyStatus, prepareNotifications } from './notify';
 
 /**
@@ -24,7 +24,7 @@ async function call<T>(path: string, auth: PushAuth, body?: unknown): Promise<T>
     method: body ? 'POST' : 'GET',
     headers,
     body: body ? JSON.stringify(body) : undefined,
-    keepalive: true, // detener y cerrar la pestaña enseguida también debe llegar
+    keepalive: true, // silenciar y cerrar la pestaña enseguida también debe llegar
   });
   if (res.status === 404 && !body) throw new Unavailable();
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -32,7 +32,7 @@ async function call<T>(path: string, auth: PushAuth, body?: unknown): Promise<T>
   return (await res.json()) as T;
 }
 
-const bytes = (base64url: string) =>
+export const bytes = (base64url: string) =>
   Uint8Array.from(atob(base64url.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
 
 function sameKey(sub: PushSubscription, key: Uint8Array): boolean {
@@ -56,6 +56,15 @@ function inOrder<T>(task: () => Promise<T>): Promise<T> {
   return run;
 }
 
+/** Lo que el servidor necesita saber de este dispositivo. */
+export const pushSettings = ({ zones, stale }: AlertSettings) => ({
+  settings: {
+    on: true,
+    zones: Object.fromEntries(Object.entries(zones).map(([id, { tone: _tone, fileName: _file, ...rule }]) => [id, rule])),
+  },
+  staleMinutes: stale.on ? stale.minutes : 0,
+});
+
 /** Suscribe este dispositivo, o le manda al servidor los límites y la unidad de ahora. */
 export function syncPush(settings: AlertSettings, unit: GlucoseUnit, auth: PushAuth): Promise<PushStatus> {
   return inOrder(async () => {
@@ -74,12 +83,10 @@ export function syncPush(settings: AlertSettings, unit: GlucoseUnit, auth: PushA
         sub = null;
       }
       sub ??= await pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
-      const zone = (z: AlertZone) => ({ on: settings.zones[z].on, limit: settings.zones[z].limit, repeat: settings.zones[z].repeat });
       await call('subscribe', auth, {
         subscription: sub.toJSON(),
         unit,
-        settings: { on: true, zones: { 'very-low': zone('very-low'), 'very-high': zone('very-high'), high: zone('high') } },
-        staleMinutes: settings.stale.on ? settings.stale.minutes : 0,
+        ...pushSettings(settings),
       });
       return 'on';
     } catch (err) {
@@ -98,14 +105,14 @@ export function stopPush(auth: PushAuth | null): Promise<void> {
   });
 }
 
-/** Lo detenido o pospuesto aquí tampoco debe repetirlo el servidor. */
-export async function snoozePush(auth: PushAuth, minutes: number): Promise<void> {
+/** Lo silenciado aquí tampoco debe repetirlo el servidor. */
+export async function snoozePush(auth: PushAuth, zone: AlarmKind): Promise<void> {
   const sub = await current();
-  if (sub) await call('snooze', auth, { endpoint: sub.endpoint, minutes }).catch(() => undefined);
+  if (sub) await call('snooze', auth, { endpoint: sub.endpoint, zone }).catch(() => undefined);
 }
 
 /** Envío real, de ida y vuelta por el servidor. Antes deja el dispositivo al día, y si se había perdido repite. */
-export async function testPush(settings: AlertSettings, unit: GlucoseUnit, auth: PushAuth, zone: AlertZone = 'very-low'): Promise<boolean> {
+export async function testPush(settings: AlertSettings, unit: GlucoseUnit, auth: PushAuth, zone: AlarmKind = 'very-low'): Promise<boolean> {
   for (const wait of [0, 2000, 4000]) {
     if (wait) await new Promise((r) => setTimeout(r, wait));
     if ((await syncPush(settings, unit, auth)) !== 'on') continue;
