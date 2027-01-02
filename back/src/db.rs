@@ -18,7 +18,7 @@ use crate::model::{
     direction_from_rate, DeviceTokenSummary, GlucoseEntry, MeshNode, PairCodeInfo, SensorSummary,
     ShareLink, Treatment,
 };
-use crate::push::PushSubscription;
+use crate::push::{PushSubscription, HIGH_REPEAT_MIN};
 
 /// Dos lecturas del mismo sensor más cerca que esto son la misma medición: los sensores miden como mucho
 /// una vez por minuto, y cada nodo o teléfono le pone una hora algo distinta.
@@ -176,6 +176,9 @@ impl Db {
                 very_low_limit   INTEGER NOT NULL DEFAULT 60,
                 very_high_on     INTEGER NOT NULL DEFAULT 1,
                 very_high_limit  INTEGER NOT NULL DEFAULT 270,
+                high_on          INTEGER NOT NULL DEFAULT 0,
+                high_limit       INTEGER NOT NULL DEFAULT 180,
+                high_repeat_min  INTEGER NOT NULL DEFAULT 60,
                 stale_minutes    INTEGER NOT NULL DEFAULT 0,
                 last_zone        TEXT,
                 next_at_ms       INTEGER NOT NULL DEFAULT 0,
@@ -187,6 +190,7 @@ impl Db {
         )?;
 
         ensure_mesh_node_columns(&conn)?;
+        ensure_push_columns(&conn)?;
 
         let db = Self {
             conn: Arc::new(Mutex::new(conn)),
@@ -1370,6 +1374,7 @@ impl Db {
         let low_limit = sub.very_low_limit.clamp(40, 120);
         let high_limit = sub.very_high_limit.clamp(130, 400);
         let stale_min = sub.stale_minutes.clamp(0, 240);
+        let high_repeat = sub.high_repeat_minutes.clamp(*HIGH_REPEAT_MIN.start(), *HIGH_REPEAT_MIN.end());
         let unit = if sub.unit.eq_ignore_ascii_case("mmol/L") {
             "mmol/L"
         } else {
@@ -1381,8 +1386,9 @@ impl Db {
             INSERT INTO push_subscriptions
                 (endpoint, p256dh, auth, label, unit, enabled,
                  very_low_on, very_low_limit, very_high_on, very_high_limit,
-                 stale_minutes, last_zone, next_at_ms, last_stale_ms, created_at, updated_at)
-            VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, NULL, 0, 0, ?12, ?12)
+                 stale_minutes, last_zone, next_at_ms, last_stale_ms, created_at, updated_at,
+                 high_on, high_limit, high_repeat_min)
+            VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, NULL, 0, 0, ?12, ?12, ?13, ?14, ?15)
             ON CONFLICT(endpoint) DO UPDATE SET
                 p256dh = excluded.p256dh,
                 auth = excluded.auth,
@@ -1394,6 +1400,9 @@ impl Db {
                 very_high_on = excluded.very_high_on,
                 very_high_limit = excluded.very_high_limit,
                 stale_minutes = excluded.stale_minutes,
+                high_on = excluded.high_on,
+                high_limit = excluded.high_limit,
+                high_repeat_min = excluded.high_repeat_min,
                 updated_at = excluded.updated_at
             "#,
             params![
@@ -1408,7 +1417,10 @@ impl Db {
                 if sub.very_high_on { 1 } else { 0 },
                 high_limit,
                 stale_min,
-                now
+                now,
+                sub.high_on,
+                sub.high_limit.clamp(130, 400),
+                high_repeat
             ],
         )?;
         drop(conn);
@@ -1423,7 +1435,8 @@ impl Db {
             r#"
             SELECT endpoint, p256dh, auth, label, unit, enabled,
                    very_low_on, very_low_limit, very_high_on, very_high_limit,
-                   stale_minutes, last_zone, next_at_ms, last_stale_ms, created_at, updated_at
+                   stale_minutes, last_zone, next_at_ms, last_stale_ms, created_at, updated_at,
+                   high_on, high_limit, high_repeat_min
             FROM push_subscriptions
             WHERE endpoint = ?1
             "#,
@@ -1439,7 +1452,8 @@ impl Db {
             r#"
             SELECT endpoint, p256dh, auth, label, unit, enabled,
                    very_low_on, very_low_limit, very_high_on, very_high_limit,
-                   stale_minutes, last_zone, next_at_ms, last_stale_ms, created_at, updated_at
+                   stale_minutes, last_zone, next_at_ms, last_stale_ms, created_at, updated_at,
+                   high_on, high_limit, high_repeat_min
             FROM push_subscriptions
             ORDER BY updated_at DESC
             "#,
@@ -1580,27 +1594,47 @@ fn resolve_same_reading(conn: &Connection, e: &mut GlucoseEntry, bucket_15s: i64
     Ok(true)
 }
 
+fn ensure_push_columns(conn: &Connection) -> rusqlite::Result<()> {
+    ensure_columns(
+        conn,
+        "push_subscriptions",
+        &[
+            ("high_on", "INTEGER NOT NULL DEFAULT 0"),
+            ("high_limit", "INTEGER NOT NULL DEFAULT 180"),
+            ("high_repeat_min", "INTEGER NOT NULL DEFAULT 60"),
+        ],
+    )
+}
+
 fn ensure_mesh_node_columns(conn: &Connection) -> rusqlite::Result<()> {
-    let mut stmt = conn.prepare("PRAGMA table_info(mesh_nodes)")?;
+    ensure_columns(
+        conn,
+        "mesh_nodes",
+        &[
+            ("room", "TEXT NOT NULL DEFAULT ''"),
+            ("platform", "TEXT NOT NULL DEFAULT ''"),
+            ("capabilities", "TEXT NOT NULL DEFAULT 'passive'"),
+            ("entries_relayed", "INTEGER NOT NULL DEFAULT 0"),
+            ("sightings_count", "INTEGER NOT NULL DEFAULT 0"),
+            ("uptime_secs", "INTEGER NOT NULL DEFAULT 0"),
+            ("version", "TEXT NOT NULL DEFAULT ''"),
+            ("user_locked", "INTEGER NOT NULL DEFAULT 0"),
+            ("task_json", "TEXT"),
+        ],
+    )
+}
+
+/// Adds the columns that a database from an earlier version lacks.
+fn ensure_columns(conn: &Connection, table: &str, additions: &[(&str, &str)]) -> rusqlite::Result<()> {
+    let mut stmt = conn.prepare(&format!("PRAGMA table_info({table})"))?;
     let existing: Vec<String> = stmt
         .query_map([], |row| row.get::<_, String>(1))?
         .collect::<rusqlite::Result<_>>()?;
     drop(stmt);
 
-    let additions = [
-        ("room", "TEXT NOT NULL DEFAULT ''"),
-        ("platform", "TEXT NOT NULL DEFAULT ''"),
-        ("capabilities", "TEXT NOT NULL DEFAULT 'passive'"),
-        ("entries_relayed", "INTEGER NOT NULL DEFAULT 0"),
-        ("sightings_count", "INTEGER NOT NULL DEFAULT 0"),
-        ("uptime_secs", "INTEGER NOT NULL DEFAULT 0"),
-        ("version", "TEXT NOT NULL DEFAULT ''"),
-        ("user_locked", "INTEGER NOT NULL DEFAULT 0"),
-        ("task_json", "TEXT"),
-    ];
     for (col, def) in additions {
         if !existing.iter().any(|c| c == col) {
-            conn.execute(&format!("ALTER TABLE mesh_nodes ADD COLUMN {col} {def}"), [])?;
+            conn.execute(&format!("ALTER TABLE {table} ADD COLUMN {col} {def}"), [])?;
         }
     }
     Ok(())
@@ -1672,6 +1706,9 @@ fn row_to_push_sub(row: &rusqlite::Row<'_>) -> rusqlite::Result<PushSubscription
         last_stale_ms: row.get(13)?,
         created_at: row.get(14)?,
         updated_at: row.get(15)?,
+        high_on: row.get(16)?,
+        high_limit: row.get(17)?,
+        high_repeat_minutes: row.get(18)?,
     })
 }
 

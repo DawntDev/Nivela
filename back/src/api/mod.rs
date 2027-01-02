@@ -585,7 +585,8 @@ mod tests {
                 "on": true,
                 "zones": {
                     "very-low": { "on": true, "limit": 65 },
-                    "very-high": { "on": true, "limit": 260 }
+                    "very-high": { "on": true, "limit": 260 },
+                    "high": { "on": true, "limit": 190, "repeat": 90 }
                 }
             }
         });
@@ -606,6 +607,10 @@ mod tests {
         let sub_res: Value = serde_json::from_slice(&read_body(resp).await).unwrap();
         assert_eq!(sub_res["veryLowLimit"].as_i64(), Some(65));
         assert_eq!(sub_res["veryHighLimit"].as_i64(), Some(260));
+        assert_eq!(
+            (sub_res["highOn"].as_bool(), sub_res["highLimit"].as_i64(), sub_res["highRepeatMinutes"].as_i64()),
+            (Some(true), Some(190), Some(90))
+        );
 
         let resp = app
             .clone()

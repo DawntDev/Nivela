@@ -28,12 +28,14 @@ El servidor en Rust (`back/`) implementa **Web Push** completo (RFC 8292 VAPID E
     "on": true,
     "zones": {
       "very-low": { "on": true, "limit": 60 },
-      "very-high": { "on": true, "limit": 270 }
+      "very-high": { "on": true, "limit": 270 },
+      "high": { "on": false, "limit": 180, "repeat": 60 }
     }
   },
   "staleMinutes": 0
 }
 ```
+- `high` avisa al pasar su límite y repite cada `repeat` minutos (15 a 240) mientras siga alta. No avisa si la glucosa ya va bajando, ni al volver de «muy alta». Sin esa zona en la petición, queda apagada.
 - Llamar de nuevo con el mismo `endpoint` actualiza `enabled`, `unit`, límites y zonas sin duplicar la suscripción.
 
 ## 3. Posponer (snooze) o cancelar suscripción
@@ -44,7 +46,7 @@ El servidor en Rust (`back/`) implementa **Web Push** completo (RFC 8292 VAPID E
 
 ## 4. Probar envío push real
 - `POST /api/nivela/push/test`
-  `{ "endpoint": "https://...", "zone": "very-low" }` (`"very-low"` o `"very-high"`).
+  `{ "endpoint": "https://...", "zone": "very-low" }` (`"very-low"`, `"high"` o `"very-high"`).
 
 ## 5. Payload que recibe `sw.js` en el evento `push`
 ```json

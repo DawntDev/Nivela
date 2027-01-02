@@ -27,6 +27,8 @@ const FRESH_MS: i64 = 15 * 60_000;
 const HYSTERESIS_MARGIN: i32 = 5;
 const REPEAT_VERY_LOW_MS: i64 = 5 * 60_000;
 const REPEAT_VERY_HIGH_MS: i64 = 30 * 60_000;
+/// The longest the "high" alert may wait before repeating; also covers `minutes` in `push/snooze`.
+pub const HIGH_REPEAT_MIN: std::ops::RangeInclusive<i32> = 15..=240;
 const REPEAT_STALE_MS: i64 = 30 * 60_000;
 
 /// Stored Web Push subscription + per-device alert rules (matches web/src/lib/alerts.ts).
@@ -49,6 +51,12 @@ pub struct PushSubscription {
     pub very_high_on: bool,
     #[serde(rename = "veryHighLimit", default = "default_very_high")]
     pub very_high_limit: i32,
+    #[serde(rename = "highOn", default)]
+    pub high_on: bool,
+    #[serde(rename = "highLimit", default = "default_high")]
+    pub high_limit: i32,
+    #[serde(rename = "highRepeatMinutes", default = "default_high_repeat")]
+    pub high_repeat_minutes: i32,
     #[serde(rename = "staleMinutes", default)]
     pub stale_minutes: i32,
     #[serde(rename = "lastZone", default, skip_serializing_if = "Option::is_none")]
@@ -61,6 +69,28 @@ pub struct PushSubscription {
     pub created_at: String,
     #[serde(rename = "updatedAt", default)]
     pub updated_at: String,
+}
+
+impl From<PushSubscription> for PushSubscriptionSummary {
+    fn from(s: PushSubscription) -> Self {
+        Self {
+            endpoint: s.endpoint,
+            label: s.label,
+            unit: s.unit,
+            enabled: s.enabled,
+            very_low_on: s.very_low_on,
+            very_low_limit: s.very_low_limit,
+            very_high_on: s.very_high_on,
+            very_high_limit: s.very_high_limit,
+            high_on: s.high_on,
+            high_limit: s.high_limit,
+            high_repeat_minutes: s.high_repeat_minutes,
+            stale_minutes: s.stale_minutes,
+            last_zone: s.last_zone,
+            next_at_ms: s.next_at_ms,
+            updated_at: s.updated_at,
+        }
+    }
 }
 
 /// Safe public summary for admin listing (omits crypto key material).
@@ -78,6 +108,12 @@ pub struct PushSubscriptionSummary {
     pub very_high_on: bool,
     #[serde(rename = "veryHighLimit")]
     pub very_high_limit: i32,
+    #[serde(rename = "highOn")]
+    pub high_on: bool,
+    #[serde(rename = "highLimit")]
+    pub high_limit: i32,
+    #[serde(rename = "highRepeatMinutes")]
+    pub high_repeat_minutes: i32,
     #[serde(rename = "staleMinutes")]
     pub stale_minutes: i32,
     #[serde(rename = "lastZone", skip_serializing_if = "Option::is_none")]
@@ -99,6 +135,12 @@ fn default_very_low() -> i32 {
 }
 fn default_very_high() -> i32 {
     270
+}
+pub fn default_high() -> i32 {
+    180
+}
+pub fn default_high_repeat() -> i32 {
+    60
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -252,20 +294,23 @@ pub fn evaluate_subscription(
     let low_lim = sub.very_low_limit.clamp(40, 120);
     let high_lim = sub.very_high_limit.clamp(130, 400);
 
+    // "high" also covers the values above `high_lim` when the very-high alert is off
     let zone: Option<&'static str> = if sgv < low_lim {
         Some("very-low")
-    } else if sgv > high_lim {
+    } else if sgv > high_lim && sub.very_high_on {
         Some("very-high")
+    } else if sgv > sub.high_limit && sub.high_on {
+        Some("high")
     } else {
         None
     };
 
     let Some(z) = zone else {
         if let Some(prev) = sub.last_zone.as_deref() {
-            let settled = if prev == "very-low" {
-                sgv >= low_lim + HYSTERESIS_MARGIN
-            } else {
-                sgv <= high_lim - HYSTERESIS_MARGIN
+            let settled = match prev {
+                "very-low" => sgv >= low_lim + HYSTERESIS_MARGIN,
+                "high" => sgv <= sub.high_limit - HYSTERESIS_MARGIN,
+                _ => sgv <= high_lim - HYSTERESIS_MARGIN,
             };
             if settled {
                 return (None, 0, None);
@@ -274,13 +319,26 @@ pub fn evaluate_subscription(
         return (sub.last_zone.clone(), sub.next_at_ms, None);
     };
 
-    let zone_enabled = match z {
-        "very-low" => sub.very_low_on,
-        "very-high" => sub.very_high_on,
-        _ => false,
-    };
-    if !zone_enabled {
+    if z == "very-low" && !sub.very_low_on {
         return (sub.last_zone.clone(), sub.next_at_ms, None);
+    }
+
+    let high_repeat_ms = i64::from(sub.high_repeat_minutes) * 60_000;
+    if z == "high" {
+        // Coming down from very high: that alert already told it, so this one only counts its interval
+        if sub.last_zone.as_deref() == Some("very-high") {
+            return if sgv > high_lim - HYSTERESIS_MARGIN {
+                (sub.last_zone.clone(), sub.next_at_ms, None)
+            } else {
+                (Some("high".into()), now_ms + high_repeat_ms, None)
+            };
+        }
+        // Already on its way down: nothing to add
+        if latest.direction.ends_with("Down") {
+            let last_zone = sub.last_zone.clone().filter(|prev| prev == "high");
+            let next_at_ms = if last_zone.is_some() { sub.next_at_ms } else { 0 };
+            return (last_zone, next_at_ms, None);
+        }
     }
 
     // Crossing to the opposite extreme always fires immediately even if snoozed
@@ -288,12 +346,29 @@ pub fn evaluate_subscription(
         return (sub.last_zone.clone(), sub.next_at_ms, None);
     }
 
-    let repeat_ms = if z == "very-low" {
-        REPEAT_VERY_LOW_MS
-    } else {
-        REPEAT_VERY_HIGH_MS
+    let repeat_ms = match z {
+        "very-low" => REPEAT_VERY_LOW_MS,
+        "high" => high_repeat_ms,
+        _ => REPEAT_VERY_HIGH_MS,
     };
     (Some(z.to_string()), now_ms + repeat_ms, Some(z))
+}
+
+/// How the web names each zone.
+pub fn zone_label(zone: &str) -> &'static str {
+    match zone {
+        "very-low" => "muy baja",
+        "high" => "alta",
+        _ => "muy alta",
+    }
+}
+
+pub fn zone_limit(zone: &str, sub: &PushSubscription) -> i32 {
+    match zone {
+        "very-low" => sub.very_low_limit,
+        "high" => sub.high_limit,
+        _ => sub.very_high_limit,
+    }
 }
 
 pub fn build_glucose_payload(entry: &GlucoseEntry, zone: &str, sub: &PushSubscription) -> PushPayload {
@@ -306,12 +381,8 @@ pub fn build_glucose_payload(entry: &GlucoseEntry, zone: &str, sub: &PushSubscri
         }
     };
     let unit_label = if is_mmol { "mmol/L" } else { "mg/dL" };
-    let zone_label = if zone == "very-low" { "muy baja" } else { "muy alta" };
-    let limit = if zone == "very-low" {
-        sub.very_low_limit
-    } else {
-        sub.very_high_limit
-    };
+    let zone_label = zone_label(zone);
+    let limit = zone_limit(zone, sub);
     let trend = trend_label(&entry.direction);
     let delta_str = if is_mmol {
         let d = entry.delta / 18.0182;
@@ -613,6 +684,9 @@ mod tests {
             very_low_limit: 60,
             very_high_on: true,
             very_high_limit: 270,
+            high_on: false,
+            high_limit: 180,
+            high_repeat_minutes: 60,
             stale_minutes: 0,
             last_zone: None,
             next_at_ms: 0,
@@ -666,5 +740,37 @@ mod tests {
         // 6) Stale backfill reading (20 min old) never fires
         let (_, _, fire_old) = evaluate_subscription(&mk(50, now - 20 * 60_000), &sub, now);
         assert_eq!(fire_old, None);
+
+        // 7) "high": silent while off, then fires on crossing 180 and repeats after its interval
+        const MIN: i64 = 60_000;
+        let at = |sub: &mut PushSubscription, sgv: i32, direction: &str, ts: i64| {
+            let entry = GlucoseEntry { direction: direction.into(), ..mk(sgv, ts) };
+            let (zone, next, fire) = evaluate_subscription(&entry, sub, ts);
+            sub.last_zone = zone;
+            sub.next_at_ms = next;
+            fire
+        };
+        sub.last_zone = None;
+        sub.next_at_ms = 0;
+        assert_eq!(at(&mut sub, 200, "Flat", now), None);
+        sub.high_on = true;
+        assert_eq!(at(&mut sub, 180, "Flat", now), None);
+        assert_eq!(at(&mut sub, 181, "FortyFiveUp", now), Some("high"));
+        assert_eq!(at(&mut sub, 178, "Flat", now + 5 * MIN), None);
+        assert_eq!(at(&mut sub, 182, "Flat", now + 10 * MIN), None, "within the margin it is the same episode");
+        assert_eq!(at(&mut sub, 210, "Flat", now + 59 * MIN), None);
+        assert_eq!(at(&mut sub, 210, "FortyFiveDown", now + 60 * MIN), None, "already coming down");
+        assert_eq!(at(&mut sub, 205, "Flat", now + 65 * MIN), Some("high"));
+
+        // 8) Very high does not wait for that interval, and coming back from it is not news
+        assert_eq!(at(&mut sub, 271, "SingleUp", now + 70 * MIN), Some("very-high"));
+        assert_eq!(at(&mut sub, 268, "Flat", now + 75 * MIN), None);
+        assert_eq!(at(&mut sub, 250, "Flat", now + 80 * MIN), None);
+        assert_eq!(at(&mut sub, 250, "Flat", now + 139 * MIN), None);
+        assert_eq!(at(&mut sub, 250, "Flat", now + 140 * MIN), Some("high"));
+
+        // 9) Back in range it starts over
+        assert_eq!(at(&mut sub, 175, "Flat", now + 145 * MIN), None);
+        assert_eq!(at(&mut sub, 181, "Flat", now + 150 * MIN), Some("high"));
     }
 }

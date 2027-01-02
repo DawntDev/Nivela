@@ -27,7 +27,9 @@ use crate::model::{
     compute_agp, compute_daily_summaries, compute_stats, entries_to_csv, GlucoseEntry,
     OverviewResponse, ReportResponse, Treatment,
 };
-use crate::push::{PushPayload, PushSubscription, PushSubscriptionSummary, SendOutcome};
+use crate::push::{
+    default_high, default_high_repeat, zone_label, zone_limit, PushPayload, PushSubscription, PushSubscriptionSummary, SendOutcome,
+};
 
 /// Native Nivela API routes — sensor-agnostic, push-first, zero coupling to Juggluco.
 pub fn routes() -> Router<AppState> {
@@ -1289,6 +1291,8 @@ struct ZoneSettingPayload {
     #[serde(default = "default_true_val")]
     on: bool,
     limit: Option<i32>,
+    /// Minutes between repeats; only for `high`
+    repeat: Option<i32>,
 }
 
 #[derive(Deserialize)]
@@ -1297,6 +1301,7 @@ struct ZonesMapPayload {
     very_low: Option<ZoneSettingPayload>,
     #[serde(rename = "very-high")]
     very_high: Option<ZoneSettingPayload>,
+    high: Option<ZoneSettingPayload>,
 }
 
 #[derive(Deserialize)]
@@ -1325,6 +1330,12 @@ struct SubscribePushReq {
     very_high_on: Option<bool>,
     #[serde(rename = "veryHighLimit")]
     very_high_limit: Option<i32>,
+    #[serde(rename = "highOn")]
+    high_on: Option<bool>,
+    #[serde(rename = "highLimit")]
+    high_limit: Option<i32>,
+    #[serde(rename = "highRepeatMinutes")]
+    high_repeat_minutes: Option<i32>,
     #[serde(rename = "staleMinutes")]
     stale_minutes: Option<i32>,
     /// Optional direct mirror of `AlertSettings` from `web/src/lib/alerts.ts`
@@ -1412,6 +1423,11 @@ async fn handle_push_subscribe(
                 .and_then(|z| z.limit)
         })
         .unwrap_or(270);
+    // Browsers that loaded the page before this alert existed do not send it: it stays off
+    let high = req.settings.as_ref().and_then(|s| s.zones.as_ref()).and_then(|z| z.high.as_ref());
+    let high_on = req.high_on.or(high.map(|z| z.on)).unwrap_or(false);
+    let high_limit = req.high_limit.or(high.and_then(|z| z.limit)).unwrap_or_else(default_high);
+    let high_repeat_minutes = req.high_repeat_minutes.or(high.and_then(|z| z.repeat)).unwrap_or_else(default_high_repeat);
 
     let sub = PushSubscription {
         endpoint,
@@ -1424,6 +1440,9 @@ async fn handle_push_subscribe(
         very_low_limit,
         very_high_on,
         very_high_limit,
+        high_on,
+        high_limit,
+        high_repeat_minutes,
         stale_minutes: req.stale_minutes.unwrap_or(0),
         last_zone: None,
         next_at_ms: 0,
@@ -1433,21 +1452,8 @@ async fn handle_push_subscribe(
     };
 
     match state.db.upsert_push_subscription(&sub) {
-        Ok(saved) => Json(PushSubscriptionSummary {
-            endpoint: saved.endpoint,
-            label: saved.label,
-            unit: saved.unit,
-            enabled: saved.enabled,
-            very_low_on: saved.very_low_on,
-            very_low_limit: saved.very_low_limit,
-            very_high_on: saved.very_high_on,
-            very_high_limit: saved.very_high_limit,
-            stale_minutes: saved.stale_minutes,
-            last_zone: saved.last_zone,
-            next_at_ms: saved.next_at_ms,
-            updated_at: saved.updated_at,
-        })
-        .into_response(),
+        Ok(saved) => Json(PushSubscriptionSummary::from(saved))
+            .into_response(),
         Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"error": e.to_string()}))).into_response(),
     }
 }
@@ -1522,10 +1528,10 @@ async fn handle_push_test(
     };
 
     let zone = req.zone.unwrap_or_else(|| "very-low".into());
-    let sample_sgv = if zone == "very-high" {
-        sub.very_high_limit + 1
-    } else {
+    let sample_sgv = if zone == "very-low" {
         (sub.very_low_limit - 1).max(40)
+    } else {
+        zone_limit(&zone, &sub) + 1
     };
     let is_mmol = sub.unit.eq_ignore_ascii_case("mmol/L");
     let val_str = if is_mmol {
@@ -1533,7 +1539,7 @@ async fn handle_push_test(
     } else {
         format!("{sample_sgv} mg/dL")
     };
-    let zone_es = if zone == "very-high" { "muy alta" } else { "muy baja" };
+    let zone_es = zone_label(&zone);
 
     let payload = PushPayload {
         title: format!("Prueba Nivela · Glucosa {zone_es}: {val_str}"),
@@ -1569,20 +1575,7 @@ async fn handle_push_list_subscriptions(
         Ok(list) => {
             let summaries: Vec<PushSubscriptionSummary> = list
                 .into_iter()
-                .map(|s| PushSubscriptionSummary {
-                    endpoint: s.endpoint,
-                    label: s.label,
-                    unit: s.unit,
-                    enabled: s.enabled,
-                    very_low_on: s.very_low_on,
-                    very_low_limit: s.very_low_limit,
-                    very_high_on: s.very_high_on,
-                    very_high_limit: s.very_high_limit,
-                    stale_minutes: s.stale_minutes,
-                    last_zone: s.last_zone,
-                    next_at_ms: s.next_at_ms,
-                    updated_at: s.updated_at,
-                })
+                .map(PushSubscriptionSummary::from)
                 .collect();
             Json(summaries).into_response()
         }
