@@ -40,4 +40,11 @@ cd app
 
 El teléfono, el reloj y la esfera llevan la misma clave, que está en `.secrets/` (fuera de git): `nivela.keystore` y `nivela-signing.properties`, con `storePassword` y `keyAlias`. La configuración está en `signing.gradle`. Sin esos archivos solo se pueden instalar las versiones de prueba, firmadas con la clave de depuración de tu computadora, y las de `release` salen sin firmar.
 
+### Publicar una versión
+
+1. Cambia `versionName` en `phone/build.gradle`, `watch/build.gradle` y `face/build.gradle`: las tres llevan el mismo número. Sube también cada `versionCode`.
+2. Sube la etiqueta `app-vX.Y.Z`.
+
+GitHub (`.github/workflows/app-release.yml`) pasa las pruebas, compila y firma las tres, y las publica en Releases. Solo publica si el commit ya está en `master`. La clave son los secretos `NIVELA_KEYSTORE_BASE64` y `NIVELA_KEYSTORE_PASSWORD`, los mismos de la Mesh.
+
 El repositorio no incluye las bibliotecas cerradas de los fabricantes que usa Juggluco para algunos sensores (`libcalibrate.so`, `libcalibrat2.so`, `libCALCULATION.so` y `libnative-*.so`). La app compila sin ellas. Salen del APK de Juggluco y van en `phone/src/main/jniLibs/<abi>/` las dos primeras y en `phone/src/mobileSi/jniLibs/<abi>/` las demás.

@@ -2,7 +2,7 @@
 import DocsLayout from '../layouts/DocsLayout.astro';
 import OsCodeBlock from '../components/OsCodeBlock.astro';
 import Note from '../components/Note.astro';
-import { MESH_RELEASE, REPO, VERSIONS, meshFile } from '../data/versions';
+import { APP_RELEASE, MESH_RELEASE, REPO, VERSIONS, appFile, meshFile } from '../data/versions';
 
 const headings = [
   { id: 'versiones', label: 'Versiones actuales' },
@@ -11,6 +11,12 @@ const headings = [
   { id: 'servidor', label: 'Servidor y web' },
   { id: 'comprobar', label: 'Comprobar una descarga' },
   { id: 'numeros', label: 'Qué significan los números' },
+];
+
+const apps = [
+  ['Teléfono, Android 8 o más nuevo', 'nivela-phone.apk'],
+  ['Reloj, Wear OS 3 o más nuevo', 'nivela-watch.apk'],
+  ['Esfera del reloj, Wear OS 4 o más nuevo', 'nivela-face.apk'],
 ];
 
 const files = [
@@ -43,10 +49,26 @@ const files = [
   <p>Cada pieza avanza a su ritmo: no hace falta que los números coincidan.</p>
 
   <h2 id="app">App Android</h2>
-  <p>
-    La {VERSIONS.app} es la primera versión con numeración propia. Todavía no hay un APK publicado; cuando lo haya, estará en
-    <a href={`${REPO}/releases`}>GitHub Releases</a>. Mientras tanto, se compila desde el código con Android Studio.
-  </p>
+  {APP_RELEASE ? (
+    <p>
+      Estos son los archivos de la <a href={APP_RELEASE}>versión {VERSIONS.app}</a>. Instala la misma versión en el teléfono y en
+      el reloj:
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Equipo</th><th>Archivo</th></tr></thead>
+        <tbody>
+          {apps.map(([device, file]) => <tr><th>{device}</th><td><a href={appFile(file)}>{file}</a></td></tr>)}
+          <tr><th>Para comprobarlos</th><td><a href={appFile('SHA256SUMS.txt')}>SHA256SUMS.txt</a></td></tr>
+        </tbody>
+      </table>
+    </div>
+  ) : (
+    <p>
+      La {VERSIONS.app} es la primera versión con numeración propia. Todavía no hay un APK publicado; cuando lo haya, estará en
+      <a href={`${REPO}/releases`}>GitHub Releases</a>. Mientras tanto, se compila desde el código con Android Studio.
+    </p>
+  )}
   <Note>
     <p>
       Antes la app mostraba 12.0.4, el número de Juggluco, el proyecto en el que se basa. Pasar de 12.0.4 a {VERSIONS.app} es

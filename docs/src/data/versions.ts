@@ -16,16 +16,17 @@ function find(path: string, pattern: RegExp): string {
 
 const cargo = (path: string) => find(path, /^version\s*=\s*"([^"]+)"/m);
 
-/** La última Mesh publicada: Cargo.toml puede ir por delante y sus descargas aún no existir. */
-function releasedMesh(): string {
+/** La última versión publicada, o '' si no hay: el código puede ir por delante y sus descargas aún no existir. */
+function released(prefix: string): string {
   try {
-    const tags = execFileSync('git', ['tag', '--list', 'mesh-v*', '--sort=-v:refname'], { encoding: 'utf8' });
-    const latest = tags.split('\n')[0].replace('mesh-v', '');
-    if (latest) return latest;
-  } catch {}
-  return cargo('mesh/Cargo.toml');
+    const tags = execFileSync('git', ['tag', '--list', `${prefix}*`, '--sort=-v:refname'], { encoding: 'utf8' });
+    return tags.split('\n')[0].replace(prefix, '');
+  } catch {
+    return '';
+  }
 }
-const mesh = releasedMesh();
+const mesh = released('mesh-v') || cargo('mesh/Cargo.toml');
+const app = released('app-v');
 
 /** El docker-compose.yml del repositorio, para explicarlo tal como es. */
 export const COMPOSE = read('docker-compose.yml').trimEnd();
@@ -35,11 +36,15 @@ export const REPO = 'https://github.com/DawntDev/Nivela';
 export const RAW = 'https://raw.githubusercontent.com/DawntDev/Nivela/master';
 
 export const VERSIONS = {
-  app: find('app/phone/build.gradle', /^\s*versionName\s+'([^']+)'/m),
+  app: app || find('app/phone/build.gradle', /^\s*versionName\s+'([^']+)'/m),
   mesh,
   meshTag: `mesh-v${mesh}`,
   server: cargo('back/Cargo.toml'),
 };
+
+/** '' mientras no haya ninguna versión de la app publicada. */
+export const APP_RELEASE = app && `${REPO}/releases/tag/app-v${app}`;
+export const appFile = (name: string) => `${REPO}/releases/download/app-v${app}/${name}`;
 
 export const MESH_RELEASE = `${REPO}/releases/tag/${VERSIONS.meshTag}`;
 export const meshFile = (name: string) => `${REPO}/releases/download/${VERSIONS.meshTag}/${name}`;

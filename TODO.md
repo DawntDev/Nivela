@@ -98,7 +98,7 @@
 - [x] Leer la glucosa de AiDEX X / LinX desde su anuncio, sin conectarse al sensor, en computadoras y Android.
 - [x] Comando `nivela` en cada nodo (`status` con PID, CPU, RAM y red, `log`, `capture`, `start`, `stop`, `restart`, `update`, `deactivate`) y botón **Actualizar** a distancia en la app y la web, con comprobación SHA-256.
 - [x] Revisión de seguridad de las PR en `mesh/` y `core/`: direcciones nuevas, programas que se ejecutan, dependencias, texto oculto, órdenes a asistentes de IA y conexiones fuera del servidor (`mesh_audit.py` y `mesh_network.py`).
-- [ ] Guardar una clave de firma fija para el APK de Mesh en los secretos de GitHub. Hoy cada versión sale con una distinta y hay que desinstalar la anterior para actualizar. Hacerlo antes de publicar la próxima: esa ya cambia el identificador a `com.dawnt.nivela.mesh` y obliga a desinstalar una última vez.
+- [ ] Guardar la clave de firma en los secretos de GitHub (`NIVELA_KEYSTORE_BASE64` y `NIVELA_KEYSTORE_PASSWORD`) para el APK de Mesh. El workflow ya la usa y no publica sin ella. La próxima versión obliga a desinstalar una última vez: cambia el identificador a `com.dawnt.nivela.mesh`.
 - [ ] **Que el nodo ESP32 se recupere solo si deja de oír por Bluetooth** (`mesh/esp32/src/main.rs`). El 2027-01-01 dejó de oír el sensor de 7:37 a 7:49 y hubo que apagarlo y prenderlo; a las 7:44 seguía mandando pulsos, así que el Wi-Fi iba bien. No se sabe la causa: el sensor estaba lejos (el teléfono y la laptop tampoco lo oían) o se paró la escucha. Hoy la placa no distingue una cosa de la otra.
   - [ ] Contar los anuncios de cualquier aparato Bluetooth. Si pasan varios minutos sin ninguno, reiniciar la escucha y, si no basta, la placa.
   - [ ] Mandar ese dato en el pulso, para que el panel y la app digan «sensor lejos» o «Bluetooth parado».
@@ -123,7 +123,9 @@
 - [ ] **Pendientes operativos de Fase 4:**
   - [ ] Verificar reconexión automática tras reinicio del teléfono (`BOOT_COMPLETED`) en `com.dawnt.nivela`.
   - [ ] Validación en uso diario de alarmas (DND + apertura automática), widgets y flujo OCR de alimentos.
-  - [ ] Firma *release* de `com.dawnt.nivela` + workflow de CI/Releases en GitHub Actions.
+  - [x] Clave de firma propia para el teléfono, el reloj y la esfera (`app/signing.gradle`). La clave pública de Juggluco ya no está en el repo.
+  - [x] Workflow de la app en GitHub Actions: la etiqueta `app-vX.Y.Z` publica el teléfono, el reloj y la esfera.
+  - [ ] Publicar la primera versión de la app.
   - [x] Alta, revocación y eliminación de nodos Mesh desde `Hogar` (clave admin guardada una vez, o la propia del servidor embebido), coordinador Mesh en el servidor embebido y apagado automático fuera de las redes Wi-Fi seguras.
   - [x] Usar las lecturas de un nodo en Hoy y en las alarmas cuando el teléfono pierde el sensor, y las del servidor de casa tras 5 minutos sin él. Al volver la conexión se rellenan los huecos.
   - [ ] Renombrado de nodos Mesh desde `Hogar`.
