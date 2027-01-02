@@ -1,17 +1,19 @@
-import { useRef, useState } from 'react';
-import { Play, Upload } from 'lucide-react';
+import { useRef, useState, type ReactNode } from 'react';
+import { Bell, ChevronDown, Minus, Play, Plus, Upload } from 'lucide-react';
 import type { GlucoseUnit } from '../types';
 import {
   ALERT_ZONES,
-  LIMIT_RANGE,
-  REPEAT_MIN,
+  HIGH_REPEATS,
+  limitRange,
+  repeatMin,
   RING_MIN,
   STALE_RANGE,
   STALE_REPEAT_MIN,
+  type AlertSettings,
   type AlertZone,
   type ZoneAlert,
 } from '../lib/alerts';
-import { formatGlucose, getZoneLabel } from '../lib/glucose';
+import { formatGlucose, getZoneLabel, MGDL_PER_MMOL } from '../lib/glucose';
 import type { NotifyStatus } from '../lib/notify';
 import { ALARMS, saveSoundFile } from '../lib/sound';
 import type { Alerts } from '../lib/useAlerts';
@@ -24,6 +26,8 @@ interface AlertsModalProps {
   onClose: () => void;
 }
 
+type RowId = AlertZone | 'stale';
+
 const PROBLEM: Partial<Record<NotifyStatus, string>> = {
   insecure:
     'Desde esta dirección el navegador no permite notificaciones: hace falta https. El sonido y el aviso dentro de la página sí funcionan.',
@@ -34,33 +38,32 @@ const PROBLEM: Partial<Record<NotifyStatus, string>> = {
   default: 'Falta dar permiso para las notificaciones. El sonido y el aviso dentro de la página sí funcionan.',
 };
 
+const EVERY: Record<number, string> = { 30: '30 min', 60: 'hora', 90: '1 h 30', 120: '2 horas' };
+
 export function AlertsModal({ alerts, unit, demo, onClose }: AlertsModalProps) {
   const ref = useRef<HTMLDialogElement | null>(null);
+  const [open, setOpen] = useState<RowId | null>(null);
   const { settings, permission } = alerts;
   const problem = settings.on ? PROBLEM[permission] : undefined;
+  const row = (id: RowId) => ({ open: open === id, onOpen: (next: boolean) => setOpen(next ? id : null) });
 
   return (
-    <Dialog ref={ref} id="alerts-title" title="Avisos" onClose={onClose}>
-      <p className="mt-3 text-base" style={{ color: 'var(--muted)' }}>
-        Una alarma que suena hasta que la detienes cuando tu glucosa pasa un límite. Para sonar necesita la página abierta,
-        aunque estés en otra pestaña.
-      </p>
-
+    <Dialog ref={ref} id="alerts-title" title="Alarmas" onClose={onClose}>
       {!settings.on ? (
-        <div className="mt-6">
-          <button type="button" className="btn-primary" onClick={() => void alerts.enable()}>
-            Activar avisos
+        <>
+          <p className="mt-3 text-base">Suenan cuando tu glucosa pasa un límite, hasta que las detienes. Para sonar, esta página tiene que estar abierta.</p>
+          <button type="button" className="btn-primary mt-6" onClick={() => void alerts.enable()}>
+            Activar alarmas
           </button>
-          {permission === 'default' && (
-            <p className="mt-3 text-[0.9375rem]" style={{ color: 'var(--muted)' }}>
-              El navegador te pedirá permiso. Solo se usa para avisarte de tu glucosa.
-            </p>
-          )}
-        </div>
+          <p className="mt-4 text-[0.9375rem]" style={{ color: 'var(--muted)' }}>
+            Se guardan solo en este navegador.{permission === 'default' && ' Te pedirá permiso para mostrar notificaciones.'}
+          </p>
+        </>
       ) : (
         <>
+          <Scale settings={settings} unit={unit} />
           {problem && (
-            <div className="mt-5 rounded-3xl px-5 py-4 text-[0.9375rem]" style={{ backgroundColor: 'var(--surface-subtle)' }}>
+            <div className="mt-4 rounded-3xl px-5 py-4 text-[0.9375rem]" style={{ backgroundColor: 'var(--surface-subtle)' }}>
               <p>{problem}</p>
               {permission === 'default' && (
                 <button type="button" className="mt-1 min-h-11 font-semibold underline" onClick={() => void alerts.enable()}>
@@ -69,28 +72,28 @@ export function AlertsModal({ alerts, unit, demo, onClose }: AlertsModalProps) {
               )}
             </div>
           )}
-          {permission === 'granted' && <ClosedPage alerts={alerts} />}
           {alerts.soundFailed && (
-            <p role="alert" className="mt-5 text-[0.9375rem] font-semibold">
+            <p role="alert" className="mt-4 text-[0.9375rem] font-semibold">
               El navegador no dejó sonar. Permite el audio en los ajustes del sitio, junto a la dirección, y vuelve a
               escuchar.
             </p>
           )}
           {demo && (
-            <p className="mt-5 text-[0.9375rem] font-semibold">
-              Con datos de demostración no se avisa solo. Usa «Probar» para ver cómo sería.
+            <p className="mt-4 text-[0.9375rem] font-semibold">
+              Con datos de demostración no suenan solas. Usa «Probar alarma» para oírlas.
             </p>
           )}
 
-          <ul className="mt-5 space-y-3">
+          <h2 className="mt-6 mb-2 text-base font-semibold">Cuándo suena</h2>
+          <ul className="rounded-3xl px-4 sm:px-[18px]" style={{ backgroundColor: 'var(--canvas)' }}>
             {ALERT_ZONES.map((zone) => (
-              <ZoneRow key={zone} zone={zone} unit={unit} alerts={alerts} />
+              <ZoneRow key={zone} zone={zone} unit={unit} alerts={alerts} {...row(zone)} />
             ))}
-            <StaleRow alerts={alerts} />
+            <StaleRow alerts={alerts} {...row('stale')} />
           </ul>
 
-          <label className="mt-6 block text-[1.0625rem] font-semibold">
-            Volumen de los avisos
+          <label className="mt-6 block text-base font-semibold">
+            Volumen
             <input
               type="range"
               min={0.1}
@@ -99,162 +102,175 @@ export function AlertsModal({ alerts, unit, demo, onClose }: AlertsModalProps) {
               value={settings.volume}
               onChange={(e) => alerts.update({ ...settings, volume: Number(e.target.value) })}
               aria-valuetext={`${Math.round(settings.volume * 100)} %`}
-              className="mt-1 block h-11 w-full"
-              style={{ accentColor: 'var(--accent)' }}
+              className="slider"
             />
           </label>
 
-          <p className="mt-4 text-[0.9375rem]" style={{ color: 'var(--muted)' }}>
-            Suena hasta que la detengas, {RING_MIN} min como máximo. Si sigues igual, vuelve a sonar: muy baja a los{' '}
-            {REPEAT_MIN['very-low']} min y muy alta a los {REPEAT_MIN['very-high']}.
-          </p>
-          <p className="mt-3 text-[0.9375rem]" style={{ color: 'var(--muted)' }}>
-            El volumen final lo pone tu equipo: súbelo antes de dormir y pulsa «Probar».
-          </p>
-          <p className="mt-3 text-[0.9375rem] font-semibold">
-            No sustituye las alarmas de tu sensor: si se duerme el equipo o se corta la conexión, puede que no te enteres.
-          </p>
-
-          <div className="mt-6 flex flex-wrap gap-3">
-            {alerts.ringing && (
-              <button type="button" className="btn-primary" onClick={alerts.stop}>
-                Detener sonido
-              </button>
-            )}
-            <button type="button" className="btn-quiet" onClick={alerts.disable}>
-              Desactivar avisos
+          {alerts.ringing ? (
+            <button type="button" className="btn-primary mt-4 w-full" onClick={alerts.stop}>
+              Detener sonido
             </button>
+          ) : (
+            <button type="button" className="btn-primary mt-4 w-full" onClick={() => alerts.test(open && open !== 'stale' ? open : 'very-low')}>
+              Probar alarma
+            </button>
+          )}
+
+          <div className="mt-5 space-y-2 text-[0.9375rem]" style={{ color: 'var(--muted)' }}>
+            <p>Estas alarmas se guardan solo en este navegador.</p>
+            {permission === 'granted' && <ClosedPage alerts={alerts} />}
+            <p>
+              No sustituyen las alarmas de tu sensor: si se duerme el equipo o se corta la conexión, puede que no te enteres.
+            </p>
           </div>
+          <button type="button" className="mt-2 min-h-11 font-semibold underline" onClick={alerts.disable}>
+            Desactivar alarmas
+          </button>
         </>
       )}
     </Dialog>
   );
 }
 
-/** Qué pasa al cerrar la página, y una prueba real que va y vuelve por el servidor. */
-function ClosedPage({ alerts }: { alerts: Alerts }) {
-  const [test, setTest] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle');
-  const { pushStatus } = alerts;
-  if (pushStatus === 'off') return null; // aún conectando
+/** Dónde cae una glucosa en la barra. Escala logarítmica: 54 y 70 están tan separados como 180 y 250. */
+const SCALE = { min: 40, max: 400 };
+const at = (mgdl: number) => (Math.log(mgdl / SCALE.min) / Math.log(SCALE.max / SCALE.min)) * 100;
+
+/** La barra de glucosa, con una campana donde empieza a sonar cada alarma encendida. */
+function Scale({ settings, unit }: { settings: AlertSettings; unit: GlucoseUnit }) {
+  const on = ALERT_ZONES.filter((z) => settings.zones[z].on).map((zone) => ({ zone, limit: settings.zones[zone].limit }));
+  const spans = on.map(({ zone, limit }, i) =>
+    zone === 'very-low' ? { zone, from: SCALE.min, to: limit } : { zone, from: limit, to: on[i + 1]?.limit ?? SCALE.max }
+  );
+  const text = on.map(({ zone, limit }) => `${getZoneLabel(zone)}, ${formatGlucose(limit, unit)}`).join('. ');
   return (
-    <div className="mt-5 rounded-3xl px-5 py-4 text-[0.9375rem]" style={{ backgroundColor: 'var(--surface-subtle)' }}>
-      {pushStatus === 'on' ? (
-        <>
-          <p>
-            <strong className="font-semibold">Con la página cerrada</strong> también te avisa: llega una notificación con el
-            sonido corto del sistema.
-          </p>
-          <button
-            type="button"
-            className="mt-1 min-h-11 text-left font-semibold underline"
-            disabled={test === 'sending'}
-            onClick={async () => {
-              setTest('sending');
-              setTest((await alerts.testPush()) ? 'sent' : 'failed');
-            }}
-          >
-            {test === 'sending' ? 'Enviando…' : 'Enviar notificación de prueba'}
-          </button>
-          <p role="status">
-            {test === 'sent' && 'Enviada. Debe aparecer en unos segundos.'}
-            {test === 'failed' && 'El servidor no pudo enviarla. Inténtalo de nuevo en un momento.'}
-          </p>
-        </>
-      ) : pushStatus === 'failed' ? (
-        <p>No se pudieron activar los avisos con la página cerrada. Se vuelve a intentar cada minuto.</p>
-      ) : (
-        <p>Aquí solo te avisa con la página abierta. Con ella cerrada, no llega nada.</p>
-      )}
+    <div
+      role="img"
+      aria-label={text ? `Dónde empieza cada alarma. ${text}.` : 'Ninguna alarma suena por tu glucosa.'}
+      className="alarm-scale"
+    >
+      <div className="alarm-bar">
+        {spans.map(({ zone, from, to }) => (
+          <i key={zone} style={{ left: `${at(from)}%`, width: `calc(${at(to) - at(from)}% - 2px)`, backgroundColor: `var(--${zone})` }} />
+        ))}
+      </div>
+      {on.map(({ zone, limit }) => (
+        <div key={zone} className="alarm-pin tnum" style={{ left: `${at(limit)}%`, color: `var(--${zone})` }}>
+          <b>{formatGlucose(limit, unit)}</b>
+          <span>
+            <Bell aria-hidden="true" className="h-4 w-4" strokeWidth={2.75} />
+          </span>
+        </div>
+      ))}
     </div>
   );
 }
 
-/** Lo manda el servidor, así que solo funciona donde llegan las notificaciones con la página cerrada. */
-function StaleRow({ alerts }: { alerts: Alerts }) {
-  const { settings, pushStatus } = alerts;
-  const { stale } = settings;
-  const set = (next: Partial<typeof stale>) => alerts.update({ ...settings, stale: { ...stale, ...next } });
+interface RowProps {
+  open: boolean;
+  onOpen: (open: boolean) => void;
+}
+
+/** Una alarma: su nombre abre los detalles y el interruptor la enciende. Encenderla también los abre. */
+function Row(p: RowProps & { name: string; note: string; color?: string; on: boolean; onSwitch: (on: boolean) => void; children: ReactNode }) {
+  const open = p.open && p.on;
   return (
-    <li className="rounded-3xl px-[18px] py-3.5" style={{ backgroundColor: 'var(--canvas)' }}>
-      <label className="flex min-h-11 cursor-pointer items-center gap-3">
-        <span className="h-3.5 w-3.5 shrink-0 rounded-full border-2" style={{ borderColor: 'var(--muted)' }} />
-        <span className="min-w-0 flex-1 text-[1.0625rem] font-semibold">Sensor sin señal</span>
+    <li className="alarm-row">
+      <div className="flex items-center gap-3">
+        <button
+          type="button"
+          aria-expanded={open}
+          disabled={!p.on}
+          onClick={() => p.onOpen(!open)}
+          className="flex min-h-16 min-w-0 flex-1 items-center gap-3 rounded-xl py-2 text-left"
+        >
+          <span
+            className="h-3.5 w-3.5 shrink-0 rounded-full"
+            style={p.color ? { backgroundColor: p.color } : { border: '2px solid var(--muted)' }}
+          />
+          <span className="min-w-0 flex-1">
+            <span className="block text-[1.0625rem] font-semibold">{p.name}</span>
+            <span className="block text-[0.9375rem]" style={{ color: 'var(--muted)' }}>
+              {p.note}
+            </span>
+          </span>
+          {p.on && <ChevronDown aria-hidden="true" className={`h-5 w-5 shrink-0 ${open ? 'rotate-180' : ''}`} style={{ color: 'var(--muted)' }} />}
+        </button>
         <input
           type="checkbox"
-          checked={stale.on}
-          onChange={(e) => set({ on: e.target.checked })}
-          className="h-6 w-6 shrink-0"
-          style={{ accentColor: 'var(--accent)' }}
+          role="switch"
+          checked={p.on}
+          aria-label={p.name}
+          onChange={(e) => {
+            p.onSwitch(e.target.checked);
+            p.onOpen(e.target.checked);
+          }}
+          className="switch"
         />
-      </label>
-      {stale.on && (
-        <div className="mt-2">
-          <Limit
-            id="stale-limit"
-            label="Avisa si pasan"
-            value={stale.minutes}
-            range={STALE_RANGE}
-            suffix="min sin lecturas"
-            onChange={(minutes) => set({ minutes })}
-          />
-          <p className="mt-2 text-[0.9375rem]" style={{ color: 'var(--muted)' }}>
-            {pushStatus === 'on'
-              ? `Llega como notificación normal, sin alarma, y se repite cada ${STALE_REPEAT_MIN} min.`
-              : 'Aún no puede llegarte: depende de las notificaciones del servidor, y aquí no están activas.'}
-          </p>
-        </div>
-      )}
+      </div>
+      {open && <div className="pb-4">{p.children}</div>}
     </li>
   );
 }
 
-/** Número con límites. Un valor a medio escribir (el «2» de 270) no entra en el rango y no se guarda. */
-function Limit(p: {
-  id: string;
+/** Un número grande con − y +, y debajo la barra para moverlo rápido. */
+function Stepper(p: {
   label: string;
   value: number;
-  range: { min: number; max: number };
+  text: string;
   suffix: string;
+  range: { min: number; max: number };
+  next: (direction: -1 | 1) => number;
   onChange: (value: number) => void;
 }) {
   const { min, max } = p.range;
-  const [draft, setDraft] = useState(String(p.value));
-  const valid = (text: string) => /^\d+$/.test(text) && Number(text) >= min && Number(text) <= max;
-  const invalid = !valid(draft);
+  const set = (v: number) => p.onChange(Math.min(max, Math.max(min, v)));
   return (
-    <label className="mb-1 flex w-full flex-wrap items-center gap-x-2 gap-y-1 text-base sm:gap-x-3">
-      {p.label}
+    <>
+      <div className="flex items-center justify-center gap-1 sm:gap-4">
+        <button type="button" className="round-button" aria-label={`Bajar ${p.label}`} disabled={p.value <= min} onClick={() => set(p.next(-1))}>
+          <Minus aria-hidden="true" className="h-5 w-5" />
+        </button>
+        <p className="tnum min-w-32 text-center">
+          <span className="font-display text-4xl font-bold">{p.text}</span>{' '}
+          <span className="text-[0.9375rem]" style={{ color: 'var(--muted)' }}>
+            {p.suffix}
+          </span>
+        </p>
+        <button type="button" className="round-button" aria-label={`Subir ${p.label}`} disabled={p.value >= max} onClick={() => set(p.next(1))}>
+          <Plus aria-hidden="true" className="h-5 w-5" />
+        </button>
+      </div>
       <input
-        type="number"
-        inputMode="numeric"
+        type="range"
         min={min}
         max={max}
-        value={draft}
-        aria-invalid={invalid}
-        aria-describedby={invalid ? p.id : undefined}
-        onChange={(e) => {
-          setDraft(e.target.value);
-          if (valid(e.target.value)) p.onChange(Number(e.target.value));
-        }}
-        onBlur={() => invalid && setDraft(String(p.value))}
-        className="field tnum mt-0! w-[5rem]! px-[14px]! font-semibold sm:w-[6.5rem]!"
+        value={p.value}
+        aria-label={p.label}
+        aria-valuetext={`${p.text} ${p.suffix}`}
+        onChange={(e) => set(Number(e.target.value))}
+        className="slider"
       />
-      <span style={{ color: 'var(--muted)' }}>{p.suffix}</span>
-      {invalid && (
-        <span id={p.id} className="w-full text-[0.9375rem] font-semibold">
-          Escribe un valor entre {min} y {max}.
-        </span>
-      )}
-    </label>
+    </>
   );
 }
 
-function ZoneRow({ zone, unit, alerts }: { zone: AlertZone; unit: GlucoseUnit; alerts: Alerts }) {
+/** Los altos van de 5 en 5 mg/dL (0.5 mmol/L) y los bajos de 1 en 1 (0.1): ahí cada punto cuenta. */
+function stepLimit(mgdl: number, direction: -1 | 1, zone: AlertZone, unit: GlucoseUnit): number {
+  const fine = zone === 'very-low';
+  if (unit === 'mg/dL') return fine ? mgdl + direction : (direction > 0 ? Math.floor(mgdl / 5) + 1 : Math.ceil(mgdl / 5) - 1) * 5;
+  return Math.round((Math.round((mgdl / MGDL_PER_MMOL) * 10) / 10 + direction * (fine ? 0.1 : 0.5)) * MGDL_PER_MMOL);
+}
+
+function ZoneRow({ zone, unit, alerts, ...row }: RowProps & { zone: AlertZone; unit: GlucoseUnit; alerts: Alerts }) {
   const { settings } = alerts;
   const file = useRef<HTMLInputElement | null>(null);
   const [error, setError] = useState('');
   const value = settings.zones[zone];
   const name = getZoneLabel(zone);
+  const low = zone === 'very-low';
+  const limit = formatGlucose(value.limit, unit);
+  const every = repeatMin(zone, settings);
   const set = (next: Partial<ZoneAlert>) =>
     alerts.update({ ...settings, zones: { ...settings.zones, [zone]: { ...value, ...next } } });
 
@@ -271,85 +287,145 @@ function ZoneRow({ zone, unit, alerts }: { zone: AlertZone; unit: GlucoseUnit; a
   };
 
   return (
-    <li className="rounded-3xl px-[18px] py-3.5" style={{ backgroundColor: 'var(--canvas)' }}>
-      <label className="flex min-h-11 cursor-pointer items-center gap-3">
-        <span className="h-3.5 w-3.5 shrink-0 rounded-full" style={{ backgroundColor: `var(--${zone})` }} />
-        <span className="min-w-0 flex-1">
-          <span className="block text-[1.0625rem] font-semibold">{name}</span>
-        </span>
-        <input
-          type="checkbox"
-          checked={value.on}
-          onChange={(e) => {
-            if (!e.target.checked && alerts.ringing?.zone === zone) alerts.stop();
-            set({ on: e.target.checked });
-          }}
-          aria-label={`Avisar cuando esté ${name.toLowerCase()}`}
-          className="h-6 w-6 shrink-0"
-          style={{ accentColor: 'var(--accent)' }}
-        />
-      </label>
-
-      {value.on && (
-        <div className="mt-2 flex flex-wrap items-center gap-2">
-          <Limit
-            id={`${zone}-limit`}
-            label={zone === 'very-low' ? 'Suena si baja de' : 'Suena si pasa de'}
-            value={value.limit}
-            range={LIMIT_RANGE[zone]}
-            suffix={`mg/dL${unit === 'mmol/L' ? `, ${formatGlucose(value.limit, unit)} mmol/L` : ''}`}
-            onChange={(limit) => set({ limit })}
-          />
-          <select
-            value={value.tone}
-            onChange={(e) => {
-              const tone = e.target.value as ZoneAlert['tone'];
-              set({ tone });
-              alerts.listen(zone, tone);
-            }}
-            aria-label={`Sonido para ${name.toLowerCase()}`}
-            className="field mt-0! min-w-0 sm:w-auto! sm:flex-1"
-          >
-            {ALARMS.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}
-              </option>
+    <Row
+      {...row}
+      name={name}
+      note={`En cuanto ${low ? 'bajas' : 'pasas'} de ${limit}${zone === 'high' ? ` y cada ${EVERY[every] ?? `${every} min`}` : ''}`}
+      color={`var(--${zone})`}
+      on={value.on}
+      onSwitch={(on) => {
+        if (!on && alerts.ringing?.zone === zone) alerts.stop();
+        set({ on });
+      }}
+    >
+      <Stepper
+        label={`el límite de ${name.toLowerCase()}`}
+        value={value.limit}
+        text={limit}
+        suffix={unit}
+        range={limitRange(zone, settings.zones)}
+        next={(direction) => stepLimit(value.limit, direction, zone, unit)}
+        onChange={(mgdl) => set({ limit: mgdl })}
+      />
+      {zone === 'high' ? (
+        <fieldset className="mt-1 mb-4">
+          <legend className="mb-2 text-[0.9375rem]">Si sigues alta, vuelve a sonar cada</legend>
+          <div className="grid grid-cols-2 gap-2 min-[22rem]:grid-cols-4">
+            {HIGH_REPEATS.map((minutes) => (
+              <label key={minutes} className="alarm-choice">
+                <input type="radio" name="high-repeat" className="sr-only" checked={every === minutes} onChange={() => set({ repeat: minutes })} />
+                {minutes === 60 ? '1 hora' : EVERY[minutes]}
+              </label>
             ))}
-            {value.fileName && <option value="file">{value.fileName}</option>}
-          </select>
-          <button type="button" className="round-button" aria-label={`Escuchar el sonido de ${name.toLowerCase()}`} title="Escuchar" onClick={() => alerts.listen(zone)}>
-            <Play aria-hidden="true" className="h-5 w-5" />
-          </button>
-          <button
-            type="button"
-            className="flex min-h-12 max-w-full items-center gap-[8px] rounded-full px-[16px] text-left text-base font-semibold"
-            style={{ backgroundColor: 'var(--surface-subtle)' }}
-            aria-label={`Mi sonido: usar un archivo propio para ${name.toLowerCase()}`}
-            onClick={() => file.current?.click()}
-          >
-            <Upload aria-hidden="true" className="h-5 w-5 shrink-0" />
-            Mi sonido
-          </button>
-          <button type="button" className="min-h-12 rounded-full px-3 text-base font-semibold underline" aria-label={`Probar el aviso de ${name.toLowerCase()}`} onClick={() => alerts.test(zone)}>
-            Probar
-          </button>
-          <input
-            ref={file}
-            type="file"
-            accept="audio/*"
-            hidden
-            onChange={(e) => {
-              void pick(e.target.files?.[0]);
-              e.target.value = ''; // permite volver a elegir el mismo
-            }}
-          />
-          {error && (
-            <p role="alert" className="w-full text-[0.9375rem] font-semibold">
-              {error}
-            </p>
-          )}
-        </div>
+          </div>
+        </fieldset>
+      ) : (
+        <p className="mb-3 text-[0.9375rem]" style={{ color: 'var(--muted)' }}>
+          Suena {RING_MIN} min como máximo. Si sigues igual, vuelve a los {every} min.
+        </p>
       )}
-    </li>
+      <div className="flex flex-wrap gap-2">
+        <select
+          value={value.tone}
+          onChange={(e) => {
+            const tone = e.target.value as ZoneAlert['tone'];
+            set({ tone });
+            alerts.listen(zone, tone);
+          }}
+          aria-label={`Sonido para ${name.toLowerCase()}`}
+          className="field mt-0! w-auto! flex-1 basis-36"
+        >
+          {ALARMS.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.name}
+            </option>
+          ))}
+          {value.fileName && <option value="file">{value.fileName}</option>}
+        </select>
+        <button type="button" className="round-button" aria-label={`Escuchar el sonido de ${name.toLowerCase()}`} title="Escuchar" onClick={() => alerts.listen(zone)}>
+          <Play aria-hidden="true" className="h-5 w-5" />
+        </button>
+        <button
+          type="button"
+          className="flex min-h-12 items-center gap-2 rounded-full px-4 text-base font-semibold"
+          style={{ backgroundColor: 'var(--surface-subtle)' }}
+          aria-label={`Mi sonido: usar un archivo propio para ${name.toLowerCase()}`}
+          onClick={() => file.current?.click()}
+        >
+          <Upload aria-hidden="true" className="h-5 w-5 shrink-0" />
+          Mi sonido
+        </button>
+        <input
+          ref={file}
+          type="file"
+          accept="audio/*"
+          hidden
+          onChange={(e) => {
+            void pick(e.target.files?.[0]);
+            e.target.value = ''; // permite volver a elegir el mismo
+          }}
+        />
+      </div>
+      {error && (
+        <p role="alert" className="mt-2 text-[0.9375rem] font-semibold">
+          {error}
+        </p>
+      )}
+    </Row>
+  );
+}
+
+/** Lo manda el servidor, así que solo funciona donde llegan las notificaciones con la página cerrada. */
+function StaleRow({ alerts, ...row }: RowProps & { alerts: Alerts }) {
+  const { settings, pushStatus } = alerts;
+  const { stale } = settings;
+  const set = (next: Partial<typeof stale>) => alerts.update({ ...settings, stale: { ...stale, ...next } });
+  return (
+    <Row {...row} name="Sensor sin señal" note={`Si pasan ${stale.minutes} min sin lecturas`} on={stale.on} onSwitch={(on) => set({ on })}>
+      <Stepper
+        label="los minutos sin lecturas"
+        value={stale.minutes}
+        text={String(stale.minutes)}
+        suffix="min"
+        range={STALE_RANGE}
+        next={(direction) => stale.minutes + direction * 5}
+        onChange={(minutes) => set({ minutes })}
+      />
+      <p className="text-[0.9375rem]" style={{ color: 'var(--muted)' }}>
+        {pushStatus === 'on'
+          ? `Llega como notificación, sin alarma, y se repite cada ${STALE_REPEAT_MIN} min.`
+          : 'Aún no puede llegarte: depende de las notificaciones del servidor, y aquí no están activas.'}
+      </p>
+    </Row>
+  );
+}
+
+/** Qué pasa al cerrar la página, y una prueba real que va y vuelve por el servidor. */
+function ClosedPage({ alerts }: { alerts: Alerts }) {
+  const [test, setTest] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle');
+  const { pushStatus } = alerts;
+  if (pushStatus === 'off') return null; // aún conectando
+  if (pushStatus === 'failed') return <p>No se pudieron activar con la página cerrada. Se vuelve a intentar cada minuto.</p>;
+  if (pushStatus !== 'on') return <p>Con la página cerrada no llega nada.</p>;
+  return (
+    <div>
+      <p>Con la página cerrada te llega una notificación, con el sonido corto del sistema.</p>
+      <button
+        type="button"
+        className="min-h-11 text-left font-semibold underline"
+        style={{ color: 'var(--ink)' }}
+        disabled={test === 'sending'}
+        onClick={async () => {
+          setTest('sending');
+          setTest((await alerts.testPush()) ? 'sent' : 'failed');
+        }}
+      >
+        {test === 'sending' ? 'Enviando…' : 'Enviar notificación de prueba'}
+      </button>
+      <p role="status">
+        {test === 'sent' && 'Enviada. Debe aparecer en unos segundos.'}
+        {test === 'failed' && 'El servidor no pudo enviarla. Inténtalo de nuevo en un momento.'}
+      </p>
+    </div>
   );
 }

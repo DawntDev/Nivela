@@ -6,7 +6,7 @@ import {
   loadSettings,
   loadState,
   pauseFor,
-  REPEAT_MIN,
+  repeatMin,
   RING_MIN,
   saveSettings,
   saveState,
@@ -80,7 +80,7 @@ export function useAlerts({ latest, now, unit, demo, server }: Input) {
   const pause = useCallback(
     (minutes?: number) => {
       if (ringing && !ringing.test) {
-        const rest = minutes ?? REPEAT_MIN[ringing.zone];
+        const rest = minutes ?? repeatMin(ringing.zone, settingsRef.current);
         saveState(pauseFor(loadState(), rest, Date.now()));
         if (server) void snoozePush(server, rest);
       }
@@ -107,7 +107,8 @@ export function useAlerts({ latest, now, unit, demo, server }: Input) {
   // El servidor avisa con la página cerrada: necesita saber los límites de este dispositivo
   const { on, zones, stale } = settings;
   const low = zones['very-low'];
-  const high = zones['very-high'];
+  const veryHigh = zones['very-high'];
+  const { high } = zones;
   useEffect(() => {
     if (!on || permission !== 'granted') return setPushStatus('off');
     if (!server) return setPushStatus('unavailable');
@@ -128,7 +129,7 @@ export function useAlerts({ latest, now, unit, demo, server }: Input) {
       alive = false;
       window.clearTimeout(timer);
     };
-  }, [on, permission, server, unit, low.on, low.limit, high.on, high.limit, stale.on, stale.minutes]);
+  }, [on, permission, server, unit, low.on, low.limit, veryHigh.on, veryHigh.limit, high.on, high.limit, high.repeat, stale.on, stale.minutes]);
 
   // Si la alarma ya suena aquí, la notificación del servidor llega callada (ver sw.js)
   const sounding = ringing !== null && !soundFailed;
@@ -162,7 +163,7 @@ export function useAlerts({ latest, now, unit, demo, server }: Input) {
     const before = loadState();
     const { state, fire } = evaluate(latest, settings, before, Date.now());
     if (state !== before) saveState(state);
-    if (state === IDLE && before.zone) silence(); // de vuelta entre los dos límites
+    if (!fire && before.zone && state.zone !== before.zone) silence(); // ya salió de esa zona
     if (!fire) return;
     const trend = getTrendMeta(latest.direction);
     void ring(

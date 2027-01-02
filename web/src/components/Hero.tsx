@@ -81,7 +81,7 @@ export function Hero(p: HeroProps) {
             <IconButton label={p.dark ? 'Usar tema claro' : 'Usar tema oscuro'} onClick={p.onToggleTheme}>
               {p.dark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
             </IconButton>
-            <IconButton label={p.alertsOn ? 'Avisos, activados' : 'Avisos, desactivados'} onClick={p.onOpenAlerts}>
+            <IconButton label={p.alertsOn ? 'Alarmas, activadas' : 'Alarmas, desactivadas'} onClick={p.onOpenAlerts}>
               {p.alertsOn ? <BellRing className="h-5 w-5" /> : <Bell className="h-5 w-5" />}
             </IconButton>
             <IconButton label="Configuración" onClick={p.onOpenSettings}>

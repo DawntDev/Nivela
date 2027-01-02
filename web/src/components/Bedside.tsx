@@ -62,7 +62,7 @@ export function Bedside({ latest, now, unit, alerts, demo, offline, onClose }: B
 
   const warnings = [
     demo && 'Datos de demostración: la alarma no suena sola.',
-    !demo && !settings.on && 'Los avisos están apagados: no sonará ninguna alarma.',
+    !demo && !settings.on && 'Las alarmas están apagadas: no sonará ninguna.',
     !demo && offline && 'Sin conexión con el servidor.',
     alerts.soundFailed && 'El navegador no dejó sonar la alarma.',
     !screenOn && 'La pantalla puede apagarse: aquí el navegador no deja mantenerla encendida.',
@@ -118,7 +118,7 @@ export function Bedside({ latest, now, unit, alerts, demo, offline, onClose }: B
           <button type="button" className="bedside-stop font-display" onClick={alerts.stop}>
             Detener
           </button>
-          {!ringing.test && (
+          {!ringing.test && ringing.zone !== 'high' && (
             <button type="button" className="bedside-snooze" onClick={alerts.snooze}>
               Posponer {SNOOZE_MIN} min
             </button>

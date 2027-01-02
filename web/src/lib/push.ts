@@ -74,11 +74,11 @@ export function syncPush(settings: AlertSettings, unit: GlucoseUnit, auth: PushA
         sub = null;
       }
       sub ??= await pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
-      const zone = (z: AlertZone) => ({ on: settings.zones[z].on, limit: settings.zones[z].limit });
+      const zone = (z: AlertZone) => ({ on: settings.zones[z].on, limit: settings.zones[z].limit, repeat: settings.zones[z].repeat });
       await call('subscribe', auth, {
         subscription: sub.toJSON(),
         unit,
-        settings: { on: true, zones: { 'very-low': zone('very-low'), 'very-high': zone('very-high') } },
+        settings: { on: true, zones: { 'very-low': zone('very-low'), 'very-high': zone('very-high'), high: zone('high') } },
         staleMinutes: settings.stale.on ? settings.stale.minutes : 0,
       });
       return 'on';
@@ -105,14 +105,14 @@ export async function snoozePush(auth: PushAuth, minutes: number): Promise<void>
 }
 
 /** Envío real, de ida y vuelta por el servidor. Antes deja el dispositivo al día, y si se había perdido repite. */
-export async function testPush(settings: AlertSettings, unit: GlucoseUnit, auth: PushAuth): Promise<boolean> {
+export async function testPush(settings: AlertSettings, unit: GlucoseUnit, auth: PushAuth, zone: AlertZone = 'very-low'): Promise<boolean> {
   for (const wait of [0, 2000, 4000]) {
     if (wait) await new Promise((r) => setTimeout(r, wait));
     if ((await syncPush(settings, unit, auth)) !== 'on') continue;
     try {
       const sub = await current();
       if (!sub) continue;
-      await call('test', auth, { endpoint: sub.endpoint, zone: 'very-low' });
+      await call('test', auth, { endpoint: sub.endpoint, zone });
       return true;
     } catch {
       // Se registra de nuevo en la siguiente vuelta
