@@ -17,6 +17,7 @@ use std::time::{Duration, Instant};
 use chrono::Utc;
 use clap::{CommandFactory, Parser, Subcommand};
 use nivela_core::mesh::delivery::{Delivery, Reply};
+use nivela_core::mesh::silence::SilenceLimits;
 use nivela_core::mesh::spool::EntrySpool;
 use nivela_core::mesh::{
     capture_line, classify_advertisement, hex, AdvertisementReader, BleAdvertisement, MatchedSensor, NodeIdentity,
@@ -25,7 +26,7 @@ use nivela_core::mesh::{
 use tokio::sync::{mpsc, watch, Mutex, Notify};
 use tracing::{debug, info, warn};
 
-use crate::ble::{keep_scanning, platform_tag, run_passive_scanner, ScanPatience};
+use crate::ble::{keep_scanning, lock, new_silence, platform_tag, run_passive_scanner, SCAN_RETRY};
 use crate::handoff::HandoffManager;
 use crate::relay::{run_local_relay_server, CoordinatorClient, LocalRelayState};
 use crate::traffic::TrafficLog;
@@ -489,11 +490,13 @@ async fn main() {
 
     // 1) Start passive BLE scanner task (BlueZ on Linux, WinRT on Windows, CoreBluetooth on macOS)
     let (ad_tx, mut ad_rx) = mpsc::channel::<BleAdvertisement>(256);
-    if !cli.no_ble {
+    let silence = (!cli.no_ble).then(|| {
         let adapter = cli.adapter.clone();
         let scan = move |tx, stop| run_passive_scanner(adapter.clone(), tx, stop);
-        tokio::spawn(keep_scanning(scan, ScanPatience::default(), ad_tx, shutdown_rx.clone()));
-    }
+        let silence = new_silence(SilenceLimits::SCAN);
+        tokio::spawn(keep_scanning(scan, SCAN_RETRY, silence.clone(), ad_tx, shutdown_rx.clone()));
+        silence
+    });
 
     // 2) Process incoming passive BLE advertisements, classify CGM families, & decode passive readings
     {
@@ -645,7 +648,8 @@ async fn main() {
                 // El pulso sale siempre, haya o no lecturas atascadas: así se ve que el nodo sigue vivo
                 let uptime = started_at.elapsed().as_secs() as i64;
                 let report = task_report.lock().await.clone();
-                match client.send_heartbeat(uptime, &fresh_sightings, report.as_ref()).await {
+                let silent = silence.as_ref().map(|s| lock(s).silent_secs(Instant::now()));
+                match client.send_heartbeat(uptime, &fresh_sightings, silent, report.as_ref()).await {
                     Ok(resp) => {
                         if report.is_some() {
                             task_report.lock().await.take_if(|r| Some(&*r) == report.as_ref());

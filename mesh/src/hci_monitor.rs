@@ -59,8 +59,12 @@ pub fn spawn(hci_index: u16, tx: mpsc::Sender<GlucoseFrame>) -> io::Result<()> {
     let socket = unsafe { AsyncFd::register(open_socket()?)? };
     tokio::spawn(async move {
         let mut buf = [0u8; 2048];
-        while !tx.is_closed() {
-            let Ok(mut ready) = socket.readable().await else { return };
+        loop {
+            let ready = tokio::select! {
+                _ = tx.closed() => return,
+                ready = socket.readable() => ready,
+            };
+            let Ok(mut ready) = ready else { return };
             let read = ready.try_io(|fd| {
                 // SAFETY: `buf` es válido y `len` es su tamaño
                 let n = unsafe { libc::recv(fd.as_raw_fd(), buf.as_mut_ptr().cast(), buf.len(), 0) };

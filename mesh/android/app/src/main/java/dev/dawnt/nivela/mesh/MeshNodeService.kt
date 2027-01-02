@@ -136,6 +136,8 @@ class MeshNodeService : Service() {
         super.onCreate()
         prefs = MeshPrefs(this)
         mesh = node?.also { it.configure(nodeConfig()) } ?: MeshNode(nodeConfig(), filesDir.path).also { node = it }
+        // Lo que llevara en silencio con el servicio detenido no cuenta
+        mesh.setHearsAll(false)
         createNotificationChannel()
         registerReceiver(bluetoothReceiver, IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED))
     }
@@ -203,6 +205,7 @@ class MeshNodeService : Service() {
             scanner = next
             scanSinceMs = SystemClock.elapsedRealtime()
             scanProblem = null
+            mesh.scanStarted()
             Log.i(TAG, "BLE scan started")
         }.onFailure { err ->
             Log.w(TAG, "Failed to start BLE scan", err)
@@ -233,10 +236,17 @@ class MeshNodeService : Service() {
         scanSinceMs = 0L
     }
 
-    /** Vuelve a escanear si se cortó, y renueva el escaneo antes de que Android le baje la prioridad. */
+    /** Vuelve a escanear si se cortó o se quedó mudo, y renueva el escaneo antes de que Android le baje la prioridad. */
     private fun keepScanning() {
+        // `openScan` se pausa con la pantalla apagada
+        mesh.setHearsAll(getSystemService(PowerManager::class.java).isInteractive)
         val since = scanSinceMs
-        if (since == 0L || SystemClock.elapsedRealtime() - since > SCAN_RENEW_MS) startPassiveScan()
+        if (since == 0L || SystemClock.elapsedRealtime() - since > SCAN_RENEW_MS) {
+            startPassiveScan()
+        } else if (mesh.takeScanRestart()) {
+            Log.w(TAG, "No Bluetooth signal at all; restarting the scan")
+            startPassiveScan()
+        }
     }
 
     private fun startHeartbeatLoop() {

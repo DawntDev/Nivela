@@ -103,9 +103,13 @@ impl CoordinatorClient {
         &self,
         uptime_secs: i64,
         sightings: &[MatchedSensor],
+        bluetooth_silent_secs: Option<u32>,
         task: Option<&TaskReport>,
     ) -> Result<HeartbeatResponse, String> {
         let mut body = self.node.message(uptime_secs, sightings, None);
+        if let Some(silent) = bluetooth_silent_secs {
+            body["bluetoothSilentSecs"] = json!(silent);
+        }
         if let Some(report) = task {
             body["task"] = json!(report);
         }

@@ -178,7 +178,6 @@ pub async fn run_bluez_passive_scanner(
         .map_err(|e| format!("ObjectManager build error: {e}"))?;
 
     if let Ok(managed) = om.get_managed_objects().await {
-        let now_ms = Utc::now().timestamp_millis();
         let mut map = cache.lock().await;
         for (obj_path, ifaces) in managed {
             let path_str = obj_path.as_str();
@@ -190,12 +189,9 @@ pub async fn run_bluez_passive_scanner(
                 .find(|(k, _)| k.as_str() == "org.bluez.Device1")
                 .map(|(_, v)| v)
             {
+                // BlueZ no dice de cuándo es lo que ya tenía guardado: sirve para saber los nombres, no como algo recién oído
                 let mut dev = CachedDevice::default();
                 dev.update_from_props(dev_props);
-                // BlueZ no dice de cuándo es lo que ya tenía guardado, así que su glucosa no se usa
-                if let Some(ad) = dev.to_advertisement(now_ms, HashMap::new()) {
-                    let _ = tx.try_send(ad);
-                }
                 map.insert(path_str.to_string(), dev);
             }
         }

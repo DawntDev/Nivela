@@ -35,7 +35,7 @@ Cada nodo reporta periódicamente (cada 10–15 s) su salud y los sensores CGM d
 }
 ```
 
-`bluetoothSilentSecs` es opcional: segundos desde que el nodo oyó cualquier aparato Bluetooth, sea o no un sensor. Distingue un sensor lejos de una escucha parada. Hoy solo lo manda el ESP32.
+`bluetoothSilentSecs` es opcional: segundos desde que el nodo oyó cualquier aparato Bluetooth, sea o no un sensor. Distingue un sensor lejos de una escucha parada. Lo mandan todos los nodos desde la 0.2.7. Android lo omite con la pantalla apagada, porque entonces solo entrega los anuncios de sensores.
 
 Respuesta:
 ```json

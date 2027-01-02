@@ -37,6 +37,14 @@ class MeshNodeTest {
             assertEquals("x22000DEMO1", beat.getJSONArray("sightings").getJSONObject(0).getString("sensorId"))
             assertEquals(1u, node.nearbySensors())
 
+            // Con la pantalla apagada no se sabe si el Bluetooth está parado
+            assertFalse(beat.has("bluetoothSilentSecs"))
+            node.setHearsAll(true)
+            assertEquals(0, JSONObject(node.heartbeat(t0 + 61_000, 61)).getInt("bluetoothSilentSecs"))
+            node.setHearsAll(false)
+            assertFalse(JSONObject(node.heartbeat(t0 + 61_000, 61)).has("bluetoothSilentSecs"))
+            assertFalse(node.takeScanRestart())
+
             // Sin conexión no se pierde nada
             node.startDelivery()
             assertEquals(4, JSONObject(node.nextDelivery(t0, 61)!!).getJSONArray("entries").length())

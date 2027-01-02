@@ -5,11 +5,13 @@
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard};
+use std::time::Instant;
 
 use serde::Deserialize;
 
 use super::delivery::{Delivery, Reply};
 use super::limits::{MAX_CAPTURES, MAX_PENDING, MAX_REMEMBERED_CAPTURES};
+use super::silence::{SilenceLimits, SilenceWatch};
 use super::spool::{EntrySpool, GlucoseEntry};
 use super::{aidex_blocks, capture_line, AdvertisementReader, BleAdvertisement, MatchedSensor, NodeIdentity, SIGHTING_TTL_MS};
 
@@ -43,6 +45,9 @@ struct Inner {
     names: HashMap<String, String>,
     captures: VecDeque<MeshCapture>,
     captured: HashSet<Vec<u8>>,
+    silence: SilenceWatch,
+    /// Llegan los anuncios de cualquier aparato, no solo los de sensores.
+    hears_all: bool,
 }
 
 #[derive(uniffi::Object)]
@@ -63,11 +68,11 @@ impl Inner {
         };
     }
 
-    fn message(&mut self, now_ms: i64, uptime_secs: i64, entries: Option<&[GlucoseEntry]>) -> String {
+    fn message(&mut self, now_ms: i64, uptime_secs: i64, entries: Option<&[GlucoseEntry]>) -> serde_json::Value {
         self.sightings.retain(|_, s| now_ms - s.seen_at_ms <= SIGHTING_TTL_MS);
         let mut nearby: Vec<MatchedSensor> = self.sightings.values().cloned().collect();
         nearby.sort_by(|a, b| a.sensor_id.cmp(&b.sensor_id));
-        self.identity.message(uptime_secs, &nearby, entries).to_string()
+        self.identity.message(uptime_secs, &nearby, entries)
     }
 
     fn capture(&mut self, ad: &BleAdvertisement, record: &[u8]) {
@@ -109,6 +114,8 @@ impl MeshNode {
             names: HashMap::new(),
             captures: VecDeque::new(),
             captured: HashSet::new(),
+            silence: SilenceWatch::for_scan(SilenceLimits::SCAN, Instant::now()),
+            hears_all: false,
         };
         inner.configure(config);
         import_old_queue(&dir.join("readings.jsonl"), &inner.identity, &mut inner.spool);
@@ -124,6 +131,7 @@ impl MeshNode {
     pub fn on_advertisement(&self, mac: String, known_name: Option<String>, rssi: i32, record: Vec<u8>, seen_at_ms: i64) -> bool {
         let mut guard = self.lock();
         let node = &mut *guard;
+        node.silence.heard(Instant::now());
         let mut ad = BleAdvertisement::from_record(&mac, rssi, &record, seen_at_ms);
         if ad.name.is_empty() {
             ad.name = node.names.get(&mac).cloned().or(known_name).unwrap_or_default();
@@ -145,7 +153,32 @@ impl MeshNode {
 
     /// Cuerpo del pulso para `/api/nivela/mesh/heartbeat`.
     pub fn heartbeat(&self, now_ms: i64, uptime_secs: i64) -> String {
-        self.lock().message(now_ms, uptime_secs, None)
+        let mut node = self.lock();
+        let silent = node.hears_all.then(|| node.silence.silent_secs(Instant::now()));
+        let mut body = node.message(now_ms, uptime_secs, None);
+        if let Some(silent) = silent {
+            body["bluetoothSilentSecs"] = silent.into();
+        }
+        body.to_string()
+    }
+
+    /// Android con la pantalla apagada solo entrega anuncios de sensores. Entonces no oír nada es normal y no se manda
+    /// cuánto lleva en silencio; al encenderla, la cuenta empieza de cero.
+    pub fn set_hears_all(&self, hears_all: bool) {
+        let mut node = self.lock();
+        if hears_all && !node.hears_all {
+            node.silence = SilenceWatch::for_scan(SilenceLimits::SCAN, Instant::now());
+        }
+        node.hears_all = hears_all;
+    }
+
+    pub fn scan_started(&self) {
+        self.lock().silence.scan_started(Instant::now());
+    }
+
+    /// `true` si la escucha lleva demasiado sin oír nada y hay que reiniciarla.
+    pub fn take_scan_restart(&self) -> bool {
+        self.lock().silence.take_scan_restart(Instant::now())
     }
 
     /// Sensores oídos hasta el último pulso.
@@ -163,7 +196,7 @@ impl MeshNode {
         let mut guard = self.lock();
         let node = &mut *guard;
         let batch = node.delivery.next(&mut node.spool)?;
-        Some(node.message(now_ms, uptime_secs, Some(&batch)))
+        Some(node.message(now_ms, uptime_secs, Some(&batch)).to_string())
     }
 
     /// Código HTTP que contestó el servidor al último cuerpo; `None` si no hubo conexión.
