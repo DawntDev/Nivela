@@ -9,6 +9,7 @@ pub mod delivery;
 mod limits;
 pub mod node;
 pub mod release;
+pub mod silence;
 pub mod spool;
 
 use std::collections::HashMap;

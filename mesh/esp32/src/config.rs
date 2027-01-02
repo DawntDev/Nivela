@@ -4,6 +4,7 @@ use std::io::{stdin, BufRead};
 
 use anyhow::{bail, ensure, Context};
 use esp_idf_svc::nvs::{EspDefaultNvsPartition, EspNvs, NvsDefault};
+use nivela_core::mesh::silence::SilenceMemory;
 use serde::{Deserialize, Serialize};
 
 #[derive(Default, Clone, Serialize, Deserialize)]
@@ -54,6 +55,19 @@ impl Store {
 
     pub fn take_setup(&self) -> bool {
         self.0.remove("setup").unwrap_or(false)
+    }
+
+    /// Para el siguiente arranque, y solo ese: cuánto llevaba la placa sin oír nada por Bluetooth.
+    pub fn save_silence(&self, silence: SilenceMemory) -> anyhow::Result<()> {
+        Ok(self.0.set_u64("silence", u64::from(silence.restarts) << 32 | u64::from(silence.silent_secs))?)
+    }
+
+    pub fn take_silence(&self) -> SilenceMemory {
+        let saved = self.0.get_u64("silence").ok().flatten().unwrap_or(0);
+        if saved != 0 {
+            let _ = self.0.remove("silence");
+        }
+        SilenceMemory { silent_secs: saved as u32, restarts: (saved >> 32) as u32 }
     }
 }
 

@@ -40,6 +40,8 @@ Sin red guarda hasta 64 lecturas, también si se reinicia, y las manda al volver
 
 Solo escucha; nunca se conecta al sensor.
 
+Si pasa 3 minutos sin oír ningún aparato Bluetooth, sea o no un sensor, la placa se reinicia. Si sigue sin oír nada, espera cada vez más antes del siguiente reinicio, hasta 1 hora. Las lecturas guardadas no se pierden. En `log` aparece como `NIVELA-NO-BLUETOOTH`.
+
 ## Compilar
 
 ```

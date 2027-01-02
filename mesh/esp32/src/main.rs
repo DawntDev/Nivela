@@ -6,8 +6,9 @@ mod net;
 mod update;
 
 use std::ffi::CStr;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{sync_channel, Receiver, RecvTimeoutError, SyncSender};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, MutexGuard};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -25,6 +26,7 @@ use esp_idf_svc::nvs::EspDefaultNvsPartition;
 use esp_idf_svc::sntp::EspSntp;
 use log::{error, info, warn};
 use nivela_core::mesh::node::{MeshNode, MeshNodeConfig};
+use nivela_core::mesh::silence::SilenceWatch;
 use serde::Deserialize;
 
 use config::{Config, Request, Store};
@@ -35,9 +37,19 @@ const DISK: &str = "/storage";
 const UPDATE_JOURNAL: &str = "/storage/update-task";
 const HEARTBEAT: Duration = Duration::from_secs(15);
 const RETRY: Duration = Duration::from_secs(5);
+const SILENCE_CHECK: Duration = Duration::from_secs(5);
 const SETUP_LIMIT: Duration = Duration::from_secs(10 * 60);
 /// 1 de enero de 2025. Antes de tener la hora de internet, el reloj de la placa empieza en 1970.
 const CLOCK_IS_SET_MS: i64 = 1_735_689_600_000;
+
+/// Mientras se instala una versión no se reinicia por falta de Bluetooth.
+static UPDATING: AtomicBool = AtomicBool::new(false);
+
+type Silence = Arc<Mutex<SilenceWatch>>;
+
+fn lock(silence: &Silence) -> MutexGuard<'_, SilenceWatch> {
+    silence.lock().unwrap_or_else(|e| e.into_inner())
+}
 
 struct Advertisement {
     mac: String,
@@ -86,9 +98,10 @@ fn start() -> anyhow::Result<()> {
     // Un núcleo lee y el otro manda: un envío lento no hace perder anuncios
     let (heard, advertisements) = sync_channel(32);
     let (wake, new_readings) = sync_channel(1);
-    let reader = node.clone();
-    spawn_on(Core::Core0, c"read", 6 * 1024, move || read(&reader, advertisements, wake))?;
-    spawn_on(Core::Core1, c"send", 12 * 1024, move || Sender { node, config, store, wifi }.run(new_readings))?;
+    let silence = Arc::new(Mutex::new(SilenceWatch::new(store.take_silence(), Instant::now())));
+    let reader = Reader { node: node.clone(), silence: silence.clone(), store: store.clone(), wake };
+    spawn_on(Core::Core0, c"read", 6 * 1024, move || reader.run(advertisements))?;
+    spawn_on(Core::Core1, c"send", 12 * 1024, move || Sender { node, config, store, wifi, silence }.run(new_readings))?;
     block_on(scan(heard))
 }
 
@@ -183,16 +196,50 @@ async fn scan(heard: SyncSender<Advertisement>) -> anyhow::Result<()> {
     }
 }
 
-fn read(node: &MeshNode, advertisements: Receiver<Advertisement>, wake: SyncSender<()>) {
-    for ad in advertisements {
+struct Reader {
+    node: Arc<MeshNode>,
+    silence: Silence,
+    store: Arc<Store>,
+    wake: SyncSender<()>,
+}
+
+impl Reader {
+    fn run(self, advertisements: Receiver<Advertisement>) {
+        loop {
+            match advertisements.recv_timeout(SILENCE_CHECK) {
+                Ok(ad) => {
+                    lock(&self.silence).heard(Instant::now());
+                    self.read(ad);
+                }
+                Err(RecvTimeoutError::Timeout) => self.restart_if_mute(),
+                Err(RecvTimeoutError::Disconnected) => return,
+            }
+        }
+    }
+
+    fn read(&self, ad: Advertisement) {
         // Sin la hora no se sabe de cuándo es una lectura
         if ad.seen_at_ms < CLOCK_IS_SET_MS {
-            continue;
+            return;
         }
-        if node.on_advertisement(ad.mac, None, ad.rssi, ad.record, ad.seen_at_ms) {
-            info!("new reading: {}", node.captures().last().map_or("", |c| &c.text));
-            let _ = wake.try_send(());
+        if self.node.on_advertisement(ad.mac, None, ad.rssi, ad.record, ad.seen_at_ms) {
+            info!("new reading: {}", self.node.captures().last().map_or("", |c| &c.text));
+            let _ = self.wake.try_send(());
         }
+    }
+
+    /// Reinicia la placa entera: el escaneo ya vuelve a empezar cada 30 s, así que si no oye nada es que eso no basta.
+    /// Las lecturas por entregar están en el disco.
+    fn restart_if_mute(&self) {
+        let Some(memory) = lock(&self.silence).restart_due(Instant::now()) else { return };
+        if UPDATING.load(Ordering::Acquire) {
+            return;
+        }
+        warn!("NIVELA-NO-BLUETOOTH nothing heard for {} s: restarting the board", memory.silent_secs);
+        if let Err(e) = self.store.save_silence(memory) {
+            warn!("could not save how long it has been silent: {e:#}");
+        }
+        esp_idf_svc::hal::reset::restart();
     }
 }
 
@@ -201,6 +248,7 @@ struct Sender {
     config: Config,
     store: Arc<Store>,
     wifi: Wifi,
+    silence: Silence,
 }
 
 impl Sender {
@@ -238,7 +286,9 @@ impl Sender {
                         if let Some(task) = task {
                             // Dos conexiones HTTPS a la vez no caben en memoria
                             server.close();
+                            UPDATING.store(true, Ordering::Release);
                             report = Some(update::run(task, UPDATE_JOURNAL));
+                            UPDATING.store(false, Ordering::Release);
                             next_heartbeat = Instant::now();
                         }
                     }
@@ -292,16 +342,16 @@ impl Sender {
             #[serde(default)]
             tasks: Vec<Task>,
         }
-        let mut body = self.node.heartbeat(now_ms(), uptime);
+        let silent = lock(&self.silence).silent_secs(Instant::now());
+        let mut message: serde_json::Value = serde_json::from_str(&self.node.heartbeat(now_ms(), uptime))?;
+        message["bluetoothSilentSecs"] = silent.into();
         if let Some(report) = report {
-            let mut message: serde_json::Value = serde_json::from_str(&body)?;
             message["task"] = serde_json::to_value(report)?;
-            body = message.to_string();
         }
-        let (status, reply) = server.post("/api/nivela/mesh/heartbeat", &body)?;
+        let (status, reply) = server.post("/api/nivela/mesh/heartbeat", &message.to_string())?;
         anyhow::ensure!(status == 200, "the server replied {status}");
         let reply: Reply = serde_json::from_slice(&reply)?;
-        info!("NIVELA-HEARTBEAT {} sensors nearby, {} readings to deliver, {}", self.node.nearby_sensors(), self.node.pending_readings(), memory());
+        info!("NIVELA-HEARTBEAT {} sensors nearby, last Bluetooth signal {silent} s ago, {} readings to deliver, {}", self.node.nearby_sensors(), self.node.pending_readings(), memory());
         Ok(reply.tasks.into_iter().next())
     }
 
