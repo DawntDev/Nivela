@@ -112,6 +112,12 @@
 - [x] Publicar la Mesh 0.2.7 con todo lo anterior.
 - [x] Actualizar a la 0.2.3 un Windows real con el botón **Actualizar**: volvió en línea y entrega lecturas.
 - [ ] Probar en equipos reales: que el nodo arranque solo al reiniciar Windows, que siga oyendo tras suspenderlo, y la actualización en un Mac.
+- [ ] **Mensajes de error precisos en nodos, teléfonos y servidores** (`back/` y el servidor embebido). Cada aviso dice qué falla, desde cuándo y qué hacer, y solo afirma lo que se pudo comprobar:
+  - [ ] «No oye el sensor» sale hoy igual por causas distintas. Separar: el teléfono está conectado al sensor (en espera, no es un fallo) y sensor lejos o tapado (con la última señal). «Bluetooth parado» ya se distingue.
+  - [ ] Confirmar con una prueba que el AiDEX X deja de anunciarse mientras el teléfono está conectado. Si es así, el teléfono avisa al servidor cuando se conecta y se desconecta.
+  - [ ] Teléfono: distinguir conexión perdida por mala señal, sensor no encontrado, Bluetooth apagado, falta de permisos y servidor que no responde. Decir también si las lecturas están llegando por un nodo.
+  - [ ] Servidores: distinguir token revocado, código vencido, lectura rechazada (y por qué) y nodo sin red.
+  - [ ] Mismas causas y mismos textos en la app, la web y el reloj; en inglés en la CLI del ESP32. La causa se decide en `core/`, con pruebas.
 - [x] Nodo dedicado de bajo costo en **ESP32** (`mesh/esp32/`): lee el AiDEX X, guarda lecturas sin red y se actualiza a distancia. Publicado en la 0.2.6.
 
 ### 📱 Fase 4 — Núcleo compartido (`core/` en Rust) y modernización de `app/` (Kotlin + Compose) *(en progreso avanzado)*
@@ -137,14 +143,24 @@
   - [ ] Validar en uso diario los widgets y la lectura de etiquetas de alimentos con la cámara.
   - [x] Respaldo automático de la app (historial, ajustes y calibraciones), en una carpeta del teléfono o en el servidor, con descarga desde la web.
     - [ ] Probarlo en el teléfono con un sensor conectado y el historial completo.
-    - [ ] Publicar el servidor y la web antes que la app: un servidor anterior no acepta respaldos.
+    - [x] Servidor y web con respaldos, puestos en el servidor de casa antes que la app.
   - [ ] Avisar en la app qué sensores no están completos: FreeStyle Libre 2, Sibionics GS1/GS2 y CareSens Air salen como compatibles, pero al APK le faltan las bibliotecas cerradas de sus fabricantes.
   - [x] Clave de firma propia para el teléfono, el reloj y la esfera (`app/signing.gradle`). La clave pública de Juggluco ya no está en el repo.
   - [x] Workflow de la app en GitHub Actions: la etiqueta `app-vX.Y.Z` publica el teléfono, el reloj y la esfera.
   - [x] Primera versión de la app publicada: `app-v0.1.0`.
+  - [x] Servidor 0.3.0 y app 0.2.0 publicados, con respaldos, alarmas nuevas, diario editable, la flecha estable y NV-G30. Los respaldos necesitan el servidor 0.3.0 o más nuevo.
   - [x] Alta, revocación y eliminación de nodos Mesh desde `Hogar` (clave admin guardada una vez, o la propia del servidor embebido), coordinador Mesh en el servidor embebido y apagado automático fuera de las redes Wi-Fi seguras.
   - [x] Usar las lecturas de un nodo en Hoy y en las alarmas cuando el teléfono pierde el sensor, y las del servidor de casa tras 5 minutos sin él. Al volver la conexión se rellenan los huecos.
   - [ ] Renombrado de nodos Mesh desde `Hogar`.
+- [ ] **Flecha y predicciones** (`core/glucose/src/forecast`). Cómo calcula cada una: `/modelos` en la documentación.
+  - [x] **NV-T**, la flecha: resume los últimos 30 minutos, con o sin predicción. Las alarmas siguen mirando el ritmo del momento.
+  - [x] **NV-G30**, la línea de 30 minutos: nota si la glucosa frena o acelera, el margen cambia según el momento y la línea no sube mientras bajas.
+  - [x] «Predicción con tu historial» (**NV-G120**) enciende la de 30 minutos y la bloquea mientras siga activa.
+  - [x] Página de la documentación con ejemplos, gráficas, mediciones y preguntas.
+  - [x] Comparar NV-T con Kalman, EKF, ARIMA y Holt: se queda NV-T. ARIMA y Holt aciertan un poco más en datos públicos, pero giran más con un sensor que lee cada minuto.
+  - [ ] Repetir NV-T contra Holt con varias semanas de un sensor que lee cada minuto.
+  - [ ] Repetir NV-G30 contra NV-G120 con esas mismas semanas: con pocos días de historial, NV-G120 no le gana a 30 minutos.
+  - [ ] Explicar junto a la gráfica de NV-G120 por qué la línea termina a la hora y el margen sigue hasta las 2 horas. Decidir si la línea se desvanece en la segunda hora.
   - [x] **Unificar la lógica de la Mesh en una sola pieza en Rust** (`core/src/mesh`) para `mesh/src` (computadoras) y `mesh/android` (Kotlin).
     - [x] Antes: averiguar por qué un nodo Windows 0.2.1 oye el sensor pero no entrega lecturas. El sensor deja en 0 el bit 15 y el nodo descartaba el valor. Corregido en 0.2.2.
     - [x] Pasar a la pieza común: reconocer el sensor, leer la glucosa del anuncio (AiDEX X `0x0059`) y ponerle hora, la cola con reintentos y los datos que se mandan al servidor.
