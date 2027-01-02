@@ -130,7 +130,7 @@ internal fun AlarmSettings(ui: NivelaUi, unit: GlucoseUnit, nav: Nav, actions: N
             SwitchRow(R.drawable.nivela_ic_clock, stringResource(R.string.nivela_alarm_sensor), stringResource(R.string.nivela_alarm_sensor_note), on.sensorEnd, { v -> change { it.copy(sensorEnd = v) } }, tint = colors.muted)
         },
         found.row(Setting.Forecast) {
-            SwitchRow(R.drawable.nivela_ic_curve, stringResource(R.string.nivela_alarm_forecast), stringResource(R.string.nivela_alarm_forecast_note, level(AlarmLimits.FAST), level(on.limits.low)), on.forecast, { v -> change { it.copy(forecast = v) } }, tint = colors.zones.low)
+            SwitchRow(R.drawable.nivela_ic_curve, stringResource(R.string.nivela_alarm_forecast), stringResource(R.string.nivela_alarm_forecast_note, level(on.limits.low)), on.forecast, { v -> change { it.copy(forecast = v) } }, tint = colors.zones.low)
         },
         found.row(Setting.Rate) {
             SwitchRow(R.drawable.nivela_ic_arrow, stringResource(R.string.nivela_alarm_rate), stringResource(R.string.nivela_alarm_rate_note, level(AlarmLimits.FAST)), on.rate, { v -> change { it.copy(rate = v) } }, tint = colors.zones.high)

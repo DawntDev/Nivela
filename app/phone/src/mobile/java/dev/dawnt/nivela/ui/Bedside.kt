@@ -485,7 +485,8 @@ private fun NightReading(
         val until = clock.time(s.untilMs)
         when {
             s.alarm.test -> stringResource(R.string.nivela_test_note)
-            s.alarm.kind == AlarmKind.Urgent || s.alarm.kind == AlarmKind.Low -> stringResource(R.string.nivela_silenced_low, until)
+            s.alarm.kind == AlarmKind.Urgent || s.alarm.kind == AlarmKind.High -> null
+            s.alarm.kind == AlarmKind.Low || s.alarm.kind == AlarmKind.Forecast -> stringResource(R.string.nivela_silenced_low, until)
             else -> stringResource(R.string.nivela_silenced_note, until)
         }
     }

@@ -9,7 +9,6 @@ import uniffi.nivela_core.ForecastPoint as CorePoint
 import uniffi.nivela_core.ForecastReading as CoreReading
 import uniffi.nivela_core.arrowRates as coreArrowRates
 import uniffi.nivela_core.forecast as coreForecast
-import uniffi.nivela_core.trendForecast as coreTrendForecast
 
 // El cálculo está en core/src/forecast/, en Rust: es el mismo que usan los servidores.
 
@@ -40,12 +39,9 @@ data class ForecastPoint(val timeMs: Long, val mgdl: Double, val low: Double, va
  */
 fun forecast(readings: List<GlucoseReading>): List<ForecastPoint> = native(emptyList()) { coreForecast(readings.lastDay()).toPoints() }
 
-/** NV-EL30. Solo la tendencia, sin corregir: es la que usa la alarma de baja en camino, porque avisa más. */
-fun trendForecast(readings: List<GlucoseReading>): List<ForecastPoint> = native(emptyList()) { coreTrendForecast(readings.lastDay()).toPoints() }
-
 /**
  * NV-T. El ritmo de la flecha en cada lectura, en mg/dL por minuto: resume la última media hora, para que un bache del sensor
- * no la gire. null donde no hay diez minutos seguidos. Llega unos minutos tarde: las alarmas no lo usan.
+ * no la gire. null donde no hay diez minutos seguidos. Llega unos minutos tarde: las alarmas no dependen solo de él.
  */
 fun arrowRates(readings: List<GlucoseReading>): List<Double?> =
     native(List(readings.size) { null }) { coreArrowRates(readings.map { it.toCore() }) }
@@ -62,7 +58,7 @@ fun freshForecast(readings: List<GlucoseReading>, nowMs: Long, personal: Persona
     return if (nowMs - last.timeMs > FORECAST_FRESH_MS) emptyList() else personal?.forecast(readings) ?: forecast(readings)
 }
 
-/** NV-G120. La proyección aprendida del historial de una persona. No sirve para decidir una alarma: ver [trendForecast]. */
+/** NV-G120. La proyección aprendida del historial de una persona. No sirve para decidir una alarma: esas usan NV-EL30, sin corregir, porque avisa más. */
 class PersonalForecast private constructor(internal val learned: PersonalForecaster, private val zone: TimeZone) {
     /** null si no hay de dónde sacar una tendencia. [readings] debe traer el último día. */
     fun forecast(readings: List<GlucoseReading>): List<ForecastPoint>? = native(null) {
@@ -77,17 +73,17 @@ class PersonalForecast private constructor(internal val learned: PersonalForecas
     }
 }
 
-/** Si la librería nativa falla no hay curva, pero lo demás sigue: las alarmas por valor no dependen de ella. */
-private inline fun <T> native(otherwise: T, work: () -> T): T = try {
+/** Si la librería nativa falla no hay curva, pero lo demás sigue: las alarmas tienen su respaldo, [ValueAlarms]. */
+internal inline fun <T> native(otherwise: T, work: () -> T): T = try {
     work()
 } catch (e: Exception) {
-    otherwise.also { Log.e("Nivela", "forecast failed", e) }
+    otherwise.also { Log.e("Nivela", "nivela_core failed", e) }
 } catch (e: LinkageError) {
-    otherwise.also { Log.e("Nivela", "forecast not available", e) }
+    otherwise.also { Log.e("Nivela", "nivela_core not available", e) }
 }
 
 private fun List<GlucoseReading>.lastDay(): List<CoreReading> = lastOrNull()?.let { last -> between(last.timeMs - DAY_MS, last.timeMs).map { it.toCore() } }.orEmpty()
 
-private fun GlucoseReading.toCore() = CoreReading(timeMs, mgdl)
+internal fun GlucoseReading.toCore() = CoreReading(timeMs, mgdl)
 
 private fun List<CorePoint>.toPoints() = map { ForecastPoint(it.timeMs, it.mgdl, it.low, it.high, it.line) }

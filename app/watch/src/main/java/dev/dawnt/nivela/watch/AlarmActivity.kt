@@ -179,10 +179,12 @@ private fun Silenced(scene: Scene.Silenced, face: Face) {
         stringResource(if (alone) R.string.silenced_here else if (scene.alarm.test) R.string.test_done else if (scene.alarm.pauseMs != SNOOZE_MS) R.string.silenced_plain else R.string.silenced),
         Type.title, Palette.ink, Modifier.widthIn(max = face.of(300)), lines = 2,
     )
-    if (alone || !scene.alarm.test) Words(
+    // El teléfono manda «Alta» como High, con su propia pausa: esa sí dice a qué hora vuelve
+    val plain = scene.alarm.kind == AlarmKind.Urgent || scene.alarm.kind == AlarmKind.High && scene.alarm.pauseMs == SNOOZE_MS
+    if (alone || !scene.alarm.test && !plain) Words(
         when {
             alone -> stringResource(R.string.silenced_here_note)
-            scene.alarm.kind == AlarmKind.Urgent || scene.alarm.kind == AlarmKind.Low -> stringResource(R.string.silenced_low, until)
+            scene.alarm.kind == AlarmKind.Low || scene.alarm.kind == AlarmKind.Forecast -> stringResource(R.string.silenced_low, until)
             else -> stringResource(R.string.silenced_note, until)
         },
         Type.body, Palette.muted, lines = 3,

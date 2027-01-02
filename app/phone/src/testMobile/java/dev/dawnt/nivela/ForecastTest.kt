@@ -10,7 +10,6 @@ import dev.dawnt.nivela.domain.carbsLeft
 import dev.dawnt.nivela.domain.forecast
 import dev.dawnt.nivela.domain.freshForecast
 import dev.dawnt.nivela.domain.insulinLeft
-import dev.dawnt.nivela.domain.trendForecast
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -36,14 +35,10 @@ class ForecastTest {
 
     @Test
     fun `sigue la tendencia, cada vez mas despacio`() {
-        val down = trendForecast(series { 120.0 - 2 * it })
+        val down = forecast(series { 120.0 - 2 * it })
         assertTrue("$down", down.zipWithNext().all { (a, b) -> b.mgdl < a.mgdl })
         // A 2 mg/dL por minuto en línea recta serían 60; amortiguada baja menos
-        assertTrue("${down.last()}", down.last().mgdl in 65.0..90.0)
-        // La corregida va en el mismo sentido, pero sin llegar tan lejos
-        val corrected = forecast(series { 120.0 - 2 * it })
-        assertTrue("$corrected", corrected.zipWithNext().all { (a, b) -> b.mgdl < a.mgdl })
-        assertTrue("${corrected.last()}", corrected.last().mgdl > down.last().mgdl + 10)
+        assertTrue("${down.last()}", down.last().mgdl > 75)
         val flat = forecast(series { 110.0 })
         assertTrue(flat.all { kotlin.math.abs(it.mgdl - 110) < 0.01 })
     }
@@ -65,7 +60,6 @@ class ForecastTest {
         val points = forecast(day)
         assertEquals(120 + 0.0468 * (mean - 120), points[3].mgdl, 0.01)
         assertEquals(120 + 0.1182 * (mean - 120), points[6].mgdl, 0.01)
-        assertEquals("la alarma no mira el promedio", 120.0, trendForecast(day).last().mgdl, 0.01)
     }
 
     @Test

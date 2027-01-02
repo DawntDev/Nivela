@@ -128,12 +128,25 @@ class AlarmEngineTest {
     /** Una lectura cada 5 minutos hasta ahora, bajando [rate] mg/dL por minuto. */
     private fun falling(last: Double, rate: Double) = GlucoseSnapshot(List(9) { GlucoseReading(now - (8 - it) * 5 * MINUTE, last + (8 - it) * 5 * rate) }, -rate.toFloat())
 
+    /** Una lectura por minuto: cada valor se suma a los anteriores. */
+    private val history = mutableListOf<GlucoseReading>()
+    private fun minute(mgdl: Double) {
+        now += MINUTE
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMinutes(1))
+        history += GlucoseReading(now, mgdl)
+        engine.onSnapshot(GlucoseSnapshot(history.toList()))
+    }
+
+    private fun steady(mgdl: Double, minutes: Int) = repeat(minutes) { minute(mgdl) }
+    private fun move(from: Double, perMinute: Double, minutes: Int) = repeat(minutes) { minute(from + perMinute * (it + 1)) }
+    private fun rings() = log.filter { it != "settle" && it != "hush" }
+
     @Test
     fun `una baja en camino suena antes, dice a donde va y cede ante la baja de verdad`() {
         settings.value = Settings(alarms = AlarmSwitches(forecast = true))
-        engine.onSnapshot(falling(95.0, 1.5))
+        engine.onSnapshot(falling(110.0, 0.6))
         assertEquals("baja despacio", emptyList<String>(), log)
-        engine.onSnapshot(falling(95.0, 3.0))
+        engine.onSnapshot(falling(90.0, 1.5))
         assertEquals(listOf("Forecast"), log)
         assertTrue((engine.state.value as AlarmState.Ringing).alarm.predictedMgdl!! < 70)
         engine.silence()
@@ -141,6 +154,75 @@ class AlarmEngineTest {
         engine.onSnapshot(falling(66.0, 1.5))
         assertEquals("silenciar la previa no calla la real", "Low", log.last())
         assertEquals(null, (engine.state.value as AlarmState.Ringing).alarm.predictedMgdl)
+    }
+
+    @Test
+    fun `sin respuesta la baja en camino se repite cada vez mas seguido`() {
+        settings.value = Settings(alarms = AlarmSwitches(forecast = true))
+        steady(130.0, 20)
+        val at = mutableListOf<Double>()
+        for (i in 1..58) {
+            val before = rings().count { it == "Forecast" }
+            minute(130.0 - i)
+            if (rings().count { it == "Forecast" } > before) at += 130.0 - i
+        }
+        assertTrue(at.toString(), at.size >= 3)
+        val gaps = at.zipWithNext { a, b -> a - b }
+        assertEquals("$at", gaps.sortedDescending(), gaps)
+    }
+
+    @Test
+    fun `silenciar son quince minutos aunque el ritmo pida menos`() {
+        settings.value = Settings(alarms = AlarmSwitches(forecast = true))
+        steady(130.0, 20)
+        var mgdl = 130.0
+        while (rings().isEmpty()) minute(mgdl--)
+        engine.silence()
+        log.clear()
+        repeat(14) { mgdl -= 1.0; minute(mgdl) }
+        assertEquals(emptyList<String>(), rings())
+        repeat(2) { mgdl -= 1.0; minute(mgdl) }
+        assertEquals(1, rings().size)
+    }
+
+    @Test
+    fun `una baja estable suena una vez y la muy baja se recuerda cada media hora`() {
+        steady(65.0, 90)
+        assertEquals(listOf("Low"), rings())
+        log.clear()
+        steady(50.0, 20)
+        engine.silence()
+        log.clear()
+        steady(50.0, 29)
+        assertEquals(emptyList<String>(), rings())
+        steady(50.0, 1)
+        assertEquals(listOf("Urgent"), rings())
+    }
+
+    @Test
+    fun `si ya va subiendo deja de insistir`() {
+        steady(80.0, 15)
+        move(80.0, -1.0, 16)
+        engine.silence()
+        log.clear()
+        move(64.0, 1.0, 5)
+        repeat(20) { minute(64.0 + minOf(5.0, it * 0.6)) }
+        assertEquals(emptyList<String>(), rings())
+    }
+
+    @Test
+    fun `la muy alta estable se recuerda a las dos horas y subiendo cada hora`() {
+        steady(200.0, 15)
+        move(200.0, 2.0, 28)
+        assertEquals(listOf("High"), rings())
+        engine.silence()
+        log.clear()
+        steady(256.0, 119)
+        assertEquals(emptyList<String>(), rings())
+        steady(256.0, 2)
+        assertEquals(listOf("High"), rings())
+        move(256.0, -1.5, 60)
+        assertEquals("ya va bajando", 1, rings().size)
     }
 
     @Test

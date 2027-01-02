@@ -955,6 +955,18 @@ internal open class UniffiVTableCallbackInterfaceClarityPlatform(
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
 // A JNA Library to expose the extern-C FFI definitions.
 // This is an implementation detail which will be called internally by the public API.
 
@@ -975,6 +987,22 @@ internal interface UniffiLib : Library {
         }
     }
 
+    fun uniffi_nivela_core_fn_clone_alarmkeeper(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): Pointer
+    fun uniffi_nivela_core_fn_free_alarmkeeper(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    fun uniffi_nivela_core_fn_constructor_alarmkeeper_new(`saved`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Pointer
+    fun uniffi_nivela_core_fn_method_alarmkeeper_check(`ptr`: Pointer,`readings`: RustBuffer.ByValue,`rate`: RustBuffer.ByValue,`rules`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nivela_core_fn_method_alarmkeeper_interrupted(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
+    fun uniffi_nivela_core_fn_method_alarmkeeper_next_check(`ptr`: Pointer,`lastReadingMs`: Long,`rules`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nivela_core_fn_method_alarmkeeper_saved(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
+    fun uniffi_nivela_core_fn_method_alarmkeeper_silence(`ptr`: Pointer,`rules`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
     fun uniffi_nivela_core_fn_clone_clarity(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
     ): Pointer
     fun uniffi_nivela_core_fn_free_clarity(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
@@ -1186,8 +1214,6 @@ internal interface UniffiLib : Library {
     fun uniffi_nivela_core_fn_func_sibionics_parse_packet(`raw`: RustBuffer.ByValue,`doDecrypt`: Byte,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     fun uniffi_nivela_core_fn_func_sibionics_rc4_xor(`key`: RustBuffer.ByValue,`skipCount`: Int,`input`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-    ): RustBuffer.ByValue
-    fun uniffi_nivela_core_fn_func_trend_forecast(`readings`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     fun ffi_nivela_core_rustbuffer_alloc(`size`: Long,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
@@ -1485,7 +1511,15 @@ internal interface UniffiLib : Library {
     ): Short
     fun uniffi_nivela_core_checksum_func_sibionics_rc4_xor(
     ): Short
-    fun uniffi_nivela_core_checksum_func_trend_forecast(
+    fun uniffi_nivela_core_checksum_method_alarmkeeper_check(
+    ): Short
+    fun uniffi_nivela_core_checksum_method_alarmkeeper_interrupted(
+    ): Short
+    fun uniffi_nivela_core_checksum_method_alarmkeeper_next_check(
+    ): Short
+    fun uniffi_nivela_core_checksum_method_alarmkeeper_saved(
+    ): Short
+    fun uniffi_nivela_core_checksum_method_alarmkeeper_silence(
     ): Short
     fun uniffi_nivela_core_checksum_method_clarity_begin_login(
     ): Short
@@ -1502,6 +1536,8 @@ internal interface UniffiLib : Library {
     fun uniffi_nivela_core_checksum_method_clarity_sync(
     ): Short
     fun uniffi_nivela_core_checksum_method_personalforecaster_forecast(
+    ): Short
+    fun uniffi_nivela_core_checksum_constructor_alarmkeeper_new(
     ): Short
     fun uniffi_nivela_core_checksum_constructor_clarity_new(
     ): Short
@@ -1804,7 +1840,19 @@ private fun uniffiCheckApiChecksums(lib: UniffiLib) {
     if (lib.uniffi_nivela_core_checksum_func_sibionics_rc4_xor() != 62084.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_nivela_core_checksum_func_trend_forecast() != 63243.toShort()) {
+    if (lib.uniffi_nivela_core_checksum_method_alarmkeeper_check() != 20369.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_method_alarmkeeper_interrupted() != 23494.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_method_alarmkeeper_next_check() != 47779.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_method_alarmkeeper_saved() != 8064.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_method_alarmkeeper_silence() != 49931.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_nivela_core_checksum_method_clarity_begin_login() != 42074.toShort()) {
@@ -1829,6 +1877,9 @@ private fun uniffiCheckApiChecksums(lib: UniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_nivela_core_checksum_method_personalforecaster_forecast() != 20003.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_constructor_alarmkeeper_new() != 33395.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_nivela_core_checksum_constructor_clarity_new() != 54786.toShort()) {
@@ -2381,6 +2432,339 @@ private class JavaLangRefCleanable(
 ) : UniffiCleaner.Cleanable {
     override fun clean() = cleanable.clean()
 }
+/**
+ * Decide qué alarma suena y recuerda lo que ya sonó. No guarda nada en disco: eso lo hace la app con `saved`.
+ */
+public interface AlarmKeeperInterface {
+    
+    /**
+     * Mira la última lectura. Basta con las últimas tres horas, en orden. `rate` es el cambio por minuto que da el propio
+     * sensor, si lo da.
+     */
+    fun `check`(`readings`: List<ForecastReading>, `rate`: kotlin.Double?, `rules`: AlarmRules, `nowMs`: kotlin.Long): AlarmCheck
+    
+    /**
+     * Lo que sonaba se cortó sin que nadie lo atendiera.
+     */
+    fun `interrupted`()
+    
+    /**
+     * Cuándo volver a mirar aunque no llegue ninguna lectura.
+     */
+    fun `nextCheck`(`lastReadingMs`: kotlin.Long, `rules`: AlarmRules, `nowMs`: kotlin.Long): kotlin.Long?
+    
+    fun `saved`(): kotlin.String
+    
+    /**
+     * La persona atendió la que sonó, suene todavía o no. Devuelve hasta cuándo descansa; nada si no había ninguna.
+     */
+    fun `silence`(`rules`: AlarmRules, `nowMs`: kotlin.Long): kotlin.Long?
+    
+    companion object
+}
+
+/**
+ * Decide qué alarma suena y recuerda lo que ya sonó. No guarda nada en disco: eso lo hace la app con `saved`.
+ */
+open class AlarmKeeper: Disposable, AutoCloseable, AlarmKeeperInterface {
+
+    constructor(pointer: Pointer) {
+        this.pointer = pointer
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(pointer))
+    }
+
+    /**
+     * This constructor can be used to instantiate a fake object. Only used for tests. Any
+     * attempt to actually use an object constructed this way will fail as there is no
+     * connected Rust object.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    constructor(noPointer: NoPointer) {
+        this.pointer = null
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(pointer))
+    }
+    /**
+     * `saved` es lo que devolvió `saved()`; con algo que no se entiende, empieza de nuevo. Lo que sonaba se cortó al
+     * cerrarse la app: suena otra vez si sigue pasando.
+     */
+    constructor(`saved`: kotlin.String?) :
+        this(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_constructor_alarmkeeper_new(
+        FfiConverterOptionalString.lower(`saved`),_status)
+}
+    )
+
+    protected val pointer: Pointer?
+    protected val cleanable: UniffiCleaner.Cleanable
+
+    private val wasDestroyed = AtomicBoolean(false)
+    private val callCounter = AtomicLong(1)
+
+    override fun destroy() {
+        // Only allow a single call to this method.
+        // TODO: maybe we should log a warning if called more than once?
+        if (this.wasDestroyed.compareAndSet(false, true)) {
+            // This decrement always matches the initial count of 1 given at creation time.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    @Synchronized
+    override fun close() {
+        this.destroy()
+    }
+
+    internal inline fun <R> callWithPointer(block: (ptr: Pointer) -> R): R {
+        // Check and increment the call counter, to keep the object alive.
+        // This needs a compare-and-set retry loop in case of concurrent updates.
+        do {
+            val c = this.callCounter.get()
+            if (c == 0L) {
+                throw IllegalStateException("${this.javaClass.simpleName} object has already been destroyed")
+            }
+            if (c == Long.MAX_VALUE) {
+                throw IllegalStateException("${this.javaClass.simpleName} call counter would overflow")
+            }
+        } while (! this.callCounter.compareAndSet(c, c + 1L))
+        // Now we can safely do the method call without the pointer being freed concurrently.
+        try {
+            return block(this.uniffiClonePointer())
+        } finally {
+            // This decrement always matches the increment we performed above.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    // Use a static inner class instead of a closure so as not to accidentally
+    // capture `this` as part of the cleanable's action.
+    private class UniffiCleanAction(private val pointer: Pointer?) : Runnable {
+        override fun run() {
+            pointer?.let { ptr ->
+                uniffiRustCall { status ->
+                    UniffiLib.INSTANCE.uniffi_nivela_core_fn_free_alarmkeeper(ptr, status)
+                }
+            }
+        }
+    }
+
+    fun uniffiClonePointer(): Pointer {
+        return uniffiRustCall() { status ->
+            UniffiLib.INSTANCE.uniffi_nivela_core_fn_clone_alarmkeeper(pointer!!, status)
+        }
+    }
+
+    
+    /**
+     * Mira la última lectura. Basta con las últimas tres horas, en orden. `rate` es el cambio por minuto que da el propio
+     * sensor, si lo da.
+     */override fun `check`(`readings`: List<ForecastReading>, `rate`: kotlin.Double?, `rules`: AlarmRules, `nowMs`: kotlin.Long): AlarmCheck {
+            return FfiConverterTypeAlarmCheck.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_method_alarmkeeper_check(
+        it, FfiConverterSequenceTypeForecastReading.lower(`readings`),FfiConverterOptionalDouble.lower(`rate`),FfiConverterTypeAlarmRules.lower(`rules`),FfiConverterLong.lower(`nowMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Lo que sonaba se cortó sin que nadie lo atendiera.
+     */override fun `interrupted`()
+        = 
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_method_alarmkeeper_interrupted(
+        it, _status)
+}
+    }
+    
+    
+
+    
+    /**
+     * Cuándo volver a mirar aunque no llegue ninguna lectura.
+     */override fun `nextCheck`(`lastReadingMs`: kotlin.Long, `rules`: AlarmRules, `nowMs`: kotlin.Long): kotlin.Long? {
+            return FfiConverterOptionalLong.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_method_alarmkeeper_next_check(
+        it, FfiConverterLong.lower(`lastReadingMs`),FfiConverterTypeAlarmRules.lower(`rules`),FfiConverterLong.lower(`nowMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `saved`(): kotlin.String {
+            return FfiConverterString.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_method_alarmkeeper_saved(
+        it, _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * La persona atendió la que sonó, suene todavía o no. Devuelve hasta cuándo descansa; nada si no había ninguna.
+     */override fun `silence`(`rules`: AlarmRules, `nowMs`: kotlin.Long): kotlin.Long? {
+            return FfiConverterOptionalLong.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_method_alarmkeeper_silence(
+        it, FfiConverterTypeAlarmRules.lower(`rules`),FfiConverterLong.lower(`nowMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+
+    
+    
+    companion object
+    
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAlarmKeeper: FfiConverter<AlarmKeeper, Pointer> {
+
+    override fun lower(value: AlarmKeeper): Pointer {
+        return value.uniffiClonePointer()
+    }
+
+    override fun lift(value: Pointer): AlarmKeeper {
+        return AlarmKeeper(value)
+    }
+
+    override fun read(buf: ByteBuffer): AlarmKeeper {
+        // The Rust code always writes pointers as 8 bytes, and will
+        // fail to compile if they don't fit.
+        return lift(Pointer(buf.getLong()))
+    }
+
+    override fun allocationSize(value: AlarmKeeper) = 8UL
+
+    override fun write(value: AlarmKeeper, buf: ByteBuffer) {
+        // The Rust code always expects pointers written as 8 bytes,
+        // and will fail to compile if they don't fit.
+        buf.putLong(Pointer.nativeValue(lower(value)))
+    }
+}
+
+
+// This template implements a class for working with a Rust struct via a Pointer/Arc<T>
+// to the live Rust struct on the other side of the FFI.
+//
+// Each instance implements core operations for working with the Rust `Arc<T>` and the
+// Kotlin Pointer to work with the live Rust struct on the other side of the FFI.
+//
+// There's some subtlety here, because we have to be careful not to operate on a Rust
+// struct after it has been dropped, and because we must expose a public API for freeing
+// theq Kotlin wrapper object in lieu of reliable finalizers. The core requirements are:
+//
+//   * Each instance holds an opaque pointer to the underlying Rust struct.
+//     Method calls need to read this pointer from the object's state and pass it in to
+//     the Rust FFI.
+//
+//   * When an instance is no longer needed, its pointer should be passed to a
+//     special destructor function provided by the Rust FFI, which will drop the
+//     underlying Rust struct.
+//
+//   * Given an instance, calling code is expected to call the special
+//     `destroy` method in order to free it after use, either by calling it explicitly
+//     or by using a higher-level helper like the `use` method. Failing to do so risks
+//     leaking the underlying Rust struct.
+//
+//   * We can't assume that calling code will do the right thing, and must be prepared
+//     to handle Kotlin method calls executing concurrently with or even after a call to
+//     `destroy`, and to handle multiple (possibly concurrent!) calls to `destroy`.
+//
+//   * We must never allow Rust code to operate on the underlying Rust struct after
+//     the destructor has been called, and must never call the destructor more than once.
+//     Doing so may trigger memory unsafety.
+//
+//   * To mitigate many of the risks of leaking memory and use-after-free unsafety, a `Cleaner`
+//     is implemented to call the destructor when the Kotlin object becomes unreachable.
+//     This is done in a background thread. This is not a panacea, and client code should be aware that
+//      1. the thread may starve if some there are objects that have poorly performing
+//     `drop` methods or do significant work in their `drop` methods.
+//      2. the thread is shared across the whole library. This can be tuned by using `android_cleaner = true`,
+//         or `android = true` in the [`kotlin` section of the `uniffi.toml` file](https://mozilla.github.io/uniffi-rs/kotlin/configuration.html).
+//
+// If we try to implement this with mutual exclusion on access to the pointer, there is the
+// possibility of a race between a method call and a concurrent call to `destroy`:
+//
+//    * Thread A starts a method call, reads the value of the pointer, but is interrupted
+//      before it can pass the pointer over the FFI to Rust.
+//    * Thread B calls `destroy` and frees the underlying Rust struct.
+//    * Thread A resumes, passing the already-read pointer value to Rust and triggering
+//      a use-after-free.
+//
+// One possible solution would be to use a `ReadWriteLock`, with each method call taking
+// a read lock (and thus allowed to run concurrently) and the special `destroy` method
+// taking a write lock (and thus blocking on live method calls). However, we aim not to
+// generate methods with any hidden blocking semantics, and a `destroy` method that might
+// block if called incorrectly seems to meet that bar.
+//
+// So, we achieve our goals by giving each instance an associated `AtomicLong` counter to track
+// the number of in-flight method calls, and an `AtomicBoolean` flag to indicate whether `destroy`
+// has been called. These are updated according to the following rules:
+//
+//    * The initial value of the counter is 1, indicating a live object with no in-flight calls.
+//      The initial value for the flag is false.
+//
+//    * At the start of each method call, we atomically check the counter.
+//      If it is 0 then the underlying Rust struct has already been destroyed and the call is aborted.
+//      If it is nonzero them we atomically increment it by 1 and proceed with the method call.
+//
+//    * At the end of each method call, we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+//    * When `destroy` is called, we atomically flip the flag from false to true.
+//      If the flag was already true we silently fail.
+//      Otherwise we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+// Astute readers may observe that this all sounds very similar to the way that Rust's `Arc<T>` works,
+// and indeed it is, with the addition of a flag to guard against multiple calls to `destroy`.
+//
+// The overall effect is that the underlying Rust struct is destroyed only when `destroy` has been
+// called *and* all in-flight method calls have completed, avoiding violating any of the expectations
+// of the underlying Rust code.
+//
+// This makes a cleaner a better alternative to _not_ calling `destroy()` as
+// and when the object is finished with, but the abstraction is not perfect: if the Rust object's `drop`
+// method is slow, and/or there are many objects to cleanup, and it's on a low end Android device, then the cleaner
+// thread may be starved, and the app will leak memory.
+//
+// In this case, `destroy`ing manually may be a better solution.
+//
+// The cleaner can live side by side with the manual calling of `destroy`. In the order of responsiveness, uniffi objects
+// with Rust peers are reclaimed:
+//
+// 1. By calling the `destroy` method of the object, which calls `rustObject.free()`. If that doesn't happen:
+// 2. When the object becomes unreachable, AND the Cleaner thread gets to call `rustObject.free()`. If the thread is starved then:
+// 3. The memory is reclaimed when the process terminates.
+//
+// [1] https://stackoverflow.com/questions/24376768/can-java-finalize-an-object-when-it-is-still-in-scope/24380219
+//
+
+
 /**
  * Una sola copia por proceso. Todo menos [`Self::status`] puede tardar lo que tarde la red.
  */
@@ -3081,6 +3465,166 @@ public object FfiConverterTypeAidexReading: FfiConverterRustBuffer<AidexReading>
             FfiConverterUByte.write(value.`quality`, buf)
             FfiConverterBoolean.write(value.`valid`, buf)
             FfiConverterBoolean.write(value.`warmup`, buf)
+    }
+}
+
+
+
+data class AlarmCheck (
+    /**
+     * La que empieza a sonar ahora
+     */
+    var `fire`: Alarm?, 
+    /**
+     * Cuántos segundos debe sonar
+     */
+    var `seconds`: kotlin.Long, 
+    /**
+     * La que sonó y nadie ha silenciado, mientras siga pasando
+     */
+    var `open`: Alarm?, 
+    /**
+     * Si esa todavía debe estar sonando
+     */
+    var `sounding`: kotlin.Boolean, 
+    /**
+     * Acaba de cumplir su tiempo sin respuesta: a qué hora vuelve si nada cambia. Nada si no vuelve
+     */
+    var `againMs`: kotlin.Long?, 
+    /**
+     * A dónde se proyecta en media hora, en mg/dL
+     */
+    var `predicted`: kotlin.Double?
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAlarmCheck: FfiConverterRustBuffer<AlarmCheck> {
+    override fun read(buf: ByteBuffer): AlarmCheck {
+        return AlarmCheck(
+            FfiConverterOptionalTypeAlarm.read(buf),
+            FfiConverterLong.read(buf),
+            FfiConverterOptionalTypeAlarm.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterOptionalLong.read(buf),
+            FfiConverterOptionalDouble.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: AlarmCheck) = (
+            FfiConverterOptionalTypeAlarm.allocationSize(value.`fire`) +
+            FfiConverterLong.allocationSize(value.`seconds`) +
+            FfiConverterOptionalTypeAlarm.allocationSize(value.`open`) +
+            FfiConverterBoolean.allocationSize(value.`sounding`) +
+            FfiConverterOptionalLong.allocationSize(value.`againMs`) +
+            FfiConverterOptionalDouble.allocationSize(value.`predicted`)
+    )
+
+    override fun write(value: AlarmCheck, buf: ByteBuffer) {
+            FfiConverterOptionalTypeAlarm.write(value.`fire`, buf)
+            FfiConverterLong.write(value.`seconds`, buf)
+            FfiConverterOptionalTypeAlarm.write(value.`open`, buf)
+            FfiConverterBoolean.write(value.`sounding`, buf)
+            FfiConverterOptionalLong.write(value.`againMs`, buf)
+            FfiConverterOptionalDouble.write(value.`predicted`, buf)
+    }
+}
+
+
+
+/**
+ * El límite va en mg/dL y cuenta aunque su alarma esté apagada.
+ */
+data class AlarmLimit (
+    var `on`: kotlin.Boolean, 
+    var `limit`: kotlin.Double
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAlarmLimit: FfiConverterRustBuffer<AlarmLimit> {
+    override fun read(buf: ByteBuffer): AlarmLimit {
+        return AlarmLimit(
+            FfiConverterBoolean.read(buf),
+            FfiConverterDouble.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: AlarmLimit) = (
+            FfiConverterBoolean.allocationSize(value.`on`) +
+            FfiConverterDouble.allocationSize(value.`limit`)
+    )
+
+    override fun write(value: AlarmLimit, buf: ByteBuffer) {
+            FfiConverterBoolean.write(value.`on`, buf)
+            FfiConverterDouble.write(value.`limit`, buf)
+    }
+}
+
+
+
+data class AlarmRules (
+    var `veryLow`: AlarmLimit, 
+    var `low`: AlarmLimit, 
+    var `high`: AlarmLimit, 
+    var `veryHigh`: AlarmLimit, 
+    /**
+     * Cada cuántos minutos vuelve «Alta» mientras siga alta
+     */
+    var `highRepeat`: kotlin.Long, 
+    var `forecast`: kotlin.Boolean, 
+    var `rate`: kotlin.Boolean, 
+    var `lost`: kotlin.Boolean
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAlarmRules: FfiConverterRustBuffer<AlarmRules> {
+    override fun read(buf: ByteBuffer): AlarmRules {
+        return AlarmRules(
+            FfiConverterTypeAlarmLimit.read(buf),
+            FfiConverterTypeAlarmLimit.read(buf),
+            FfiConverterTypeAlarmLimit.read(buf),
+            FfiConverterTypeAlarmLimit.read(buf),
+            FfiConverterLong.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: AlarmRules) = (
+            FfiConverterTypeAlarmLimit.allocationSize(value.`veryLow`) +
+            FfiConverterTypeAlarmLimit.allocationSize(value.`low`) +
+            FfiConverterTypeAlarmLimit.allocationSize(value.`high`) +
+            FfiConverterTypeAlarmLimit.allocationSize(value.`veryHigh`) +
+            FfiConverterLong.allocationSize(value.`highRepeat`) +
+            FfiConverterBoolean.allocationSize(value.`forecast`) +
+            FfiConverterBoolean.allocationSize(value.`rate`) +
+            FfiConverterBoolean.allocationSize(value.`lost`)
+    )
+
+    override fun write(value: AlarmRules, buf: ByteBuffer) {
+            FfiConverterTypeAlarmLimit.write(value.`veryLow`, buf)
+            FfiConverterTypeAlarmLimit.write(value.`low`, buf)
+            FfiConverterTypeAlarmLimit.write(value.`high`, buf)
+            FfiConverterTypeAlarmLimit.write(value.`veryHigh`, buf)
+            FfiConverterLong.write(value.`highRepeat`, buf)
+            FfiConverterBoolean.write(value.`forecast`, buf)
+            FfiConverterBoolean.write(value.`rate`, buf)
+            FfiConverterBoolean.write(value.`lost`, buf)
     }
 }
 
@@ -5310,6 +5854,51 @@ public object FfiConverterTypeAccuPacketOutcome : FfiConverterRustBuffer<AccuPac
 
 
 
+/**
+ * De la más grave a la menos grave.
+ */
+
+enum class Alarm {
+    
+    VERY_LOW,
+    LOW,
+    /**
+     * «Baja en camino»
+     */
+    FORECAST,
+    FALLING,
+    VERY_HIGH,
+    HIGH,
+    RISING,
+    /**
+     * Dejaron de llegar lecturas
+     */
+    LOST;
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAlarm: FfiConverterRustBuffer<Alarm> {
+    override fun read(buf: ByteBuffer) = try {
+        Alarm.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: Alarm) = 4UL
+
+    override fun write(value: Alarm, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
 
 
 sealed class ClarityException: kotlin.Exception() {
@@ -6839,6 +7428,38 @@ public object FfiConverterOptionalTypeMqFrame: FfiConverterRustBuffer<MqFrame?> 
         } else {
             buf.put(1)
             FfiConverterTypeMqFrame.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeAlarm: FfiConverterRustBuffer<Alarm?> {
+    override fun read(buf: ByteBuffer): Alarm? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeAlarm.read(buf)
+    }
+
+    override fun allocationSize(value: Alarm?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeAlarm.allocationSize(value)
+        }
+    }
+
+    override fun write(value: Alarm?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeAlarm.write(value, buf)
         }
     }
 }
@@ -8684,18 +9305,6 @@ public object FfiConverterSequenceOptionalDouble: FfiConverterRustBuffer<List<ko
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_nivela_core_fn_func_sibionics_rc4_xor(
         FfiConverterByteArray.lower(`key`),FfiConverterUInt.lower(`skipCount`),FfiConverterByteArray.lower(`input`),_status)
-}
-    )
-    }
-    
-
-        /**
-         * Solo la tendencia, para la alarma de baja en camino.
-         */ fun `trendForecast`(`readings`: List<ForecastReading>): List<ForecastPoint> {
-            return FfiConverterSequenceTypeForecastPoint.lift(
-    uniffiRustCall() { _status ->
-    UniffiLib.INSTANCE.uniffi_nivela_core_fn_func_trend_forecast(
-        FfiConverterSequenceTypeForecastReading.lower(`readings`),_status)
 }
     )
     }

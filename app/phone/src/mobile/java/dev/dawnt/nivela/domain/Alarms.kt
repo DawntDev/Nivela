@@ -1,15 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dev.dawnt.nivela.domain
 
+import uniffi.nivela_core.AlarmKeeper
+import uniffi.nivela_core.AlarmLimit
+import uniffi.nivela_core.Alarm as CoreAlarm
+import uniffi.nivela_core.AlarmRules as CoreRules
+
 /*
- * Cuándo suena una alarma y cuándo calla. Kotlin puro y sin reloj propio: recibe la hora, para poder
- * probar una noche entera en un test.
+ * Cuándo suena una alarma y cuándo calla lo decide core/glucose/src/alarms.rs, en Rust: es lo mismo que usan la web y el
+ * servidor. Aquí están los ajustes de la persona y un respaldo por si esa librería no carga.
  */
 
-/**
- * A partir de qué valor suena cada alarma, en mg/dL. El rango objetivo de Ajustes no los mueve. Estas comparaciones
- * se quedan en Kotlin a propósito: si la librería nativa no carga, las alarmas por valor siguen sonando.
- */
+/** A partir de qué valor suena cada alarma, en mg/dL. El rango objetivo de Ajustes no los mueve. */
 data class AlarmLimits(
     val urgent: Int = 54,
     val low: Int = 70,
@@ -54,12 +56,6 @@ data class AlarmLimits(
     }
 }
 
-/** La que ya suena no termina hasta volver este tanto más allá de su límite: 69, 70, 69 es una sola baja. */
-const val ALARM_MARGIN = 5
-
-/** Bajando así o más rápido, una glucosa alta ya va de vuelta. mg/dL por minuto. */
-private const val COMING_DOWN = -1.0
-
 /**
  * Del más grave al menos grave. En pantalla, [Urgent] es «Muy baja», [High] es «Muy alta» y [Elevated], «Alta»: los dos
  * primeros conservan su nombre porque con él están guardadas las pausas y los ajustes, y con él los conoce el reloj.
@@ -81,37 +77,8 @@ data class AlarmSwitches(
     val limits: AlarmLimits = AlarmLimits(),
 )
 
-/** Hacia dónde va la glucosa, además de cuánto vale; null lo que no se sabe. */
-data class Outlook(
-    val mgdlPerMinute: Double? = null,
-    /** Lo más bajo que se proyecta entre 25 y 30 minutos. */
-    val predictedMgdl: Double? = null,
-)
-
-/** Con lecturas de hace más de [FORECAST_FRESH_MS] no hay ni velocidad ni proyección. */
-fun outlook(readings: List<GlucoseReading>, mgdlPerMinute: Float?, nowMs: Long): Outlook {
-    val fresh = readings.isNotEmpty() && nowMs - readings.last().timeMs <= FORECAST_FRESH_MS
-    val points = if (fresh) trendForecast(readings) else emptyList()
-    return Outlook(
-        mgdlPerMinute = mgdlPerMinute?.toDouble()?.takeIf { fresh && it.isFinite() } ?: recentDelta(readings)?.takeIf { fresh }?.let { it / 5 },
-        predictedMgdl = points.takeLast(2).minOfOrNull { it.mgdl },
-    )
-}
-
-/** Pausa de una alarma hasta [untilMs]; [mgdl] es la lectura al silenciarla. */
-data class Snooze(val untilMs: Long, val mgdl: Double)
-
+/** Silenciar significa que la persona ya atendió lo que pasa: por eso descansa siempre lo mismo, sin importar el ritmo. */
 const val SNOOZE_MS = 15 * 60_000L
-
-/** Cuánto descansa una alarma silenciada si lo que la causó sigue pasando. */
-fun AlarmSwitches.pauseMs(kind: AlarmKind): Long = if (kind == AlarmKind.Elevated) limits.elevatedEvery * 60_000L else SNOOZE_MS
-
-/** Nadie respondió: calla un rato para no agotar la batería y vuelve a sonar pronto. */
-const val MAX_RING_MS = 10 * 60_000L
-const val UNANSWERED_PAUSE_MS = 5 * 60_000L
-
-/** Pasado este tiempo sin datos ya no es un corte: el sensor terminó o se quitó. */
-const val LOST_GIVE_UP_MS = 6 * 3_600_000L
 
 /** El interruptor de Ajustes que manda sobre esta alarma. */
 fun AlarmSwitches.allows(kind: AlarmKind): Boolean = when (kind) {
@@ -124,78 +91,143 @@ fun AlarmSwitches.allows(kind: AlarmKind): Boolean = when (kind) {
     AlarmKind.Forecast -> forecast
 }
 
+/** Qué hacer tras mirar la última lectura. */
+data class AlarmCheck(
+    /** La que empieza a sonar ahora. */
+    val fire: AlarmKind?,
+    /** Cuánto debe sonar. */
+    val ringMs: Long,
+    /** La que sonó y nadie ha silenciado, mientras siga pasando. */
+    val open: AlarmKind?,
+    /** Si esa todavía debe estar sonando. */
+    val sounding: Boolean,
+    /** Acaba de cumplir su tiempo sin respuesta: a qué hora vuelve si nada cambia. null si no vuelve. */
+    val againMs: Long?,
+    /** A dónde se proyecta en media hora. */
+    val predictedMgdl: Double? = null,
+)
+
+/** Decide con Rust y, si no se puede, con [ValueAlarms]. [saved] es lo que recordaba antes de que Android cerrara la app. */
+class AlarmDecider(saved: String?) {
+    private val core: AlarmKeeper? = native(null) { AlarmKeeper(saved) }
+    private val backup = ValueAlarms()
+
+    val saved: String? get() = native(null) { core?.saved() }
+
+    /** [mgdlPerMinute] es el cambio que da el propio sensor, si lo da. */
+    fun check(readings: List<GlucoseReading>, mgdlPerMinute: Double?, on: AlarmSwitches, nowMs: Long): AlarmCheck {
+        val last = readings.last()
+        return native(null) {
+            core?.check(readings.between(last.timeMs - HISTORY_MS, last.timeMs).map { it.toCore() }, mgdlPerMinute, on.toCore(), nowMs)?.let {
+                AlarmCheck(it.fire?.toKind(), it.seconds * 1_000, it.open?.toKind(), it.sounding, it.againMs, it.predicted)
+            }
+        } ?: backup.check(last, on, nowMs)
+    }
+
+    /** La persona atendió la que sonó, suene todavía o no. Devuelve hasta cuándo descansa; null si no había ninguna. */
+    fun silence(on: AlarmSwitches, nowMs: Long): Long? = native(null) { core?.silence(on.toCore(), nowMs) } ?: backup.silence(on, nowMs)
+
+    /** Lo que sonaba se cortó sin que nadie lo atendiera. */
+    fun interrupted() {
+        native(Unit) { core?.interrupted() }
+        backup.interrupted()
+    }
+
+    /** Cuándo hay que despertar el teléfono aunque no llegue ninguna lectura. null si no hay nada que vigilar. */
+    fun nextCheck(lastReadingMs: Long, on: AlarmSwitches, nowMs: Long): Long? = native(null) { core?.nextCheck(lastReadingMs, on.toCore(), nowMs) }
+        ?: (lastReadingMs + STALE_MS + 1_000).takeIf { on.lost && it > nowMs }
+
+    private companion object {
+        /** `ALARM_HISTORY_MS` de core/glucose/src/alarms.rs. */
+        const val HISTORY_MS = 3 * 3_600_000L
+    }
+}
+
 /**
- * Lo que está pasando ahora, de lo más grave a lo menos, aunque esté en pausa. [held] es la alarma que sonó y nadie ha
- * detenido: esa necesita pasar su límite por [ALARM_MARGIN] para terminar.
+ * El respaldo: si la librería nativa no carga, tu glucosa sigue sonando por su valor. Sin tendencia ni proyección, así que
+ * vuelve cada cinco minutos si nadie contesta. No se guarda: tras un reinicio puede repetir una recién silenciada.
  */
-fun conditions(latest: GlucoseReading, nowMs: Long, on: AlarmSwitches, outlook: Outlook, held: AlarmKind? = null): List<AlarmKind> {
-    val age = nowMs - latest.timeMs
-    if (age > STALE_MS) return listOfNotNull(AlarmKind.Lost.takeIf { on.lost && age <= LOST_GIVE_UP_MS })
-    val limits = on.limits
-    val below = { kind: AlarmKind -> latest.mgdl < limits[kind] + if (held == kind) ALARM_MARGIN else 0 }
-    val above = { kind: AlarmKind -> if (held == kind) latest.mgdl > limits[kind] - ALARM_MARGIN else latest.mgdl > limits[kind] }
-    // Con la muy baja apagada, una lectura menor de 54 sigue siendo una baja
-    if (on.urgent && below(AlarmKind.Urgent)) return listOf(AlarmKind.Urgent)
-    if (on.low && below(AlarmKind.Low)) return listOf(AlarmKind.Low)
-    val rate = outlook.mgdlPerMinute ?: 0.0
-    val predicted = outlook.predictedMgdl
-    return listOfNotNull(
-        // Hace falta ir hacia el límite y además bajar rápido. La que ya suena no calla porque la bajada afloje un momento
-        AlarmKind.Forecast.takeIf {
-            on.forecast && latest.mgdl >= limits.low && predicted != null && predicted < limits.low && latest.mgdl - predicted >= 5 &&
-                (held == it || rate <= -AlarmLimits.FAST)
-        },
-        AlarmKind.Falling.takeIf { on.rate && rate <= -AlarmLimits.FAST },
-        AlarmKind.High.takeIf { on.high && above(it) },
-        // Si ya va bajando no empieza ni se repite; la que está sonando espera a que alguien la detenga
-        AlarmKind.Elevated.takeIf { on.elevated && above(it) && (held == it || rate > COMING_DOWN) },
-        AlarmKind.Rising.takeIf { on.rate && rate >= AlarmLimits.FAST },
+class ValueAlarms {
+    private var open: AlarmKind? = null
+    private var ringUntilMs: Long? = null
+    private val rests = mutableMapOf<AlarmKind, Long>()
+
+    fun check(latest: GlucoseReading, on: AlarmSwitches, nowMs: Long): AlarmCheck {
+        open?.let { kind ->
+            val end = ringUntilMs?.takeIf { nowMs >= it } ?: return@let
+            rest(kind, if (kind == AlarmKind.Elevated) end - RING_MS + on.pauseMs(kind) else end + UNANSWERED_MS)
+            ringUntilMs = null
+        }
+        val kind = happening(latest, on, nowMs)
+        if (kind != open) ringUntilMs = null
+        val fire = kind?.takeIf { ringUntilMs == null && nowMs >= (rests[it] ?: 0) }
+        if (fire != null) ringUntilMs = nowMs + RING_MS
+        open = if (fire != null || kind == open) kind else null
+        return AlarmCheck(fire, RING_MS, open, ringUntilMs != null, open?.takeIf { ringUntilMs == null }?.let { rests[it] })
+    }
+
+    private fun happening(latest: GlucoseReading, on: AlarmSwitches, nowMs: Long): AlarmKind? {
+        val age = nowMs - latest.timeMs
+        if (age > STALE_MS) return AlarmKind.Lost.takeIf { on.lost && age <= LOST_GIVE_UP_MS }
+        fun below(kind: AlarmKind) = on.allows(kind) && latest.mgdl < on.limits[kind] + if (open == kind) MARGIN else 0
+        fun above(kind: AlarmKind) = on.allows(kind) && latest.mgdl > on.limits[kind] - if (open == kind) MARGIN else 0
+        return when {
+            below(AlarmKind.Urgent) -> AlarmKind.Urgent
+            below(AlarmKind.Low) -> AlarmKind.Low
+            above(AlarmKind.High) -> AlarmKind.High
+            above(AlarmKind.Elevated) -> AlarmKind.Elevated
+            else -> null
+        }
+    }
+
+    fun silence(on: AlarmSwitches, nowMs: Long): Long? {
+        val kind = open ?: return null
+        interrupted()
+        open = null
+        return (nowMs + on.pauseMs(kind)).also { rest(kind, it) }
+    }
+
+    fun interrupted() {
+        ringUntilMs = null
+    }
+
+    /** Calla también la menos grave del mismo lado: al subir de 53 a 56, una muy baja silenciada no debe volver como baja. */
+    private fun rest(kind: AlarmKind, untilMs: Long) {
+        rests[kind] = untilMs
+        when (kind) {
+            AlarmKind.Urgent -> rests[AlarmKind.Low] = untilMs
+            AlarmKind.High -> rests[AlarmKind.Elevated] = untilMs
+            else -> Unit
+        }
+    }
+
+    private companion object {
+        const val RING_MS = 10 * 60_000L
+        const val UNANSWERED_MS = 5 * 60_000L
+        const val MARGIN = 5
+
+        /** Pasado este tiempo sin datos ya no es un corte: el sensor terminó o se quitó. */
+        const val LOST_GIVE_UP_MS = 6 * 3_600_000L
+    }
+}
+
+private fun AlarmSwitches.pauseMs(kind: AlarmKind): Long = if (kind == AlarmKind.Elevated) limits.elevatedEvery * 60_000L else SNOOZE_MS
+
+private fun AlarmSwitches.toCore(): CoreRules {
+    fun at(kind: AlarmKind) = AlarmLimit(allows(kind), limits[kind].toDouble())
+    return CoreRules(
+        veryLow = at(AlarmKind.Urgent), low = at(AlarmKind.Low), high = at(AlarmKind.Elevated), veryHigh = at(AlarmKind.High),
+        highRepeat = limits.elevatedEvery.toLong(), forecast = forecast, rate = rate, lost = lost,
     )
 }
 
-/** Dependen de la tendencia, que va y viene: tras sonar una vez esperan [SNOOZE_MS] aunque nadie las silencie. */
-val AlarmKind.fleeting: Boolean get() = this == AlarmKind.Forecast || this == AlarmKind.Falling || this == AlarmKind.Rising
-
-/** Cuánto debe seguir bajando la glucosa para que una alarma silenciada vuelva a sonar antes de tiempo. */
-private fun furtherDrop(kind: AlarmKind): Double? = when (kind) {
-    AlarmKind.Urgent -> 5.0
-    AlarmKind.Low -> 10.0
-    else -> null
-}
-
-/** La alarma que debe estar sonando ahora, o null. */
-fun dueAlarm(latest: GlucoseReading?, nowMs: Long, on: AlarmSwitches, snoozes: Map<AlarmKind, Snooze>, outlook: Outlook = Outlook(), held: AlarmKind? = null): AlarmKind? =
-    conditions(latest ?: return null, nowMs, on, outlook, held).firstOrNull { kind ->
-        val snooze = snoozes[kind]?.takeIf { nowMs < it.untilMs } ?: return@firstOrNull true
-        val drop = furtherDrop(kind)
-        drop != null && latest.mgdl <= snooze.mgdl - drop
-    }
-
-/**
- * Silenciar una alarma calla también las menos graves del mismo lado: al subir de 53 a 56, una urgente
- * recién silenciada no debe volver como baja. Nunca calla una más grave: tras silenciar una baja en camino,
- * la baja de verdad vuelve a sonar.
- */
-fun snoozed(snoozes: Map<AlarmKind, Snooze>, kind: AlarmKind, mgdl: Double, untilMs: Long): Map<AlarmKind, Snooze> {
-    val pause = Snooze(untilMs, mgdl)
-    val lesser = when (kind) {
-        AlarmKind.Urgent -> listOf(AlarmKind.Low, AlarmKind.Forecast, AlarmKind.Falling)
-        AlarmKind.Low -> listOf(AlarmKind.Forecast, AlarmKind.Falling)
-        AlarmKind.Forecast -> listOf(AlarmKind.Falling)
-        AlarmKind.High, AlarmKind.Elevated -> listOf(AlarmKind.Rising)
-        else -> emptyList()
-    }
-    return snoozes + (lesser + kind).associateWith { pause }
-}
-
-/**
- * Cuándo hay que despertar el teléfono aunque no llegue ninguna lectura: al cumplirse los 15 minutos sin
- * datos o al acabar la pausa de esa alarma. null si no hay nada que vigilar.
- */
-fun nextCheck(latest: GlucoseReading?, nowMs: Long, on: AlarmSwitches, snoozes: Map<AlarmKind, Snooze>): Long? {
-    if (latest == null || !on.lost) return null
-    val lostAt = latest.timeMs + STALE_MS + 1_000
-    if (lostAt > nowMs) return lostAt
-    if (nowMs - latest.timeMs > LOST_GIVE_UP_MS) return null
-    return snoozes[AlarmKind.Lost]?.untilMs?.takeIf { it > nowMs }
+private fun CoreAlarm.toKind(): AlarmKind = when (this) {
+    CoreAlarm.VERY_LOW -> AlarmKind.Urgent
+    CoreAlarm.LOW -> AlarmKind.Low
+    CoreAlarm.FORECAST -> AlarmKind.Forecast
+    CoreAlarm.FALLING -> AlarmKind.Falling
+    CoreAlarm.VERY_HIGH -> AlarmKind.High
+    CoreAlarm.HIGH -> AlarmKind.Elevated
+    CoreAlarm.RISING -> AlarmKind.Rising
+    CoreAlarm.LOST -> AlarmKind.Lost
 }

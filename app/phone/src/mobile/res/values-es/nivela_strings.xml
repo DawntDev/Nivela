@@ -544,7 +544,7 @@
     <string name="nivela_alarm_rate">Cambio rápido</string>
     <string name="nivela_alarm_rate_note">Si sube o baja %1$s por minuto o más</string>
     <string name="nivela_alarm_forecast">Baja en camino</string>
-    <string name="nivela_alarm_forecast_note">Si bajas %1$s por minuto o más y en media hora estarías por debajo de %2$s</string>
+    <string name="nivela_alarm_forecast_note">Si vas bajando y en media hora estarías por debajo de %1$s</string>
     <string name="nivela_alarm_sensor">Fin del sensor</string>
     <string name="nivela_alarm_sensor_note">Una notificación normal a falta de 24 h y de 6 h</string>
     <string name="nivela_vibrate_first">Vibrar primero</string>
@@ -679,7 +679,7 @@
     <string name="nivela_alarm_attended">Entendido</string>
     <string name="nivela_alarm_ended">Terminó a las %1$s</string>
     <string name="nivela_alarm_ended_with">Terminó a las %1$s, con %2$s</string>
-    <string name="nivela_alarm_again">Nadie la detuvo. Vuelve a sonar a las %1$s</string>
+    <string name="nivela_alarm_again">Vuelve a sonar a las %1$s si sigue igual</string>
 
     <!-- Dexcom Clarity -->
     <string name="nivela_clarity">Dexcom Clarity</string>

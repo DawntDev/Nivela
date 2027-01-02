@@ -2,6 +2,9 @@
 package dev.dawnt.nivela
 
 import dev.dawnt.nivela.data.GlucoseSnapshot
+import dev.dawnt.nivela.domain.AlarmDecider
+import dev.dawnt.nivela.domain.AlarmKind
+import dev.dawnt.nivela.domain.AlarmSwitches
 import dev.dawnt.nivela.domain.ConnectionLog
 import dev.dawnt.nivela.domain.GlucoseReading
 import dev.dawnt.nivela.domain.LinkKind
@@ -9,7 +12,6 @@ import dev.dawnt.nivela.domain.SensorFamily
 import dev.dawnt.nivela.domain.SensorInfo
 import dev.dawnt.nivela.domain.Trend
 import dev.dawnt.nivela.domain.cadenceMinutes
-import dev.dawnt.nivela.domain.outlook
 import dev.dawnt.nivela.domain.recentReadings
 import dev.dawnt.nivela.domain.sensorEndNotice
 import org.junit.Assert.assertEquals
@@ -88,9 +90,11 @@ class SensorsTest {
             .mapIndexed { i, v -> GlucoseReading(NOW + i * MIN, v.toDouble()) }
         assertEquals(Trend.SlightUp, GlucoseSnapshot(bump, 3.6f).trend)
         assertEquals(Trend.SlightUp, recentReadings(bump, 1).single().trend)
-        val now = bump.last().timeMs
-        assertEquals("lo que dice el motor", 3.2, outlook(bump, 3.2f, now).mgdlPerMinute!!, 1e-6)
-        assertEquals("sin motor, 5 minutos", 3.6, outlook(bump, null, now).mgdlPerMinute!!, 1e-6)
+        val rate = AlarmSwitches(high = false, rate = true)
+        fun fire(mgdlPerMinute: Double?) = AlarmDecider(null).check(bump, mgdlPerMinute, rate, bump.last().timeMs).fire
+        assertEquals("lo que dice el motor", AlarmKind.Rising, fire(3.2))
+        assertNull(fire(2.8))
+        assertEquals("sin motor, 5 minutos", AlarmKind.Rising, fire(null))
         assertEquals("con pocas lecturas manda el motor", Trend.DoubleUp, GlucoseSnapshot(bump.take(5), 3.6f).trend)
     }
 }
