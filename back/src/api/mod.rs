@@ -252,6 +252,55 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_phone_can_ask_what_changed_in_the_diary() {
+        let (app, db_path) = test_router(false);
+        let now_ms = chrono::Utc::now().timestamp_millis();
+        let ask = |method: Method, uri: String, body: String| {
+            let request = Request::builder()
+                .method(method)
+                .uri(uri)
+                .header("content-type", "application/json")
+                .header("api-secret", "super-secret-key")
+                .body(Body::from(body))
+                .unwrap();
+            let app = app.clone();
+            async move {
+                let resp = app.oneshot(request).await.unwrap();
+                assert_eq!(resp.status(), StatusCode::OK);
+                serde_json::from_slice::<Value>(&read_body(resp).await).unwrap()
+            }
+        };
+        let changes = |since: i64| ask(Method::GET, format!("/api/nivela/treatments/changes?since={since}"), String::new());
+        let save = |id: &str, carbs: i64| {
+            let meal = json!({"_id": id, "eventType": "Carb Correction", "timestamp": now_ms - 400 * 86_400_000, "carbs": carbs});
+            ask(Method::POST, "/api/nivela/treatments".into(), meal.to_string())
+        };
+        save("a", 10).await;
+        let first = ask(Method::GET, "/api/nivela/treatments/changes".into(), String::new()).await;
+        assert!(first["now"].as_i64().unwrap() >= now_ms);
+        assert_eq!((&first["changed"], &first["deleted"]), (&json!([]), &json!([])), "la primera vez no cuenta lo de antes");
+
+        let since = chrono::Utc::now().timestamp_millis() + 1;
+        tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+        // Lo que cuenta es cuándo se cambió, no de cuándo es la comida
+        save("a", 20).await;
+        save("b", 30).await;
+        ask(Method::DELETE, "/api/nivela/treatments/b".into(), String::new()).await;
+        let seen = changes(since).await;
+        assert_eq!(seen["changed"].as_array().unwrap().iter().map(|t| (t["_id"].as_str().unwrap(), t["carbs"].as_f64().unwrap())).collect::<Vec<_>>(), [("a", 20.0)]);
+        assert_eq!(seen["deleted"], json!(["b"]));
+        // Deshacer el borrado
+        save("b", 30).await;
+        let seen = changes(since).await;
+        assert_eq!((seen["changed"].as_array().unwrap().len(), &seen["deleted"]), (2, &json!([])));
+        assert_eq!(changes(chrono::Utc::now().timestamp_millis() + 1_000).await["changed"], json!([]));
+
+        let resp = app.oneshot(Request::builder().uri("/api/nivela/treatments/changes?since=1").body(Body::empty()).unwrap()).await.unwrap();
+        assert_eq!(resp.status(), StatusCode::UNAUTHORIZED);
+        cleanup(&db_path);
+    }
+
+    #[tokio::test]
     async fn phone_backups_are_kept_and_only_an_admin_downloads_them() {
         let (app, db_path) = test_router(true);
         let call = |method: Method, uri: String, key: String, body: Vec<u8>| {

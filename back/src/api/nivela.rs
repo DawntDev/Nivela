@@ -45,6 +45,7 @@ pub fn routes() -> Router<AppState> {
         .route("/api/nivela/export.json", get(handle_export_json))
         .route("/api/nivela/admin/backup", get(handle_admin_backup))
         .route("/api/nivela/treatments", get(handle_get_treatments).post(handle_post_treatments))
+        .route("/api/nivela/treatments/changes", get(handle_treatment_changes))
         .route("/api/nivela/treatments/{id}", delete(handle_delete_treatment))
         .route("/api/nivela/stream", get(handle_sse))
         .route("/api/nivela/shares", get(handle_list_shares).post(handle_create_share))
@@ -505,6 +506,30 @@ async fn handle_get_treatments(
     };
     match found {
         Ok(list) => Json(list).into_response(),
+        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"error": e.to_string()}))).into_response(),
+    }
+}
+
+#[derive(Deserialize)]
+struct ChangesParams {
+    token: Option<String>,
+    secret: Option<String>,
+    since: Option<i64>,
+}
+
+/// La primera vez, sin `since`, solo dice la hora del servidor: desde ahí se pregunta después.
+async fn handle_treatment_changes(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Query(q): Query<ChangesParams>,
+) -> Response {
+    if let Err(code) = authorize_read(&state, &headers, q.token.as_deref(), q.secret.as_deref()) {
+        return (code, Json(json!({"error": "unauthorized"}))).into_response();
+    }
+    // Antes de leer: lo que se guarde mientras tanto sale otra vez, y no se pierde
+    let now = Utc::now().timestamp_millis();
+    match q.since.map_or(Ok(Default::default()), |since| state.db.treatment_changes(since)) {
+        Ok((changed, deleted)) => Json(json!({"now": now, "changed": changed, "deleted": deleted})).into_response(),
         Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"error": e.to_string()}))).into_response(),
     }
 }

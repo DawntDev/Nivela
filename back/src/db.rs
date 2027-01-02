@@ -42,6 +42,8 @@ struct Shared {
     calibrations: Calibrations,
 }
 
+/// Cuánto se recuerda que un registro se borró: un teléfono apagado más tiempo lo conserva.
+const DELETED_KEPT_MS: i64 = 180 * 86_400_000;
 const SETTINGS_KEY: &str = "shared_settings";
 const CALIBRATIONS_KEY: &str = "calibrations";
 
@@ -100,6 +102,11 @@ impl Db {
                 source        TEXT NOT NULL DEFAULT 'upload'
             );
             CREATE INDEX IF NOT EXISTS idx_treatments_ts ON treatments(timestamp_ms DESC);
+
+            CREATE TABLE IF NOT EXISTS deleted_treatments (
+                id            TEXT PRIMARY KEY,
+                deleted_ms    INTEGER NOT NULL
+            );
 
             CREATE TABLE IF NOT EXISTS share_links (
                 token         TEXT PRIMARY KEY,
@@ -202,6 +209,7 @@ impl Db {
 
         ensure_mesh_node_columns(&conn)?;
         ensure_push_columns(&conn)?;
+        ensure_treatment_columns(&conn)?;
 
         let db = Self {
             conn: Arc::new(Mutex::new(conn)),
@@ -679,8 +687,8 @@ impl Db {
                 r#"
                 INSERT OR REPLACE INTO treatments
                     (id, timestamp_ms, created_at, event_type, carbs, insulin,
-                     duration, glucose, notes, entered_by, source)
-                VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
+                     duration, glucose, notes, entered_by, source, updated_ms)
+                VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)
                 "#,
                 params![
                     t.id,
@@ -693,9 +701,12 @@ impl Db {
                     t.glucose,
                     t.notes,
                     t.entered_by,
-                    t.source
+                    t.source,
+                    Utc::now().timestamp_millis()
                 ],
             )?;
+            // Deshacer un borrado lo vuelve a mandar con el mismo id
+            tx.execute("DELETE FROM deleted_treatments WHERE id = ?1", params![t.id])?;
             if changed > 0 {
                 added += 1;
             }
@@ -705,9 +716,39 @@ impl Db {
     }
 
     pub fn delete_treatment(&self, id: &str) -> rusqlite::Result<bool> {
-        let conn = self.conn.lock().expect("db mutex poisoned");
-        let changed = conn.execute("DELETE FROM treatments WHERE id = ?1", params![id])?;
+        let mut conn = self.conn.lock().expect("db mutex poisoned");
+        let now_ms = Utc::now().timestamp_millis();
+        let tx = conn.transaction()?;
+        let changed = tx.execute("DELETE FROM treatments WHERE id = ?1", params![id])?;
+        if changed > 0 {
+            tx.execute("INSERT OR REPLACE INTO deleted_treatments (id, deleted_ms) VALUES (?1, ?2)", params![id, now_ms])?;
+            tx.execute("DELETE FROM deleted_treatments WHERE deleted_ms < ?1", params![now_ms - DELETED_KEPT_MS])?;
+        }
+        tx.commit()?;
         Ok(changed > 0)
+    }
+
+    /// Lo guardado o corregido, y los ids de lo borrado, desde `since_ms`. Los teléfonos tienen su propia copia del
+    /// diario: así se enteran de lo que se cambió en la web o en otro equipo.
+    pub fn treatment_changes(&self, since_ms: i64) -> rusqlite::Result<(Vec<Treatment>, Vec<String>)> {
+        let conn = self.conn.lock().expect("db mutex poisoned");
+        let changed = conn
+            .prepare(
+                r#"
+                SELECT id, timestamp_ms, created_at, event_type, carbs, insulin,
+                       duration, glucose, notes, entered_by, source
+                FROM treatments
+                WHERE updated_ms >= ?1
+                ORDER BY updated_ms ASC
+                "#,
+            )?
+            .query_map(params![since_ms], row_to_treatment)?
+            .collect::<rusqlite::Result<_>>()?;
+        let deleted = conn
+            .prepare("SELECT id FROM deleted_treatments WHERE deleted_ms >= ?1 ORDER BY deleted_ms ASC")?
+            .query_map(params![since_ms], |row| row.get(0))?
+            .collect::<rusqlite::Result<_>>()?;
+        Ok((changed, deleted))
     }
 
     pub fn get_treatments_window(&self, since_ms: i64, limit: usize) -> rusqlite::Result<Vec<Treatment>> {
@@ -731,21 +772,7 @@ impl Db {
             LIMIT ?3
             "#,
         )?;
-        let rows = stmt.query_map(params![from_ms, to_ms, limit as i64], |row| {
-            Ok(Treatment {
-                id: row.get(0)?,
-                timestamp: row.get(1)?,
-                created_at: row.get(2)?,
-                event_type: row.get(3)?,
-                carbs: row.get(4)?,
-                insulin: row.get(5)?,
-                duration: row.get(6)?,
-                glucose: row.get(7)?,
-                notes: row.get(8)?,
-                entered_by: row.get(9)?,
-                source: row.get(10)?,
-            })
-        })?;
+        let rows = stmt.query_map(params![from_ms, to_ms, limit as i64], row_to_treatment)?;
         rows.collect()
     }
 
@@ -1689,6 +1716,29 @@ fn ensure_columns(conn: &Connection, table: &str, additions: &[(&str, &str)]) ->
         }
     }
     Ok(())
+}
+
+/// Lo anterior a esta columna queda en 0: nadie pregunta por cambios tan viejos.
+fn ensure_treatment_columns(conn: &Connection) -> rusqlite::Result<()> {
+    ensure_columns(conn, "treatments", &[("updated_ms", "INTEGER NOT NULL DEFAULT 0")])?;
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_treatments_updated ON treatments(updated_ms)", [])?;
+    Ok(())
+}
+
+fn row_to_treatment(row: &rusqlite::Row<'_>) -> rusqlite::Result<Treatment> {
+    Ok(Treatment {
+        id: row.get(0)?,
+        timestamp: row.get(1)?,
+        created_at: row.get(2)?,
+        event_type: row.get(3)?,
+        carbs: row.get(4)?,
+        insulin: row.get(5)?,
+        duration: row.get(6)?,
+        glucose: row.get(7)?,
+        notes: row.get(8)?,
+        entered_by: row.get(9)?,
+        source: row.get(10)?,
+    })
 }
 
 fn save_task(conn: &Connection, node_id: &str, task: &MeshTask) -> rusqlite::Result<()> {

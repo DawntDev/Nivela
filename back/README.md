@@ -37,6 +37,7 @@ back/src/
 - `GET /api/nivela/stream?token=...` — **Server-Sent Events (SSE)** en tiempo real.
 - `GET /api/nivela/entries`, `GET /api/nivela/sensors`, `GET /api/nivela/report`, `GET /api/nivela/export.{csv,json}` — Consultas, reportes y exportaciones.
 - `GET / POST /api/nivela/treatments`, `DELETE /api/nivela/treatments/{id}` — Comidas, insulina, ejercicio, notas y capilares.
+- `GET /api/nivela/treatments/changes?since=<ms>` — Lo guardado o corregido (`changed`) y los ids de lo borrado (`deleted`) desde esa hora del servidor. Sin `since` solo responde `now`, la hora desde la que preguntar después. Así se entera un teléfono de lo que se cambió en la web.
 - `GET / POST /api/nivela/shares`, `DELETE /api/nivela/shares/{token}` — Enlaces compartibles de solo lectura.
 - `POST /api/nivela/devices/pair-code`, `POST /api/nivela/devices/redeem`, `GET / DELETE /api/nivela/devices` — Vinculación por QR y revocación de tokens.
 - `POST /api/nivela/mesh/{ingest,heartbeat,lease/acquire,lease/release}`, `GET /api/nivela/mesh/{nodes,topology}`, `PATCH / DELETE /api/nivela/mesh/nodes/{id}` — Red Mesh (ver [MESH_API.md](MESH_API.md)).

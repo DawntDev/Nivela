@@ -48,6 +48,7 @@ const routes = [
   ['Diario', [
     ['GET · POST', '/api/nivela/treatments', 'Ver o anotar comidas, insulina, ejercicio y notas.', 'Lectura · Teléfono'],
     ['DELETE', '/api/nivela/treatments/{id}', 'Borrar una anotación.', 'Teléfono'],
+    ['GET', '/api/nivela/treatments/changes', 'Qué anotaciones cambiaron o se borraron desde una hora.', 'Lectura'],
   ]],
   ['Accesos', [
     ['POST', '/api/nivela/devices/pair-code', 'Crear un código de un solo uso.', 'Administrador'],
