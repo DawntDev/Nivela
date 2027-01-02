@@ -972,12 +972,6 @@ class NivelaScreenTest {
         shoot("settings-personal")
         scrollAndTap(R.string.nivela_personal_forecast)
         assertTrue(ui.settings.personalForecast)
-        actions.update { it.copy(forecast = false) }
-        settle()
-        rule.onNodeWithText(text(R.string.nivela_personal_forecast_off)).assertExists()
-        scrollAndTap(R.string.nivela_personal_forecast)
-        assertTrue("sin la curva no se puede tocar", ui.settings.personalForecast)
-        actions.update { it.copy(forecast = true) }
         nav.closeAll()
         settle()
         rule.onNodeWithContentDescription("en 30 min", substring = true).assertExists()
@@ -988,6 +982,24 @@ class NivelaScreenTest {
         rule.onNodeWithText(text(R.string.nivela_hours, 1)).performClick()
         settle()
         shoot("chart-personal-1h")
+    }
+
+    @Test
+    fun `la prediccion con el historial enciende la de la grafica y no deja apagarla`() {
+        actions.update { it.copy(forecast = false) }
+        show()
+        openSettings()
+        scrollAndTap(R.string.nivela_advanced)
+        scrollAndTap(R.string.nivela_personal_forecast)
+        assertEquals(true to true, ui.settings.forecast to ui.settings.personalForecast)
+        rule.onNodeWithText(text(R.string.nivela_chart_forecast_locked)).performScrollTo()
+        shoot("settings-forecast-locked")
+        scrollAndTap(R.string.nivela_chart_forecast)
+        assertTrue("en gris no se puede tocar", ui.settings.forecast)
+        scrollAndTap(R.string.nivela_personal_forecast)
+        assertEquals("apagar la avanzada no apaga la otra", true to false, ui.settings.forecast to ui.settings.personalForecast)
+        scrollAndTap(R.string.nivela_chart_forecast)
+        assertFalse(ui.settings.forecast)
     }
 
     @Test

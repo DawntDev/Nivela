@@ -360,7 +360,6 @@
     <string name="nivela_advanced_note">Predicción, compatibilidad, respaldo y créditos</string>
     <string name="nivela_personal_forecast">Predicción con tu historial</string>
     <string name="nivela_personal_forecast_note">Aprende de tus últimos 30 días. Línea a 1 hora y margen hasta 2. Cambia también en tu servidor, pero no en las alarmas</string>
-    <string name="nivela_personal_forecast_off">Enciende antes «Predicción en la gráfica», en Apariencia</string>
     <string name="nivela_backup">Respaldo</string>
     <string name="nivela_backup_note">Guarda tu historial, ajustes y calibraciones</string>
     <string name="nivela_backup_intro">Un respaldo al día, por si cambias de teléfono o desinstalas la app. Se guardan los últimos 7.</string>
@@ -554,6 +553,7 @@
     <string name="nivela_speak_note">Dice tu glucosa mientras suena la alarma</string>
     <string name="nivela_chart_forecast">Predicción en la gráfica</string>
     <string name="nivela_chart_forecast_note">Estimación a 30 min según tu tendencia y tu promedio de 24 h. No sabe de comida ni de insulina</string>
+    <string name="nivela_chart_forecast_locked">Encendida por «Predicción con tu historial», en Avanzado. Apaga esa primero</string>
     <string name="nivela_search">Buscar en Ajustes</string>
     <string name="nivela_search_clear">Borrar búsqueda</string>
     <string name="nivela_search_none">Ningún ajuste coincide con «%1$s».</string>

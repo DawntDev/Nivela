@@ -80,6 +80,13 @@ class ServerSyncTest {
     }
 
     @Test
+    fun `turning it on in the server turns on the chart forecast too`() {
+        settings.update { it.copy(forecast = false) }
+        settings.adopt(SharedForecast(true, 5), instead = SharedForecast(false, 0))
+        assertEquals(true to true, settings.settings.value.run { forecast to personalForecast })
+    }
+
+    @Test
     fun `a tap while the server answers is not lost`() {
         val asked = SharedForecast(false, 0)
         settings.update { it.copy(personalForecast = true) }

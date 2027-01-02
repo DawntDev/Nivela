@@ -36,7 +36,7 @@ data class Settings(
     val speak: Boolean = false,
     /** La alarma se pone delante de cualquier otra app. Además hace falta el permiso de mostrarse sobre otras. */
     val openAppOnAlarm: Boolean = true,
-    /** La curva punteada de la próxima media hora. */
+    /** La curva punteada de la próxima media hora. No se apaga mientras esté [personalForecast]: ver [learning]. */
     val forecast: Boolean = true,
     /** La curva punteada sale de lo que se aprende del historial de la persona y llega más lejos. */
     val personalForecast: Boolean = false,
@@ -68,7 +68,10 @@ data class Settings(
     val clarityDiary: Boolean = false,
     /** Desde cuándo se suben. Se fija la primera vez que se enciende y ya no se mueve. */
     val claritySinceMs: Long = 0,
-)
+) {
+    /** Enciende o apaga la predicción con el historial. Al encenderla, se enciende también la de la gráfica. */
+    fun learning(on: Boolean) = copy(personalForecast = on, forecast = forecast || on)
+}
 
 /** Único lugar donde viven los ajustes de Nivela. Los lee también el servicio, aunque no haya pantalla. */
 class SettingsStore(context: Context) {
@@ -96,7 +99,7 @@ class SettingsStore(context: Context) {
 
     /** Acepta lo que dice el servidor, salvo que aquí se haya tocado mientras respondía. */
     fun adopt(theirs: SharedForecast, instead: SharedForecast) = update {
-        if (it.personalForecastMs != instead.changedMs) it else it.copy(personalForecast = theirs.personal, personalForecastMs = theirs.changedMs)
+        if (it.personalForecastMs != instead.changedMs) it else it.learning(theirs.personal).copy(personalForecastMs = theirs.changedMs)
     }
 
     private fun read(): Settings {
@@ -125,7 +128,7 @@ class SettingsStore(context: Context) {
             vibrateFirst = prefs.getBoolean("alarm.vibrateFirst", default.vibrateFirst),
             speak = prefs.getBoolean("alarm.speak", default.speak),
             openAppOnAlarm = prefs.getBoolean("alarm.openApp", default.openAppOnAlarm),
-            forecast = prefs.getBoolean("forecast", default.forecast),
+            forecast = prefs.getBoolean("forecast", default.forecast) || prefs.getBoolean("forecast.personal", default.personalForecast),
             personalForecast = prefs.getBoolean("forecast.personal", default.personalForecast),
             personalForecastMs = prefs.getLong("forecast.personalAt", default.personalForecastMs),
             range = TargetRange(

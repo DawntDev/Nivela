@@ -379,7 +379,11 @@ private fun Appearance(settings: Settings, unit: GlucoseUnit, actions: NivelaAct
         }
     }
     FoundRows(found.row(Setting.ChartForecast) {
-        SwitchRow(R.drawable.nivela_ic_curve, stringResource(R.string.nivela_chart_forecast), stringResource(R.string.nivela_chart_forecast_note), settings.forecast, { v -> actions.update { it.copy(forecast = v) } })
+        SwitchRow(
+            R.drawable.nivela_ic_curve, stringResource(R.string.nivela_chart_forecast),
+            stringResource(if (settings.personalForecast) R.string.nivela_chart_forecast_locked else R.string.nivela_chart_forecast_note),
+            settings.forecast, { v -> actions.update { it.copy(forecast = v) } }, enabled = !settings.personalForecast,
+        )
     })
 }
 
@@ -494,8 +498,8 @@ private fun Advanced(settings: Settings, nav: Nav, actions: NivelaActions, found
             Divider()
             SwitchRow(
                 R.drawable.nivela_ic_curve, stringResource(R.string.nivela_personal_forecast),
-                stringResource(if (settings.forecast) R.string.nivela_personal_forecast_note else R.string.nivela_personal_forecast_off),
-                settings.personalForecast, { on -> actions.update { it.copy(personalForecast = on) } }, tint = colors.muted, enabled = settings.forecast,
+                stringResource(R.string.nivela_personal_forecast_note),
+                settings.personalForecast, { on -> actions.update { it.learning(on) } }, tint = colors.muted,
             )
         }
         if (Setting.Backup in found) {

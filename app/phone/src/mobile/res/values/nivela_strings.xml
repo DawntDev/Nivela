@@ -360,7 +360,6 @@
     <string name="nivela_advanced_note">Forecast, compatibility, fallback and credits</string>
     <string name="nivela_personal_forecast">Forecast from your history</string>
     <string name="nivela_personal_forecast_note">Learns from your last 30 days. Line up to 1 hour and margin up to 2. Your server changes too; alarms don’t</string>
-    <string name="nivela_personal_forecast_off">First turn on “Forecast on the chart” in Appearance</string>
     <string name="nivela_backup">Backup</string>
     <string name="nivela_backup_note">Saves your history, settings and calibrations</string>
     <string name="nivela_backup_intro">One backup a day, in case you change phones or uninstall the app. The last 7 are kept.</string>
@@ -554,6 +553,7 @@
     <string name="nivela_speak_note">Says your glucose while the alarm sounds</string>
     <string name="nivela_chart_forecast">Forecast on the chart</string>
     <string name="nivela_chart_forecast_note">30-minute estimate from your trend and your 24-hour average. It doesn’t know about food or insulin</string>
+    <string name="nivela_chart_forecast_locked">Turned on by “Forecast from your history” in Advanced. Turn that off first</string>
     <string name="nivela_search">Search settings</string>
     <string name="nivela_search_clear">Clear search</string>
     <string name="nivela_search_none">No settings match “%1$s”.</string>
