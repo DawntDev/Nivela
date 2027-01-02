@@ -1,7 +1,7 @@
 import { FileText } from 'lucide-react';
 import { flushSync } from 'react-dom';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import type { ConnectionConfig, GlucoseUnit } from './types';
+import type { ConnectionConfig, GlucoseUnit, TreatmentEvent } from './types';
 import { computeAgp, computeStats, formatGlucose, STANDARD } from './lib/glucose';
 import { fetchFromJuggluco, generateDemoDataset, type FetchResult } from './lib/juggluco';
 import {
@@ -104,7 +104,8 @@ export function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [alertsOpen, setAlertsOpen] = useState(false);
   const report = useReportRoute();
-  const [eventOpen, setEventOpen] = useState(false);
+  /** El formulario: uno nuevo, o el registro que se corrige. */
+  const [eventOpen, setEventOpen] = useState<'new' | TreatmentEvent | null>(null);
   const [bedsideOpen, setBedsideOpen] = useState(false);
   const [splashOpen, setSplashOpen] = useState(true);
   /** Cambia con cada conexión para descartar respuestas de la anterior. */
@@ -321,7 +322,7 @@ export function App() {
         onOpenAlerts={() => setAlertsOpen(true)}
         onOpenReport={report.show}
         onBedside={() => void openBedside()}
-        onRecord={canRecord ? () => setEventOpen(true) : undefined}
+        onRecord={canRecord ? () => setEventOpen('new') : undefined}
       >
         <GlucoseChart
           points={points}
@@ -419,7 +420,8 @@ export function App() {
             <EventList
               events={treatments}
               unit={unit}
-              onAdd={canRecord ? () => setEventOpen(true) : undefined}
+              onAdd={canRecord ? () => setEventOpen('new') : undefined}
+              onEdit={canRecord && !data.readOnly ? setEventOpen : undefined}
               onDelete={
                 canRecord && !data.readOnly
                   ? async (id) => {
@@ -466,12 +468,13 @@ export function App() {
       )}
       {eventOpen && (
         <EventForm
+          event={eventOpen === 'new' ? undefined : eventOpen}
           source={config}
           unit={unit}
           needsSecret={Boolean(data.readOnly)}
           onSecret={(secret) => setConfig({ ...config, apiSecret: secret })}
           onSaved={() => void load(true)}
-          onClose={() => setEventOpen(false)}
+          onClose={() => setEventOpen(null)}
         />
       )}
       {settingsOpen && (

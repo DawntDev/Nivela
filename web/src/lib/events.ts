@@ -3,7 +3,7 @@ import { formatGlucose, MGDL_PER_MMOL } from './glucose';
 
 export type EventKind = 'meal' | 'insulin' | 'exercise' | 'glucose' | 'note';
 
-/** Quién lo anotó. Desde la web solo se borra lo que se registró en la web. */
+/** Quién lo anotó. */
 export const ENTERED_BY = 'Nivela Web';
 /** La página muestra los últimos 7 días: lo anterior no se vería al registrarlo. */
 export const MAX_AGE_MS = 7 * 24 * 3600_000;
@@ -45,6 +45,14 @@ const NAMES: Record<string, string> = {
 };
 /** Nombre para mostrar; los que no se conocen se dejan como llegaron. */
 export const eventName = (eventType: string) => NAMES[eventType.trim().toLowerCase()] ?? eventType;
+
+/** Qué es un registro ya guardado, con las mismas reglas que la app. */
+export function kindOf(e: TreatmentEvent): EventKind {
+  if (e.carbs) return 'meal';
+  if (e.insulin) return 'insulin';
+  if (e.glucose) return 'glucose';
+  return e.duration || e.type?.toLowerCase().includes('exercise') ? 'exercise' : 'note';
+}
 
 /** Acepta coma o punto decimal. NaN si no es un número. */
 export const parseNumber = (text: string) => (/^\d+([.,]\d+)?$/.test(text.trim()) ? Number(text.trim().replace(',', '.')) : NaN);

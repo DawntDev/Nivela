@@ -1,19 +1,21 @@
-import { Plus, Trash2 } from 'lucide-react';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { GlucoseUnit, TreatmentEvent } from '../types';
-import { ENTERED_BY, eventAmount } from '../lib/events';
+import { eventAmount } from '../lib/events';
 
 const SHORT = 6;
+const ICON_BUTTON = 'flex h-[44px] w-[44px] items-center justify-center rounded-full';
 
 interface EventListProps {
   events: TreatmentEvent[];
   unit: GlucoseUnit;
   /** Sin esto no se puede registrar ni borrar (demostración, Juggluco o enlace compartido). */
   onAdd?: () => void;
+  onEdit?: (event: TreatmentEvent) => void;
   onDelete?: (id: string) => Promise<void>;
 }
 
-export function EventList({ events, unit, onAdd, onDelete }: EventListProps) {
+export function EventList({ events, unit, onAdd, onEdit, onDelete }: EventListProps) {
   const [all, setAll] = useState(false);
   const [asking, setAsking] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -51,6 +53,7 @@ export function EventList({ events, unit, onAdd, onDelete }: EventListProps) {
         <ul className="mt-5 space-y-5">
           {events.slice(0, all ? undefined : SHORT).map((t) => {
             const amount = eventAmount(t, unit);
+            const spoken = `${t.eventType.toLowerCase()}${amount && ` de ${amount}`}, ${eventTime(t.timestamp)}`;
             return (
               <li key={t.id} className="flex gap-3.5">
                 <span
@@ -83,20 +86,28 @@ export function EventList({ events, unit, onAdd, onDelete }: EventListProps) {
                     </div>
                   )}
                 </div>
-                {onDelete && t.enteredBy === ENTERED_BY && asking !== t.id && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setError('');
-                      setAsking(t.id);
-                    }}
-                    aria-label={`Borrar ${t.eventType.toLowerCase()}${amount && ` de ${amount}`}, ${eventTime(t.timestamp)}`}
-                    title="Borrar"
-                    className="no-print -my-1.5 -mr-2 flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-full"
-                    style={{ color: 'var(--muted)' }}
-                  >
-                    <Trash2 aria-hidden="true" className="h-5 w-5" />
-                  </button>
+                {asking !== t.id && (onEdit || onDelete) && (
+                  <div className="no-print -my-1.5 -mr-2 flex shrink-0" style={{ color: 'var(--muted)' }}>
+                    {onEdit && (
+                      <button type="button" onClick={() => onEdit(t)} aria-label={`Corregir ${spoken}`} title="Corregir" className={ICON_BUTTON}>
+                        <Pencil aria-hidden="true" className="h-5 w-5" />
+                      </button>
+                    )}
+                    {onDelete && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setError('');
+                          setAsking(t.id);
+                        }}
+                        aria-label={`Borrar ${spoken}`}
+                        title="Borrar"
+                        className={ICON_BUTTON}
+                      >
+                        <Trash2 aria-hidden="true" className="h-5 w-5" />
+                      </button>
+                    )}
+                  </div>
                 )}
               </li>
             );

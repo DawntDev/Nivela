@@ -22,7 +22,10 @@ export interface GlucosePoint {
 export interface TreatmentEvent {
   id: string;
   timestamp: number; // epoch ms
+  /** Nombre para mostrar. */
   eventType: string;
+  /** El tipo tal como está en el servidor, para no cambiarlo al corregir. */
+  type?: string;
   carbs?: number;
   insulin?: number;
   duration?: number;

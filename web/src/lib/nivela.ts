@@ -127,10 +127,10 @@ export const downloadServerBackup = (src: Source) => download(src, 'admin/backup
 const isoDay = (ms: number) => new Date(ms).toLocaleDateString('sv-SE');
 
 /** Con el id puesto desde aquí, reintentar tras un corte no lo registra dos veces. */
-export const saveEvent = (src: Source, event: Omit<TreatmentEvent, 'enteredBy'>) =>
+export const saveEvent = (src: Source, event: TreatmentEvent) =>
   request(src, 'POST', 'treatments', {
     _id: event.id,
-    eventType: event.eventType,
+    eventType: event.type ?? event.eventType,
     timestamp: event.timestamp,
     created_at: new Date(event.timestamp).toISOString(),
     carbs: event.carbs,
@@ -138,7 +138,7 @@ export const saveEvent = (src: Source, event: Omit<TreatmentEvent, 'enteredBy'>)
     duration: event.duration,
     glucose: event.glucose,
     notes: event.notes,
-    enteredBy: ENTERED_BY,
+    enteredBy: event.enteredBy ?? ENTERED_BY,
     source: 'web',
   });
 
@@ -334,6 +334,7 @@ const toTreatment = (t: ApiTreatment): TreatmentEvent => ({
   id: t._id,
   timestamp: t.timestamp,
   eventType: eventName(t.eventType),
+  type: t.eventType,
   carbs: t.carbs || undefined,
   insulin: t.insulin || undefined,
   duration: t.duration || undefined,
@@ -367,12 +368,15 @@ export async function fetchNivelaFull(src: Source): Promise<FetchResult> {
 
 /** Actualización ligera: las últimas 2 horas, para sumarlas a lo ya cargado. */
 export async function fetchNivelaRecent(src: Source): Promise<FetchResult> {
-  return toResult([await getOverview(src, 2)]);
+  const recent = await getOverview(src, 2);
+  return { ...toResult([recent]), treatmentsFrom: recent.serverTime - 2 * 3600_000 };
 }
 
 export function mergeResults(prev: FetchResult, next: FetchResult): FetchResult {
   const cutoff = next.fetchedAt - 7 * 24 * 3600 * 1000;
-  const treatments = new Map(prev.treatments.map((t) => [t.id, t]));
+  // Lo que ya no viene, de las horas que sí se pidieron, es porque se borró
+  const kept = prev.treatments.filter((t) => t.timestamp < (next.treatmentsFrom ?? Infinity));
+  const treatments = new Map(kept.map((t) => [t.id, t]));
   for (const t of next.treatments) treatments.set(t.id, t);
   return {
     points: normalizePoints([...prev.points, ...next.points]).filter((p) => p.timestamp >= cutoff),

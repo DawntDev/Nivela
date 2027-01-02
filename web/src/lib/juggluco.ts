@@ -5,6 +5,8 @@ import { directionFromRate } from './glucose';
 export interface FetchResult {
   points: GlucosePoint[];
   treatments: TreatmentEvent[];
+  /** En una actualización ligera, desde cuándo trae los registros. */
+  treatmentsFrom?: number;
   sensors: string[];
   fetchedAt: number;
   /** Solo con servidor Nivela: esta conexión puede ver, pero no registrar ni borrar. */
