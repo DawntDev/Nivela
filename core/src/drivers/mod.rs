@@ -1,4 +1,6 @@
 pub mod accu_chek;
+#[cfg(feature = "store")]
+pub mod aidex_session;
 pub mod aidex_x;
 pub mod anytime;
 pub mod caresens_air;

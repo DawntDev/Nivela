@@ -18,7 +18,7 @@ path = "src/bin/uniffi_bindgen.rs"
 required-features = ["bindgen"]
 
 [features]
-default = ["embedded-server", "clarity", "forecast", "report", "bindgen"]
+default = ["embedded-server", "clarity", "forecast", "report", "store", "bindgen"]
 # Servidor HTTP que lleva dentro la app del teléfono
 embedded-server = ["dep:sha1", "forecast"]
 # Subida a Dexcom Clarity desde la app del teléfono
@@ -27,6 +27,8 @@ clarity = ["dep:base64ct", "dep:flate2", "dep:hmac"]
 forecast = ["dep:nivela-glucose"]
 # El reporte en PDF y en texto. La web usa `core/report` directamente
 report = ["dep:nivela-report"]
+# Las lecturas de los sensores en SQLite y el motor nuevo en modo sombra, solo en la app
+store = ["dep:rusqlite", "dep:nivela-glucose"]
 # Generador del código para Kotlin y Swift
 bindgen = ["uniffi/cli", "uniffi/cargo-metadata"]
 # Lo que comparten los nodos Mesh de computadora (`mesh/src`) y de Android (`mesh/android`)
@@ -45,6 +47,7 @@ md-5 = "0.10"
 nivela-glucose = { path = "glucose", optional = true }
 nivela-report = { path = "report", optional = true }
 p256 = { version = "0.13", features = ["arithmetic"] }
+rusqlite = { version = "0.44", features = ["bundled"], optional = true }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha1 = { version = "0.10", optional = true }

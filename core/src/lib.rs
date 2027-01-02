@@ -13,6 +13,10 @@ pub mod model;
 #[cfg(feature = "report")]
 pub mod report;
 pub mod sensors;
+#[cfg(feature = "store")]
+pub mod store;
+#[cfg(feature = "store")]
+pub mod trial;
 
 uniffi::setup_scaffolding!();
 

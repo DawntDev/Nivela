@@ -164,7 +164,7 @@ def check_code(name: str, path: Path, text: str | None) -> None:
 
 
 def check_node_features(root: Path) -> None:
-    """Los nodos solo llevan la parte «mesh» de core/: ni el servidor del teléfono, ni Clarity, ni el reporte."""
+    """Los nodos solo llevan la parte «mesh» de core/: ni el servidor del teléfono, ni Clarity, ni el reporte, ni las lecturas guardadas."""
     def toml(name: str) -> dict:
         path = root / name
         return tomllib.loads(path.read_text(encoding="utf-8")) if path.is_file() and not path.is_symlink() else {}
@@ -177,7 +177,7 @@ def check_node_features(root: Path) -> None:
         errors.append("core/Cargo.toml: «mesh» activa otras partes de core/")
     lib = root / "core/src/lib.rs"
     text = lib.read_text(encoding="utf-8") if lib.is_file() and not lib.is_symlink() else ""
-    for feature, module in (("clarity", "clarity"), ("embedded-server", "embedded_server"), ("report", "report")):
+    for feature, module in (("clarity", "clarity"), ("embedded-server", "embedded_server"), ("report", "report"), ("store", "store"), ("store", "trial")):
         if len(re.findall(rf"\bmod\s+{module}\b", text)) != 1 or f'#[cfg(feature = "{feature}")]\npub mod {module};' not in text:
             errors.append(f"core/src/lib.rs: {module} ya no es solo de la app")
 
