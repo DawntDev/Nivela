@@ -16,7 +16,7 @@ import {
   type PairedDevice,
   type Source,
 } from '../lib/nivela';
-import { MeshLed, MeshWifiSignal, hearsSensor, resolveMeshStatus, type MeshLedState } from './MeshStatus';
+import { MeshLed, MeshWifiSignal, bluetoothStopped, hearsSensor, resolveMeshStatus, type MeshLedState } from './MeshStatus';
 import { SecretField } from './SecretField';
 
 type MeshPlatform = 'windows' | 'linux' | 'macos';
@@ -79,8 +79,12 @@ function formatShortDate(iso?: string): string {
 /** Desde cuándo un nodo encendido no oye el sensor, o vacío si lo oye. */
 function deafText(n: MeshNode): string {
   if (n.sensorAgeSeconds === undefined || hearsSensor(n)) return '';
+  const since = (seconds: number) => formatShortDate(new Date(Date.now() - seconds * 1000).toISOString());
+  if (bluetoothStopped(n)) return `Bluetooth parado desde el ${since(n.bluetoothAgeSeconds!)}. El nodo se reinicia solo para recuperarlo.`;
   if (n.sensorAgeSeconds === null) return 'Todavía no ha oído ningún sensor.';
-  return `No oye el sensor desde el ${formatShortDate(new Date(Date.now() - n.sensorAgeSeconds * 1000).toISOString())}.`;
+  // Solo se culpa a la distancia si se sabe que el Bluetooth funciona
+  if (n.bluetoothAgeSeconds !== undefined) return `Sensor lejos: no lo oye desde el ${since(n.sensorAgeSeconds)}.`;
+  return `No oye el sensor desde el ${since(n.sensorAgeSeconds)}.`;
 }
 
 /** Genera un QR de un solo uso para vincular la app Android/iOS o un nodo Mesh sin teclear URLs ni secretos. */

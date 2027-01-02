@@ -100,15 +100,31 @@ export async function fetchPeriod(src: Source, from: number, to: number): Promis
 }
 
 /** Se pide con fetch y no con un enlace para que el secreto vaya en la cabecera y no en la dirección. */
-export async function downloadExport(src: Source, format: 'csv' | 'json', query: string, name: string): Promise<void> {
-  const blob = await (await send(src, 'GET', `export.${format}?${query}`)).blob();
+async function download(src: Source, path: string, fileName: string): Promise<void> {
+  const blob = await (await send(src, 'GET', path)).blob();
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `${name}.${format}`;
+  a.download = fileName;
   a.click();
   window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
+export const downloadExport = (src: Source, format: 'csv' | 'json', query: string, name: string) =>
+  download(src, `export.${format}?${query}`, `${name}.${format}`);
+
+/** Respaldo de la app que mandó un teléfono. Se abre en la app, en Ajustes → Avanzado → Respaldo. */
+export interface PhoneBackup {
+  id: string;
+  /** Nombre del teléfono; vacío si se conectó con el secreto. */
+  label: string;
+  createdMs: number;
+  size: number;
+}
+export const listBackups = (src: Source) => request<PhoneBackup[]>(src, 'GET', 'backups');
+export const downloadBackup = (src: Source, b: PhoneBackup) => download(src, `backups/${b.id}`, `nivela-respaldo-${isoDay(b.createdMs)}.zip`);
+export const downloadServerBackup = (src: Source) => download(src, 'admin/backup', `nivela-servidor-${isoDay(Date.now())}.db`);
+
+const isoDay = (ms: number) => new Date(ms).toLocaleDateString('sv-SE');
 
 /** Con el id puesto desde aquí, reintentar tras un corte no lo registra dos veces. */
 export const saveEvent = (src: Source, event: Omit<TreatmentEvent, 'enteredBy'>) =>
@@ -201,6 +217,8 @@ export interface MeshNode {
   lastRssi?: number;
   /** Hace cuánto oyó un sensor; `null` si nunca. Falta si el servidor es anterior a este dato. */
   sensorAgeSeconds?: number | null;
+  /** Hace cuánto oyó cualquier aparato Bluetooth. Solo lo dicen los ESP32. */
+  bluetoothAgeSeconds?: number;
   entriesRelayed?: number;
   sightingsCount?: number;
   /** Hace cuánto arrancó el nodo. */

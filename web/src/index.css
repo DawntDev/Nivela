@@ -377,6 +377,17 @@
   .btn-quiet:hover {
     filter: brightness(1.08);
   }
+  .advanced > summary::-webkit-details-marker {
+    display: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .advanced-arrow {
+      transition: rotate 200ms var(--ease-out);
+    }
+  }
+  .advanced[open] .advanced-arrow {
+    rotate: 90deg;
+  }
   .round-button {
     display: flex;
     align-items: center;

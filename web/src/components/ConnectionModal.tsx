@@ -1,7 +1,8 @@
-import { Check, Lock } from 'lucide-react';
+import { Check, ChevronRight, Lock } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { listShares, UnauthorizedError } from '../lib/nivela';
 import type { ConnectionConfig } from '../types';
+import { BackupPanel } from './BackupPanel';
 import { Dialog } from './Dialog';
 import { ForecastPanel } from './ForecastPanel';
 import { PairDevicePanel } from './PairDevicePanel';
@@ -26,6 +27,7 @@ export function ConnectionModal({ config, onClose, onSecret, personalForecast, o
   const [secret, setSecret] = useState('');
   const [secretError, setSecretError] = useState('');
   const [checking, setChecking] = useState(false);
+  const [advanced, setAdvanced] = useState(false);
 
   // Verifica si el secreto guardado sigue siendo válido; si no, pide uno solo arriba.
   useEffect(() => {
@@ -142,6 +144,16 @@ export function ConnectionModal({ config, onClose, onSecret, personalForecast, o
               </section>
             ))}
           <SensorsPanel source={config} />
+          {!config.shareToken && unlocked && (
+            <details className="advanced mt-10" onToggle={(e) => setAdvanced(e.currentTarget.open)}>
+              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-2xl text-[1.0625rem] font-semibold">
+                <ChevronRight aria-hidden="true" className="advanced-arrow h-5 w-5 shrink-0" />
+                Opciones avanzadas
+              </summary>
+              {/* La lista se pide al abrir, no cada vez que se entra a Configuración */}
+              {advanced && <BackupPanel source={config} onLocked={() => setUnlocked(false)} />}
+            </details>
+          )}
         </>
       )}
     </Dialog>

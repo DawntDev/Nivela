@@ -7,6 +7,11 @@ const HEARD_SECONDS = 180;
 
 export const hearsSensor = (node: MeshNode) => node.sensorAgeSeconds != null && node.sensorAgeSeconds <= HEARD_SECONDS;
 
+/** Con aparatos Bluetooth alrededor, dos minutos sin oír ninguno es que la escucha se paró. */
+const BLUETOOTH_SECONDS = 120;
+
+export const bluetoothStopped = (node: MeshNode) => (node.bluetoothAgeSeconds ?? 0) > BLUETOOTH_SECONDS;
+
 /** Recién encendido todavía no ha tenido tiempo de oír el sensor: no es un problema. */
 const justStarted = (node: MeshNode) => (node.uptimeSecs ?? 0) > 0 && node.uptimeSecs! <= HEARD_SECONDS;
 
@@ -17,7 +22,7 @@ export function resolveMeshStatus(node: MeshNode): MeshLedState {
   if (!online) return 'offline';
   if (ageSec > 45) return 'warning';
   if (hearsSensor(node)) return 'sending';
-  return node.sensorAgeSeconds === undefined || justStarted(node) ? 'online' : 'deaf';
+  return node.sensorAgeSeconds === undefined || (justStarted(node) && !bluetoothStopped(node)) ? 'online' : 'deaf';
 }
 
 export function meshStatusLabel(status: MeshLedState): string {
