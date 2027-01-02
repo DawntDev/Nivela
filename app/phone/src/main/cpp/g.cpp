@@ -1027,129 +1027,6 @@ static void savestate(libre2stream *sdata) {
     }
 }
 
-#ifdef LIBRE2_EU_INDEPENDENT
-#include <charconv>
-#include "libre2_imp/processing/nfc_processing.hpp"
-
-extern bool addStreamHistory(const jniHistory &, time_t, int, SensorGlucoseData &);
-
-namespace {
-namespace ar = libre2_processing;
-libre2stream *garminLibre2Stream(jlong ptr) {
-    auto *stream = reinterpret_cast<streamdata *>(ptr);
-    if (!stream || stream->libreversion != 2 || !stream->hist ||
-            stream->hist == Sensoren::isdeleted) return nullptr;
-    auto *libre = static_cast<libre2stream *>(stream);
-    return libre->good() ? libre : nullptr;
-}
-
-bool copyLibre2Address(const char *address, std::span<std::uint8_t, 6> out) {
-    if (!address || std::strlen(address) != 17) return false;
-    for (std::size_t i = 0; i < out.size(); ++i) {
-        unsigned byte;
-        const char *start = address + i * 3;
-        const auto [end, ec] = std::from_chars(start, start + 2, byte, 16);
-        if (ec != std::errc{} || end != start + 2 || (i < 5 && *end != ':')) return false;
-        out[i] = byte;
-    }
-    return true;
-}
-}
-#endif
-extern "C" JNIEXPORT jboolean JNICALL fromjava(hasIndependentLibre2)(JNIEnv *, jclass) {
-#ifdef LIBRE2_EU_INDEPENDENT
-    return JNI_TRUE;
-#else
-    return JNI_FALSE;
-#endif
-}
-
-static jbyteArray garminLibre2SetupFailed([[maybe_unused]] const char *reason) {
-    LOGGER("Libre 2 Kerfstok setup unavailable: %s\n", reason);
-    return nullptr;
-}
-extern "C" JNIEXPORT jbyteArray JNICALL fromjava(garminLibre2Setup)(
-        JNIEnv *env, jclass, jlong ptr, jint unit) {
-#ifdef LIBRE2_EU_INDEPENDENT
-    auto *libre = garminLibre2Stream(ptr);
-    if (!libre) return garminLibre2SetupFailed("missing sensor state");
-    if (libre->state->datpos(FAKE)) return garminLibre2SetupFailed("state needs a fresh sensor reading");
-    auto *hist = libre->hist;
-    const auto *last = hist->lastpoll();
-    const auto *mess = libre->state->get(MESS);
-    const auto generation = hist->getsensorgen();
-    if (!last || !mess || mess->size() != ar::state_size ||
-            (generation != 1 && generation != 2) || hist->streamingIsEnabled() != 1) {
-        return garminLibre2SetupFailed("sensor has no usable Bluetooth state");
-    }
-    const std::span<const std::uint8_t, ar::state_size> state{
-        reinterpret_cast<const std::uint8_t *>(mess->data()), ar::state_size};
-    if (!ar::valid_state(state)) return garminLibre2SetupFailed("calibration checksum or state format");
-    const auto config = ar::configuration_from_state(state);
-    const auto now = time(nullptr);
-    const auto start = basesecs + ar::read_state_u32(config.data());
-    const auto wear = ar::processing_wear_minutes(ar::read_state_u16(config.data() + 0x14));
-    if (now < start || now - start >= wear * 60 || !std::isfinite(ar::read_state_float(config.data() + 0x18c)) ||
-            ar::read_state_float(config.data() + 0x18c) == 0.f) {
-        return garminLibre2SetupFailed("invalid sensor timing or factory calibration");
-    }
-
-    // Version, generation, root slot, unit, MAC, UID, patch word, enable
-    // timestamp, next classic counter, Gen2 BLE provisioning, calibration.
-    std::array<std::uint8_t, 38 + ar::configuration_size> record{};
-    record[0] = 1;
-    record[1] = generation;
-    record[3] = unit == 1 ? 1 : 0;
-    if (!copyLibre2Address(hist->deviceaddress(), std::span(record).subspan<4, 6>())) {
-        return garminLibre2SetupFailed("missing Bluetooth address");
-    }
-    std::memcpy(record.data() + 10, libre->getident()->data(), 8);
-    if (generation == 1) {
-        const auto [enabled, patch] = hist->getbluedata();
-        const auto counter = hist->getinfo()->lockcount;
-        if (!patch || patch->size() != 6 || enabled < basesecs || counter >= 65535) {
-            return garminLibre2SetupFailed("invalid classic login state");
-        }
-        std::memcpy(record.data() + 18, patch->data() + 4, 2);
-        ar::write_processing_u32(record.data() + 20, enabled - basesecs);
-        ar::write_processing_u32(record.data() + 24, counter);
-    } else {
-        const auto auth = hist->getinfo()->getauth();
-        const unsigned slot = auth.size() == 12 ? ar::read_state_u16(auth.data() + 10) : 1;
-        if (slot < 1 || slot > 2 || std::ranges::all_of(auth.first(10), [](auto b) { return b == 0; })) {
-            return garminLibre2SetupFailed("invalid Gen2 login state");
-        }
-        record[2] = slot;
-        record[18] = ar::classic_payload_cipher(static_cast<uint8_t>(libre->getinfo()->data()[2]));
-        std::copy_n(auth.begin(), 10, record.begin() + 28);
-    }
-    std::copy(config.begin(), config.end(), record.begin() + 38);
-    if (!saveLibre2State(libre, libre->state, last->gettime())) return garminLibre2SetupFailed("could not save calibration");
-    auto result = env->NewByteArray(record.size());
-    if (result) {
-        env->SetByteArrayRegion(result, 0, record.size(), reinterpret_cast<const jbyte *>(record.data()));
-        LOGGER("Libre 2 Kerfstok setup ready: generation=%d bytes=%zu\n", generation, record.size());
-    }
-    return result;
-#else
-    return garminLibre2SetupFailed("native Libre 2 backend disabled");
-#endif
-}
-
-extern "C" JNIEXPORT jboolean JNICALL fromjava(garminLibre2Counter)(
-        JNIEnv *env, jclass cls, jstring serial, jint nextCounter) {
-#ifdef LIBRE2_EU_INDEPENDENT
-    if (!serial || env->GetStringUTFLength(serial) != 11 || nextCounter < 0 || nextCounter > 65535) return JNI_FALSE;
-    if (nextCounter == 0) return JNI_TRUE;
-    auto *hist = reinterpret_cast<SensorGlucoseData *>(fromjava(str2sensorptr)(env, cls, serial));
-    if (!hist || hist == Sensoren::isdeleted || !hist->isLibre() || hist->isLibre3() ||
-            hist->getsensorgen() != 1) return JNI_FALSE;
-    hist->setlock(std::max(hist->getinfo()->lockcount, static_cast<uint32_t>(nextCounter)));
-    return JNI_TRUE;
-#else
-    return JNI_FALSE;
-#endif
-}
 */
 static jlong getalarmonly(const uint32_t mgL,float drate,const SensorGlucoseData *hist) {
     const int glucoselowestmgL=hist->getminmgdL()*10;
@@ -1273,16 +1150,9 @@ jlong glucoseback(uint32_t nu,uint32_t glval,float drate,SensorGlucoseData *hist
         settings->data()->lossSignalOff=false;
         return res;
         }
-
-
-        extern void wakeuploader();
-
-
-extern void wakestreamuploader();
 extern void wakelibrecurrent() ;
 void wakewithcurrent() {
     wakeclarity();
-    wakestreamuploader();
 #if !defined(WEAROS) && !defined(TESTMENU)
     if(settings->data()->LibreCurrentOnly) {
         LOGAR("wakelibrecurrent()");
@@ -1355,44 +1225,6 @@ extern "C" JNIEXPORT jlong JNICALL   fromjava(processTooth)(JNIEnv *envin, jclas
     return 0LL;
     }
 
-/*
-extern "C" JNIEXPORT jlong JNICALL fromjava(garminLibre2Frame)(
-        JNIEnv *env, jclass, jlong ptr, jbyteArray bytes, jint stamp) {
-#ifdef LIBRE2_EU_INDEPENDENT
-    auto *libre = garminLibre2Stream(ptr);
-    if (!libre) return -1;
-    const auto now = time(nullptr);
-    if (!bytes || env->GetArrayLength(bytes) != 46 || stamp <= basesecs || stamp > now + 60) return 1;
-    auto *frame = fromjbyteArray(env, bytes);
-    const auto releaseFrame = destruct([frame] { data_t::deleteex(frame); });
-    const auto *data = reinterpret_cast<const uint8_t *>(frame->data());
-    const int minute = ar::read_state_u16(data + 42);
-    auto *hist = libre->hist;
-    if (const auto *last = hist->lastpoll(); last && minute <= last->getid()) return 1;
-    auto next = std::make_unique<scanstate>(defaultscanstate);
-    std::unique_ptr<AlgorithmResults> result(libre2_imp::stream(libre->getident(), libre->getinfo(),
-        frame, libre->state, next.get(), stamp - basesecs, libre->startsincebase, true));
-    if (!result) return 1;
-    if (!saveLibre2State(libre, next.get(), stamp)) return -1;
-    libre->setstate(next.release());
-    const auto &glucose = result->currentglucose();
-    const auto mg = glucose.getValue();
-    const auto rate = glucose.rate();
-    if (glucose.getQuality() || !mg || !hist->savepoll(stamp, minute, mg, glucose.trend(), rate)) return 1;
-    if (streamHistory()) {
-        addStreamHistory(result->history(), stamp, minute, *hist);
-    }
-    backup->wakebackup(wakestream);
-    wakewithcurrent();
-    // Older returned samples fill history without replaying phone alarms.
-    if (now - stamp >= 180) return 1;
-    hist->sensorerror = false;
-    return glucoseback(stamp, mg, rate, hist);
-#else
-    return -1;
-#endif
-}
-*/
 
     /*
 extern "C" JNIEXPORT void JNICALL   fromjava(backupstream)(JNIEnv *envin, jclass cl,jlong dataptr) {

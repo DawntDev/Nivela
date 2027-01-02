@@ -612,7 +612,6 @@ implementation "androidx.appcompat:appcompat:1.6.1"
     testMobileImplementation platform('androidx.compose:compose-bom:2025.07.00')
     testMobileImplementation 'androidx.compose.ui:ui-test-junit4'
 //  mobileImplementation files('/n/ojka/Downloads/ciq-companion-app-sdk-2.0.3.aar');
-  mobileImplementation 'com.garmin.connectiq:ciq-companion-app-sdk:2.4.0@aar'
 
     compileOnly 'com.google.android.wearable:wearable:2.9.0'
     implementation "com.google.android.gms:play-services-wearable:$GMSWEAR"

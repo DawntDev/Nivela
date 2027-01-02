@@ -59,7 +59,6 @@ import java.util.Locale;
 import android.widget.Toast;
 
 
-import tk.glucodata.nums.AllData;
 import tk.glucodata.nums.numio;
 
 import static android.view.View.GONE;
@@ -618,16 +617,7 @@ void deletedialog(View v,int[] mealptr) {
                  mealptr[0]=0;
             if(currentnum!=0) {
                 if(currentnum!=numio.newhit) {
-                    int index=Natives.gethitindex(currentnum);
-                    int waslast= numio.getlastnum(index);
-                    int pos=Natives.hitremove(currentnum);
-                    int last=numio.getlastnum(index);
-                    if(!isWearable) {
-                        AllData alldata=((Applic) ((Activity) v.getContext()).getApplication()).numdata;
-                        alldata.deletelast(index,last,waslast);
-                        if(pos<last)
-                             alldata.changedback(index);
-                        }
+                    Natives.hitremove(currentnum);
                         Natives.freehitptr(currentnum);
                       ((Applic) ((Activity) v.getContext()).getApplication()). redraw();
                       }
@@ -760,11 +750,6 @@ private boolean saveamount(Activity activity,TextView timeview,TextView value,in
             dat= cal.getTimeInMillis();
             } */
         Natives.hitchange(currentnum,dat/1000L,val,labelsel,mealptr);
-        int index=Natives.gethitindex(currentnum);
-        if(!isWearable) {
-            tk.glucodata.nums.AllData  alldata=Applic.app.numdata;
-            alldata.changedback(index);
-            }
         Natives.freehitptr(currentnum);
         }
 
@@ -782,10 +767,6 @@ private boolean saveamount(Activity activity,TextView timeview,TextView value,in
         dat= cal.getTimeInMillis(); */
         final int index=1;
         Natives.saveNum(numio.numptrs[index],dat/1000,val,labelsel,mealptr);
-        if(!isWearable) {
-           tk.glucodata.nums.AllData  alldata=Applic.app.numdata;
-            alldata.changedback(index);
-            }
         }
 
     currentnum=0L;

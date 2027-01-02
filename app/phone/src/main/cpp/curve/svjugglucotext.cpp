@@ -95,9 +95,7 @@ jugglucotext svtext {
 #endif //INJUGGLUCO
 		"Statistik",
 #ifdef INJUGGLUCO
-		"Tal",
-		"Flytande"
-		},
+		"Tal"},
 
 	.menustr2= {
     "System UI",

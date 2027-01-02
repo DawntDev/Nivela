@@ -75,10 +75,8 @@ LabelsClass(MainActivity context ) {
     activity=context;
     }
 
-boolean garminwatch=Natives.gethasgarmin();;
 ArrayList<String > labels;
     EditText label;
-EditText labelprec;
 EditText labelweight;
 Button delete=null;
    int labelpos=-1;
@@ -92,16 +90,6 @@ void mkchangelabel(MainActivity context,Runnable onsave,View parent) {
 
         label.setImeOptions(editoptions);
         label.setMinEms(7);
-    View[] precview=null;
-        if(garminwatch) {
-            TextView prectext = new TextView(context);
-            prectext.setText(R.string.roundto);
-            labelprec = new EditText(context);
-            labelprec.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
-            labelprec.setMinEms(3);
-         labelprec.setImeOptions(editoptions);
-         precview=new View[]{prectext,labelprec};
-            }
         TextView weighttext = new TextView(context);
         weighttext.setText(R.string.weight);
         labelweight = new EditText(context);
@@ -117,7 +105,7 @@ void mkchangelabel(MainActivity context,Runnable onsave,View parent) {
         context.doonback();
         });
         Button save=new Button(context);
-    View [][] views= garminwatch?(new View[][]{new View[]{labeltext,label}, precview,  new View[]{weighttext, labelweight} ,new View[]{help,cancel,save}}):(new View[][]{new View[]{labeltext,label},  new View[]{weighttext, labelweight} ,new View[]{help,cancel,save}});
+    View [][] views= new View[][]{new View[]{labeltext,label},  new View[]{weighttext, labelweight} ,new View[]{help,cancel,save}};
 
         var editlabel = new Layout(context,
                 (l, w, h) -> {
@@ -136,14 +124,13 @@ void mkchangelabel(MainActivity context,Runnable onsave,View parent) {
     else {
         save.setText(R.string.save);
         save.setOnClickListener(v-> {
-            float pr=garminwatch?edit2float(labelprec):0;
             float wei=edit2float(labelweight);
             String name=label.getText().toString();
             int pos=(labelpos>=0) ? labelpos:labels.size()-1;
             if(wei>0.0)  {
                   Toast.makeText(context,String.format(Applic.usedlocale,context.getString(R.string.usedweight),wei), Toast.LENGTH_LONG).show();
                 }
-            if(!Natives.setlabel(pos,name,pr,wei)) {
+            if(!Natives.setlabel(pos,name,0,wei)) {
                 Applic.argToaster(context, name+context.getString(R.string.toolarg), Toast.LENGTH_SHORT);
                 return;
                 }
@@ -306,10 +293,8 @@ void    mklabellayout(View parent ) {
     Runnable closerun=()-> {
         parent.setVisibility(VISIBLE);
          tk.glucodata.help.hidekeyboard(activity) ;
-        Applic app=(tk.glucodata.Applic )context.getApplication();
         if(Natives.shouldsendlabels())  {
             Applic.wakemirrors();
-            app.sendlabels();
         }
         /*
         if(app.curve!=null&&app.curve.search!=null) {

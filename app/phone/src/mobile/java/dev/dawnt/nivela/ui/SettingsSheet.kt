@@ -506,12 +506,6 @@ private fun Advanced(settings: Settings, nav: Nav, actions: NivelaActions, found
             Divider()
             OpenRow(R.drawable.nivela_ic_download, stringResource(R.string.nivela_backup), stringResource(R.string.nivela_backup_note), { nav.show(Sheet.Backup) }, tint = colors.muted)
         }
-        if (Setting.Compat in found) {
-            Divider()
-            SettingRow(R.drawable.nivela_ic_link, stringResource(R.string.nivela_compat), stringResource(R.string.nivela_compat_note), tint = colors.muted) {
-                SmallButton(openText, { actions.open(Screen.Compat) })
-            }
-        }
         if (Setting.Clarity in found) {
             Divider()
             OpenRow(R.drawable.nivela_ic_share, stringResource(R.string.nivela_clarity), stringResource(R.string.nivela_clarity_note), { nav.show(Sheet.Clarity) }, tint = colors.muted)

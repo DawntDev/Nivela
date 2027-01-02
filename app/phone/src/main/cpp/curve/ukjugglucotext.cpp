@@ -103,9 +103,7 @@ jugglucotext uktext {
 #endif //INJUGGLUCO
 		"Статистика",
 #ifdef INJUGGLUCO
-		"Говорити",
-		"Плавати"
-		},
+		"Говорити"},
 
 	.menustr2= {"System UI",
 	    "Скани",

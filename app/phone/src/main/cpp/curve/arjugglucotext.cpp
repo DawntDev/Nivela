@@ -130,9 +130,7 @@ const jugglucotext artext {
 #endif //INJUGGLUCO
 		RTL(u8"الإحصاءات"),
 #ifdef INJUGGLUCO
-		RTL(u8"نطق"),
-		RTL(u8"عائم")
-		},
+		RTL(u8"نطق")},
 
 	.menustr2= {RTL(u8"واجهة النظام"),
 	RTL(u8"القراءات"),

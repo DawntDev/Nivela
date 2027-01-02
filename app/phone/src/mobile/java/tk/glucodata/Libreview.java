@@ -59,7 +59,7 @@ import androidx.annotation.Keep;
 import tk.glucodata.settings.LibreNumbers;
 
 import static tk.glucodata.Log.doLog;
-import static tk.glucodata.NightPost.readJSONObject;
+import static tk.glucodata.HttpReply.readJSONObject;
 import static android.view.View.GONE;
 import static android.view.View.INVISIBLE;
 import static android.view.View.VISIBLE;
@@ -89,9 +89,9 @@ import static tk.glucodata.settings.Settings.removeContentView;
 import static tk.glucodata.util.getbutton;
 import static tk.glucodata.util.getcheckbox;
 import static tk.glucodata.util.getlabel;
-import static tk.glucodata.NightPost.getstring;
-import static tk.glucodata.NightPost.nothing;
-import static tk.glucodata.NightPost.success;
+import static tk.glucodata.HttpReply.getstring;
+import static tk.glucodata.HttpReply.nothing;
+import static tk.glucodata.HttpReply.success;
 import static tk.glucodata.util.getlocale;
 
 public class Libreview  {

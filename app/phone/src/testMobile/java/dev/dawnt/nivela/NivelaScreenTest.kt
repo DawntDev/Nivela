@@ -379,10 +379,10 @@ class NivelaScreenTest {
         openSettings()
         rule.onAllNodesWithText("Nightscout", substring = true, ignoreCase = true).assertCountEquals(0)
         scrollAndTap(R.string.nivela_advanced)
-        rule.onNodeWithText(text(R.string.nivela_compat)).assertExists()
+        rule.onNodeWithText(text(R.string.nivela_classic)).assertExists()
         rule.onAllNodesWithText(text(R.string.nivela_open)).onFirst().performScrollTo().performClick()
         settle()
-        assertEquals(listOf(Screen.Compat), opened)
+        assertEquals(listOf(Screen.Classic), opened)
     }
 
     @Test

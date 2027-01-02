@@ -23,7 +23,7 @@ import static java.net.HttpURLConnection.HTTP_OK;
 
 import static tk.glucodata.Log.doLog;
 import static tk.glucodata.Log.stackline;
-import static tk.glucodata.NightPost.readJSONObject;
+import static tk.glucodata.HttpReply.readJSONObject;
 
 import java.io.BufferedOutputStream;
 import java.io.OutputStream;
@@ -32,7 +32,7 @@ import java.net.URL;
 import java.util.TimeZone;
 import org.json.JSONException;
 import org.json.JSONObject;
-import static tk.glucodata.NightPost.nothing;
+import static tk.glucodata.HttpReply.nothing;
 
 import android.os.Build;
 

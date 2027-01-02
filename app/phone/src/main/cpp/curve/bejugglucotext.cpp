@@ -103,9 +103,7 @@ jugglucotext betext {
 
 		"Статыстыка",
 #ifdef INJUGGLUCO
-		"Размаўляць",
-		"Парыць"
-		},
+		"Размаўляць"},
 	.menustr2= {"System UI",
 	    "Сканы",
 	    "Паток",

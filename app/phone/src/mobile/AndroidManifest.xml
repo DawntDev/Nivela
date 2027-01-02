@@ -31,19 +31,6 @@
     <package android:name="com.google.android.apps.healthdata" />
 </queries>
 
-    <queries>
-        <intent>
-            <action android:name="com.librelink.app.ThirdPartyIntegration.GLUCOSE_READING" />
-        </intent>
-    </queries>
-    <queries>
-        <intent>
-            <action android:name="com.librelink.app.ThirdPartyIntegration.SENSOR_ACTIVATE" />
-        </intent>
-    </queries>
-    <queries>
-        <package android:name="com.garmin.android.apps.connectmobile" />
-    </queries>
 
 
     <supports-screens
@@ -66,18 +53,6 @@
         android:theme="@style/AppTheme.Base"
         tools:replace="android:icon,android:label">
         <service android:name=".ActivityImportJob" android:exported="true" android:permission="android.permission.BIND_JOB_SERVICE" />
-
-        <receiver
-            android:name=".GlucoseWidget"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/glucose_widget_info" />
-        </receiver>
 
         <!--    android:screenOrientation="reverseLandscape" -->
         <activity

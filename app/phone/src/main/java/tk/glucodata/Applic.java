@@ -79,9 +79,7 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
-import tk.glucodata.nums.AllData;
 import tk.glucodata.nums.numio;
-import tk.glucodata.settings.Broadcasts;
 //import static tk.glucodata.MessageSender.messagesender;
 
 public class Applic extends Application {
@@ -123,7 +121,6 @@ final private static String LOG_ID="Applic";
 public  ArrayList<String> getlabels() {
         return  Natives.getLabels();
     }
-public tk.glucodata.nums.AllData numdata=null;
 public GlucoseCurve curve=null;
     public static int unit=0;
 public void redraw() {
@@ -210,9 +207,6 @@ public Applic() {
     mintimefilter.addAction(Intent.ACTION_TIME_TICK);
     mHandler = new Handler(Looper.getMainLooper());
     uiThreadId=Thread.currentThread().getId();
-    if(!isWearable) {
-        numdata=new AllData();
-        }
     }
 public void setunit(int unit)  {
      if(Applic.unit!=unit)
@@ -220,17 +214,6 @@ public void setunit(int unit)  {
     Natives.setunit(unit);
     Applic.unit=unit;
     Notify.mkunitstr(app,unit);
-    // Kerfstok and the Libre3/Kerfstok superset share the GLUNITS protocol.
-    // This also updates a direct-Libre3 watch when no phone glucose packets are
-    // currently being sent (those packets normally carry the unit themselves).
-    if(!isWearable && numdata!=null && Natives.gethasgarmin())
-        numdata.sendunits(unit);
-    }
-public void sendlabels() {
-    if(!isWearable) {
-        if(Natives.gethasgarmin())
-            numdata.sendlabels();
-        }
     }
 void setcurve(GlucoseCurve curve) {
     this.curve=curve;
@@ -301,11 +284,6 @@ static public void sethour24(boolean val) {
 @Override
 public void onTerminate () {
     super.onTerminate();
-    if(!isWearable) {
-        if (numdata != null) {
-            numdata.onCleared();
-        }
-    }
 }
 
 private static final String[] scanpermissions=( (Build.VERSION.SDK_INT >= 31)? (new String[]{Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_ADVERTISE, Manifest.permission.BLUETOOTH_CONNECT}):((Build.VERSION.SDK_INT >= 29)?new String[]{Manifest.permission.ACCESS_COARSE_LOCATION,Manifest.permission.ACCESS_FINE_LOCATION}:new String[]{Manifest.permission.ACCESS_COARSE_LOCATION,Manifest.permission.ACCESS_FINE_LOCATION}));
@@ -513,10 +491,6 @@ void initbluetooth(boolean usebluetooth,Context context,boolean frommain) {
         }
     usingbluetooth=usebluetooth;
     if(doLog) {Log.i(LOG_ID,"initbluetooth "+usebluetooth);};
-    if(!isWearable) {
-         if(Natives.getusegarmin()&&numdata.devices==null)
-              numdata.initIQ(context);
-        }
     
     if(!keeprunning.started) {
         MainActivity act= frommain?((MainActivity)context):getActivity();
@@ -678,7 +652,7 @@ private void initializeNet() {
           }
         else 
            MessageSender.sendnetinfo();
-    initbroadcasts();
+    initdisplay();
   }
 
 
@@ -699,9 +673,6 @@ void domintime() {
         if((curve.render.stepresult & STEPBACK) == 0) {
             {if(doLog) {Log.i(LOG_ID,"requestRender()");};};
             curve.requestRender();
-            if (!isWearable) {
-                numdata.sendmessages();
-            }
         }
     }
 }
@@ -751,7 +722,7 @@ boolean initproc() {
        // initializeNet();
         NumAlarm.handlealarm(this);
         Maintenance.setMaintenancealarm(this);
-       // initbroadcasts();
+       // initdisplay();
         initproccalled=true;
         Specific.start(this);
         if(isWearable) {
@@ -850,13 +821,11 @@ boolean needsnatives() {
      if(headfontsize<=1.0||Float.isNaN(headfontsize)||Float.isInfinite(headfontsize)) {
          headfontsize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 112, metrics);
         }
-     Notify.glucosesize= headfontsize*.35f;
-     if(doLog) {Log.i(LOG_ID,"headfontsize="+headfontsize+" glucosesize="+Notify.glucosesize);};;
+     if(doLog) {Log.i(LOG_ID,"headfontsize="+headfontsize);};;
      smallfontsize = res.getDimension(R.dimen.abc_text_size_small_material);
      largefontsize = res.getDimension(R.dimen.abc_text_size_large_material);
      mediumfontsize = res.getDimension(R.dimen.abc_text_size_medium_material);
 //     Natives.setfontsize(smallfontsize, menufontsize, GlucoseCurve.metrics.density, headfontsize);
-      Notify.mkpaint();
      return ret;
      }
    /*
@@ -949,36 +918,20 @@ static public void resetWearOS() {
     MessageSender.reinit();
     wakemirrors();
     }
-private static    void initbroadcasts() {
+private static    void initdisplay() {
 if(isWearable) {
     Specific.setclose(!Natives.getdontuseclose());
     }
 
-    Floating.init(); 
    final var initversion=Natives.getinitVersion();
     if(initversion<39) {
           if(initversion<29) {
-             if(initversion<22) {
-                if(initversion<14) {
-                   if(initversion<13) {
-                      Broadcasts.updateall();
-                      }
-                   if(Notify.arrowNotify!=null)
-                      Natives.setfloatingFontsize((int) Notify.glucosesize);
-                   Natives.setfloatingbackground(WHITE);
-                    Natives.setfloatingforeground(BLACK);
-                   }
-                }
              sethour24(DateFormat.is24HourFormat(app));
              }
           Natives.setinitVersion(39);
           }
 
    setjavahour24(Natives.gethour24());
-    XInfuus.setlibrenames();
-   EverSense.setreceivers();
-    JugglucoSend.setreceivers();
-    SendLikexDrip.setreceivers();
         }
 
 static public  boolean    talkbackrunning=false;
@@ -1025,19 +978,6 @@ static void setinittext(String str) {
 static void rminitlayout() {
      Specific.rmlayout();
     }
-@Keep
-static void toGarmin(int base) {
-   if(!isWearable) { 
-        app.numdata.changedback(base);
-        }
-    }
-@Keep
-static void Garmindeletelast(int base,int pos,int end ) {
-       if(!isWearable) { 
-            app.numdata.deletelast(base,pos,end);
-            app.numdata.changedback(base);
-          }
-        }
 static public void startMain() {
     final var act=MainActivity.thisone;
     final var intent=new Intent(Applic.app,MainActivity.class);

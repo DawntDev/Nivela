@@ -32,7 +32,6 @@
 #include "streamdata.hpp"
 #include "datbackup.hpp"
 #include "inout.hpp"
-#include "EverSense.hpp"
 #include "deviceaddress.hpp"
 #include <jni.h>
 

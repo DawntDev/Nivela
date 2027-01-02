@@ -725,17 +725,6 @@ protected boolean canConnectSensor() {
 public synchronized long resetdataptr() {
     return super.resetdataptr();
 }
-/*
-synchronized byte[] garminSetup() {
-    return Natives.garminLibre2Setup(dataptr, Natives.getunit());
-}
-
-synchronized long garminFrame(byte[] frame, int seconds) {
-    long result = Natives.garminLibre2Frame(dataptr, frame, seconds);
-    if (result > 1) handleGlucoseResult(result, seconds * 1000L);
-    return result;
-}
-*/
 @Override
 public UUID getService() {
    return mADCCustomServiceUUID;

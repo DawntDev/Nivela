@@ -125,9 +125,7 @@ const jugglucotext engtext {
 #endif //INJUGGLUCO
 		"Statistics",
 #ifdef INJUGGLUCO
-		"Talk",
-		"Float"
-		},
+		"Talk"},
 	.menustr2= {"System UI",
 	"Scans",
 	"Stream",

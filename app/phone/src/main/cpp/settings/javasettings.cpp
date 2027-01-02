@@ -1112,11 +1112,9 @@ extern "C" JNIEXPORT jstring  JNICALL   fromjava(getnewYuApiKey)(JNIEnv *env, jc
 #endif
 
 extern void startthreads() ;
-extern bool inituploader(JNIEnv *env);
  
 extern "C" JNIEXPORT void  JNICALL   fromjava(startthreads)(JNIEnv *env, jclass cl) {
     startthreads();
-    inituploader(env);
     }
 
 extern int startmeals() ;
@@ -1469,49 +1467,6 @@ extern "C" JNIEXPORT jint  JNICALL   fromjava(gethttpport)(JNIEnv *env, jclass c
     return settings->data()->httpport;
     }
 
-extern "C" JNIEXPORT jboolean  JNICALL   fromjava(getuseuploader)(JNIEnv *env, jclass cl) {
-    return settings->data()->nightuploadon;
-    }
-extern "C" JNIEXPORT jstring  JNICALL   fromjava(getnightuploadurl)(JNIEnv *env, jclass cl) {
-    return env->NewStringUTF(settings->data()->nightuploadname);
-    }
-extern "C" JNIEXPORT jstring  JNICALL   fromjava(getnightuploadsecret)(JNIEnv *env, jclass cl) {
-    return myNewStringUTF(env,settings->data()->nightuploadsecret);
-    }
-    extern    void enduploaderthread();
-extern "C" JNIEXPORT void  JNICALL   fromjava(setNightUploader)(JNIEnv *env, jclass cl,jstring jurl,jstring jsecret,jboolean active,jboolean v3) {
-    settings->data()->nightscoutV3=v3;
-    if(jurl!=nullptr) {
-        int maxurllen=sizeof(settings->data()->nightuploadname)-1;
-        char *name=settings->data()->nightuploadname;
-        jint jlen = env->GetStringLength(jurl);
-        if(jlen>=maxurllen)
-            jlen=maxurllen;
-        env->GetStringUTFRegion(jurl, 0,jlen, name);
-        int len=env->GetStringUTFLength(jurl);
-        if(len>=maxurllen)
-            len=maxurllen;
-        name[len]='\0';
-        settings->data()->nightuploadnamelen=len;
-        }
-    if(jsecret!=nullptr) {
-        int maxsecretlen=sizeof(settings->data()->nightuploadsecret)-1;
-        char *name=settings->data()->nightuploadsecret;
-        jint jlen = env->GetStringLength(jsecret);
-        if(jlen>=maxsecretlen)
-            jlen=maxsecretlen;
-        env->GetStringUTFRegion(jsecret, 0,jlen, name);
-        int len=env->GetStringUTFLength(jsecret);
-        if(len>=maxsecretlen)
-            len=maxsecretlen;
-        name[len]='\0';
-        }
-    settings->data()->nightuploadon=active;
-    if(active)
-        inituploader(env);
-    else
-         enduploaderthread();
-     }
 extern "C" JNIEXPORT void  JNICALL   fromjava(setAndroid13)(JNIEnv *env, jclass cl,jboolean val) {
     settings->data()->android13=val;
     }
@@ -1593,7 +1548,6 @@ struct dose_t {
 
 #include "nums/numdata.hpp"
 extern void    setnumchanged(uint32_t tim);
-extern void toGarmin(int base);
 int savedoses(NovoPen *pen,uint32_t reftime,uint8_t *bytes,int len) {
     int type=pen->type;
     auto lasttime=pen->lasttime;
@@ -1692,7 +1646,6 @@ extern "C" JNIEXPORT jint  JNICALL   fromjava(savenovopen)(JNIEnv *env, jclass c
     if(setlast)
         pen->lasttime=time(nullptr);
     }
-    toGarmin(0);
     return ret;
     }
 extern "C" JNIEXPORT void  JNICALL   fromjava(setnovopenttimeandtype)(JNIEnv *env, jclass cl,jlong time,jint type,jstring jserial) {

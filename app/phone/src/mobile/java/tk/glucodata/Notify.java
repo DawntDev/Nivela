@@ -77,14 +77,6 @@ public static void mkDateformat() {
     timef=DateFormat.getTimeInstance(DateFormat.SHORT);
     }
 
-/* Used by the widget and the floating glucose */
-@ColorInt public static int foregroundcolor=BLACK;
-static public float glucosesize=117.6f;
-static RemoteGlucose arrowNotify;
-static void mkpaint() {
-    final var metrics=Applic.app.getResources().getDisplayMetrics();
-    arrowNotify=new RemoteGlucose(glucosesize,Math.min(metrics.widthPixels,metrics.heightPixels),0.12f,0,false);
-    }
 static public String alarmtext(int kind) {
     return Applic.getContext().getString(R.string.nothing);
     }
@@ -101,7 +93,6 @@ private Notify(Context cont) {
     mkunitstr(cont,Natives.getunit());
     notificationManager=(NotificationManager)Applic.app.getSystemService(NOTIFICATION_SERVICE);
     createNotificationChannels(Applic.app);
-    mkpaint();
     }
 
 private void createNotificationChannels(Context context) {
@@ -191,7 +182,6 @@ private Notification servicenotification() {
     }
 
 static final String fromnotification="FromNotification";
-final static int stopalarmrequest=8;
 final static int penmutable=Build.VERSION.SDK_INT>=Build.VERSION_CODES.M?PendingIntent.FLAG_IMMUTABLE:0;
 
 @SuppressWarnings("deprecation")
@@ -334,8 +324,6 @@ static public void stopalarmnotsend(boolean send) {
         }
     final var runner=runstopalarm;
     if(runner!=null) {
-        if(send)
-            Applic.app.numdata.stopalarm();
         runner.run();
         }
     }

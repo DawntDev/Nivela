@@ -123,9 +123,7 @@ jugglucotext trtext {
 #endif //INJUGGLUCO
                 "İstatistikler",
 #ifdef INJUGGLUCO
-                "Seslendirme",
-"Yüzen Glikoz"
-                },
+                "Seslendirme"},
         .menustr2= {"Sistem Arayüzü",
         "Taramalar",
         "Akış",

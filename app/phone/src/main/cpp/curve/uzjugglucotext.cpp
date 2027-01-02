@@ -123,9 +123,7 @@ const jugglucotext uztext {
 #endif //INJUGGLUCO
 		"Statistika",
 #ifdef INJUGGLUCO
-		"Gapirish",
-		"Suzuvchi"
-		},
+		"Gapirish"},
 	.menustr2= {"Tizim UI",
 	"Skanlar",
 	"Oqim",

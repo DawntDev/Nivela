@@ -1714,7 +1714,6 @@ template <typename  TI,typename TE> void    JCurve::textbox(NVGcontext* avg,cons
     }
 
 
-#include "EverSense.hpp"
 extern    bool hasnotiset();
 void     processglucosevalue(int sendindex,int newstart) {
     if(settings) {
@@ -1726,11 +1725,7 @@ void     processglucosevalue(int sendindex,int newstart) {
                hist->backstream(newstart);
                if(newstart<=hist->previousstream) {
                    hist->previousstream=newstart;
-                   sendEverSenseold(hist,5/hist->getminstreaminterval());
                    return;
-                   }
-               if(hist->previousstream==-1) {
-                   sendEverSenseold(hist,5/hist->getminstreaminterval());
                    }
                 hist->previousstream=newstart;
                 }
@@ -2090,14 +2085,12 @@ int getmenulen(const int menu) {
     return len;    
     }
 
-void setfloatptr() {
-    }
 #else
 int menus=0;
 const int *menuopt0[]={&menus,nullptr,nullptr,nullptr,nullptr,nullptr,nullptr};
 
 
-const int *menuopt0b[]={nullptr,nullptr,nullptr,nullptr,nullptr,nullptr,nullptr};
+const int *menuopt0b[]={nullptr,nullptr,nullptr,nullptr,nullptr,nullptr};
 const int *menuopt1[]={&showui,&appcurve.showscans,&appcurve.showstream,&appcurve.showhistories,&appcurve.shownumbers,&appcurve.showmeals,&appcurve.invertcolors};
 const int **optionsmenu[]={menuopt0,menuopt0b,menuopt1,nullptr};
 const int *premenuopt1[]={nullptr,&appcurve.showcalibratedscans,&appcurve.showcalibratedstream,&appcurve.showcalibratedhistories,nullptr,nullptr,nullptr};
@@ -2109,9 +2102,6 @@ int getmenulen(const int menu) {
     if(!menu&&!alarmongoing)
         return len-1;
     return len;    
-    }
-void setfloatptr() {
-    menuopt0b[6]=&settings->data()->floatglucose;
     }
 
 //void setnewamount() { }

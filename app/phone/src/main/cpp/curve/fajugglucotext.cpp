@@ -82,7 +82,7 @@ const jugglucotext fatext {
 #endif
  RTL("آمار"),
 #ifdef INJUGGLUCO
- RTL("گفتار"), RTL("نمایش شناور")},
+ RTL("گفتار")},
  .menustr2={RTL("رابط سیستم"), RTL("اسکن‌ها"), RTL("داده‌های پیوسته"), RTL("تاریخچه"),
  RTL("مقدارها"), RTL("وعده‌های غذایی"), RTL("حالت تیره")},
  .menustr3={hourminstr, RTL("جست‌وجو"), RTL("تاریخ"), RTL("روز قبل"),

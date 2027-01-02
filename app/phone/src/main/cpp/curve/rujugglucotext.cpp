@@ -132,9 +132,7 @@ jugglucotext rutext {
 #endif //INJUGGLUCO
 		"Статистика",
 #ifdef INJUGGLUCO
-		"Озвучка",
-		"Плав. глюк."
-		},
+		"Озвучка"},
 	.menustr2= {"System UI",
 	"Сканы",
 	"Поток",

@@ -128,9 +128,7 @@ const jugglucotext hitext {
 #endif //INJUGGLUCO
 		"आंकड़े",
 #ifdef INJUGGLUCO
-		"बोलें",
-		"फ्लोट"
-		},
+		"बोलें"},
 	.menustr2= {"सिस्टम UI",
 	"स्कैन",
 	"स्ट्रीम",

@@ -41,8 +41,6 @@ public class LabelListHolder extends RecyclerView.ViewHolder {
 
 		set.mkchangelabel((MainActivity) v.getContext(),onsave,parent); //USE
 		set.label.setText(set.labels.get(pos));
-		if(set.garminwatch)
-			set.labelprec.setText(float2string(Natives.getprec(pos)));
 		set.labelweight.setText(float2string(Natives.getweight(pos)));
 		   set.labelpos=pos;
 		});

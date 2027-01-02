@@ -13,7 +13,6 @@
 #include "streamdata.hpp"
 #include "datbackup.hpp"
 #include "inout.hpp"
-#include "EverSense.hpp"
 
 #ifndef NOLOG
 extern void logbytes(std::string_view text,const uint8_t *value,int vallen) ;
@@ -175,9 +174,6 @@ jlong     SiContext::handleOneGlucose(SensorGlucoseData *sens,int sensorindex,ui
                              extern void wakewithcurrent();
                              wakewithcurrent();
 
-            #ifdef OLDEVERSENSE
-                              sendEverSenseold(sens,5);
-            #endif
                                return res;
                                }
                           else {

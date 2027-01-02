@@ -123,9 +123,7 @@ detext.newamount,
 #endif //INJUGGLUCO
 "Statistiken",
 #ifdef INJUGGLUCO
-"Sprechen",
-"Schweben"
-},
+"Sprechen"},
 .menustr2={"System UI","Scans","Stream","History","Mengen","Mahlzeiten","Dunkelmodus"},
 .menustr3= {hourminstr,"Suche", "Datum", "Vortag", "Tag später", "Woche zurück", "Woche später"},
 

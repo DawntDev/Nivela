@@ -127,9 +127,7 @@ const jugglucotext estext {
 #endif //INJUGGLUCO
 		"Estadísticas",
 #ifdef INJUGGLUCO
-		"Hablar",
-		"Flotante"
-		},
+		"Hablar"},
 	.menustr2= {"Interfaz sist.",
 	"Escaneos",
 	"Flujo",

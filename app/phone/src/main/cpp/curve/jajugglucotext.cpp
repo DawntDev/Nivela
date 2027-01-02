@@ -132,9 +132,7 @@ const jugglucotext jatext {
 #endif //INJUGGLUCO
 		"統計",
 #ifdef INJUGGLUCO
-		"音声",
-		"フロート"
-		},
+		"音声"},
 	.menustr2= {"システムUI",
 	"スキャン",
 	"ストリーム",

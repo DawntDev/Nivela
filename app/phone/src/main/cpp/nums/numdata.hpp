@@ -58,7 +58,6 @@ class Numdata;
 extern void removeCalibration(const Num *num);
 extern void addCalibration(uint32_t time,int  type, Num *num,const Numdata*);
 extern void changeCalibration(uint32_t oldtime,bool oldexclude,uint32_t time,int  type, Num *num,const Numdata*);
-extern   void Garmindeletelast(int base,int pos,int end );
 typedef std::conditional<sizeof(long long) == sizeof(int64_t), long long, int64_t >::type identtype; //to get rid of %lld warning
 constexpr size_t nummmaplen=77056;//  ((sizeof(size_t)==4)?64ul*1024ul*1024ul:(1024ul*1024*1024ul))/sizeof(Num);
 //constexpr size_t nummmaplen= sizeof(size_t)==4?(1024ul*1024*1024ul):(256*1024ul*1024*1024ul);
@@ -603,9 +602,6 @@ bool receivelastpos(int base,int lastpos)  {
     if(repairing)setlastpolledpos(lastpos);
     if(lastpos<oldlastpos) {
         setchangetimes(lastpos,oldlastpos);
-#if defined(JUGGLUCO_APP)&& !defined(WEAROS)
-        Garmindeletelast(base,lastpos,oldlastpos);
-#endif
         }
     finishMirrorRepair(lastpos);
     return true;
@@ -1566,14 +1562,6 @@ bool backupnums(const struct numsend* innums) {
         backup->wakebackup(wakenums);
     //wakeuploader();
     //wakeaftermin(1);
-    extern void toGarmin(int );
-#if defined(JUGGLUCO_APP)&& !defined(WEAROS)
-    const int base=innums->dbase;
-    if(newlastpos<oldlastpos) 
-        Garmindeletelast(base,newlastpos,oldlastpos);
-    else
-        toGarmin(base);
-#endif
     return true;
     }
 

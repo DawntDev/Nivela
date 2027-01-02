@@ -21,7 +21,7 @@ object NivelaBridge {
 
     /** Pantallas clásicas a las que se puede ir; los valores los reconoce MainActivity.openNivelaScreen. */
     enum class Screen(val id: String) {
-        Classic(""), Pair("pair"), Sensors("sensors"), Calibrate("calibrate"), Compat("compat")
+        Classic(""), Pair("pair"), Sensors("sensors"), Calibrate("calibrate")
     }
 
     /** Lo que el motor sabe de un sensor activo. Las horas valen 0 si aún no las conoce. */

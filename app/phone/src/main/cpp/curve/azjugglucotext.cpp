@@ -90,8 +90,7 @@ const jugglucotext aztext {
 #endif // INJUGGLUCO
         "Statistika",
 #ifdef INJUGGLUCO
-        "Səsləndir", "Üzən pəncərə"
-    },
+        "Səsləndir"},
     .menustr2={
         "Android interfeysi", "Skanlar", "Axın", "Tarixçə",
         "Miqdarlar", "Yeməklər", "Qaranlıq rejim"

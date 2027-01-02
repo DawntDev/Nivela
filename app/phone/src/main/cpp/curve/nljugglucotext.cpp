@@ -121,9 +121,7 @@ static jugglucotext nltext {
 #endif //INJUGGLUCO
 		"Statistiek",
 #ifdef INJUGGLUCO
-		"Praat",
-		"Zweef"
-		},
+		"Praat"},
 	.menustr2= {"System UI","Scans","Stream","History","Hoeveelheden","Maaltijden","Dark mode"},
 	.menustr3= {hourminstr,"Zoeken","Datum","Dag terug","Dag later","Week terug","Week later"},
 #endif

@@ -108,9 +108,7 @@ jugglucotext kotext {
 #endif //INJUGGLUCO
         "통계",
 #ifdef INJUGGLUCO
-        "말하기",
-        "플로팅"
-        },
+        "말하기"},
     .menustr2= {"시스템 UI",
         "스캔",
         "스트림",

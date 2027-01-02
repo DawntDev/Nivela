@@ -367,11 +367,8 @@ static private int low(long tim,notGlucose    sglucose,float gl,float rate,int a
         var sglucose=new notGlucose(timmsec, String.format(Applic.usedlocale,Notify.pureglucoseformat, gl),  rate,sensorgen);
         previousglucose=sglucose;
         previousglucosevalue=gl;
-        final var fview=Floating.floatview;
 //        MainActivity.showmessage=null;
         boolean[] alarmspeak={false};
-        if(fview!=null) 
-            fview.postInvalidate();
 
         try {
 
@@ -463,21 +460,8 @@ static private int low(long tim,notGlucose    sglucose,float gl,float rate,int a
          }
 
 
-        if(Natives.getJugglucobroadcast())
-            JugglucoSend.broadcastglucose(SerialNumber,mgdl,gl,rate,alarm,timmsec);
-        if(!isWearable) {
-            app.numdata.sendglucose(SerialNumber, tim, gl, thresholdchange(rate), alarm|0x10);
-            GlucoseWidget.update();
-            }
         if(tim>nexttime) {
             nexttime=tim+mininterval;
-            if(!isWearable) {
-                if(Natives.getlibrelinkused()) XInfuus.sendGlucoseBroadcast(SerialNumber, mgdl, rate, timmsec);
-                if(Natives.geteverSensebroadcast()) EverSense.broadcastglucose(mgdl, rate, timmsec);
-                //SendNSClient.broadcastglucose(mgdl, rate, timmsec);
-                }
-            if(Natives.getxbroadcast())
-                SendLikexDrip.broadcastglucose(mgdl,rate,timmsec,sensorstartmsec,sensorgen);
             if(!isWearable) {
                 if(doWearInt)
                     tk.glucodata.WearInt.sendglucose(mgdl, rate, alarm, timmsec);

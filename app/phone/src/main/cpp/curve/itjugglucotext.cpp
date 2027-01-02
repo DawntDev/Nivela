@@ -127,9 +127,7 @@ static jugglucotext ittext {
 #endif //INJUGGLUCO
 		"Statistiche",
 #ifdef INJUGGLUCO
-		"Pronuncia",
-		"Flottante"
-		},
+		"Pronuncia"},
 	.menustr2= {"UI di sistema","Scansioni","Flusso","Cronologia","Valori","Pasti","Modalità scura"}, 
 	.menustr3= {hourminstr,"Cerca","Data","Giorno prima","Giorno dopo","Settimana prima","Settimana dopo"}, 
 #endif //INJUGGLUCO

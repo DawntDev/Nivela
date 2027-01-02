@@ -391,8 +391,6 @@
     <string name="nivela_backup_failed">Couldn\'t make the backup. Check your free space.</string>
     <string name="nivela_backup_not_one">That file isn\'t a Nivela backup, or it\'s incomplete.</string>
     <string name="nivela_backup_newer">That backup is from a newer version. Update the app.</string>
-    <string name="nivela_compat">Compatibility with other services</string>
-    <string name="nivela_compat_note">Send your readings to a Nightscout server</string>
     <string name="nivela_credits">Credits and license</string>
     <string name="nivela_credits_note">Free software, GPLv3. See the documentation.</string>
     <string name="nivela_silence">Silence</string>

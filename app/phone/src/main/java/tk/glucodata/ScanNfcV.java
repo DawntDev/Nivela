@@ -167,13 +167,11 @@ static private int[] libre3scan(GlucoseCurve curve,MainActivity main, Vibrator v
                         };break;
                     case 5: {
                         {if(doLog) {Log.i(LOG_ID,"terminated");};};
-                        SensorLifecycle.changed();
                         ret=13;
                         break;
                         }
                     case 6: {
                         {if(doLog) {Log.i(LOG_ID,"ended");};};
-                        SensorLifecycle.changed();
                         ret=4;
                         break;
                         }
@@ -405,9 +403,6 @@ static public synchronized void scan(GlucoseCurve curve,Tag tag) {
     }
 
 static private void newsensor(MainActivity act,String text,String name) {
-    if(!isWearable) {
-        XInfuus.sendSensorActivateBroadcast(act, name, Natives.laststarttime());
-        }
 
   /*  var metrics= act.getResources().getDisplayMetrics();
     int width= metrics.widthPixels;

@@ -391,8 +391,6 @@
     <string name="nivela_backup_failed">No se pudo hacer el respaldo. Revisa que quede espacio.</string>
     <string name="nivela_backup_not_one">Ese archivo no es un respaldo de Nivela o está incompleto.</string>
     <string name="nivela_backup_newer">Ese respaldo es de una versión más nueva. Actualiza la app.</string>
-    <string name="nivela_compat">Compatibilidad con otros servicios</string>
-    <string name="nivela_compat_note">Envía tus lecturas a un servidor Nightscout</string>
     <string name="nivela_credits">Créditos y licencia</string>
     <string name="nivela_credits_note">Software libre, GPLv3. Consulta la documentación.</string>
     <string name="nivela_silence">Silenciar</string>

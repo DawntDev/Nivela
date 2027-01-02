@@ -31,7 +31,6 @@
 #include "settings/settings.hpp"
 #include "sensoren.hpp"
 #include "datbackup.hpp"
-#include "EverSense.hpp"
 extern Sensoren *sensors;
 #ifndef LOGGER
 #define LOGGER(...) printf(__VA_ARGS__)
@@ -192,9 +191,6 @@ jlong SiContext::processData(SensorGlucoseData *sens,time_t nowsecs,int8_t *data
                                   extern void wakewithcurrent();
                                    wakewithcurrent();
 
-                #ifdef OLDEVERSENSE 
-                                     sendEverSenseold(sens,5);
-                #endif
                                      return res;
                                   }
                              else {

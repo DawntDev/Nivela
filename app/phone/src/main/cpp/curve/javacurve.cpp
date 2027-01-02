@@ -9,7 +9,6 @@
 //#include "curve.hpp"
 //#include "nanovg_gl.h"
 //#include "nanovg_gl_utils.h"
-//#define OLDEVERSENSE
 #include "JCurve.hpp"
 
 extern Sensoren *sensors;
@@ -145,11 +144,8 @@ static jmethodID showsensorinfo=nullptr;
 jmethodID jdoglucose=nullptr, jupdateDevices=nullptr, jbluetoothEnabled=nullptr,jspeak=nullptr, jresetWearOS=nullptr, jbluePermission=nullptr;
 //jmethodID jchangedProfile;
 jclass JNIApplic,JNIString;
-#ifdef OLDEVERSENSE
 #ifndef WEAROS
-jclass EverSense;
-jmethodID sendGlucoseBroadcast=nullptr,jtoGarmin=nullptr, jGarmindeletelast=nullptr,jswitchbluetooth=nullptr;
-#endif
+jmethodID jswitchbluetooth=nullptr;
 #endif
 #ifdef WEAROS
 jmethodID jsetinittext=nullptr;
@@ -255,12 +251,6 @@ if(cl) {
  LOGAR(R"%(jrminitlayout=env->GetStaticMethodID(JNIApplic,"rminitlayout","()V)" failed)%" );
  }
 #else
- if(!(jtoGarmin=env->GetStaticMethodID(JNIApplic,"toGarmin","(I)V"))) {
- LOGAR(R"(jtoGarmin=env->GetStaticMethodID(JNIApplic,"toGarmin","(I)V") failed)" "");
- }
- if(!(jGarmindeletelast=env->GetStaticMethodID(JNIApplic,"Garmindeletelast","(III)V"))) {
- LOGAR(R"(jGarmindeletelast=env->GetStaticMethodID(JNIApplic,"Garmindeletelast","(III)V") failed)" "");
- }
  if(!(jswitchbluetooth=env->GetStaticMethodID(JNIApplic,"switchbluetooth","(Ljava/lang/String;[BZ)Z"))) {
  LOGAR(R"(jswitchbluetooth=env->GetStaticMethodID(JNIApplic,"switchbluetooth","(Ljava/lang/String;[BZ)Z") failed)" "");
  }
@@ -279,25 +269,6 @@ else {
 }
 
 
-#ifdef OLDEVERSENSE
-#ifndef WEAROS
-{
-const static jclass cl=env->FindClass("tk/glucodata/EverSense");
-if(cl) {
-
- EverSense = (jclass)env->NewGlobalRef(cl);
- env->DeleteLocalRef(cl);
-// broadcastglucose(int mgdl, float rate, long timmsec)
- if(!(sendGlucoseBroadcast=env->GetStaticMethodID(EverSense,"broadcastglucose","(IFJ)V"))) {
- LOGAR(R"(GetStaticMethodID(EverSense,"broadcastglucose","(IFJ)V") failed)" "");
- }
- }
-else {
- LOGAR(R"(FindClass("tk/glucodata/EverSense") failed)" "");
- }
- }
-#endif
-#endif
  /*
 const static jclass clappl=env->FindClass("tk/glucodata/Applic");
 jclass Applic=nullptr;
@@ -809,20 +780,6 @@ void speak(const char *message) {
  LOGAR("speak(null)");
  }
  }
-extern void toGarmin(int base);
-void toGarmin(int base) {
-#ifndef WEAROS
- if(settings->data()->usegarmin)
- getenv()->CallStaticVoidMethod(JNIApplic,jtoGarmin,!base); 
-#endif
- }
-void Garmindeletelast(int base,int pos,int end ) {
-#ifndef WEAROS
- if(settings->data()->usegarmin)
- getenv()->CallStaticVoidMethod(JNIApplic,jGarmindeletelast,!base,pos,end); 
-#endif
- }
-
  /*
 void toCalendar(const char *message) {
  if(message)

@@ -217,8 +217,6 @@ int setfilesdir(const string_view filesdir,const char *country) {
         startlogcat();
 #endif
 #endif
-extern    void setfloatptr();
-    setfloatptr();
 
 #ifdef NEEDSPATH 
 LOGAR("NEEDSPATH");

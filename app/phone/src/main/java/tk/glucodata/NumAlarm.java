@@ -59,17 +59,11 @@ static final private String LOG_ID="NumAlarm";
          else 
 */
          {
-             if(RemoteGlucose.stopalarmAction.equals(action)) {
-                {if(doLog) {Log.i(LOG_ID,"Stop Alarm");};};
-	        Notify.stopalarm();
-                }
-             else {
-                if(scheduleProfileAlarm.equals(action)) {
-                        if(Natives.set2Schedule()) {
-                            SuperGattCallback.initAlarmTalk();
-                            }
-                        }
-                }
+             if(scheduleProfileAlarm.equals(action)) {
+                 if(Natives.set2Schedule()) {
+                     SuperGattCallback.initAlarmTalk();
+                     }
+                 }
             }
 		}
 //		if(!keeprunning.started&&(Intent.ACTION_BOOT_COMPLETED.equals(action))) 

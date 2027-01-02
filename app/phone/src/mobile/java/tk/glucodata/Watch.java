@@ -111,16 +111,6 @@ static public void show(MainActivity context) {
     var server=getcheckbox(context,R.string.webserver,usexdripserver);
     server.setOnCheckedChangeListener( (buttonView,  isChecked) -> Natives.setusexdripwebserver(isChecked));
     var serverconfig=getbutton(context,R.string.config);
-    var usegarmin=Natives.getusegarmin();
-    var kerfstok=getcheckbox(context,"Kerfstok",usegarmin); 
-    var status=getbutton(context,R.string.status);
-    status.setVisibility(usegarmin?VISIBLE:INVISIBLE);
-    kerfstok.setOnCheckedChangeListener(
-             (buttonView,  isChecked) -> {
-             if(isChecked&&!usegarmin)
-                Applic.app.numdata.reinit(context);
-            status.setVisibility(isChecked?VISIBLE:INVISIBLE);
-             });
     var useWearos=Applic.useWearos();
     if(useWearos) {
         var sender=tk.glucodata.MessageSender.getMessageSender();
@@ -164,7 +154,7 @@ static public void show(MainActivity context) {
       l.setY(MainActivity.systembarTop);
 */
         return new int[] {w,h};
-        },mibandrow,new View[]{wearbox,wearossettings},new View[]{server,serverconfig},new View[]{kerfstok,status},new View[]{Help,Ok} );
+        },mibandrow,new View[]{wearbox,wearossettings},new View[]{server,serverconfig},new View[]{Help,Ok} );
     float density=GlucoseCurve.metrics.density;
     int laypad=(int)(density*4.0);
     layout.setPadding(laypad*2,laypad*2,laypad*2,laypad);
@@ -177,21 +167,11 @@ static public void show(MainActivity context) {
                     Gravity.CENTER_HORIZONTAL| Gravity.CENTER);
 
     context.addMyContentView(layout, params);
-    status.setOnClickListener(v->{
-            new GarminStatus(context,Applic.app.numdata,layout);
-            });
     wearossettings.setOnClickListener(v->{
             Wearos.show(context,layout);
             });
     Ok.setOnClickListener(
         v -> {
-           if(usegarmin!=kerfstok.isChecked()) {
-               Natives.setusegarmin(!usegarmin);
-            if(usegarmin) {
-                Natives.sethasgarmin(false);
-                Applic.app.numdata.stop();
-                }
-               }
         context.poponback();
         removeContentView(layout);
         context.hideSystemUI(); 

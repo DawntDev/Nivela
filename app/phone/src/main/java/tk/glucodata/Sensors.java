@@ -276,7 +276,6 @@ Sensors(MainActivity act,boolean givehelp,boolean select) {
 
 private static void useAgain(MainActivity act,long sensorptr) {
     if(Natives.useAgain(sensorptr)) {
-           SensorLifecycle.added(sensorptr);
            var res=SensorBluetooth.updateDevices();
            SuperGattCallback.glucosealarms.setLossAlarm();
            if(res) {

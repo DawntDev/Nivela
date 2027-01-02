@@ -117,9 +117,7 @@ jugglucotext iwtext {
 iwtext.newamount,
 "רשימה",
 "סטָטִיסטִיקָה",
-"דבר",
-"לצוף"
-},
+"דבר"},
 .menustr2= {
 "Calibrated",
 	"סריקות",

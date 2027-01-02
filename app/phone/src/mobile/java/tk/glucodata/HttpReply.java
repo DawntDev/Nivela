@@ -16,64 +16,46 @@
 /*      You should have received a copy of the GNU General Public License            */
 /*      along with Juggluco. If not, see <https://www.gnu.org/licenses/>.            */
 /*                                                                                   */
-/*      Fri Jan 27 15:32:11 CET 2023                                                 */
+/*      Thu Mar 23 21:04:47 CET 2023                                                 */
 
 
 package tk.glucodata;
 
-//import androidx.annotation.Keep;
-import static tk.glucodata.Log.doLog;
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
 
-import android.content.Context;
-import android.content.Intent;
-import android.os.Bundle;
-
-import androidx.annotation.Keep;
-
-import org.json.JSONArray;
+import org.json.JSONException;
 import org.json.JSONObject;
 
+import static tk.glucodata.Log.doLog;
 
-public class EverSense {
-private static final String LOG_ID="EverSense";
-private static String[] names=null;
-public static  void setreceivers() {
-	names=Natives.everSenseRecepters();
-	}
+/** Reads the answers of the web services. */
+class HttpReply {
+private static final String LOG_ID="HttpReply";
+final static String nothing=Applic.getContext().getString(R.string.triednothing).intern();
+final static String success=Applic.getContext().getString(R.string.success).intern();
 
- private static void sendIntent(Context context,Intent intent) {
-	intent.addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES);
-	for(var name:names) {
-		intent.setPackage(name);
-		context.sendBroadcast(intent);
-		{if(doLog) {Log.i(LOG_ID,"send to "+name);};};
-		}
-    }
-
-public static final String glucoseaction="com.eveningoutpost.dexdrip.NS_EMULATOR";
-@Keep
-static void broadcastglucose(int mgdl, float rate, long timmsec) {
-    try {
-        final JSONArray sgv_array = new JSONArray();
-        final JSONObject sgv_object = new JSONObject();
-        sgv_object.put("type", "sgv");
-        sgv_object.put("date", timmsec);
-        sgv_object.put("sgv", mgdl);
-        sgv_object.put("direction", tk.glucodata.Natives.getxDripTrendName(rate));
-        sgv_array.put(sgv_object);
-
-        final var bundle = new Bundle();
-
-        bundle.putString("data", sgv_array.toString());
-
-        bundle.putString("collection", "entries");
-        final Intent intent = new Intent(glucoseaction);
-        intent.putExtras(bundle);
-        sendIntent(Applic.app, intent);
-    } catch(Throwable th) {
-            Log.stack(LOG_ID,"broadcastglucose",th);
+static String getstring(HttpURLConnection con)  throws IOException{
+    try(BufferedReader in = new BufferedReader(new InputStreamReader(con.getInputStream()))) {
+        StringBuffer response = new StringBuffer();
+        String inputLine;
+        while ((inputLine = in.readLine()) != null) {
+            response.append(inputLine);
+            }
+        return response.toString();
+        }
+    finally {
+        con.disconnect();
         }
     }
 
-
+static JSONObject  readJSONObject(HttpURLConnection urlConnection)  throws IOException, JSONException {
+    String ant=getstring(urlConnection);
+    if(doLog) {
+        Log.format("%s: readJSONObject len=%d %s\n",LOG_ID,ant.length(),ant);
+        }
+     return new JSONObject(ant);
+    }
 }

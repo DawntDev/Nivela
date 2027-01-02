@@ -217,13 +217,10 @@ boolean newvalues=false;
                     receivedTime=System.currentTimeMillis();
                     updateview();
                     Applic.app.redraw();
-                    Applic.toGarmin(1);
                     }
                 break;
             case RecordsCharUUID:
                 if(Natives.recordCharacteristicChanged(value)) {
-                    if(!newvalues)
-                        Applic.toGarmin(1);
                     newvalues=true;
                     Applic.app.redraw();
                     }

@@ -75,9 +75,7 @@ jugglucotext zhtext {
 #endif //INJUGGLUCO
         "统计",
 #ifdef INJUGGLUCO
-        "播报",
-"悬浮窗"
-    },
+        "播报"},
 
     .menustr2 = {"系统 UI",
         "扫描数据",

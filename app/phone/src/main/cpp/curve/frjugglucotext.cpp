@@ -126,9 +126,7 @@ jugglucotext frtext {
 #endif //INJUGGLUCO
 		"Statistiques",
 #ifdef INJUGGLUCO
-		"Parler",
-		"Flotter"
-		},
+		"Parler"},
 	.menustr2= {"Intf. système", "Scans","Flux","Historique","Quantités","Repas","Mode sombre"},
 	.menustr3= {hourminstr,"Rechercher","Date","Jour avant","Jour après","Semaine avant","Semaine après"},
 #endif //INJUGGLUCO

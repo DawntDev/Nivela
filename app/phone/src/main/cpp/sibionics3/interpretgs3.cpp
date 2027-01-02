@@ -36,7 +36,6 @@
 #include "SensorGlucoseData.hpp"
 #include "sensoren.hpp"
 #include "datbackup.hpp"
-#include "EverSense.hpp"
 #include "glucose.hpp"
 #include "streamdata.hpp"
 #include "v3crypto.hpp"
@@ -589,9 +588,6 @@ extern uint32_t makestarttime(int index,uint32_t eventTime);
                              extern void wakewithcurrent();
                              wakewithcurrent();
 
-            #ifdef OLDEVERSENSE
-                              sendEverSenseold(sens,5);
-            #endif
                                nowsecs=eventTime;
                                return res;
                             }
@@ -861,9 +857,6 @@ jlong gs3Glucose(si3stream &stream,std::vector<uint8_t> &vect,std::string &messa
         const auto result=glucoseback(eventTime,mgdL,change,sens);
         extern void wakewithcurrent();
         wakewithcurrent();
-#ifdef OLDEVERSENSE
-        sendEverSenseold(sens,5);
-#endif
         nowsecs=eventTime;
         return result;
     }

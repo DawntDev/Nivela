@@ -132,9 +132,7 @@ jugglucotext pttext {
 #endif //INJUGGLUCO
                 "Estatísticas",
 #ifdef INJUGGLUCO
-				"Talk",
-				"Float"
-                },
+				"Talk"},
 
 	.menustr2= {"UI do Sistema","Scans","Stream","Histórico","Valores","Refeições","Modo escuro"},
         .menustr3= {hourminstr,"Procurar","Data","Dia anterior","Dia seguinte","Semana anterior","Semana seguinte"},

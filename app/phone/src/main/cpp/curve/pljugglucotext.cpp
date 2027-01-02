@@ -123,9 +123,7 @@ jugglucotext pltext {
 #endif //INJUGGLUCO
 		"Statystyka",
 #ifdef INJUGGLUCO
-		"Na głos",
-		"Pływ. wart."
-		},
+		"Na głos"},
 	.menustr2= {"Integr. z sys.",
 	"Skany",
 	"Strumień",
