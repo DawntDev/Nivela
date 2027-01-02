@@ -4,6 +4,7 @@ plugins {
 //    id "io.freefair.lombok" version "8.0.0-rc2"
     id 'org.jetbrains.kotlin.plugin.compose'
 }
+apply from: '../signing.gradle'
 
 def requestedTasks = gradle.startParameter.taskNames
 def requestedTask = requestedTasks ? requestedTasks[0] : ""
@@ -102,43 +103,6 @@ android {
         }
 
     }
-//Can be defined in ~/.gradle/gradle.properties by setting for example:
-//thepassword = IDontKnow
-//thekeyalias = thealias
-//thekeypassword = IDontKnow
-//thekeyfile = everyone.keystore
-
-        if(project.hasProperty('thekeypassword')&& "$thekeypassword" != "") {
-        signingConfigs {
-        alg {
-            storeFile file("$thekeyfile")
-            storePassword "$thepassword"
-            keyAlias "$thekeyalias"
-            keyPassword "$thekeypassword"
-            v1SigningEnabled = true
-            v2SigningEnabled = true
-            //v3SigningEnabled = true
-        }
-        }
-    }
-    else {
-
-        signingConfigs {
-            alg {
-                storeFile file("everyone.keystore")
-                storePassword "IDontKnow"
-                keyAlias "thealias"
-                keyPassword "IDontKnow"
-            v1SigningEnabled = true
-            v2SigningEnabled = true
-            //v3SigningEnabled = true
-            }
-        }
-
-
-    }
-
-
     defaultConfig {
         buildConfigField 'boolean', 'LIBRE2_INDEPENDENT', independentLibre2Eu.toString()
         buildConfigField 'boolean', 'independentLibre2Eu', independentLibre2Eu.toString()
@@ -173,7 +137,6 @@ android {
         }
 //    resourceConfigurations += ["en", "nl", "fr","it", "de", "pl", "pt","be","uk"]
     ndk { abiFilters.addAll(selectedAbis) }
-        signingConfig signingConfigs.alg
     //buildToolsVersion '33.0.0'
     }
 
@@ -292,7 +255,6 @@ buildTypes {
 
 
         release {
-            signingConfig signingConfigs.alg
             minifyEnabled true 
         shrinkResources true
 
@@ -312,7 +274,6 @@ buildTypes {
         }
         releaselog {
             versionNameSuffix '-log'
-            signingConfig signingConfigs.alg
             minifyEnabled true 
         shrinkResources true
 
@@ -334,7 +295,6 @@ buildTypes {
         releasedublog {
             versionNameSuffix 'DUB-log'
         applicationIdSuffix ".dub"
-            signingConfig signingConfigs.alg
             minifyEnabled true 
         shrinkResources true
 
@@ -356,7 +316,6 @@ buildTypes {
         releasedub {
             versionNameSuffix 'DUB'
         applicationIdSuffix ".dub"
-            signingConfig signingConfigs.alg
             minifyEnabled true 
         shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro', 'proguard-rules.my', 'proguard-rules.log'
@@ -377,7 +336,6 @@ buildTypes {
         debugdub {
          manifestPlaceholders["requireWatch"] = "false"
          manifestPlaceholders["debuggable"] = "true"
-            signingConfig signingConfigs.alg
             minifyEnabled  false
             jniDebuggable true
             buildConfigField 'int', 'isRelease', '0'
@@ -403,7 +361,6 @@ buildTypes {
             jniDebuggable false
             debuggable false
 
-            signingConfig signingConfigs.alg
             minifyEnabled true 
         shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro', 'proguard-rules.my', 'proguard-rules.log'
@@ -426,7 +383,6 @@ buildTypes {
             jniDebuggable false
             debuggable false
 
-            signingConfig signingConfigs.alg
 
             minifyEnabled  false
         shrinkResources false 
@@ -448,7 +404,6 @@ buildTypes {
             jniDebuggable true 
             debuggable true
 
-            signingConfig signingConfigs.alg
             externalNativeBuild.cmake {
                 cppFlags "$CPPSTD", "-DDEBUG=1", "-DSCANLOG=1", "-DAPPSUFFIX=\"quotes()\"","-DNDK_DEBUG=1","-UNDEBUG","-DMIRRORPORT=9113" 
 
@@ -462,7 +417,6 @@ buildTypes {
          manifestPlaceholders["requireWatch"] = "false"
          manifestPlaceholders["debuggable"] = "true"
             versionNameSuffix 'debug2'
-            signingConfig signingConfigs.alg
             minifyEnabled true 
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro', 'proguard-rules.my'
             zipAlignEnabled true
@@ -475,7 +429,6 @@ buildTypes {
         debug3 {
          manifestPlaceholders["requireWatch"] = "false"
          manifestPlaceholders["debuggable"] = "true"
-            signingConfig signingConfigs.alg
             minifyEnabled  false
         buildConfigField 'int', 'doLog', '1'
             externalNativeBuild.cmake {

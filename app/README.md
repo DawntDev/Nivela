@@ -36,4 +36,8 @@ cd app
 
 `-Pabi=arm64-v8a` compila solo para 64 bits y tarda menos.
 
+### Firma
+
+El teléfono, el reloj y la esfera llevan la misma clave, que está en `.secrets/` (fuera de git): `nivela.keystore` y `nivela-signing.properties`, con `storePassword` y `keyAlias`. La configuración está en `signing.gradle`. Sin esos archivos solo se pueden instalar las versiones de prueba, firmadas con la clave de depuración de tu computadora, y las de `release` salen sin firmar.
+
 El repositorio no incluye las bibliotecas cerradas de los fabricantes que usa Juggluco para algunos sensores (`libcalibrate.so`, `libcalibrat2.so`, `libCALCULATION.so` y `libnative-*.so`). La app compila sin ellas. Salen del APK de Juggluco y van en `phone/src/main/jniLibs/<abi>/` las dos primeras y en `phone/src/mobileSi/jniLibs/<abi>/` las demás.

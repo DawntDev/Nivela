@@ -3,6 +3,7 @@ plugins {
     id 'com.android.application'
     id 'org.jetbrains.kotlin.plugin.compose'
 }
+apply from: '../signing.gradle'
 
 android {
     namespace = 'dev.dawnt.nivela.watch'
@@ -23,20 +24,8 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 
-    // La misma firma que `:phone`, también en debug: con otra, Wear OS no deja que se hablen
-    signingConfigs {
-        nivela {
-            def own = project.hasProperty('thekeypassword') && "$thekeypassword" != ''
-            storeFile = own ? project(':phone').file("$thekeyfile") : project(':phone').file('everyone.keystore')
-            storePassword = own ? "$thepassword" : 'IDontKnow'
-            keyAlias = own ? "$thekeyalias" : 'thealias'
-            keyPassword = own ? "$thekeypassword" : 'IDontKnow'
-        }
-    }
     buildTypes {
-        debug { signingConfig = signingConfigs.nivela }
         release {
-            signingConfig = signingConfigs.nivela
             minifyEnabled = true
             shrinkResources = true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
@@ -50,6 +39,8 @@ dependencies {
     implementation 'androidx.wear.compose:compose-foundation:1.6.2'
     implementation 'androidx.wear.compose:compose-material3:1.6.2'
     implementation 'androidx.wear:wear-input:1.2.0' // Teclado y dictado del reloj
+    // Las complicaciones traen la 1.1, que falla al pedir permisos
+    constraints { implementation 'androidx.fragment:fragment:1.5.4' }
     // La misma versión que `:phone`
     implementation 'com.google.android.gms:play-services-wearable:19.0.0'
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2'

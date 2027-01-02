@@ -1,0 +1,21 @@
+// Firma del teléfono, el reloj y la esfera. Los tres llevan la misma: con otra, Wear OS no deja que el reloj y el teléfono se hablen.
+// La clave de Nivela está en .secrets/ (fuera de git). Sin ella solo se compilan versiones de prueba, con la clave de
+// depuración de esta computadora, y `release` sale sin firmar.
+def secrets = new File(rootDir, '../.secrets')
+def key = new Properties()
+def saved = new File(secrets, 'nivela-signing.properties')
+if (saved.exists()) saved.withInputStream { key.load(it) }
+
+android {
+    if (key) signingConfigs {
+        nivela {
+            storeFile = new File(secrets, 'nivela.keystore')
+            storePassword = key.storePassword
+            keyAlias = key.keyAlias
+            keyPassword = key.storePassword
+        }
+    }
+    buildTypes.configureEach {
+        signingConfig = key ? signingConfigs.nivela : name == 'release' ? null : signingConfigs.debug
+    }
+}

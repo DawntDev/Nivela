@@ -1,5 +1,6 @@
 // Esfera «Aro» de Nivela. Watch Face Format: solo recursos, sin código, y en un paquete aparte de la app del reloj porque Wear OS lo exige.
 plugins { id 'com.android.application' }
+apply from: '../signing.gradle'
 
 android {
     namespace = 'dev.dawnt.nivela.face'
@@ -12,18 +13,9 @@ android {
         versionCode = 1
         versionName = '0.1.0'
     }
-    signingConfigs {
-        nivela {
-            def own = project.hasProperty('thekeypassword') && "$thekeypassword" != ''
-            storeFile = own ? project(':phone').file("$thekeyfile") : project(':phone').file('everyone.keystore')
-            storePassword = own ? "$thepassword" : 'IDontKnow'
-            keyAlias = own ? "$thekeyalias" : 'thealias'
-            keyPassword = own ? "$thekeypassword" : 'IDontKnow'
-        }
-    }
     buildTypes {
         // Con minify no queda ningún .dex: una esfera con código se rechaza. Los recursos no se recortan: solo los nombra el XML
-        debug { signingConfig = signingConfigs.nivela; minifyEnabled = true }
-        release { signingConfig = signingConfigs.nivela; minifyEnabled = true; shrinkResources = false }
+        debug { minifyEnabled = true }
+        release { minifyEnabled = true; shrinkResources = false }
     }
 }
