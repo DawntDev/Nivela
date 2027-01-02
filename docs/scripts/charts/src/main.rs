@@ -48,7 +48,7 @@ fn round(value: f64, digits: i32) -> f64 {
 }
 
 fn points(of: &[ForecastPoint]) -> Vec<Value> {
-    of.iter().map(|p| json!([round(p.mgdl, 1), round(p.low, 1), round(p.high, 1)])).collect()
+    of.iter().map(|p| json!([round(p.mgdl, 1), round(p.low, 0) as i64, round(p.high, 0) as i64])).collect()
 }
 
 /// Until `end`, as if the rest had not happened yet.
@@ -56,10 +56,11 @@ fn known(all: &[ForecastReading], end: i64) -> &[ForecastReading] {
     &all[..all.partition_point(|r| minute(r.time_ms) <= end)]
 }
 
-/// The change in the last five minutes, per minute.
+/// The change in the last five minutes, per minute. Nothing after a gap.
 fn now_rate(all: &[ForecastReading], i: usize) -> Option<f64> {
     let before = all[..i].iter().rev().find(|r| all[i].time_ms - r.time_ms >= 5 * MIN)?;
-    Some((all[i].mgdl - before.mgdl) / 5.0)
+    let minutes = (all[i].time_ms - before.time_ms) as f64 / MIN as f64;
+    (minutes <= 16.0).then(|| (all[i].mgdl - before.mgdl) / minutes)
 }
 
 /// «Baja en camino» with its limit at 70, as in `conditions` of `Alarms.kt`.
@@ -97,11 +98,31 @@ fn film(
     json!({ "id": name, "start": from.rem_euclid(DAY), "readings": shown, "first": 30, "said": said, "rings": rings })
 }
 
+/// What NV-G30 says at one moment, after half an hour that went as `path` says (0 is now, -30 half an hour ago) and a day
+/// around `usual`.
+fn variant(name: &str, usual: f64, path: impl Fn(f64) -> f64) -> Value {
+    let all: Vec<ForecastReading> = (-DAY..=0)
+        .step_by(5)
+        .map(|m| {
+            let m = m as f64;
+            let mgdl = if m < -30.0 { usual + 30.0 * (m / 40.0).sin() } else { path(m) };
+            ForecastReading { time_ms: START + m as i64 * MIN, mgdl }
+        })
+        .collect();
+    let shown: Vec<Value> = all[all.len() - 7..].iter().map(|r| json!([minute(r.time_ms), round(r.mgdl, 1)])).collect();
+    json!({ "name": name, "readings": shown, "said": points(&forecast(&all)) })
+}
+
 fn main() {
     // A sensor that reports every minute
     let bump = readings(-120, 75, 1, |m| 150.0 - 19.0 * hill(m, 31.0, 4.5) + 9.0 * hill(m, 41.0, 4.0));
     let meal = readings(-120, 75, 1, |m| 112.0 + 88.0 * step(m, 38.0, 8.0));
     let low = readings(-120, 75, 1, |m| 104.0 - 44.0 * step(m, 42.0, 9.0));
+    let gentle = readings(-120, 75, 1, |m| 118.0 + 62.0 * step(m, 40.0, 13.0));
+    let turn = readings(-120, 75, 1, |m| 130.0 + 78.0 * step(m, 26.0, 6.0) - 82.0 * step(m, 54.0, 6.0));
+    let mut gap = readings(-120, 75, 1, |m| 168.0 - 46.0 * step(m, 36.0, 13.0));
+    gap.retain(|r| !(21..=44).contains(&minute(r.time_ms)));
+    let five = readings(-120, 75, 5, |m| 112.0 + 88.0 * step(m, 38.0, 8.0));
 
     // A sensor that reports every five, with a whole day behind it
     let rise = readings(-DAY, 210, 5, |m| 125.0 + 85.0 * (step(m, 70.0, 12.0) - 0.75 * step(m, 165.0, 16.0)));
@@ -109,8 +130,16 @@ fn main() {
     let fast = readings(-DAY, 210, 5, |m| 172.0 - 114.0 * step(m, 90.0, 7.5) + 48.0 * step(m, 145.0, 9.0));
     let slow = readings(-DAY, 210, 5, |m| 150.0 - 88.0 * step(m, 105.0, 28.0));
 
+    let brakes = readings(-DAY, 210, 5, |m| 120.0 + 95.0 * step(m, 75.0, 11.0) - 30.0 * step(m, 190.0, 18.0));
+    let high = readings(-DAY, 210, 5, |m| if m < -180.0 { 150.0 } else { 242.0 + 6.0 * (m / 27.0).sin() });
+    let under = readings(-DAY, 210, 5, |m| 138.0 - 82.0 * step(m, 72.0, 15.0) + 70.0 * step(m, 142.0, 10.0));
+    let noisy = readings(-DAY, 210, 5, |m| 140.0 + 9.0 * (m / 4.1).sin() + 7.0 * (m * 1.3).cos());
+    let above = readings(-DAY, 210, 5, |m| 262.0 - 118.0 * step(m, 90.0, 8.0));
+    let stops = readings(-DAY, 210, 5, |m| 152.0 - 76.0 * step(m, 88.0, 6.5) + 12.0 * step(m, 150.0, 12.0));
+
     // A month of someone who has breakfast at 8:00, lunch at 14:00 and dinner at 20:30, never exactly the same
-    let month = readings(0, 30 * DAY, 5, |m| {
+    let today = 29 * DAY;
+    let life = |m: f64, fasting: bool| {
         let day = (m / DAY as f64).floor();
         let clock = m - day * DAY as f64;
         let differs = |k: f64| (day * 2.4 + k).sin() * 0.6 + (day * 5.3 + 3.0 * k).sin() * 0.4;
@@ -121,27 +150,72 @@ fn main() {
         // What no clock explains: it wanders all day
         let wanders =
             13.0 * (m / 29.3).sin() * (m / 611.0).sin() + 11.0 * (m / 21.7 + 1.0).sin() * (m / 437.0).cos() + 8.0 * (m / 83.0).sin();
-        118.0 + wanders + eaten(480.0, 85.0, 0.0) + eaten(840.0, 62.0, 2.0) + eaten(1230.0, 70.0, 4.0)
-    });
-    let today = 29 * DAY;
+        let breakfast = if fasting && m >= today as f64 { 0.0 } else { eaten(480.0, 85.0, 0.0) };
+        118.0 + wanders + breakfast + eaten(840.0, 62.0, 2.0) + eaten(1230.0, 70.0, 4.0)
+    };
+    let month = readings(0, 30 * DAY, 5, |m| life(m, false));
+    // The same month, but today there is no breakfast
+    let fasting = readings(0, 30 * DAY, 5, |m| life(m, true));
     // Learned the night before: nothing of the day on the chart
     let learned = Personal::learn(known(&month, today - 1), |_| 0).expect("a month of readings");
     let history = |r: &[ForecastReading]| learned.forecast(r, 0).unwrap_or_default();
+    let days: Vec<ForecastReading> = month.iter().copied().filter(|r| minute(r.time_ms) >= today - 2 * DAY).collect();
+    let started = Personal::learn(known(&days, today - 1), |_| 0).expect("two days of readings");
+    let beginner = |r: &[ForecastReading]| started.forecast(r, 0).unwrap_or_default();
+
+    // All of them reach their value now; what changes is one thing at a time
+    let variants = json!([
+        { "id": "path", "options": [
+            variant("Todo al final", 150.0, |m| 150.0 + m.max(-10.0) * 2.0),
+            variant("Parejo", 150.0, |m| 150.0 + m * 2.0 / 3.0),
+            variant("Todo al principio", 150.0, |m| 150.0 + (m + 20.0).min(0.0) * 2.0),
+        ] },
+        { "id": "speed", "options": [
+            variant("3 por minuto", 150.0, |m| 150.0 + 3.0 * m),
+            variant("2 por minuto", 150.0, |m| 150.0 + 2.0 * m),
+            variant("1 por minuto", 150.0, |m| 150.0 + m),
+            variant("Quieta", 150.0, |_| 150.0),
+        ] },
+        { "id": "level", "options": [
+            variant("Desde 200", 140.0, |m| 200.0 - 1.5 * m),
+            variant("Desde 140", 140.0, |m| 140.0 - 1.5 * m),
+            variant("Desde 100", 140.0, |m| 100.0 - 1.5 * m),
+            variant("Desde 65", 140.0, |m| 65.0 - 1.5 * m),
+        ] },
+        { "id": "usual", "options": [
+            variant("Promedio de 220", 220.0, |_| 150.0),
+            variant("Promedio de 150", 150.0, |_| 150.0),
+            variant("Promedio de 100", 100.0, |_| 150.0),
+        ] },
+    ]);
 
     let out = json!({
-        "arrow": [arrow("bump", &bump, 0), arrow("meal", &meal, 0), arrow("low", &low, 0)],
+        "arrow": [
+            arrow("bump", &bump, 0), arrow("meal", &meal, 0), arrow("gentle", &gentle, 0), arrow("turn", &turn, 0),
+            arrow("low", &low, 0), arrow("five", &five, 0), arrow("gap", &gap, 0),
+        ],
+        "variants": variants,
         "g30": [
             film("rise", &rise, 0, 210, &[("g30", &forecast)]),
+            film("brakes", &brakes, 0, 210, &[("g30", &forecast)]),
             film("steady", &steady, 0, 210, &[("g30", &forecast)]),
+            film("high", &high, 0, 210, &[("g30", &forecast)]),
             film("fall", &fast, 0, 210, &[("g30", &forecast)]),
+            film("under", &under, 0, 210, &[("g30", &forecast)]),
+            film("noisy", &noisy, 0, 210, &[("g30", &forecast)]),
         ],
         "g120": [
             film("breakfast", &month, today + 420, today + 720, &[("g30", &forecast), ("g120", &history)]),
+            film("lunch", &month, today + 780, today + 1080, &[("g30", &forecast), ("g120", &history)]),
+            film("fasting", &fasting, today + 420, today + 720, &[("g30", &forecast), ("g120", &history)]),
+            film("beginner", &days, today + 420, today + 720, &[("g30", &forecast), ("g120", &beginner)]),
             film("night", &month, today + 120, today + 420, &[("g30", &forecast), ("g120", &history)]),
         ],
         "el30": [
             film("fast", &fast, 0, 210, &[("g30", &forecast), ("el30", &trend)]),
             film("slow", &slow, 0, 210, &[("g30", &forecast), ("el30", &trend)]),
+            film("above", &above, 0, 210, &[("g30", &forecast), ("el30", &trend)]),
+            film("stops", &stops, 0, 210, &[("g30", &forecast), ("el30", &trend)]),
         ],
     });
     println!("{out}");
