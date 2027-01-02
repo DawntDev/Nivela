@@ -125,6 +125,9 @@ class NivelaDashboardActivity : ComponentActivity(), NivelaActions {
         enableEdgeToEdge()
         // Al recrearse vuelve a llegar el mismo intent, que ya se atendió
         if (savedInstanceState == null) goLive(intent)
+        graph.backups.takeRestored()?.let { ok ->
+            Toast.makeText(this, if (ok) R.string.nivela_backup_restored else R.string.nivela_backup_not_restored, Toast.LENGTH_LONG).show()
+        }
         setContent { Content() }
     }
 
@@ -220,6 +223,7 @@ class NivelaDashboardActivity : ComponentActivity(), NivelaActions {
                 },
                 firstTime = if (graph.settings.settings.value.welcomed) false else ui.firstTime(),
                 onPair = { nav.show(Sheet.Pair) },
+                onRestore = { nav.show(Sheet.Backup) },
                 onConnect = { nav.show(Sheet.Link) },
             )
         }
@@ -378,6 +382,19 @@ class NivelaDashboardActivity : ComponentActivity(), NivelaActions {
             }
             graph.clarity.importKeys(bytes ?: ByteArray(0))
         }
+    }
+
+    override fun backupFolder(tree: Uri?) = graph.backups.useFolder(tree)
+    override fun backupServer(on: Boolean) = graph.backups.useServer(on)
+    override fun backupNow() = graph.backups.now()
+    override fun openBackup(file: Uri) = graph.backups.open(file)
+    override fun cancelRestore() = graph.backups.cancelRestore()
+
+    override fun restoreBackup() {
+        if (!graph.backups.confirmRestore()) return
+        // El respaldo se pone al arrancar, antes de que el motor abra sus archivos
+        startActivity(Intent.makeRestartActivityTask(componentName))
+        Runtime.getRuntime().exit(0)
     }
 
     override fun requestWifiLocationPermission() {

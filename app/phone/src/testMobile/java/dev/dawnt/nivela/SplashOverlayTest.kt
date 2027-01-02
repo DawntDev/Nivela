@@ -68,12 +68,14 @@ class SplashOverlayTest {
         var opened = ""
         rule.setContent {
             NivelaTheme(dark = false) {
-                SplashOverlay(dark = false, onDone = { done = true }, firstTime = true, onPair = { opened = "pair" }, onConnect = { opened = "connect" })
+                SplashOverlay(dark = false, onDone = { done = true }, firstTime = true, onPair = { opened = "pair" }, onConnect = { opened = "connect" }, onRestore = { opened = "restore" })
             }
         }
         rule.mainClock.advanceTimeBy(5_000)
         assertFalse(done)
         rule.onNodeWithText(rule.activity.getString(R.string.nivela_pair)).assertExists()
+        rule.onNodeWithText(rule.activity.getString(R.string.nivela_backup_restore)).performClick()
+        assertEquals("restore", opened)
         rule.onNodeWithText(rule.activity.getString(R.string.nivela_server_connect)).performClick()
         rule.mainClock.advanceTimeBy(1_000)
         assertEquals("connect", opened)

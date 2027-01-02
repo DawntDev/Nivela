@@ -74,7 +74,7 @@ import tk.glucodata.R
  * todavía se están leyendo los datos, y se espera un momento antes de decidir.
  */
 @Composable
-fun SplashOverlay(dark: Boolean, onDone: () -> Unit, firstTime: Boolean? = false, onPair: () -> Unit = {}, onConnect: () -> Unit = {}) {
+fun SplashOverlay(dark: Boolean, onDone: () -> Unit, firstTime: Boolean? = false, onPair: () -> Unit = {}, onConnect: () -> Unit = {}, onRestore: () -> Unit = {}) {
     val context = LocalContext.current
     val reduced = remember(context) {
         runCatching {
@@ -259,21 +259,24 @@ fun SplashOverlay(dark: Boolean, onDone: () -> Unit, firstTime: Boolean? = false
                 welcome,
                 enter = if (reduced) EnterTransition.None else expandVertically(tween(420, easing = Motion.EaseOut)) + fadeIn(tween(320, delayMillis = 120)),
             ) {
-                Start(strokeColor, background, { choose(onPair) }, { choose(onConnect) })
+                Start(strokeColor, background, { choose(onPair) }, { choose(onConnect) }, { choose(onRestore) })
             }
         }
     }
 }
 
-/** Los dos caminos para empezar. Acostado van lado a lado: apilados no dejarían sitio a la «n». */
+/** Los dos caminos para empezar, y el de quien ya usaba la app. Acostado van lado a lado: apilados no dejarían sitio a la «n». */
 @Composable
-private fun Start(ink: Color, background: Color, onPair: () -> Unit, onConnect: () -> Unit) {
+private fun Start(ink: Color, background: Color, onPair: () -> Unit, onConnect: () -> Unit, onRestore: () -> Unit) {
     val sideways = LocalConfiguration.current.run { screenWidthDp > screenHeightDp && screenHeightDp < 520 }
     val pair = @Composable { modifier: Modifier ->
         WideButton(stringResource(R.string.nivela_pair), onPair, modifier, icon = R.drawable.nivela_ic_sensor, background = ink, ink = background)
     }
     val connect = @Composable { modifier: Modifier ->
         WideButton(stringResource(R.string.nivela_server_connect), onConnect, modifier, icon = R.drawable.nivela_ic_home, background = ink.copy(alpha = 0.14f), ink = ink)
+    }
+    val restore = @Composable { modifier: Modifier ->
+        WideButton(stringResource(R.string.nivela_backup_restore), onRestore, modifier, background = Color.Transparent, ink = ink)
     }
     Column(Modifier.widthIn(max = 560.dp).padding(bottom = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
@@ -283,9 +286,11 @@ private fun Start(ink: Color, background: Color, onPair: () -> Unit, onConnect: 
         if (sideways) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             pair(Modifier.weight(1f))
             connect(Modifier.weight(1f))
+            restore(Modifier.weight(1f))
         } else Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             pair(Modifier)
             connect(Modifier)
+            restore(Modifier)
         }
     }
 }

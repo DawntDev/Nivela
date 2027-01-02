@@ -155,6 +155,7 @@ private fun Shell(ui: NivelaUi, state: DashboardState, nav: Nav, actions: Nivela
                 Sheet.Food -> FoodSheet(ui, nav, actions)
                 Sheet.FoodEdit -> FoodEditSheet(nav, actions)
                 Sheet.Clarity -> ClaritySheet(ui, state.nowMs, nav, actions)
+                Sheet.Backup -> BackupSheet(ui, state.nowMs, nav, actions)
             }
         }
         ToastHost(nav, Modifier.align(Alignment.BottomCenter))

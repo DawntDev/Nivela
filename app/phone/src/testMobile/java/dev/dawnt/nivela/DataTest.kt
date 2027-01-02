@@ -384,6 +384,12 @@ class DataTest {
         assertEquals(MeshLedState.Online, meshLedState(fresh))
         assertEquals(null, fresh.rssi)
         assertEquals(MeshLedState.Deaf, meshLedState(node(""","sensorAgeSeconds":148000,"uptimeSecs":400""")))
+        // Una placa que se reinicia porque se quedó sin Bluetooth sigue sorda aunque acabe de encender
+        val stopped = node(""","sensorAgeSeconds":148000,"uptimeSecs":40,"bluetoothAgeSeconds":300""")
+        assertTrue(stopped.bluetoothStopped)
+        assertEquals(MeshLedState.Deaf, meshLedState(stopped))
+        assertFalse(node(""","sensorAgeSeconds":148000,"bluetoothAgeSeconds":2""").bluetoothStopped)
+        assertFalse(deaf.bluetoothStopped)
     }
 
     @Test

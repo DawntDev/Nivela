@@ -14,6 +14,7 @@ import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.net.HttpURLConnection
@@ -56,11 +57,16 @@ data class MeshNode(
     val update: NodeUpdate? = null,
     /** Hace cuánto oyó un sensor por última vez; `null` si nunca o si el servidor no lo dice. */
     val sensorAgeSeconds: Long? = null,
+    /** Hace cuánto oyó cualquier aparato Bluetooth; `null` si el nodo no lo dice. */
+    val bluetoothAgeSeconds: Long? = null,
     /** Sin oír el sensor: no aporta lecturas. Un nodo recién encendido todavía no cuenta. */
     val deaf: Boolean = false,
     /** Oyó el sensor hace poco: está mandando datos. */
     val heard: Boolean = false,
 ) {
+    /** Con aparatos Bluetooth alrededor, no oír ninguno es que la escucha se paró. */
+    val bluetoothStopped: Boolean get() = (bluetoothAgeSeconds ?: 0) > BLUETOOTH_SECONDS
+
     val signal: Signal
         get() = when {
             !online || rssi == null -> Signal.None
@@ -152,6 +158,9 @@ interface NivelaServer {
 
     /** Pide a un nodo Mesh que se actualice a la última versión publicada. */
     suspend fun updateMeshNode(adminServer: ServerConfig, nodeId: String) = Unit
+
+    /** Guarda un respaldo de esta app en el servidor, que conserva los últimos. */
+    suspend fun uploadBackup(server: ServerConfig, file: File) = Unit
 }
 
 class HttpNivelaServer : NivelaServer {
@@ -297,13 +306,17 @@ class HttpNivelaServer : NivelaServer {
         request(adminServer, "mesh/nodes/${java.net.URLEncoder.encode(nodeId, "UTF-8")}/tasks", """{"type":"update"}""") { it.readLimited() }
     }
 
+    override suspend fun uploadBackup(server: ServerConfig, file: File) {
+        runInterruptible(Dispatchers.IO) { fetch(server, "backups", null, null, file) { it.readLimited() } }
+    }
+
     private suspend fun <T> get(server: ServerConfig, path: String, parse: (String) -> T): T = request(server, path) { parse(it.readLimited()) }
 
     /** Con [body] es un POST; sin él, un GET (o [method] si se indica, p. ej. DELETE). */
     private suspend fun <T> request(server: ServerConfig, path: String, body: String? = null, method: String? = null, read: (InputStream) -> T): T =
-        runInterruptible(Dispatchers.IO) { fetch(server, path, body, method, read) }
+        runInterruptible(Dispatchers.IO) { fetch(server, path, body, method, null, read) }
 
-    private fun <T> fetch(server: ServerConfig, path: String, body: String?, method: String?, read: (InputStream) -> T): T {
+    private fun <T> fetch(server: ServerConfig, path: String, body: String?, method: String?, file: File?, read: (InputStream) -> T): T {
         val connection = try {
             URL("${server.url}/api/nivela/$path").openConnection() as HttpURLConnection
         } catch (e: IOException) {
@@ -322,6 +335,14 @@ class HttpNivelaServer : NivelaServer {
                 connection.doOutput = true
                 connection.setRequestProperty("Content-Type", "application/json")
                 connection.outputStream.use { it.write(body.toByteArray()) }
+            }
+            if (file != null) {
+                connection.requestMethod = "POST"
+                connection.doOutput = true
+                // Sin esto se carga entero en memoria antes de mandarlo
+                connection.setFixedLengthStreamingMode(file.length())
+                connection.setRequestProperty("Content-Type", "application/zip")
+                connection.outputStream.use { out -> file.inputStream().use { it.copyTo(out) } }
             }
             val code = connection.responseCode
             if (code == 401 || code == 403) throw ServerException(ServerProblem.Unauthorized)
@@ -578,6 +599,7 @@ private fun parseEvents(json: JSONObject): List<DiaryEvent> {
 
 /** El sensor se anuncia cada minuto: pasados tres sin oírlo, el nodo no aporta lecturas. */
 private const val HEARD_SECONDS = 180L
+private const val BLUETOOTH_SECONDS = 120L
 
 internal fun parseTopology(body: String): List<MeshNode> {
     val json = JSONObject(body)
@@ -591,6 +613,7 @@ internal fun parseTopology(body: String): List<MeshNode> {
         val sensorAge = it.number("sensorAgeSeconds")?.toLong()
         // Un servidor anterior no manda este dato: entonces no se afirma nada
         val silent = it.has("sensorAgeSeconds") && (sensorAge == null || sensorAge > HEARD_SECONDS)
+        val bluetoothAge = it.number("bluetoothAgeSeconds")?.toLong()
         val justStarted = it.optLong("uptimeSecs") in 1..HEARD_SECONDS
         MeshNode(
             id = id,
@@ -605,7 +628,9 @@ internal fun parseTopology(body: String): List<MeshNode> {
             canUpdate = it.optString("capabilities").split(',').any { cap -> cap.trim() == "update" },
             update = it.optJSONObject("task")?.let(::nodeUpdate),
             sensorAgeSeconds = sensorAge,
-            deaf = silent && !justStarted,
+            bluetoothAgeSeconds = bluetoothAge,
+            // La placa se reinicia al quedarse sin Bluetooth: entonces estar recién encendida no es excusa
+            deaf = silent && (!justStarted || (bluetoothAge ?: 0) > BLUETOOTH_SECONDS),
             heard = it.has("sensorAgeSeconds") && !silent,
         )
     }.sortedWith(

@@ -498,6 +498,10 @@ private fun Advanced(settings: Settings, nav: Nav, actions: NivelaActions, found
                 settings.personalForecast, { on -> actions.update { it.copy(personalForecast = on) } }, tint = colors.muted, enabled = settings.forecast,
             )
         }
+        if (Setting.Backup in found) {
+            Divider()
+            OpenRow(R.drawable.nivela_ic_download, stringResource(R.string.nivela_backup), stringResource(R.string.nivela_backup_note), { nav.show(Sheet.Backup) }, tint = colors.muted)
+        }
         if (Setting.Compat in found) {
             Divider()
             SettingRow(R.drawable.nivela_ic_link, stringResource(R.string.nivela_compat), stringResource(R.string.nivela_compat_note), tint = colors.muted) {

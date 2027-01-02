@@ -185,7 +185,10 @@ internal fun meshLedState(node: MeshNode): MeshLedState = when {
 @Composable
 internal fun deafText(node: MeshNode): String? = when {
     !node.online || !node.deaf -> null
+    node.bluetoothStopped -> stringResource(R.string.nivela_node_bluetooth_stopped, ageText(0, (node.bluetoothAgeSeconds ?: 0) * 1000))
     node.sensorAgeSeconds == null -> stringResource(R.string.nivela_node_deaf_never)
+    // Solo se culpa a la distancia si se sabe que el Bluetooth funciona
+    node.bluetoothAgeSeconds != null -> stringResource(R.string.nivela_node_far_since, ageText(0, node.sensorAgeSeconds * 1000))
     else -> stringResource(R.string.nivela_node_deaf_since, ageText(0, node.sensorAgeSeconds * 1000))
 }
 

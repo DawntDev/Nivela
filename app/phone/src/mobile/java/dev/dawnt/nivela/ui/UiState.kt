@@ -12,6 +12,7 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import dev.dawnt.nivela.alarm.AlarmState
+import dev.dawnt.nivela.data.BackupState
 import dev.dawnt.nivela.data.ClarityState
 import dev.dawnt.nivela.data.EmbeddedServerStatus
 import dev.dawnt.nivela.data.FoodLibrary
@@ -82,6 +83,7 @@ data class NivelaUi(
     val alarmState: AlarmState = AlarmState.Quiet,
     val foods: FoodLibrary = FoodLibrary(),
     val clarity: ClarityState = ClarityState(),
+    val backup: BackupState = BackupState(),
     /** La proyección aprendida de esta persona; null si no la usa o si aún se calcula. */
     val personalForecast: PersonalForecast? = null,
 ) {
@@ -162,6 +164,18 @@ interface NivelaActions {
     /** Guarda en este teléfono el archivo de claves elegido. */
     fun clarityKeys(file: Uri) = Unit
 
+    /** Carpeta elegida para los respaldos; null para dejar de usarla. */
+    fun backupFolder(tree: Uri?) = Unit
+    fun backupServer(on: Boolean) = Unit
+    fun backupNow() = Unit
+
+    /** Comprueba un respaldo. No cambia nada hasta [restoreBackup]. */
+    fun openBackup(file: Uri) = Unit
+    fun cancelRestore() = Unit
+
+    /** Sustituye lo que hay en este teléfono por el respaldo comprobado y reinicia la app. */
+    fun restoreBackup() = Unit
+
     /** Pide permiso de ubicación para que Android permita leer el SSID del Wi-Fi actual. */
     fun requestWifiLocationPermission() = Unit
 }
@@ -186,7 +200,7 @@ interface FoodActions {
 
 enum class Tab { Today, History, Sensor, Home }
 
-enum class Sheet { Settings, Alarms, Log, Pair, Calibrate, Server, Link, Mesh, Share, Foods, Food, FoodEdit, Clarity }
+enum class Sheet { Settings, Alarms, Log, Pair, Calibrate, Server, Link, Mesh, Share, Foods, Food, FoodEdit, Clarity, Backup }
 
 /** Lo que se está escribiendo en el editor: un alimento guardado si hay [id], o uno nuevo con lo que ya se sepa. */
 data class FoodDraft(

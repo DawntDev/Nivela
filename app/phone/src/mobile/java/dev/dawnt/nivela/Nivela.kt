@@ -14,6 +14,7 @@ import dev.dawnt.nivela.alarm.AlarmPlayer
 import dev.dawnt.nivela.alarm.DeviceAlarmOutput
 import dev.dawnt.nivela.alarm.NivelaAlarmEngine
 import dev.dawnt.nivela.alarm.Notifications
+import dev.dawnt.nivela.data.Backups
 import dev.dawnt.nivela.data.ClarityUploader
 import dev.dawnt.nivela.data.EmbeddedServerController
 import dev.dawnt.nivela.data.EmbeddedServerStatus
@@ -70,6 +71,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import tk.glucodata.BuildConfig
 import tk.glucodata.NivelaBridge
 import uniffi.nivela_core.ClarityReading
 import uniffi.nivela_core.ClaritySensor
@@ -124,6 +126,7 @@ class NivelaGraph(
         bundledKeys = { runCatching { context.assets.open("clarity.mat").use { it.readBytes() } }.getOrNull() },
         label = { context.getString(it.label) }, sensors = ::sensorsForClarity,
     )
+    val backups = Backups(context, scope, server, { settings.settings.value.server }, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)
     private val embeddedStateFile = File(context.filesDir, "nivela-embedded-mesh.json")
     val notifications = Notifications(context)
     val player = AlarmPlayer(context)
@@ -220,6 +223,7 @@ class NivelaGraph(
             hub.poke()
             clarity.poke()
             scope.launch { checkSensors() }
+            backups.poke()
         }
         // Al recuperar la red, si el sensor lleva >5 min sin datos (o dejó un hueco), se piden enseguida al servidor
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
@@ -240,6 +244,7 @@ class NivelaGraph(
         watch.follow(alarms.state, settings.settings)
         watch.offer(foods.library, events.events)
         scope.launch { watchDiary.catchUp() }
+        backups.start()
     }
 
     /** Sube un evento nuevo al servidor de casa si está configurado; en silencio si no hay red. */

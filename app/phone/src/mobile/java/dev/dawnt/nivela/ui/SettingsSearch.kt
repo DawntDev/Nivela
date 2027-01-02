@@ -69,6 +69,7 @@ enum class Setting(val group: SettingGroup, @param:StringRes vararg val texts: I
     Link(SettingGroup.Server, R.string.nivela_link_qr, R.string.nivela_link_code),
     Embedded(SettingGroup.Server, R.string.nivela_embedded, R.string.nivela_embedded_note, R.string.nivela_embedded_port),
     PersonalForecast(SettingGroup.Advanced, R.string.nivela_personal_forecast, R.string.nivela_personal_forecast_note),
+    Backup(SettingGroup.Advanced, R.string.nivela_backup, R.string.nivela_backup_note, R.string.nivela_backup_restore),
     Compat(SettingGroup.Advanced, R.string.nivela_compat, R.string.nivela_compat_note),
     Clarity(SettingGroup.Advanced, R.string.nivela_clarity, R.string.nivela_clarity_note, R.string.nivela_clarity_intro),
     Classic(SettingGroup.Advanced, R.string.nivela_classic, R.string.nivela_classic_note),

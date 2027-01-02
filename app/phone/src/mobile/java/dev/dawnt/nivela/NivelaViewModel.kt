@@ -80,9 +80,10 @@ class NivelaViewModel(app: Application) : AndroidViewModel(app) {
         problems,
         combine(graph.hub.serverStatus, allNodes, graph.connectionLog, ::Triple),
         graph.embeddedServer.status,
-        combine(network(), graph.wifiMonitor.wifi, graph.clarity.state, ::Triple),
-    ) { ui, problems, (server, nodes, links), embedded, (address, wifi, clarity) ->
-        ui.copy(clarity = clarity, problems = problems, server = server, nodes = nodes, links = links, embedded = embedded, lanAddress = address, wifi = wifi)
+        combine(network(), graph.wifiMonitor.wifi, combine(graph.clarity.state, graph.backups.state, ::Pair), ::Triple),
+    ) { ui, problems, (server, nodes, links), embedded, (address, wifi, outside) ->
+        val (clarity, backup) = outside
+        ui.copy(backup = backup, clarity = clarity, problems = problems, server = server, nodes = nodes, links = links, embedded = embedded, lanAddress = address, wifi = wifi)
     }.stateIn(viewModelScope, visible, NivelaUi(settings = graph.settings.settings.value))
 
     private fun network() = flow {
