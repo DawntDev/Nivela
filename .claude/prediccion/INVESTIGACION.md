@@ -138,3 +138,38 @@ Los scripts están en `scripts/` y las salidas en `resultados/`. No se guardan l
 3. Desde la carpeta de scripts: `prep.py ../data all.pkl`, `ev.py reg`, `ev.py low`, `coef.py`, `pat.py` y
    `ev2.py reg|ga|low`. `pat.py` lee los datos de `../data`.
 4. `parity.py <ruta a forecast.ts>` comprueba que el port sigue siendo fiel (requiere Node).
+
+## Medición 3 (2027-01-02): NV-G30 y NV-G120 con el código Rust real
+38 personas: 21 nuevas (20 de BrisT1D y T1GDUJA) y 17 de T1D-UOM, que ya se usó para ajustar. Un punto cada 15 min, NV-G120 reaprende cada 6 h
+con solo el pasado y se compara con una lectura real a 2,5 min como mucho, sin interpolar. RMSE medio en las 21 nuevas:
+
+| | 15 min | 30 | 60 | 90 | 120 |
+|---|---|---|---|---|---|
+| Repetir el último valor | 16,6 | 28,5 | 45,1 | 55,5 | 62,3 |
+| NV-G30 | 14,8 | 25,9 | | | |
+| NV-G120 | 13,5 | 24,2 | 38,3 | 45,7 | 49,7 |
+
+- NV-G120 gana a NV-G30 a 30 min en 20 de 21 (1,7 mg/dL; IC95 1,4 a 2,0), también con menos de 3 días de historial (24,6 frente a 25,4).
+- El margen de NV-G120 acierta el 68 %; el de NV-G30, el 62 % (promete dos de cada tres): algo estrecho.
+- Bajadas de 70 a los 30 min que ve la línea: NV-G30 17 %, NV-G120 12 %. No usarlas para alarmas.
+- Todo en `resultados/nv-g_38personas.txt`; scripts en `scripts/nv-g/` (en Docker con `rust:1-slim-bookworm`, 100 s).
+- Aviso: U2304 (T1D-UOM) tiene dos sensores mezclados (11 706 saltos de más de 40 mg/dL en 6 min o menos). Está en las 17 de T1D-UOM, no en las 21 nuevas.
+
+## Medición 4 (2027-01-02): NV-G30 mejorado (programado en `core/glucose/src/forecast/engine.rs`)
+Ajustado con un grupo y probado en el otro, sin U2304: 21 nuevas y 16 de T1D-UOM. RMSE a 30 min:
+
+| | 21 nuevas | 16 T1D-UOM |
+|---|---|---|
+| NV-G30 anterior | 25,91 | 22,89 |
+| **NV-G30 nuevo, con tope** | 25,2 | 22,24 |
+| Fórmula nueva sola, sin promediar con la anterior | 24,77 | 22,06 |
+| Red de 8 neuronas con las mismas entradas | 24,60 | 21,90 |
+| Árboles con todo (techo) | 23,7 | 21,4 |
+
+- Entradas: pendientes de memoria 9 y 20 (ve si frena o acelera), distancia al promedio de 24 h, rebote por debajo de 80 y freno de la bajada por debajo de 130. Se calcula a 15 y 30 min y se unen con una curva.
+- Tope: con pendiente de -0,5 o menos la línea nunca sube. Cuesta 0,1 de error. Con el tope en -1 y sin exigir que no suba, desde 65 dibujaba 65 -> 61 -> 65.
+- Con los coeficientes finales y el código real (`check.py`), mejora a 30 min en 36 de 37 personas; la otra empeora 0,08.
+- Mirar puntos sueltos (hace 5, 10, 15 min) gana en datos públicos pero empeora con lecturas de cada minuto: usar pendientes.
+- Margen según pendiente, variación del día y nivel: acierta 66 y 70 %.
+- **Lo que empeora:** de las veces que acaba por debajo de 70, la línea lo ve el 8 o 9 % (antes 17 %). La alarma debe seguir con NV-EL30 (51 %).
+- Scripts en `scripts/nv-g/mejora/`.

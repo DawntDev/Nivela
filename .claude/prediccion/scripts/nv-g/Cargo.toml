@@ -1,0 +1,9 @@
+[package]
+name = "bench"
+version = "0.0.0"
+edition = "2021"
+[dependencies]
+nivela-glucose = { path = "../core/glucose" }
+[profile.release]
+debug = false
+[workspace]
