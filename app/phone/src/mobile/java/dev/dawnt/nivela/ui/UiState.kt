@@ -118,7 +118,11 @@ interface NivelaActions {
     fun dismissAlarm() = Unit
     fun remindAlarm() = Unit
     fun fix(problem: Problem)
-    fun addEvent(kind: EventKind, amount: Double?, name: String?): String
+    /** Devuelve su id. [timeMs]: cuándo fue; null si es ahora. */
+    fun addEvent(kind: EventKind, amount: Double?, name: String?, timeMs: Long? = null): String
+
+    /** Guarda sus cambios, o lo recupera si se borró. */
+    fun saveEvent(event: DiaryEvent)
     fun removeEvent(id: String)
     fun open(screen: Screen)
 
@@ -200,7 +204,7 @@ interface FoodActions {
 
 enum class Tab { Today, History, Sensor, Home }
 
-enum class Sheet { Settings, Alarms, Log, Pair, Calibrate, Server, Link, Mesh, Share, Foods, Food, FoodEdit, Clarity, Backup }
+enum class Sheet { Settings, Alarms, Log, Event, Pair, Calibrate, Server, Link, Mesh, Share, Foods, Food, FoodEdit, Clarity, Backup }
 
 /** Lo que se está escribiendo en el editor: un alimento guardado si hay [id], o uno nuevo con lo que ya se sepa. */
 data class FoodDraft(
@@ -222,7 +226,7 @@ class Toast(val text: String, val undo: (() -> Unit)? = null)
 
 /** Dónde está la persona. Sobrevive a los giros y a que Android cierre la app. */
 @Stable
-class Nav(tab: Tab = Tab.Today, hours: Int = 6, bedside: Boolean = false, sheets: List<Sheet> = emptyList(), logKind: EventKind? = null, food: String? = null, draft: FoodDraft? = null) {
+class Nav(tab: Tab = Tab.Today, hours: Int = 6, bedside: Boolean = false, sheets: List<Sheet> = emptyList(), logKind: EventKind? = null, food: String? = null, draft: FoodDraft? = null, event: String? = null, moment: Moment = Moment()) {
     var tab by mutableStateOf(tab)
     var hours by mutableIntStateOf(hours)
     var bedside by mutableStateOf(bedside)
@@ -242,9 +246,22 @@ class Nav(tab: Tab = Tab.Today, hours: Int = 6, bedside: Boolean = false, sheets
     var logKind by mutableStateOf(logKind)
         private set
 
+    /** Cuándo fue. Se elige una vez, aunque de la hoja de registrar se pase a la de un alimento. */
+    var moment by mutableStateOf(moment)
+
     fun log(kind: EventKind? = null) {
         logKind = kind
+        moment = Moment()
         show(Sheet.Log)
+    }
+
+    /** El id del registro abierto. */
+    var event by mutableStateOf(event)
+        private set
+
+    fun openEvent(id: String) {
+        event = id
+        show(Sheet.Event)
     }
 
     /** El id del alimento abierto. */
@@ -253,6 +270,7 @@ class Nav(tab: Tab = Tab.Today, hours: Int = 6, bedside: Boolean = false, sheets
 
     fun openFood(id: String) {
         food = id
+        if (Sheet.Log !in sheets) moment = Moment()
         show(Sheet.Food)
     }
 
@@ -291,12 +309,13 @@ class Nav(tab: Tab = Tab.Today, hours: Int = 6, bedside: Boolean = false, sheets
 
     companion object {
         val Saver = listSaver<Nav, Any>(
-            save = { listOf(it.tab.name, it.hours, it.bedside, (it.sheets - Sheet.Share).map(Sheet::name), it.logKind?.name.orEmpty(), it.food.orEmpty(), it.draft?.encode().orEmpty()) },
+            save = { listOf(it.tab.name, it.hours, it.bedside, (it.sheets - Sheet.Share).map(Sheet::name), it.logKind?.name.orEmpty(), it.food.orEmpty(), it.draft?.encode().orEmpty(), it.event.orEmpty(), it.moment.agoMinutes, it.moment.atMs ?: 0L) },
             restore = {
                 @Suppress("UNCHECKED_CAST")
                 Nav(
                     Tab.valueOf(it[0] as String), it[1] as Int, it[2] as Boolean, (it[3] as List<String>).map(Sheet::valueOf), EventKind.entries.firstOrNull { kind -> kind.name == it[4] },
                     (it[5] as String).ifEmpty { null }, (it[6] as String).ifEmpty { null }?.let(FoodDraft::decode),
+                    (it[7] as String).ifEmpty { null }, Moment(it[8] as Int, (it[9] as Long).takeIf { ms -> ms > 0 }),
                 )
             },
         )

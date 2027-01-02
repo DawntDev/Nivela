@@ -29,6 +29,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
@@ -36,6 +37,8 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -47,6 +50,7 @@ import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
@@ -61,11 +65,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.toSize
+import dev.dawnt.nivela.domain.DiaryEvent
+import dev.dawnt.nivela.domain.EventKind
 import dev.dawnt.nivela.domain.ForecastPoint
 import dev.dawnt.nivela.domain.GlucoseReading
 import dev.dawnt.nivela.domain.GlucoseUnit
-import dev.dawnt.nivela.domain.DiaryEvent
-import dev.dawnt.nivela.domain.EventKind
 import dev.dawnt.nivela.domain.Standard
 import dev.dawnt.nivela.domain.TargetRange
 import dev.dawnt.nivela.domain.chartRuns
@@ -128,7 +132,7 @@ private data class Plot(val left: Float, val right: Float, val top: Float, val b
  *
  * @param readings todo el historial cargado, para que la curva entre por el borde izquierdo
  * @param pickable lo que se puede señalar: las lecturas del periodo y, tras la última, la línea punteada
- * @param events las comidas se marcan con un triángulo al pie
+ * @param events lo registrado, con su icono al pie; al tocarlo, [onEvent] recibe su id
  * @param forecast lo que viene: punteado y con su margen, para que no se confunda con lo medido
  */
 @Composable
@@ -148,6 +152,7 @@ fun GlucoseChart(
     modifier: Modifier = Modifier,
     range: TargetRange = TargetRange.Standard,
     events: List<DiaryEvent> = emptyList(),
+    onEvent: (String) -> Unit = {},
     forecast: List<ForecastPoint> = emptyList(),
 ) {
     val density = LocalDensity.current
@@ -173,14 +178,17 @@ fun GlucoseChart(
     }
 
     val axisWidth = remember(measurer, density) { measurer.measure("180", NivelaType.axis).size.width }
-    val plotOf = remember(density, axisWidth, compact) {
+    val marks = remember(events, view) { events.filter { it.timeMs in view.fromMs..view.toMs } }
+    val icons = EventKind.entries.associateWith { painterResource(it.icon) }
+    val lane = if (marks.isEmpty()) 0.dp else MarkSize + 4.dp
+    val plotOf = remember(density, axisWidth, compact, lane) {
         { size: Size ->
             with(density) {
                 Plot(
                     left = axisWidth + 12.dp.toPx(),
                     right = size.width - (if (compact) 14 else 18).dp.toPx(),
                     top = 14.dp.toPx() + 20.sp.toPx(),
-                    bottom = size.height - 12.dp.toPx() - 16.sp.toPx(),
+                    bottom = size.height - 12.dp.toPx() - 16.sp.toPx() - lane.toPx(),
                 )
             }
         }
@@ -189,6 +197,8 @@ fun GlucoseChart(
     val currentPickable by rememberUpdatedState(pickable)
     val currentSelected by rememberUpdatedState(selected)
     val currentOnSelect by rememberUpdatedState(onSelect)
+    val currentMarks by rememberUpdatedState(marks)
+    val currentOnEvent by rememberUpdatedState(onEvent)
     fun selectAt(index: Int) {
         currentPickable.getOrNull(index.coerceIn(0, maxOf(0, currentPickable.lastIndex)))?.let {
             if (it != currentSelected) currentOnSelect(it)
@@ -199,7 +209,13 @@ fun GlucoseChart(
     val interactive = if (pickable.isEmpty()) Modifier else Modifier
         .pointerInput(plotOf) {
             fun select(x: Float) = selectAt(nearestIndex(currentPickable, plotOf(size.toSize()).time(x, tween.current)))
-            pickByDrag({ haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove) }, ::select)
+            pickByDrag({ haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove) }, onPick = ::select, onTap = { at ->
+                // De la franja de los iconos hasta abajo: el dedo es más grande que ellos
+                val plot = plotOf(size.toSize())
+                val mark = if (at.y < plot.bottom) null else touchedMark(markPlaces(currentMarks, plot, tween.current, MarkSize.toPx()), at.x, 24.dp.toPx())
+                if (mark != null) currentOnEvent(currentMarks[mark].id)
+                mark != null
+            })
         }
         .onKeyEvent { event ->
             if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
@@ -233,7 +249,7 @@ fun GlucoseChart(
             Modifier.fillMaxSize().drawWithCache {
                 val runs = cache.at(size.width / density.density)
                 val plot = plotOf(size)
-                drawCurve(runs, plot, tween.current, unit, colors, times, measurer, compact, range, events, forecast) { reveal.value }
+                drawCurve(runs, plot, tween.current, unit, colors, times, measurer, compact, range, marks, icons, forecast) { reveal.value }
             },
         )
         Spacer(
@@ -257,7 +273,12 @@ fun GlucoseChart(
 }
 
 /** Tocar o arrastrar en horizontal señala un punto de una gráfica; en vertical, la página se desplaza. */
-internal suspend fun PointerInputScope.pickByDrag(onGrab: () -> Unit, onPick: (x: Float) -> Unit) = awaitEachGesture {
+internal suspend fun PointerInputScope.pickByDrag(
+    onGrab: () -> Unit,
+    /** Cierto si el toque era para otra cosa. */
+    onTap: (Offset) -> Boolean = { false },
+    onPick: (x: Float) -> Unit,
+) = awaitEachGesture {
     val down = awaitFirstDown()
     val drag = awaitHorizontalTouchSlopOrCancellation(down.id) { change, _ -> change.consume() }
     if (drag != null) {
@@ -270,11 +291,32 @@ internal suspend fun PointerInputScope.pickByDrag(onGrab: () -> Unit, onPick: (x
     } else {
         // Sin arrastre: si el dedo se levantó, fue un toque; si no, la página se está desplazando
         currentEvent.changes.firstOrNull { it.id == down.id && it.changedToUp() }?.let {
-            onPick(it.position.x)
+            if (!onTap(it.position)) onPick(it.position.x)
             it.consume()
         }
     }
 }
+
+private val MarkSize = 16.dp
+
+/** Dónde va cada icono para que no se tapen: la comida y su insulina suelen ser del mismo minuto. [marks] va en orden. */
+private fun markPlaces(marks: List<DiaryEvent>, plot: Plot, view: ChartView, size: Float): List<Float> =
+    spread(marks.map { plot.x(it.timeMs, view) }, size + 1, plot.left + size / 2, plot.right - size / 2)
+
+/** Separa [at], que va en orden, al menos [step]; si no caben, se montan un poco. */
+internal fun spread(at: List<Float>, step: Float, from: Float, to: Float): List<Float> {
+    if (at.size < 2) return at.map { it.coerceIn(from, to) }
+    val gap = minOf(step, (to - from) / (at.size - 1))
+    val places = at.toMutableList()
+    places[0] = maxOf(places[0], from)
+    for (i in 1..places.lastIndex) places[i] = maxOf(places[i], places[i - 1] + gap)
+    places[places.lastIndex] = minOf(places.last(), to)
+    for (i in places.lastIndex - 1 downTo 0) places[i] = minOf(places[i], places[i + 1] - gap)
+    return places
+}
+
+private fun touchedMark(places: List<Float>, x: Float, reach: Float): Int? =
+    places.indices.minByOrNull { abs(places[it] - x) }?.takeIf { abs(places[it] - x) <= reach }
 
 /** El resumen de la curva para el último ancho: al animar la vista no se recorre un mes en cada cuadro. */
 private class RunsCache(private val readings: List<GlucoseReading>, private val spanMs: Long) {
@@ -307,7 +349,8 @@ private fun CacheDrawScope.drawCurve(
     measurer: TextMeasurer,
     compact: Boolean,
     range: TargetRange,
-    events: List<DiaryEvent>,
+    marks: List<DiaryEvent>,
+    icons: Map<EventKind, Painter>,
     forecast: List<ForecastPoint>,
     reveal: () -> Float,
 ): DrawResult {
@@ -373,18 +416,15 @@ private fun CacheDrawScope.drawCurve(
     val dotted = PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 6.dp.toPx()))
     val overhang = 4.dp.toPx()
 
-    val meals = Path()
-    for (event in events) {
-        if (event.kind != EventKind.Carbs || event.timeMs !in view.fromMs..view.toMs) continue
-        val x = plot.x(event.timeMs, view)
-        meals.moveTo(x, plot.bottom - 7.dp.toPx())
-        meals.lineTo(x + 5.dp.toPx(), plot.bottom + 1.dp.toPx())
-        meals.lineTo(x - 5.dp.toPx(), plot.bottom + 1.dp.toPx())
-        meals.close()
-    }
+    val icon = MarkSize.toPx()
+    val places = markPlaces(marks, plot, view, icon)
 
     return onDrawBehind {
-        drawPath(meals, colors.soft)
+        marks.forEachIndexed { i, mark ->
+            translate(places[i] - icon / 2, plot.bottom + 4.dp.toPx()) {
+                with(icons.getValue(mark.kind)) { draw(Size(icon, icon), colorFilter = ColorFilter.tint(colors.ink)) }
+            }
+        }
         drawRect(colors.ink, Offset(plot.left, highY), Size(plot.right - plot.left, lowY - highY), 0.07f)
         values.forEachIndexed { i, v ->
             val y = plot.y(v, view)

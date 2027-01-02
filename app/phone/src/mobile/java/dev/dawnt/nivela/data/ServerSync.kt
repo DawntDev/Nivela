@@ -28,6 +28,8 @@ class ServerSync(
     private val server: NivelaServer,
     private val settings: SettingsStore,
     private val calibrations: suspend () -> List<SensorCalibration>,
+    /** Trae del servidor lo que cambió en el diario. */
+    private val diary: suspend (ServerConfig) -> Unit = {},
     /** Cada cuánto se pregunta si nadie avisa antes. */
     private val every: (ServerConfig) -> Long,
 ) {
@@ -51,6 +53,7 @@ class ServerSync(
                     if (now != sent && now.isNotEmpty()) server.pushCalibrations(config, now)
                     sent = now
                 }
+                quietly { diary(config) }
                 withTimeoutOrNull(every(config)) { wake.receive() }
             }
         }

@@ -135,10 +135,10 @@ fun History(ui: NivelaUi, state: DashboardState, nav: Nav, actions: NivelaAction
             onPeriod = { picked = List(it) { ago -> ago }; anchor = 0; week = 0 },
         )
 
-        if (chosen.size == 1) OneDay(selection, title, covered, coveredMs, readings, events, state, width)
+        if (chosen.size == 1) OneDay(selection, title, covered, coveredMs, readings, events, state, width, nav)
         else ManyDays(selection, title, period.orEmpty(), covered, coveredMs, state, width)
         if (selection.stats != null) Metrics(selection.stats, state.unit, state.range, coverage = covered.takeIf { chosen.size > 1 })
-        Events(events, state, dates.takeIf { chosen.size > 1 }, picked)
+        Events(events, state, dates.takeIf { chosen.size > 1 }, picked, nav)
         if (state.engineFailed) WideButton(stringResource(R.string.nivela_classic), { actions.open(Screen.Classic) }, primary = false)
     }
 }
@@ -181,14 +181,14 @@ private fun periodText(picked: List<Int>, selection: Selection, dates: Dates): S
 }
 
 @Composable
-private fun OneDay(selection: Selection, title: String, covered: Double, coveredMs: Long, readings: List<GlucoseReading>, events: List<DiaryEvent>, state: DashboardState, width: Dp) {
+private fun OneDay(selection: Selection, title: String, covered: Double, coveredMs: Long, readings: List<GlucoseReading>, events: List<DiaryEvent>, state: DashboardState, width: Dp, nav: Nav) {
     val day = selection.days.single()
     val stats = selection.stats
     Card {
         FlowDayTitle(title, stats)
         ChartPanel(
             readings, day.fromMs, day.toMs, state, events, NivelaTheme.colors.card,
-            height = if (width < 600.dp) 220.dp else 280.dp, compact = true, modifier = Modifier.padding(top = 4.dp), day = title,
+            height = if (width < 600.dp) 220.dp else 280.dp, compact = true, modifier = Modifier.padding(top = 4.dp), day = title, onEvent = nav::openEvent,
         )
         if (stats != null) {
             RangeBar(zoneShares(stats), Modifier.padding(top = 10.dp))
@@ -229,14 +229,14 @@ private fun LowCoverage(covered: Double) {
 }
 
 @Composable
-private fun Events(events: List<DiaryEvent>, state: DashboardState, dates: Dates?, picked: List<Int>) {
+private fun Events(events: List<DiaryEvent>, state: DashboardState, dates: Dates?, picked: List<Int>, nav: Nav) {
     if (events.isEmpty()) {
         val text = if (dates == null) R.string.nivela_no_events else R.string.nivela_no_events_days
         return Text(stringResource(text), NivelaType.small, NivelaTheme.colors.muted, Modifier.padding(horizontal = 4.dp))
     }
     var all by rememberSaveable(picked) { mutableStateOf(false) }
     val shown = if (all) events else events.takeLast(FIRST_EVENTS)
-    EventsCard(shown.asReversed(), state.unit, dates = dates)
+    EventsCard(shown.asReversed(), state.unit, nav::openEvent, dates = dates)
     if (shown.size < events.size) WideButton(stringResource(R.string.nivela_all_events, events.size), { all = true }, primary = false)
 }
 

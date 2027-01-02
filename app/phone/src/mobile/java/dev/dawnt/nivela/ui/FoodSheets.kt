@@ -352,13 +352,13 @@ fun Choice(text: String, selected: Boolean, enabled: Boolean = true, onClick: ()
     ) { Text(text, NivelaType.smallStrong, if (selected) colors.onAccent else colors.ink) }
 }
 
-private fun decimal(text: String) = text.replace(',', '.').toDoubleOrNull()
+internal fun decimal(text: String) = text.replace(',', '.').toDoubleOrNull()
 private fun digits(text: String, length: Int = 6) = text.filter { it.isDigit() || it == '.' || it == ',' }.take(length)
 
 /** Cuánto se comió: por porciones o por peso, con los carbohidratos calculados al momento. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun FoodSheet(ui: NivelaUi, nav: Nav, actions: NivelaActions) {
+fun FoodSheet(ui: NivelaUi, state: DashboardState, nav: Nav, actions: NivelaActions) {
     val colors = NivelaTheme.colors
     // Al eliminarlo desaparece antes de que la hoja termine de bajar
     val current = ui.foods.foods.firstOrNull { it.id == nav.food }
@@ -377,6 +377,7 @@ fun FoodSheet(ui: NivelaUi, nav: Nav, actions: NivelaActions) {
     val logged = stringResource(R.string.nivela_logged)
     val deleted = stringResource(R.string.nivela_food_deleted, food.name)
     val context = LocalContext.current
+    val describe = momentText()
 
     SheetFrame(food.name, nav) {
         food.brand?.let { Text(it, NivelaType.body, colors.muted) }
@@ -394,13 +395,15 @@ fun FoodSheet(ui: NivelaUi, nav: Nav, actions: NivelaActions) {
         if (byServing) Text(stringResource(R.string.nivela_food_serving_of, "${plain(serving!!)} ${food.unit}"), NivelaType.small, colors.muted)
         val total = carbs?.let { plain(it) } ?: "--"
         Text(stringResource(R.string.nivela_food_carbs_total, total), NivelaType.metric.copy(fontSize = 30.sp, lineHeight = 36.sp), colors.carbs, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        MomentPicker(nav.moment, state.nowMs) { nav.moment = it }
         WideButton(stringResource(R.string.nivela_food_log, total), {
             // El nombre ya dice cuánto fue: en el diario se lee sin abrir el alimento
             val how = if (byServing) "${plain(amount!!)} × ${plain(serving!!)} ${food.unit}" else "${plain(weight!!)} ${food.unit}"
             val name = "${food.name} ($how)"
-            val id = actions.addEvent(EventKind.Carbs, carbs, name)
+            val at = nav.moment.takeUnless { it.isNow }?.ms(state.nowMs)
+            val id = actions.addEvent(EventKind.Carbs, carbs, name, at)
             nav.closeAll()
-            nav.toast = Toast(logged.format(context.getString(R.string.nivela_event_amount, name, "$total g"))) { actions.removeEvent(id) }
+            nav.toast = Toast(logged.format(listOfNotNull(context.getString(R.string.nivela_event_amount, name, "$total g"), at?.let { describe(it, state.nowMs) }).joinToString(", "))) { actions.removeEvent(id) }
         }, enabled = carbs != null)
         FactsTable(food)
         Text(stringResource(sourceOf(food, ui.foods.country)), NivelaType.small, colors.muted)

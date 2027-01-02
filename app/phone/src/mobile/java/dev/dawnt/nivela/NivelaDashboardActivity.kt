@@ -71,6 +71,7 @@ import dev.dawnt.nivela.data.ThemeChoice
 import dev.dawnt.nivela.data.Tone
 import dev.dawnt.nivela.data.PeriodData
 import dev.dawnt.nivela.data.writeReport
+import dev.dawnt.nivela.domain.DiaryEvent
 import dev.dawnt.nivela.domain.EventKind
 import dev.dawnt.nivela.domain.TargetRange
 import dev.dawnt.nivela.ui.FoodActions
@@ -309,16 +310,9 @@ class NivelaDashboardActivity : ComponentActivity(), NivelaActions {
         }
     }
 
-    override fun addEvent(kind: EventKind, amount: Double?, name: String?): String {
-        val event = graph.events.add(kind, amount, name)
-        graph.pushEventToServer(event)
-        return event.id
-    }
-
-    override fun removeEvent(id: String) {
-        graph.events.remove(id)
-        graph.deleteEventFromServer(id)
-    }
+    override fun addEvent(kind: EventKind, amount: Double?, name: String?, timeMs: Long?): String = graph.diary.add(kind, amount, name, timeMs).id
+    override fun saveEvent(event: DiaryEvent) = graph.diary.save(event)
+    override fun removeEvent(id: String) = graph.diary.remove(id)
     override fun open(screen: Screen) = NivelaBridge.open(this, screen)
 
     override fun pairBleSensor(deviceName: String, address: String?): String? {
@@ -348,7 +342,7 @@ class NivelaDashboardActivity : ComponentActivity(), NivelaActions {
 
     override suspend fun period(fromMs: Long, toMs: Long): PeriodData {
         val found = graph.hub.period(fromMs, toMs)
-        val events = (graph.events.events.value + graph.hub.serverEvents.value + found.events).distinctBy { it.id }
+        val events = (graph.diary.all() + found.events.filterNot { graph.diary.isGone(it.id) }).distinctBy { it.id }
         return PeriodData(found.readings, events.filter { it.timeMs in fromMs until toMs }.sortedBy { it.timeMs }, found.complete)
     }
 

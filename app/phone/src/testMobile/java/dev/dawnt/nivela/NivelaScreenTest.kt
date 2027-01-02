@@ -185,10 +185,11 @@ class NivelaScreenTest {
         }
         override fun remindAlarm() { alarmReminders++ }
         override fun fix(problem: Problem) { fixed += problem }
-        override fun addEvent(kind: EventKind, amount: Double?, name: String?): String {
-            ui = ui.copy(events = ui.events + DiaryEvent("nuevo", NOW - MIN, kind, amount, name))
+        override fun addEvent(kind: EventKind, amount: Double?, name: String?, timeMs: Long?): String {
+            ui = ui.copy(events = ui.events + DiaryEvent("nuevo", timeMs ?: (NOW - MIN), kind, amount, name))
             return "nuevo"
         }
+        override fun saveEvent(event: DiaryEvent) { ui = ui.copy(events = ui.events.filterNot { it.id == event.id } + event) }
         override fun removeEvent(id: String) { ui = ui.copy(events = ui.events.filterNot { it.id == id }) }
         override fun open(screen: Screen) { opened += screen }
         override suspend fun connect(config: ServerConfig): ServerProblem? {
@@ -392,6 +393,55 @@ class NivelaScreenTest {
         assertEquals(EventKind.Carbs, ui.events.single().kind)
         tap(R.string.nivela_undo)
         assertEquals(emptyList<DiaryEvent>(), ui.events)
+    }
+
+    @Test
+    fun `se registra con la hora en que fue`() {
+        show()
+        rule.onNodeWithContentDescription(text(R.string.nivela_log)).performClick()
+        settle()
+        rule.onNodeWithText("Hace 30 min").performClick()
+        settle()
+        shoot("registrar-hace-30")
+        rule.onNodeWithText("Café, 20 g").performClick()
+        settle()
+        assertEquals(NOW - 30 * MIN, ui.events.single().timeMs)
+        // Cada vez se empieza en ahora
+        rule.onNodeWithContentDescription(text(R.string.nivela_log)).performClick()
+        settle()
+        assertTrue(nav.moment.isNow)
+        rule.onNodeWithText(text(R.string.nivela_when_other)).performClick()
+        settle()
+        rule.onNodeWithContentDescription(text(R.string.nivela_wheel_day)).performSemanticsAction(SemanticsActions.SetProgress) { it(28f) }
+        settle()
+        shoot("registrar-otra-hora")
+        assertEquals(NOW - 2 * DAY, nav.moment.atMs)
+        rule.onNodeWithContentDescription(text(R.string.nivela_wheel_day)).performSemanticsAction(SemanticsActions.SetProgress) { it(30f) }
+        rule.onNodeWithContentDescription(text(R.string.nivela_wheel_hour)).performSemanticsAction(SemanticsActions.SetProgress) { it(23f) }
+        settle()
+        assertEquals("nunca en el futuro", NOW, nav.moment.atMs)
+    }
+
+    @Test
+    fun `un registro se abre, se corrige, se borra y se recupera`() {
+        ui = ui.copy(events = listOf(DiaryEvent("a", NOW - 40 * MIN, EventKind.Insulin, 4.0, "Insulina rápida"), DiaryEvent("b", NOW - 90 * MIN, EventKind.Exercise, 30.0, "Caminata")))
+        show()
+        shoot("hoy-con-registros")
+        rule.onNodeWithText("Caminata, 30 min").performScrollTo().performClick()
+        settle()
+        shoot("registro")
+        rule.onNodeWithText(text(R.string.nivela_save)).assertIsNotEnabled()
+        rule.onNodeWithContentDescription(text(R.string.nivela_more)).performClick()
+        tap(R.string.nivela_save)
+        assertEquals(DiaryEvent("b", NOW - 90 * MIN, EventKind.Exercise, 35.0, "Caminata"), ui.events.single { it.id == "b" })
+        tap(R.string.nivela_undo)
+        assertEquals(30.0, ui.events.single { it.id == "b" }.amount!!, 0.0)
+        rule.onNodeWithText("Insulina rápida, 4 U").performScrollTo().performClick()
+        settle()
+        tap(R.string.nivela_food_delete)
+        assertEquals(listOf("b"), ui.events.map { it.id })
+        tap(R.string.nivela_undo)
+        assertEquals(setOf("a", "b"), ui.events.map { it.id }.toSet())
     }
 
     @Test

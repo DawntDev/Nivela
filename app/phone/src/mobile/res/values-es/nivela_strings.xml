@@ -93,6 +93,14 @@
     <string name="nivela_no_events">No registraste nada este día.</string>
     <string name="nivela_log">Registrar</string>
     <string name="nivela_logged">Registrado: %1$s</string>
+    <string name="nivela_when">¿Cuándo fue?</string>
+    <string name="nivela_when_now">Ahora</string>
+    <string name="nivela_when_other">Otra hora</string>
+    <string name="nivela_yesterday">Ayer</string>
+    <string name="nivela_wheel_day">Día</string>
+    <string name="nivela_wheel_hour">Hora</string>
+    <string name="nivela_wheel_minute">Minutos</string>
+    <string name="nivela_event_saved">Guardado: %1$s</string>
     <string name="nivela_log_other">Otra cosa</string>
     <string name="nivela_log_note">Nivela solo registra. No recomienda dosis; lo que sigue activo es una estimación.</string>
     <string name="nivela_note_hint">¿Qué pasó?</string>

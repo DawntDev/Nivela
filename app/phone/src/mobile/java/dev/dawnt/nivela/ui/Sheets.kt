@@ -206,9 +206,9 @@ private val FAVORITES = listOf(
 )
 
 /** Cantidad inicial, paso y valores que tienen sentido, en la unidad en que se escribe. */
-private class Amount(val start: Double, val step: Double, val limits: ClosedFloatingPointRange<Double>)
+internal class Amount(val start: Double, val step: Double, val limits: ClosedFloatingPointRange<Double>)
 
-private fun amountOf(kind: EventKind, unit: GlucoseUnit): Amount? = when (kind) {
+internal fun amountOf(kind: EventKind, unit: GlucoseUnit): Amount? = when (kind) {
     EventKind.Carbs -> Amount(15.0, 5.0, 1.0..500.0)
     EventKind.Insulin -> Amount(2.0, 0.5, 0.1..100.0)
     EventKind.Exercise -> Amount(20.0, 5.0, 1.0..1440.0)
@@ -221,12 +221,15 @@ fun LogSheet(foods: FoodLibrary, state: DashboardState, nav: Nav, actions: Nivel
     val colors = NivelaTheme.colors
     val context = LocalContext.current
     val saved = stringResource(R.string.nivela_logged)
+    val describe = momentText()
     val log = { kind: EventKind, amount: Double?, name: String? ->
-        val id = actions.addEvent(kind, amount, name)
+        val at = nav.moment.takeUnless { it.isNow }?.ms(state.nowMs)
+        val id = actions.addEvent(kind, amount, name, at)
         nav.close()
-        nav.toast = Toast(saved.format(context.eventText(DiaryEvent(id, 0, kind, amount, name), state.unit))) { actions.removeEvent(id) }
+        nav.toast = Toast(saved.format(listOfNotNull(context.eventText(DiaryEvent(id, 0, kind, amount, name), state.unit), at?.let { describe(it, state.nowMs) }).joinToString(", "))) { actions.removeEvent(id) }
     }
     SheetFrame(stringResource(R.string.nivela_log), nav) {
+        MomentPicker(nav.moment, state.nowMs) { nav.moment = it }
         if (nav.logKind == null || nav.logKind == EventKind.Carbs) FoodShortcuts(foods, nav, actions)
         val favorites = FAVORITES.filter { nav.logKind == null || it.kind == nav.logKind }
         for (row in favorites.chunked(if (LocalDensity.current.fontScale > 1.5f) 1 else 2)) {
@@ -259,7 +262,7 @@ private enum class InsulinType(@param:StringRes val label: Int, @param:StringRes
 /** Una entre varias. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun <T> Options(all: List<T>, chosen: T?, label: @Composable (T) -> String, pick: (T) -> Unit) {
+internal fun <T> Options(all: List<T>, chosen: T?, label: @Composable (T) -> String, pick: (T) -> Unit) {
     val colors = NivelaTheme.colors
     FlowRow(Modifier.selectableGroup(), Arrangement.spacedBy(8.dp), Arrangement.spacedBy(8.dp)) {
         for (option in all) {
@@ -284,7 +287,7 @@ private fun CustomEvent(unit: GlucoseUnit, initial: EventKind?, log: (EventKind,
     key(chosen) {
         val rules = amountOf(chosen, unit)
         var text by rememberSaveable { mutableStateOf(rules?.let { plain(it.start) }.orEmpty()) }
-        val value = text.replace(',', '.').toDoubleOrNull()
+        val value = decimal(text)
         val valid = if (rules == null) text.isNotBlank() else value != null && value in rules.limits
         var type by rememberSaveable { mutableStateOf(InsulinType.Rapid) }
         val typeName = stringResource(type.logged)
@@ -295,18 +298,7 @@ private fun CustomEvent(unit: GlucoseUnit, initial: EventKind?, log: (EventKind,
         if (rules == null) {
             Field(stringResource(R.string.nivela_event_note), text, { text = it.take(200) }, stringResource(R.string.nivela_note_hint))
         } else {
-            val change = { by: Double ->
-                text = plain(((value ?: rules.start) + by).coerceIn(rules.limits))
-            }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                RoundButton(R.drawable.nivela_ic_minus, stringResource(R.string.nivela_less), colors.ink, { change(-rules.step) }, background = colors.surfaceSubtle)
-                Field(
-                    "${stringResource(chosen.label)} (${chosen.unitLabel(unit)})", text,
-                    { new -> text = new.filter { it.isDigit() || it == '.' || it == ',' }.take(5) }, "0", Modifier.weight(1f),
-                    KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                )
-                RoundButton(R.drawable.nivela_ic_plus, stringResource(R.string.nivela_more), colors.ink, { change(rules.step) }, background = colors.surfaceSubtle)
-            }
+            AmountField(chosen, unit, rules, text) { text = it }
         }
         WideButton(stringResource(R.string.nivela_save), {
             if (rules == null) log(chosen, null, text.trim())

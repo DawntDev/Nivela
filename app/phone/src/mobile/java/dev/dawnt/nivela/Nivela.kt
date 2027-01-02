@@ -18,6 +18,7 @@ import dev.dawnt.nivela.data.Backups
 import dev.dawnt.nivela.data.ClarityUploader
 import dev.dawnt.nivela.data.EmbeddedServerController
 import dev.dawnt.nivela.data.EmbeddedServerStatus
+import dev.dawnt.nivela.data.Diary
 import dev.dawnt.nivela.data.EventStore
 import dev.dawnt.nivela.data.FoodStore
 import dev.dawnt.nivela.data.GlucoseHub
@@ -42,7 +43,6 @@ import dev.dawnt.nivela.data.isWifiTrusted
 import dev.dawnt.nivela.data.lanAddress
 import dev.dawnt.nivela.data.pendingReadingsToUpload
 import dev.dawnt.nivela.domain.ConnectionLog
-import dev.dawnt.nivela.domain.DiaryEvent
 import dev.dawnt.nivela.domain.FoodCountry
 import dev.dawnt.nivela.domain.LinkEvent
 import dev.dawnt.nivela.domain.PERSONAL_DAYS
@@ -114,11 +114,13 @@ class NivelaGraph(
         }
     }.stateIn(scope, SharingStarted.WhileSubscribed(10 * 60_000), null)
 
-    private val sync = ServerSync(server, settings, { withContext(Dispatchers.Main.immediate) { NivelaBridge.calibrations() } }) { config ->
+    val events = EventStore(File(context.filesDir, "nivela-events.json"), scope)
+    val diary = Diary(context, scope, events, hub.serverEvents, hub::learn, server, { settings.settings.value.server })
+
+    private val sync = ServerSync(server, settings, { withContext(Dispatchers.Main.immediate) { NivelaBridge.calibrations() } }, { diary.pull(it) }) { config ->
         // Preguntarse a sí mismo no gasta red
         if (visibleScreens > 0 || config != settings.settings.value.server) 60_000 else 15 * 60_000
     }
-    val events = EventStore(File(context.filesDir, "nivela-events.json"), scope)
     val foods = FoodStore(context.filesDir, scope, settings.settings.map { FoodCountry.of(it.foodCountry) ?: FoodCountry.detect() }.distinctUntilChanged())
     val wifiMonitor = TrustedWifiMonitor(context)
     val clarity = ClarityUploader(
@@ -162,7 +164,7 @@ class NivelaGraph(
 
     /** El reloj. Las lecturas se las pasa el servicio, que es quien las vigila con la app cerrada. */
     val watch = WatchLink(context, scope)
-    val watchDiary = WatchDiary(context, events, ::pushEventToServer, ::deleteEventFromServer)
+    val watchDiary = WatchDiary(context, events, diary::save, diary::remove)
 
     val widgets = Widgets(context, scope, hub.snapshots, settings.settings)
 
@@ -245,22 +247,6 @@ class NivelaGraph(
         watch.offer(foods.library, events.events)
         scope.launch { watchDiary.catchUp() }
         backups.start()
-    }
-
-    /** Sube un evento nuevo al servidor de casa si está configurado; en silencio si no hay red. */
-    fun pushEventToServer(event: DiaryEvent) {
-        val cfg = settings.settings.value.server ?: return
-        scope.launch(Dispatchers.IO) {
-            runCatching { serverClient.pushEvent(cfg, event) }
-        }
-    }
-
-    /** Borra en el servidor un evento que la persona deshizo. */
-    fun deleteEventFromServer(id: String) {
-        val cfg = settings.settings.value.server ?: return
-        scope.launch(Dispatchers.IO) {
-            runCatching { serverClient.deleteEvent(cfg, id) }
-        }
     }
 
     /**

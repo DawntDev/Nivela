@@ -78,7 +78,7 @@ class WatchLinkTest {
         val app = org.robolectric.RuntimeEnvironment.getApplication()
         val events = EventStore(File(app.filesDir, "reloj.json"), CoroutineScope(Dispatchers.Unconfined))
         val sent = mutableListOf<String>()
-        val diary = WatchDiary(app, events, { sent += "+${it.id}" }, { sent += "-$it" })
+        val diary = WatchDiary(app, events, { events.add(it); sent += "+${it.id}" }, { events.remove(it); sent += "-$it" })
         val text = example("log")
         assertTrue(diary.take("/nivela/log/7b0c", text, at + 5_000))
         assertTrue("repetido: se contesta igual", diary.take("/nivela/log/7b0c", text, at + 9_000))

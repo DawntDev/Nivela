@@ -93,6 +93,14 @@
     <string name="nivela_no_events">Nothing logged this day.</string>
     <string name="nivela_log">Log</string>
     <string name="nivela_logged">Logged: %1$s</string>
+    <string name="nivela_when">When was it?</string>
+    <string name="nivela_when_now">Now</string>
+    <string name="nivela_when_other">Another time</string>
+    <string name="nivela_yesterday">Yesterday</string>
+    <string name="nivela_wheel_day">Day</string>
+    <string name="nivela_wheel_hour">Hour</string>
+    <string name="nivela_wheel_minute">Minutes</string>
+    <string name="nivela_event_saved">Saved: %1$s</string>
     <string name="nivela_log_other">Something else</string>
     <string name="nivela_log_note">Nivela only keeps a record. It doesn’t recommend doses; what is still active is an estimate.</string>
     <string name="nivela_note_hint">What happened?</string>

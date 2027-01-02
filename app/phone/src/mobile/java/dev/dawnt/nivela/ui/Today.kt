@@ -120,7 +120,7 @@ fun Today(ui: NivelaUi, state: DashboardState, nav: Nav, drop: Drop, actions: Ni
                     DayPartsCard(stringResource(R.string.nivela_parts_today), parts, state.unit, range)
                 }
                 val events = remember(ui.events, today) { ui.events.filter { it.timeMs in today.fromMs until today.toMs }.asReversed() }
-                if (events.isNotEmpty()) EventsCard(events, state.unit)
+                if (events.isNotEmpty()) EventsCard(events, state.unit, nav::openEvent)
             }
         }
         // La barra de estado conserva el color de la cabecera al desplazarse, para que la hora se lea
@@ -209,7 +209,7 @@ private fun NivelaColors.of(kind: EventKind) = when (kind) {
     else -> muted
 }
 
-private val EventKind.icon: Int
+internal val EventKind.icon: Int
     get() = when (this) {
         EventKind.Carbs -> R.drawable.nivela_ic_food
         EventKind.Insulin -> R.drawable.nivela_ic_insulin
@@ -218,25 +218,29 @@ private val EventKind.icon: Int
         EventKind.Note -> R.drawable.nivela_ic_note
     }
 
-/** @param dates con registros de varios días, para que cada uno diga el suyo */
+/**
+ * Al tocar uno se abre para corregirlo o borrarlo.
+ * @param dates con registros de varios días, para que cada uno diga el suyo
+ */
 @Composable
-fun EventsCard(events: List<DiaryEvent>, unit: GlucoseUnit, modifier: Modifier = Modifier, dates: Dates? = null) = RowsCard(
-    *events.map<DiaryEvent, @Composable () -> Unit> { event -> { EventRow(event, unit, dates) } }.toTypedArray(),
+fun EventsCard(events: List<DiaryEvent>, unit: GlucoseUnit, onOpen: (String) -> Unit, modifier: Modifier = Modifier, dates: Dates? = null) = RowsCard(
+    *events.map<DiaryEvent, @Composable () -> Unit> { event -> { EventRow(event, unit, { onOpen(event.id) }, dates) } }.toTypedArray(),
     modifier = modifier,
 )
 
 @Composable
-private fun EventRow(event: DiaryEvent, unit: GlucoseUnit, dates: Dates? = null) {
+private fun EventRow(event: DiaryEvent, unit: GlucoseUnit, onOpen: () -> Unit, dates: Dates? = null) {
     val colors = NivelaTheme.colors
     val tint = colors.of(event.kind)
     val time = rememberClock().time(event.timeMs)
-    Row(Modifier.fillMaxWidth().padding(vertical = 12.dp).semantics(mergeDescendants = true) { }, verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onOpen).padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(34.dp).background(tint.copy(alpha = 0.14f), RoundedCornerShape(10.dp)), Alignment.Center) {
             Icon(event.kind.icon, tint, size = 19.dp)
         }
-        Column(Modifier.padding(start = 12.dp)) {
+        Column(Modifier.weight(1f).padding(start = 12.dp)) {
             Text(LocalContext.current.eventText(event, unit), NivelaType.label, colors.ink)
             Text(if (dates == null) time else stringResource(R.string.nivela_event_amount, dates.day(event.timeMs), time), NivelaType.small, colors.muted)
         }
+        Icon(R.drawable.nivela_ic_chevron, colors.muted, size = 20.dp)
     }
 }

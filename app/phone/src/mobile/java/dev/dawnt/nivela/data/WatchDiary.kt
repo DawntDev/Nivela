@@ -45,15 +45,11 @@ class WatchDiary(
                 val event = watchEvent(text, nowMs)
                 if (event == null) Log.e("Nivela", "log from the watch not understood")
                 else if (event.id !in done) {
-                    events.add(event)
                     onAdd(event)
                 }
                 event?.id
             }
-            path.startsWith(WatchPaths.UNLOG + "/") -> text.also {
-                events.remove(it)
-                onRemove(it)
-            }
+            path.startsWith(WatchPaths.UNLOG + "/") -> text.also(onRemove)
             else -> return false
         }
         if (id != null && id !in done) prefs.edit(commit = true) { putString("done", (done + id).takeLast(REMEMBERED).joinToString(" ")) }

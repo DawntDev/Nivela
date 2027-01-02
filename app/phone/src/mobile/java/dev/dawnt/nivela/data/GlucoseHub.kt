@@ -314,6 +314,10 @@ class GlucoseHub(
         server.overview(config, 1)
     }
 
+    /** Registros que llegaron del servidor por otro lado. */
+    fun learn(new: List<DiaryEvent>) = remember(new)
+
+    @Synchronized
     private fun remember(new: List<DiaryEvent>) {
         events.value = (new + events.value).distinctBy { it.id }.sortedBy { it.timeMs }
     }

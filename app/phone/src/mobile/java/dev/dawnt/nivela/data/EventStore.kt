@@ -18,7 +18,6 @@ import kotlinx.coroutines.sync.withLock
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
-import java.util.UUID
 
 /** Lo que se registra con el botón +. Vive en este teléfono, en un archivo propio y no en el del motor. */
 class EventStore(file: File, private val scope: CoroutineScope) {
@@ -43,11 +42,9 @@ class EventStore(file: File, private val scope: CoroutineScope) {
     /** Espera a que se lea lo guardado. Falso si alguna vez se dañó: lo que falte no es que se haya borrado. */
     suspend fun complete(): Boolean = readWell.await()
 
-    fun add(kind: EventKind, amount: Double?, name: String?, timeMs: Long = System.currentTimeMillis()): DiaryEvent =
-        DiaryEvent(UUID.randomUUID().toString(), timeMs, kind, amount, name).also(::add)
-
+    /** Si ya estaba, lo sustituye. */
     fun add(event: DiaryEvent) {
-        state.update { (it + event).sortedBy(DiaryEvent::timeMs) }
+        state.update { events -> (events.filterNot { it.id == event.id } + event).sortedBy(DiaryEvent::timeMs) }
         save()
     }
 

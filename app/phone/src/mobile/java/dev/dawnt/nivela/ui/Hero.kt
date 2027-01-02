@@ -116,7 +116,7 @@ fun Hero(ui: NivelaUi, state: DashboardState, hero: State<HeroColors>, width: Dp
             } else emptyList()
         }
         val chart = @Composable { height: Dp, size: Modifier ->
-            ChartPanel(readings, state.fromMs, state.toMs, state, ui.events, colors, height, compact || short, size, forecast = forecast)
+            ChartPanel(readings, state.fromMs, state.toMs, state, ui.events, colors, height, compact || short, size, forecast = forecast, onEvent = nav::openEvent)
         }
         val active = remember(ui.events, state.nowMs / 60_000) { activeDoses(ui.events, state.nowMs) }
         when {
@@ -317,6 +317,8 @@ fun ChartPanel(
     /** Nombre del día; null en la gráfica de las últimas horas. */
     day: String? = null,
     forecast: List<ForecastPoint> = emptyList(),
+    /** Al tocar el icono de un registro. */
+    onEvent: (String) -> Unit = {},
 ) {
     var picked by remember(day) { mutableStateOf<GlucoseReading?>(null) }
     val visible = remember(readings, fromMs, toMs) { readings.between(fromMs, toMs) }
@@ -364,6 +366,7 @@ fun ChartPanel(
             compact = compact,
             range = state.range,
             events = events,
+            onEvent = onEvent,
             forecast = forecast,
         )
         // Dice qué es lo punteado; con lector de pantalla ya va en la descripción de la gráfica

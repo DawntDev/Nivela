@@ -55,9 +55,7 @@ class NivelaViewModel(app: Application) : AndroidViewModel(app) {
         }
     }.distinctUntilChanged()
 
-    private val events = combine(graph.events.events, graph.hub.serverEvents) { mine, home ->
-        (mine + home).distinctBy { it.id }.sortedBy { it.timeMs }
-    }
+    private val events = graph.diary.events
 
     private val base = combine(graph.hub.snapshots, graph.settings.settings, history, events, sensors) { snapshot, settings, history, events, sensors ->
         NivelaUi(snapshot, settings, history, events, sensors)

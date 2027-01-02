@@ -133,6 +133,9 @@ interface NivelaServer {
     /** Borra un evento previamente subido (p. ej. al pulsar «Deshacer»). */
     suspend fun deleteEvent(server: ServerConfig, id: String) = Unit
 
+    /** Lo que se cambió en el servidor desde [sinceMs], su hora. Con null, solo la hora desde la que preguntar. */
+    suspend fun diaryChanges(server: ServerConfig, sinceMs: Long?): DiaryChanges = throw ServerException(ServerProblem.NotNivela)
+
     /** Manda el ajuste de este teléfono y devuelve el que queda, que puede ser un cambio posterior hecho en otro equipo. */
     suspend fun shareForecast(server: ServerConfig, mine: SharedForecast): SharedForecast = mine
 
@@ -235,6 +238,15 @@ class HttpNivelaServer : NivelaServer {
     override suspend fun deleteEvent(server: ServerConfig, id: String) {
         request(server, "treatments/${java.net.URLEncoder.encode(id, "UTF-8")}", method = "DELETE") { it.readLimited() }
     }
+
+    override suspend fun diaryChanges(server: ServerConfig, sinceMs: Long?): DiaryChanges =
+        get(server, "treatments/changes" + if (sinceMs == null) "" else "?since=$sinceMs") { body ->
+            val json = JSONObject(body)
+            DiaryChanges(
+                json.getLong("now"), json.getJSONArray("changed").objects().flatMap(::parseEvents),
+                json.getJSONArray("deleted").let { ids -> List(ids.length(), ids::getString) },
+            )
+        }
 
     override suspend fun shareForecast(server: ServerConfig, mine: SharedForecast): SharedForecast {
         val body = JSONObject().put("personalForecast", mine.personal).put("changedMs", mine.changedMs).toString()
@@ -594,7 +606,7 @@ private fun parseEvents(json: JSONObject): List<DiaryEvent> {
     }
     val event = DiaryEvent(json.text("_id") ?: "server-$time", time, kind, amount, json.text("notes"))
     // La nota se queda en la comida: casi siempre dice qué se comió
-    return if (carbs != null && insulin != null) listOf(event, DiaryEvent("${event.id}-insulin", time, EventKind.Insulin, insulin)) else listOf(event)
+    return if (carbs != null && insulin != null) listOf(event, DiaryEvent(event.id + WITH_INSULIN, time, EventKind.Insulin, insulin)) else listOf(event)
 }
 
 /** El sensor se anuncia cada minuto: pasados tres sin oírlo, el nodo no aporta lecturas. */
