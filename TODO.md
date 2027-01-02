@@ -150,6 +150,8 @@
   - [x] Workflow de la app en GitHub Actions: la etiqueta `app-vX.Y.Z` publica el teléfono, el reloj y la esfera.
   - [x] Primera versión de la app publicada: `app-v0.1.0`.
   - [x] Servidor 0.3.0 y app 0.2.0 publicados, con respaldos, alarmas nuevas, diario editable, la flecha estable y NV-G30. Los respaldos necesitan el servidor 0.3.0 o más nuevo.
+  - [x] App 0.3.0 publicada: emparejar, calibrar y detalles del sensor en Nivela, el motor de alarmas compartido, la exportación para Nightscout y el motor nuevo en modo sombra. Ya no trae Garmin, la ventana flotante, el widget viejo ni los enlaces clásicos con teléfonos y relojes.
+  - [ ] Instalar la 0.3.0 en el teléfono de uso diario, con un respaldo antes: comprobar que llegan las lecturas del sensor y que suena una alarma. Hasta ahora solo se probó en el emulador.
   - [x] Alta, revocación y eliminación de nodos Mesh desde `Hogar` (clave admin guardada una vez, o la propia del servidor embebido), coordinador Mesh en el servidor embebido y apagado automático fuera de las redes Wi-Fi seguras.
   - [x] Usar las lecturas de un nodo en Hoy y en las alarmas cuando el teléfono pierde el sensor, y las del servidor de casa tras 5 minutos sin él. Al volver la conexión se rellenan los huecos.
   - [ ] Renombrado de nodos Mesh desde `Hogar`.
@@ -194,6 +196,8 @@
 - [x] **Emparejar, calibrar y los detalles del sensor, en pantallas de Nivela:** código de la caja o NFC para todos los sensores que la app lee, medidores por Bluetooth, calibraciones con su ajuste y dónde se corta la conexión.
   - [ ] Probar con sensores reales los que no son AiDEX X: Libre por NFC, Sibionics, Dexcom, CareSens Air y Accu-Chek.
 - [ ] **Retirar la pantalla clásica (`NivelaBridge.Screen.Classic`):** antes hay que pasar Health Connect, la lista de medidores, LibreView, NovoPen y la biblioteca de Libre.
+  - [ ] Decidir si los recordatorios de comida e insulina pasan a Nivela o se quitan.
+  - [ ] Decidir si se quitan Watchdrip, GadgetBridge y el servidor web clásico.
 - [x] **Quitar el chat de ChatGPT de Juggluco y su servidor de consola** (`cpp/jgchat/`, `cpp/cmdline/`): ~296 000 líneas de C/C++ y Java menos (de 604 000 a 308 000). El lector de JSON de terceros se queda en `net/clarity/vendor/` hasta borrar el C++ de Clarity.
 - [x] **Rutas de Nightscout del motor de Juggluco, en el servidor embebido** (`core/src/embedded_server/nightscout.rs`), solo para leer: clave en SHA-1, diario como *treatments*, filtros de fecha, `/pebble`, API v2 y v3.
 - [x] **Quitar lo de Juggluco que Nivela ya no usa:** Garmin/Kerfstok, la ventana flotante, su widget, el envío en vivo a otras apps (xDrip, AAPS, EverSense, Libre modificado), la subida a Nightscout y el enlace entre teléfonos (con `libjuice`). Unas 22 000 líneas de Java y C/C++ y 11 000 de textos menos.
