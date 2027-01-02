@@ -184,9 +184,13 @@
 
 - [ ] **Motor BLE/GATT propio en Kotlin conectado a `nivela-core` (Rust):**
   - [ ] Máquina de estados BLE con *wake locks*, reconexión tras Doze/reinicio y selector interno (*feature flag*) para validar sin riesgo.
-  - [ ] Piloto real con **AiDEX X** en paralelo (conectar `core/src/drivers/aidex_x.rs` a `BluetoothGattCallback`) validado varios días contra el motor clásico.
+  - [x] Modo sombra con **AiDEX X**: el motor nuevo (`core/src/drivers/aidex_session.rs`, `core/src/trial.rs`) oye la misma conexión y se compara con el clásico en Ajustes → Avanzado → Motor nuevo. Con el registro real de 4 días coinciden las 1319 respuestas al sensor y las 6237 lecturas.
+  - [ ] Dejarlo comparando varios días en el teléfono. Si no hay diferencias, que `nivela-core` lleve la conexión, con un interruptor para volver al clásico.
   - [ ] Conectar el resto de familias ya portadas en `core/src/drivers/` (Libre 2/2+/3/3+ con NFC en Kotlin, Dexcom G7/ONE+, Sibionics GS1/2/3, Accu-Chek, CareSens Air y drivers abiertos).
 - [ ] **Almacenamiento local nativo de lecturas:** reemplazar el formato binario C++ (`SensorGlucoseData`) por SQLite / `nivela-core` con migración automática del historial existente en el teléfono.
+  - [x] Base de datos en `core/src/store.rs` con copia automática de todo el historial por minuto y las calibraciones, y comprobación contra el motor clásico. Las pantallas aún no leen de ahí.
+  - [ ] Copiar también los escaneos NFC y el historial de 15 minutos de Libre.
+  - [ ] Que las pantallas lean de la base nueva y, después, que sea la única.
 - [ ] **Reemplazar las últimas 4 pantallas clásicas de `NivelaBridge.Screen`:** asistente nativo de emparejado QR/NFC para sensores no-AiDEX, calibración capilar nativa, vista técnica de sensores y compatibilidad avanzada.
 - [x] **Quitar el chat de ChatGPT de Juggluco y su servidor de consola** (`cpp/jgchat/`, `cpp/cmdline/`): ~296 000 líneas de C/C++ y Java menos (de 604 000 a 308 000). El lector de JSON de terceros se queda en `net/clarity/vendor/` hasta borrar el C++ de Clarity.
 - [x] **Rutas de Nightscout del motor de Juggluco, en el servidor embebido** (`core/src/embedded_server/nightscout.rs`), solo para leer: clave en SHA-1, diario como *treatments*, filtros de fecha, `/pebble`, API v2 y v3.
