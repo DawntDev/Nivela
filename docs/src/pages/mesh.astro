@@ -19,6 +19,7 @@ const headings = [
   { id: 'android', label: 'Un Android viejo' },
   { id: 'comprobar', label: '3. Comprueba que funciona' },
   { id: 'colores', label: 'Qué significa el punto de color' },
+  { id: 'bluetooth-parado', label: '«Sensor lejos» o «Bluetooth parado»' },
   { id: 'opciones', label: 'Opciones del instalador' },
   { id: 'esp32', label: 'Un ESP32' },
 ];
@@ -323,6 +324,20 @@ const code: [string, string] = ['--code', 'El código de 6 caracteres que genera
     tenía.
   </p>
 
+  <h3 id="bluetooth-parado">«Sensor lejos» o «Bluetooth parado»</h3>
+  <p>Con el punto en amarillo, el nodo dice por qué no oye el sensor:</p>
+  <ul>
+    <li><strong>Sensor lejos:</strong> el Bluetooth va bien y oye otros aparatos. Acerca el nodo o el sensor.</li>
+    <li>
+      <strong>Bluetooth parado:</strong> lleva más de 2 minutos sin oír ningún aparato. Un ESP32 reinicia la placa; una computadora o un
+      Android solo reinician la escucha. Si sigue igual, revisa que el Bluetooth de ese equipo esté encendido.
+    </li>
+  </ul>
+  <p>
+    Un Android con la pantalla apagada solo oye sensores, así que no puede saber cuál de las dos es. Las computadoras y los Android lo
+    dicen desde la versión 0.2.7.
+  </p>
+
   <h2 id="opciones">Opciones del instalador</h2>
   <p>Son opcionales. El nombre y la habitación se toman del código.</p>
   <div class="table-wrap">
@@ -420,10 +435,7 @@ const code: [string, string] = ['--code', 'El código de 6 caracteres que genera
       servidor en 5 minutos, la placa vuelve sola a la anterior.
     </li>
     <li><strong>Ver qué hace:</strong> conéctala a la computadora y ejecuta <code>uv run nivela-esp32.py log</code>.</li>
-    <li>
-      <strong>Si dice «Bluetooth parado»:</strong> lleva minutos sin oír ningún aparato, ni siquiera los que no son sensores. Se
-      reinicia sola. «Sensor lejos» es otra cosa: el Bluetooth va bien, pero el sensor no le llega.
-    </li>
+    <li><strong>Si dice «Bluetooth parado»:</strong> se reinicia sola. <a href="#bluetooth-parado">Qué significa</a>.</li>
     <li>
       <strong>Si se queda sin red:</strong> guarda hasta 64 lecturas, cerca de una hora, y las manda al volver. No se pierden
       aunque se apague.

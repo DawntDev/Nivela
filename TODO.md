@@ -103,9 +103,13 @@
   - [x] Contar los anuncios de cualquier aparato Bluetooth. La escucha ya se reinicia cada 30 s, así que tras 3 minutos sin ninguno se reinicia la placa; si sigue igual, espera cada vez más, hasta 1 hora.
   - [x] Mandar ese dato en el pulso, para que el panel y la app digan «sensor lejos» o «Bluetooth parado».
   - [x] Probarlo con la placa por USB: con la escucha parada a propósito, se reinició a los 180 s y volvió a oír.
-  - [ ] Comprobar que recibe lecturas con el firmware nuevo: en la prueba por USB el sensor le quedaba lejos.
-  - [ ] Publicarlo como Mesh 0.2.7, después del servidor y la web: sin ellos no se ve «Bluetooth parado».
+  - [x] Comprobar que oye el sensor con el firmware nuevo.
   - Ya descartado: si NimBLE se reinicia, avisa del fin del escaneo y el programa vuelve a escuchar.
+- [x] **Que los demás nodos también se recuperen y avisen** (`mesh/src/ble.rs`, `MeshNodeService.kt`, regla común en `core/src/mesh/silence.rs`): tras 90 s sin oír ningún aparato reinician la escucha, y cada vez esperan más, hasta 10 minutos.
+  - [x] Linux probado con Bluetooth real: volvió a oír con la escucha parada a propósito y también cuando BlueZ no contestó al empezar.
+  - [x] Android probado en emulador. Con la pantalla apagada solo entrega anuncios de sensores, así que entonces no manda el dato.
+  - [ ] Ver «Sensor lejos» y «Bluetooth parado» en un Windows y un Android reales.
+- [ ] Publicar la Mesh 0.2.7 con todo lo anterior.
 - [x] Actualizar a la 0.2.3 un Windows real con el botón **Actualizar**: volvió en línea y entrega lecturas.
 - [ ] Probar en equipos reales: que el nodo arranque solo al reiniciar Windows, que siga oyendo tras suspenderlo, y la actualización en un Mac.
 - [x] Nodo dedicado de bajo costo en **ESP32** (`mesh/esp32/`): lee el AiDEX X, guarda lecturas sin red y se actualiza a distancia. Publicado en la 0.2.6.
