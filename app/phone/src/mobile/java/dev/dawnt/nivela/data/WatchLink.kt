@@ -6,6 +6,7 @@ import android.util.Log
 import com.google.android.gms.wearable.PutDataRequest
 import com.google.android.gms.wearable.Wearable
 import dev.dawnt.nivela.alarm.AlarmState
+import dev.dawnt.nivela.domain.AlarmKind
 import dev.dawnt.nivela.domain.DiaryEvent
 import dev.dawnt.nivela.domain.EventKind
 import dev.dawnt.nivela.domain.Food
@@ -72,18 +73,21 @@ internal fun watchReading(snapshot: GlucoseSnapshot, settings: Settings, nowMs: 
 }
 
 /** @param id la misma mientras suena la misma alarma: con otra, el reloj vuelve a vibrar */
-internal fun watchAlarm(state: AlarmState, id: Long): String {
+internal fun watchAlarm(state: AlarmState, id: Long, pauseMinutes: Int = 15): String {
     val alarm = (state as? AlarmState.Ringing)?.alarm ?: return JSONObject().put("ringing", false).toString()
     return JSONObject()
         .put("ringing", true)
         .put("id", id)
-        .put("kind", alarm.kind.name)
+        // El reloj no distingue entre alta y muy alta: enseña la cifra
+        .put("kind", (if (alarm.kind == AlarmKind.Elevated) AlarmKind.High else alarm.kind).name)
         .put("at", alarm.readingMs)
         .put("mgdl", alarm.mgdl)
         .putOpt("delta", alarm.deltaMgdl)
         .put("trend", alarm.trend.name)
         .put("unit", alarm.unit.name)
         .putOpt("predicted", alarm.predictedMgdl)
+        // Solo si al silenciarla no descansa los 15 minutos de siempre
+        .putOpt("pause", pauseMinutes.takeIf { alarm.kind == AlarmKind.Elevated })
         .put("test", alarm.test)
         .toString()
 }
@@ -126,14 +130,14 @@ class WatchLink(context: Context, private val scope: CoroutineScope) {
         scope.launch { if (!put(WatchPaths.GLUCOSE, text) && sent == content) sent = null }
     }
 
-    fun follow(alarms: StateFlow<AlarmState>) = scope.launch {
+    fun follow(alarms: StateFlow<AlarmState>, settings: StateFlow<Settings>) = scope.launch {
         var last: AlarmState.Ringing? = null
         var id = 0L
         alarms.collectLatest { state ->
             val ringing = state as? AlarmState.Ringing
             if (ringing != null && (last?.alarm?.kind != ringing.alarm.kind || last?.alarm?.test != ringing.alarm.test)) id = System.currentTimeMillis()
             last = ringing
-            val text = watchAlarm(state, id)
+            val text = watchAlarm(state, id, settings.value.alarms.limits.elevatedEvery)
             // Una alarma no se puede perder porque los servicios de Google estuvieran ocupados un momento
             repeat(TRIES) { if (put(WatchPaths.ALARM, text)) return@collectLatest else delay(5_000) }
         }

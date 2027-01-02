@@ -237,7 +237,7 @@ class NivelaGraph(
         if (embeddedServer !== MissingEmbeddedServer) scope.launch { runEmbeddedServer() }
         scope.launch { runServerPush() }
         scope.launch { sync.run(combine(settings.settings.map { it.server }, embeddedConfig) { home, own -> home ?: own }) }
-        watch.follow(alarms.state)
+        watch.follow(alarms.state, settings.settings)
         watch.offer(foods.library, events.events)
         scope.launch { watchDiary.catchUp() }
     }

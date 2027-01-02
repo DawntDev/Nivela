@@ -132,6 +132,8 @@ class AlarmEngineTest {
     fun `una baja en camino suena antes, dice a donde va y cede ante la baja de verdad`() {
         settings.value = Settings(alarms = AlarmSwitches(forecast = true))
         engine.onSnapshot(falling(95.0, 1.5))
+        assertEquals("baja despacio", emptyList<String>(), log)
+        engine.onSnapshot(falling(95.0, 3.0))
         assertEquals(listOf("Forecast"), log)
         assertTrue((engine.state.value as AlarmState.Ringing).alarm.predictedMgdl!! < 70)
         engine.silence()
@@ -256,5 +258,69 @@ class AlarmEngineTest {
         engine.silence()
         engine.remind()
         assertEquals(listOf("Low", "remind:Low", "remind-silent:Low", "hush"), log)
+    }
+
+    @Test
+    fun `ir y volver por el limite es una sola baja`() {
+        for (mgdl in listOf(69.0, 70.0, 69.0, 72.0, 68.0)) { engine.reading(mgdl); now += MINUTE }
+        assertEquals(listOf("Low"), log)
+        engine.reading(75.0)
+        assertEquals("settle", log.last())
+        engine.reading(69.0)
+        assertEquals("ya es otra", listOf("Low", "settle", "Low"), log)
+    }
+
+    @Test
+    fun `la alta suena al pasar de 180 y repite cada hora si sigue`() {
+        settings.value = Settings(alarms = AlarmSwitches(elevated = true))
+        engine.reading(185.0)
+        assertEquals(listOf("Elevated"), log)
+        engine.silence()
+        assertEquals(now + 60 * MINUTE, (engine.state.value as AlarmState.Silenced).untilMs)
+        now += 59 * MINUTE
+        engine.reading(210.0)
+        assertEquals("hush", log.last())
+        now += MINUTE
+        engine.onSnapshot(falling(210.0, 1.5))
+        assertEquals("ya va bajando", "hush", log.last())
+        now += 5 * MINUTE
+        engine.reading(205.0)
+        assertEquals("Elevated", log.last())
+        // Nadie contesta: la hora cuenta desde que empezó a sonar
+        now += 10 * MINUTE
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMinutes(10))
+        assertEquals(now + 50 * MINUTE, settled?.againMs)
+    }
+
+    @Test
+    fun `la muy alta no espera a la alta y al bajar de ella no suena otra vez`() {
+        settings.value = Settings(alarms = AlarmSwitches(elevated = true))
+        engine.reading(185.0)
+        engine.silence()
+        now += 10 * MINUTE
+        engine.reading(255.0)
+        assertEquals("High", log.last())
+        engine.silence()
+        now += 20 * MINUTE
+        engine.reading(240.0)
+        assertEquals("hush", log.last())
+        now += 40 * MINUTE
+        engine.reading(240.0)
+        assertEquals("Elevated", log.last())
+    }
+
+    @Test
+    fun `de vuelta en rango la siguiente alta no espera`() {
+        settings.value = Settings(alarms = AlarmSwitches(elevated = true))
+        engine.reading(185.0)
+        engine.silence()
+        now += 10 * MINUTE
+        engine.reading(178.0)
+        engine.reading(182.0)
+        assertEquals("rozar el limite no es volver", "hush", log.last())
+        engine.reading(175.0)
+        now += 10 * MINUTE
+        engine.reading(182.0)
+        assertEquals("Elevated", log.last())
     }
 }

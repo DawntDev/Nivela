@@ -143,6 +143,7 @@ private fun Shell(ui: NivelaUi, state: DashboardState, nav: Nav, actions: Nivela
         SheetHost(nav) { sheet ->
             when (sheet) {
                 Sheet.Settings -> SettingsSheet(ui, state, nav, actions)
+                Sheet.Alarms -> AlarmsSheet(ui, state, nav, actions)
                 Sheet.Log -> LogSheet(ui.foods, state, nav, actions)
                 Sheet.Pair -> PairSheet(ui, nav, actions)
                 Sheet.Calibrate -> CalibrateSheet(state, nav, actions, several = ui.sensors.size > 1)

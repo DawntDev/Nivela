@@ -30,6 +30,7 @@ import dev.dawnt.nivela.data.Settings
 import dev.dawnt.nivela.data.SettingsStore
 import dev.dawnt.nivela.data.ThemeChoice
 import dev.dawnt.nivela.domain.AlarmKind
+import dev.dawnt.nivela.domain.AlarmLimits
 import dev.dawnt.nivela.domain.AlarmSwitches
 import dev.dawnt.nivela.domain.GlucoseReading
 import dev.dawnt.nivela.domain.GlucoseUnit
@@ -295,7 +296,7 @@ class SurfaceTest {
             assertEquals(listOf(false, false, true), listOf(alarms.rate, alarms.forecast, alarms.sensorEnd))
             assertEquals(listOf(false, false, true, false), listOf(vibrateFirst, speak, forecast, personalForecast))
         }
-        store.update { it.copy(alarms = AlarmSwitches(rate = true, forecast = true, sensorEnd = false), vibrateFirst = true, speak = true, forecast = false, personalForecast = true) }
+        store.update { it.copy(alarms = AlarmSwitches(rate = true, forecast = true, sensorEnd = false, elevated = true, limits = AlarmLimits(60, 80, 290, 320, 90)), vibrateFirst = true, speak = true, forecast = false, personalForecast = true) }
         assertEquals(store.settings.value, SettingsStore(app).settings.value)
     }
 }

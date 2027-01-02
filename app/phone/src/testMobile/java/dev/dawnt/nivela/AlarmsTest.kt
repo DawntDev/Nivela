@@ -2,6 +2,7 @@
 package dev.dawnt.nivela
 
 import dev.dawnt.nivela.domain.AlarmKind
+import dev.dawnt.nivela.domain.AlarmLimits
 import dev.dawnt.nivela.domain.AlarmSwitches
 import dev.dawnt.nivela.domain.GlucoseReading
 import dev.dawnt.nivela.domain.LOST_GIVE_UP_MS
@@ -89,11 +90,15 @@ class AlarmsTest {
     }
 
     @Test
-    fun `la predictiva avisa si la proyeccion baja de 70`() {
-        assertEquals(AlarmKind.Forecast, ahead(90.0, predicted = 69.0))
-        assertNull(ahead(90.0, predicted = 70.0))
-        assertNull("rozar el límite sin moverse no es bajar", ahead(71.0, predicted = 69.0))
-        assertNull("apagada", ahead(90.0, predicted = 60.0, on = on))
+    fun `la predictiva avisa si baja 3 por minuto o mas y va a quedar por debajo de 70`() {
+        val only = on.copy(forecast = true)
+        assertEquals(AlarmKind.Forecast, ahead(90.0, -3.0, 69.0, only))
+        assertNull("baja más lento", ahead(90.0, -2.9, 69.0, only))
+        assertNull("sin velocidad no se sabe", ahead(90.0, predicted = 69.0, on = only))
+        assertNull("no llega", ahead(160.0, -3.0, 70.0, only))
+        assertNull("apagada", ahead(90.0, -3.0, 60.0, on))
+        val slower = dueAlarm(GlucoseReading(now, 88.0), now, only, emptyMap(), Outlook(-2.0, 60.0), AlarmKind.Forecast)
+        assertEquals("la que ya suena no calla porque afloje", AlarmKind.Forecast, slower)
         assertEquals("con las dos, gana la que dice más", AlarmKind.Forecast, ahead(90.0, -3.5, 50.0))
         val pause = snoozed(emptyMap(), AlarmKind.Forecast, 90.0, now + SNOOZE_MS)
         assertNull("silenciarla calla también la bajada rápida", ahead(88.0, -3.5, 50.0, snoozes = pause))
@@ -108,5 +113,43 @@ class AlarmsTest {
         assertEquals(true, fresh.predictedMgdl!! < 70)
         assertEquals("sin dato del motor se calcula", -2.0, outlook(readings, null, now).mgdlPerMinute!!, 1e-9)
         assertEquals(Outlook(), outlook(readings, -2f, now + 11 * 60_000L))
+    }
+
+    @Test
+    fun `la que suena no termina justo en su limite`() {
+        fun held(mgdl: Double, kind: AlarmKind?) = dueAlarm(GlucoseReading(now, mgdl), now, on, emptyMap(), held = kind)
+        assertEquals(AlarmKind.Low, held(74.0, AlarmKind.Low))
+        assertNull(held(75.0, AlarmKind.Low))
+        assertNull(held(74.0, null))
+        assertEquals("una muy baja sigue siéndolo hasta 59", AlarmKind.Urgent, held(58.0, AlarmKind.Urgent))
+        assertEquals(AlarmKind.Low, held(59.0, AlarmKind.Urgent))
+        assertEquals(AlarmKind.High, held(246.0, AlarmKind.High))
+        assertNull(held(245.0, AlarmKind.High))
+    }
+
+    @Test
+    fun `los limites se eligen y nunca se cruzan`() {
+        val mine = on.copy(limits = AlarmLimits(urgent = 60, low = 80, high = 300))
+        assertEquals(AlarmKind.Low, due(79.0, mine))
+        assertEquals(AlarmKind.Urgent, due(59.0, mine))
+        assertNull(due(300.0, mine))
+        assertEquals(AlarmKind.Forecast, ahead(95.0, -3.0, 79.0, mine.copy(forecast = true)))
+        val limits = AlarmLimits()
+        assertEquals(65, limits.with(AlarmKind.Urgent, 99).urgent)
+        assertEquals("la baja no baja de la muy baja", 65, limits.with(AlarmKind.Urgent, 60).with(AlarmKind.Low, 50).low)
+        assertEquals(245, limits.with(AlarmKind.Elevated, 400).elevated)
+        assertEquals(205, limits.with(AlarmKind.Elevated, 200).with(AlarmKind.High, 100).high)
+    }
+
+    @Test
+    fun `la alta nace apagada y calla si ya va bajando`() {
+        val high = on.copy(elevated = true)
+        assertNull(due(200.0))
+        assertNull(due(180.0, high))
+        assertEquals(AlarmKind.Elevated, due(181.0, high))
+        assertEquals("la muy alta va antes", AlarmKind.High, due(251.0, high))
+        assertEquals("y sin ella, la alta la cubre", AlarmKind.Elevated, due(300.0, high.copy(high = false)))
+        assertNull(ahead(200.0, -1.0, on = high))
+        assertEquals(AlarmKind.Elevated, ahead(200.0, -0.9, on = high))
     }
 }

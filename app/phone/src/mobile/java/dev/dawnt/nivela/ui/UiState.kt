@@ -186,7 +186,7 @@ interface FoodActions {
 
 enum class Tab { Today, History, Sensor, Home }
 
-enum class Sheet { Settings, Log, Pair, Calibrate, Server, Link, Mesh, Share, Foods, Food, FoodEdit, Clarity }
+enum class Sheet { Settings, Alarms, Log, Pair, Calibrate, Server, Link, Mesh, Share, Foods, Food, FoodEdit, Clarity }
 
 /** Lo que se está escribiendo en el editor: un alimento guardado si hay [id], o uno nuevo con lo que ya se sepa. */
 data class FoodDraft(

@@ -94,7 +94,7 @@ class AlarmActivity : ComponentActivity() {
     }
 
     private fun silence(alarm: Alarm) {
-        silenced = Scene.Silenced(alarm, System.currentTimeMillis() + SNOOZE_MS, null)
+        silenced = Scene.Silenced(alarm, System.currentTimeMillis() + alarm.pauseMs, null)
         Ringer.silence(this, alarm)
         lifecycleScope.launch {
             val heard = silenceOnPhone(applicationContext, alarm)
@@ -176,7 +176,7 @@ private fun Silenced(scene: Scene.Silenced, face: Face) {
     )
     val until = clockText(scene.untilMs)
     Words(
-        stringResource(if (alone) R.string.silenced_here else if (scene.alarm.test) R.string.test_done else R.string.silenced),
+        stringResource(if (alone) R.string.silenced_here else if (scene.alarm.test) R.string.test_done else if (scene.alarm.pauseMs != SNOOZE_MS) R.string.silenced_plain else R.string.silenced),
         Type.title, Palette.ink, Modifier.widthIn(max = face.of(300)), lines = 2,
     )
     if (alone || !scene.alarm.test) Words(

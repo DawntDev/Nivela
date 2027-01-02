@@ -10,6 +10,7 @@ import androidx.core.content.edit
 import androidx.core.content.getSystemService
 import dev.dawnt.nivela.data.GlucoseSnapshot
 import dev.dawnt.nivela.data.Settings
+import dev.dawnt.nivela.domain.ALARM_MARGIN
 import dev.dawnt.nivela.domain.AlarmKind
 import dev.dawnt.nivela.domain.GlucoseReading
 import dev.dawnt.nivela.domain.GlucoseUnit
@@ -26,6 +27,7 @@ import dev.dawnt.nivela.domain.dueAlarm
 import dev.dawnt.nivela.domain.fleeting
 import dev.dawnt.nivela.domain.nextCheck
 import dev.dawnt.nivela.domain.outlook
+import dev.dawnt.nivela.domain.pauseMs
 import dev.dawnt.nivela.domain.recentDelta
 import dev.dawnt.nivela.domain.snoozed
 import dev.dawnt.nivela.domain.trendOf
@@ -112,6 +114,9 @@ class NivelaAlarmEngine(
     /** Tras un reinicio del teléfono su notificación ya no está. */
     private var restored = open != null
 
+    /** La que sonó y sigue pasando: no termina justo en su límite. */
+    private val held: AlarmKind? get() = open?.takeIf { it.endMs == null }?.alarm?.kind
+
     /** Hora a la que hay que volver a mirar aunque no llegue nada; null si no hace falta. */
     val nextCheckMs: Long? get() = nextCheck(latest?.readings?.lastOrNull(), clock(), settings.value.alarms, snoozes)
 
@@ -125,7 +130,9 @@ class NivelaAlarmEngine(
         val snapshot = latest ?: return
         val reading = snapshot.readings.lastOrNull()
         val outlook = outlook(snapshot.readings, snapshot.mgdlPerMinute, clock())
-        val due = dueAlarm(reading, clock(), settings.value.alarms, snoozes, outlook)
+        // De vuelta en rango, la próxima vez que pase de «Alta» es otra subida: no espera el intervalo de la anterior
+        if (reading != null && AlarmKind.Elevated in snoozes && reading.mgdl <= settings.value.alarms.limits.elevated - ALARM_MARGIN) forget(AlarmKind.Elevated)
+        val due = dueAlarm(reading, clock(), settings.value.alarms, snoozes, outlook, held)
         val ringing = (current.value as? AlarmState.Ringing)?.alarm
         when {
             due == null || reading == null -> {
@@ -133,7 +140,7 @@ class NivelaAlarmEngine(
                 if (ringing != null && ringing.kind.fleeting && !ringing.test) remember(ringing.kind, ringing.mgdl, clock() + SNOOZE_MS)
                 when {
                     ringing?.test == true -> Unit
-                    reading != null -> review(reading, conditions(reading, clock(), settings.value.alarms, outlook).isEmpty())
+                    reading != null -> review(reading, conditions(reading, clock(), settings.value.alarms, outlook, held).isEmpty())
                     // Se quedó sin historial, por ejemplo al cambiar de servidor
                     ringing != null -> open?.let(::settle)
                 }
@@ -164,11 +171,11 @@ class NivelaAlarmEngine(
         settle(after)
     }
 
-    /** La persona la detuvo, suene o no. Si lo que la causó sigue, vuelve a sonar en [SNOOZE_MS]. */
+    /** La persona la detuvo, suene o no. Si lo que la causó sigue, vuelve a sonar tras su pausa. */
     fun silence() {
         val ringing = (current.value as? AlarmState.Ringing)?.alarm
         val alarm = ringing ?: open?.takeIf { it.endMs == null }?.alarm
-        val until = clock() + SNOOZE_MS
+        val until = clock() + (alarm?.let { settings.value.alarms.pauseMs(it.kind) } ?: SNOOZE_MS)
         if (alarm != null && !alarm.test) remember(alarm.kind, alarm.mgdl, until)
         if (alarm?.test == true) endTest() else close()
         if (alarm != null) current.value = AlarmState.Silenced(alarm, until)
@@ -189,13 +196,23 @@ class NivelaAlarmEngine(
     private fun unanswered() {
         val alarm = (current.value as? AlarmState.Ringing)?.alarm ?: return
         if (alarm.test) return endTest()
-        val until = clock() + UNANSWERED_PAUSE_MS
+        // El intervalo de «Alta» lo eligió la persona y cuenta desde que empezó a sonar
+        val until = clock() + if (alarm.kind == AlarmKind.Elevated) settings.value.alarms.pauseMs(alarm.kind) - MAX_RING_MS else UNANSWERED_PAUSE_MS
         remember(alarm.kind, alarm.mgdl, until)
         settle(OpenAlarm(alarm, againMs = until))
     }
 
     private fun remember(kind: AlarmKind, mgdl: Double, untilMs: Long) {
         snoozes = snoozed(snoozes, kind, mgdl, untilMs)
+        save()
+    }
+
+    private fun forget(kind: AlarmKind) {
+        snoozes = snoozes - kind
+        prefs.edit(commit = true) { remove("until.$kind").remove("mgdl.$kind") }
+    }
+
+    private fun save() {
         // commit: si el proceso muere justo después, la pausa ya está guardada
         prefs.edit(commit = true) {
             for ((each, snooze) in snoozes) {
@@ -238,6 +255,11 @@ class NivelaAlarmEngine(
         wakeLock?.acquire(MAX_RING_MS + 10_000)
         current.value = AlarmState.Ringing(alarm)
         if (!alarm.test) keep(OpenAlarm(alarm))
+        if (alarm.kind == AlarmKind.High && !alarm.test) {
+            // Ya avisó que está por las nubes: al bajar de ahí, «Alta» no tiene nada nuevo que decir hasta su intervalo
+            snoozes = snoozes + (AlarmKind.Elevated to Snooze(clock() + settings.value.alarms.pauseMs(AlarmKind.Elevated), alarm.mgdl))
+            save()
+        }
         output.ring(alarm, settings.value)
         handler.postDelayed(::unanswered, if (alarm.test) 60_000 else MAX_RING_MS)
     }

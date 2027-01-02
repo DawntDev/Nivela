@@ -40,6 +40,7 @@ enum class Setting(val group: SettingGroup, @param:StringRes vararg val texts: I
     Urgent(SettingGroup.Alarms, R.string.nivela_alarm_urgent, R.string.nivela_alarm_urgent_title),
     Low(SettingGroup.Alarms, R.string.nivela_alarm_low, R.string.nivela_alarm_low_title),
     High(SettingGroup.Alarms, R.string.nivela_alarm_high, R.string.nivela_alarm_high_title),
+    Elevated(SettingGroup.Alarms, R.string.nivela_alarm_elevated, R.string.nivela_alarm_elevated_title, R.string.nivela_alarm_again_every),
     Rate(SettingGroup.Alarms, R.string.nivela_alarm_rate, R.string.nivela_alarm_rate_note),
     Forecast(SettingGroup.Alarms, R.string.nivela_alarm_forecast, R.string.nivela_alarm_forecast_note),
     Lost(SettingGroup.Alarms, R.string.nivela_alarm_lost, R.string.nivela_alarm_lost_note),

@@ -36,7 +36,10 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.hasContentDescriptionExactly
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
@@ -228,6 +231,9 @@ class NivelaScreenTest {
     private fun openShare() { rule.onNodeWithContentDescription(text(R.string.nivela_share_title)).performClick(); settle() }
     private fun openSettings() { rule.onNodeWithContentDescription(text(R.string.nivela_settings)).performClick(); settle() }
 
+    private fun openAlarms() { openSettings(); scrollAndTap(R.string.nivela_alarms) }
+    private fun scrollAndSwitch(id: Int) { rule.onNode(hasContentDescriptionExactly(text(id)) and isToggleable()).performScrollTo().performClick(); settle() }
+
     private fun show() {
         rule.setContent { NivelaScreen(ui, NOW, dark, actions, nav) }
         settle()
@@ -391,8 +397,8 @@ class NivelaScreenTest {
     @Test
     fun `apagar la alarma urgente avisa y se puede deshacer`() {
         show()
-        openSettings()
-        scrollAndTap(R.string.nivela_alarm_urgent)
+        openAlarms()
+        scrollAndSwitch(R.string.nivela_alarm_urgent)
         assertEquals(false, ui.settings.alarms.urgent)
         tap(R.string.nivela_undo)
         assertEquals(true, ui.settings.alarms.urgent)
@@ -855,6 +861,8 @@ class NivelaScreenTest {
         }
         openSettings()
         shoot("large-settings")
+        scrollAndTap(R.string.nivela_alarms)
+        shoot("large-alarms")
         rule.onNodeWithText(text(R.string.nivela_test_alarm)).performScrollTo().assertIsDisplayed()
         shoot("large-settings-2")
     }
@@ -1163,10 +1171,34 @@ class NivelaScreenTest {
         rule.onNodeWithContentDescription(text(R.string.nivela_search_clear)).performClick()
         settle()
         rule.onNodeWithText(text(R.string.nivela_units)).assertExists()
+        scrollAndTap(R.string.nivela_alarms)
         scrollAndTap(R.string.nivela_alarm_forecast)
         scrollAndTap(R.string.nivela_alarm_rate)
         assertEquals(true to true, ui.settings.alarms.forecast to ui.settings.alarms.rate)
         shoot("settings-alarms")
+    }
+
+    @Test
+    @Config(qualifiers = "+w411dp-h1900dp")
+    fun `el menu de alarmas cambia limites e intervalo`() {
+        show()
+        openAlarms()
+        shoot("alarms")
+        scrollAndSwitch(R.string.nivela_alarm_elevated)
+        assertEquals(true, ui.settings.alarms.elevated)
+        scrollAndTap(R.string.nivela_every_hour_half)
+        rule.onNodeWithContentDescription(text(R.string.nivela_more) + ". " + text(R.string.nivela_alarm_limit, text(R.string.nivela_alarm_elevated))).performClick()
+        settle()
+        assertEquals(185 to 90, ui.settings.alarms.limits.run { elevated to elevatedEvery })
+        shoot("alarms-open")
+        rule.onNodeWithText(text(R.string.nivela_alarm_low)).performClick()
+        settle()
+        rule.onNodeWithContentDescription(text(R.string.nivela_alarm_limit, text(R.string.nivela_alarm_low))).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.SetProgress) { it(80f) }
+        settle()
+        assertEquals(80, ui.settings.alarms.limits.low)
+        dark = true
+        settle()
+        shoot("alarms-dark")
     }
 
     @Test

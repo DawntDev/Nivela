@@ -178,7 +178,7 @@ private fun RecentCard(state: DashboardState) {
 @Composable
 private fun Warnings(ui: NivelaUi, state: DashboardState, nav: Nav) {
     val on = ui.settings.alarms
-    val none = !on.urgent && !on.low && !on.high && !on.rate && !on.forecast && !on.lost
+    val none = !on.urgent && !on.low && !on.high && !on.elevated && !on.rate && !on.forecast && !on.lost
     val settings = { nav.show(Sheet.Settings) }
     when {
         state.latest != null && !ui.settings.monitor -> WarnCard(R.string.nivela_alarms_off, R.string.nivela_warn_monitor, settings)

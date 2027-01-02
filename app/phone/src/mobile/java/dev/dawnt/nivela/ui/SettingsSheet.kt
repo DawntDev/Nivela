@@ -79,9 +79,6 @@ import dev.dawnt.nivela.alarm.title
 import dev.dawnt.nivela.data.Problem
 import dev.dawnt.nivela.data.Settings
 import dev.dawnt.nivela.data.ThemeChoice
-import dev.dawnt.nivela.data.Tone
-import dev.dawnt.nivela.domain.AlarmLimits
-import dev.dawnt.nivela.domain.AlarmSwitches
 import dev.dawnt.nivela.domain.GlucoseUnit
 import dev.dawnt.nivela.domain.GlucoseZone
 import dev.dawnt.nivela.domain.Standard
@@ -118,7 +115,10 @@ fun SettingsSheet(ui: NivelaUi, state: DashboardState, nav: Nav, actions: Nivela
     // El teclado, el foco y lo desplegado no se mezclan entre grupos aunque aparezcan y desaparezcan
     for (group in SettingGroup.entries) if (found.any { it.group == group }) key(group) {
         when (group) {
-            SettingGroup.Alarms -> Alarms(ui, state.unit, nav, actions, found)
+            // Su menú va en otra hoja; al buscar, cada ajuste sale aquí mismo
+            SettingGroup.Alarms -> if (searching) Section(R.string.nivela_alarms, R.string.nivela_alarms_note) { AlarmSettings(ui, state.unit, nav, actions, found) } else RowsCard({
+                OpenRow(R.drawable.nivela_ic_bell, stringResource(R.string.nivela_alarms), stringResource(R.string.nivela_alarms_menu), { nav.show(Sheet.Alarms) })
+            })
             SettingGroup.Foods -> Section(R.string.nivela_foods, R.string.nivela_foods_note) { FoodCatalog(ui, actions, found) { nav.show(Sheet.Foods) } }
             SettingGroup.Units -> Units(ui, state, actions)
             SettingGroup.Appearance -> Appearance(ui.settings, state.unit, actions, found)
@@ -130,10 +130,10 @@ fun SettingsSheet(ui: NivelaUi, state: DashboardState, nav: Nav, actions: Nivela
 }
 
 /** La fila, o null si la búsqueda no la incluye. */
-private fun Set<Setting>.row(setting: Setting, row: @Composable () -> Unit): (@Composable () -> Unit)? = row.takeIf { setting in this }
+internal fun Set<Setting>.row(setting: Setting, row: @Composable () -> Unit): (@Composable () -> Unit)? = row.takeIf { setting in this }
 
 @Composable
-private fun FoundRows(vararg rows: (@Composable () -> Unit)?) {
+internal fun FoundRows(vararg rows: (@Composable () -> Unit)?) {
     if (rows.any { it != null }) RowsCard(*rows)
 }
 
@@ -145,10 +145,10 @@ private fun Section(title: Int, note: Int, content: @Composable ColumnScope.() -
     }
 }
 
-private class Missing(@param:StringRes val text: Int, @param:StringRes val button: Int, val fix: () -> Unit)
+internal class Missing(@param:StringRes val text: Int, @param:StringRes val button: Int, val fix: () -> Unit)
 
 /** Lo que impide que las alarmas suenen, lo más grave primero. */
-private fun missing(ui: NivelaUi, actions: NivelaActions): List<Missing> = buildList {
+internal fun missing(ui: NivelaUi, actions: NivelaActions): List<Missing> = buildList {
     val fix = R.string.nivela_fix_now
     if (!ui.settings.monitor) add(Missing(R.string.nivela_warn_monitor, R.string.nivela_monitor_on) { actions.update { it.copy(monitor = true) } })
     if (!ui.settings.alarms.urgent) {
@@ -169,7 +169,7 @@ private fun missing(ui: NivelaUi, actions: NivelaActions): List<Missing> = build
 }
 
 @Composable
-private fun Summary(ui: NivelaUi, actions: NivelaActions) {
+internal fun Summary(ui: NivelaUi, actions: NivelaActions) {
     val colors = NivelaTheme.colors
     val missing = missing(ui, actions)
     val ok = missing.isEmpty()
@@ -192,121 +192,6 @@ private fun Summary(ui: NivelaUi, actions: NivelaActions) {
 }
 
 @Composable
-private fun Alarms(ui: NivelaUi, unit: GlucoseUnit, nav: Nav, actions: NivelaActions, found: Set<Setting>) = Section(R.string.nivela_alarms, R.string.nivela_alarms_note) {
-    val colors = NivelaTheme.colors
-    val on = ui.settings.alarms
-    val change = { new: (AlarmSwitches) -> AlarmSwitches -> actions.update { it.copy(alarms = new(it.alarms)) } }
-    val level = { mgdl: Number -> "${formatGlucose(mgdl.toDouble(), unit)} ${unit.label}" }
-    val urgentOff = stringResource(R.string.nivela_urgent_was_off)
-    // Cuándo avisa
-    FoundRows(
-        found.row(Setting.Urgent) {
-            SwitchRow(
-                R.drawable.nivela_ic_warn, stringResource(R.string.nivela_alarm_urgent), stringResource(R.string.nivela_less_than, level(AlarmLimits.URGENT)), on.urgent,
-                { value ->
-                    change { it.copy(urgent = value) }
-                    nav.toast = if (value) null else Toast(urgentOff) { change { it.copy(urgent = true) } }
-                },
-                tint = colors.zones.veryLow,
-            )
-        },
-        found.row(Setting.Low) {
-            SwitchRow(R.drawable.nivela_ic_down, stringResource(R.string.nivela_alarm_low), stringResource(R.string.nivela_less_than, level(AlarmLimits.LOW)), on.low, { v -> change { it.copy(low = v) } }, tint = colors.zones.low)
-        },
-        found.row(Setting.High) {
-            SwitchRow(R.drawable.nivela_ic_up, stringResource(R.string.nivela_alarm_high), stringResource(R.string.nivela_more_than, level(AlarmLimits.HIGH)), on.high, { v -> change { it.copy(high = v) } }, tint = colors.zones.veryHigh)
-        },
-        found.row(Setting.Forecast) {
-            SwitchRow(R.drawable.nivela_ic_curve, stringResource(R.string.nivela_alarm_forecast), stringResource(R.string.nivela_alarm_forecast_note, level(AlarmLimits.LOW)), on.forecast, { v -> change { it.copy(forecast = v) } }, tint = colors.zones.low)
-        },
-        found.row(Setting.Rate) {
-            SwitchRow(R.drawable.nivela_ic_arrow, stringResource(R.string.nivela_alarm_rate), stringResource(R.string.nivela_alarm_rate_note, level(AlarmLimits.FAST)), on.rate, { v -> change { it.copy(rate = v) } }, tint = colors.zones.high)
-        },
-        found.row(Setting.Lost) {
-            SwitchRow(R.drawable.nivela_ic_clock, stringResource(R.string.nivela_alarm_lost), stringResource(R.string.nivela_alarm_lost_note), on.lost, { v -> change { it.copy(lost = v) } }, tint = colors.muted)
-        },
-        found.row(Setting.SensorEnd) {
-            SwitchRow(R.drawable.nivela_ic_target, stringResource(R.string.nivela_alarm_sensor), stringResource(R.string.nivela_alarm_sensor_note), on.sensorEnd, { v -> change { it.copy(sensorEnd = v) } }, tint = colors.muted)
-        },
-    )
-    // Cómo suena
-    FoundRows(
-        found.row(Setting.Tone) { Tones(ui.settings.tone) { tone -> actions.update { it.copy(tone = tone) }; actions.preview(tone) } },
-        found.row(Setting.VibrateFirst) {
-            SwitchRow(R.drawable.nivela_ic_vibrate, stringResource(R.string.nivela_vibrate_first), stringResource(R.string.nivela_vibrate_first_note), ui.settings.vibrateFirst, { v -> actions.update { it.copy(vibrateFirst = v) } })
-        },
-        found.row(Setting.Speak) {
-            SwitchRow(R.drawable.nivela_ic_volume, stringResource(R.string.nivela_speak), stringResource(R.string.nivela_speak_note), ui.settings.speak, { v -> actions.update { it.copy(speak = v) } })
-        },
-        found.row(Setting.OpenAppOnAlarm) {
-            val missingOverlay = Problem.Overlay in ui.problems
-            SwitchRow(
-                R.drawable.nivela_ic_expand,
-                stringResource(R.string.nivela_alarm_open),
-                stringResource(if (missingOverlay) R.string.nivela_alarm_open_missing else R.string.nivela_alarm_open_note),
-                ui.settings.openAppOnAlarm && !missingOverlay,
-                { v ->
-                    actions.update { it.copy(openAppOnAlarm = v) }
-                    if (v && missingOverlay) actions.fix(Problem.Overlay)
-                },
-            )
-        },
-        found.row(Setting.Volume) { VolumeRow(ui.problems, actions) },
-        found.row(Setting.AlarmDnd) { DndRow(ui.problems, actions, R.string.nivela_dnd_permission, R.string.nivela_dnd_ok, R.string.nivela_dnd_missing) },
-    )
-    if (Setting.Test in found) WideButton(stringResource(R.string.nivela_test_alarm), actions::testAlarm, icon = R.drawable.nivela_ic_play)
-}
-
-private val Tone.label: Int
-    get() = when (this) {
-        Tone.Pico -> R.string.nivela_tone_pico
-        Tone.Bell -> R.string.nivela_tone_bell
-        Tone.Siren -> R.string.nivela_tone_siren
-        Tone.Soft -> R.string.nivela_tone_soft
-    }
-
-private val Tone.wave: List<Int>
-    get() = when (this) {
-        Tone.Pico -> listOf(8, 14, 22, 14, 8)
-        Tone.Bell -> listOf(24, 18, 13, 9, 5)
-        Tone.Siren -> listOf(10, 24, 10, 24, 10)
-        Tone.Soft -> listOf(6, 10, 13, 10, 6)
-    }
-
-@Composable
-private fun Tones(selected: Tone, onPick: (Tone) -> Unit) {
-    val colors = NivelaTheme.colors
-    Column(Modifier.padding(vertical = 14.dp)) {
-        Text(stringResource(R.string.nivela_tone), NivelaType.label, colors.ink)
-        Text(stringResource(R.string.nivela_tone_note), NivelaType.small, colors.muted)
-        val perRow = if (LocalDensity.current.fontScale > 1.3f) 2 else 4
-        Column(Modifier.padding(top = 12.dp).selectableGroup(), Arrangement.spacedBy(8.dp)) {
-            for (row in Tone.entries.chunked(perRow)) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (tone in row) {
-                    val on = tone == selected
-                    val ink = if (on) colors.onAccent else colors.ink
-                    Column(
-                        Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(if (on) colors.accent else colors.surfaceSubtle)
-                            .selectable(on, role = Role.RadioButton) { onPick(tone) }.padding(vertical = 12.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Box(
-                            Modifier.size(34.dp, 26.dp).drawBehind {
-                                tone.wave.forEachIndexed { i, height ->
-                                    val h = height.dp.toPx()
-                                    drawRoundRect(ink, Offset((i * 7 + 1).dp.toPx(), (size.height - h) / 2), Size(4.dp.toPx(), h), CornerRadius(2.dp.toPx()))
-                                }
-                            },
-                        )
-                        Text(stringResource(tone.label), NivelaType.smallStrong.copy(fontSize = 14.sp), ink, Modifier.padding(top = 6.dp), maxLines = 1)
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
 private fun Permission(icon: Int, title: String, note: String, ok: Boolean, okText: String, fixText: String = stringResource(R.string.nivela_fix), onFix: () -> Unit) {
     val colors = NivelaTheme.colors
     SettingRow(icon, title, note, tint = if (ok) colors.accent else colors.zones.high) {
@@ -315,7 +200,7 @@ private fun Permission(icon: Int, title: String, note: String, ok: Boolean, okTe
 }
 
 @Composable
-private fun VolumeRow(problems: Set<Problem>, actions: NivelaActions) {
+internal fun VolumeRow(problems: Set<Problem>, actions: NivelaActions) {
     val ok = Problem.Volume !in problems
     Permission(
         R.drawable.nivela_ic_volume, stringResource(R.string.nivela_volume), stringResource(if (ok) R.string.nivela_volume_ok else R.string.nivela_volume_muted),
@@ -324,7 +209,7 @@ private fun VolumeRow(problems: Set<Problem>, actions: NivelaActions) {
 }
 
 @Composable
-private fun DndRow(problems: Set<Problem>, actions: NivelaActions, title: Int, okNote: Int, badNote: Int) {
+internal fun DndRow(problems: Set<Problem>, actions: NivelaActions, title: Int, okNote: Int, badNote: Int) {
     val muted = Problem.DndMutesAlarms in problems
     val ok = !muted && Problem.Dnd !in problems
     Permission(

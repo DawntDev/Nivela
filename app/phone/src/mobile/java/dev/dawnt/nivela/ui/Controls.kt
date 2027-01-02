@@ -170,13 +170,13 @@ fun SwitchRow(
 }
 
 @Composable
-private fun SwitchMark(checked: Boolean) {
+fun SwitchMark(checked: Boolean, modifier: Modifier = Modifier) {
     val colors = NivelaTheme.colors
     val track by animateColorAsState(if (checked) colors.accent else colors.switchOff, tween(200), label = "track")
     val thumb by animateColorAsState(if (checked) colors.onAccent else Color.White, tween(200), label = "thumb")
     val position = animateFloatAsState(if (checked) 1f else 0f, tween(200, easing = Motion.EaseOut), label = "position")
     Box(
-        Modifier.size(52.dp, 32.dp).drawBehind {
+        modifier.size(52.dp, 32.dp).drawBehind {
             drawRoundRect(track, cornerRadius = CornerRadius(size.height / 2))
             val radius = 12.dp.toPx()
             val from = size.height / 2

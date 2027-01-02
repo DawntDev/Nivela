@@ -34,6 +34,7 @@
     <string name="last_value">La última fue %1$s, %2$s</string>
     <string name="silence">Silenciar</string>
     <string name="silenced">Silenciada 15 minutos</string>
+    <string name="silenced_plain">Alarma silenciada</string>
     <string name="silenced_low">Volverá a sonar antes de las %1$s si sigue bajando.</string>
     <string name="silenced_note">Vuelve a sonar a las %1$s si nada cambia.</string>
     <string name="silenced_here">Silenciada solo en el reloj</string>

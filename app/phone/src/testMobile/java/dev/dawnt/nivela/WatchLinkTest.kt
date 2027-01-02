@@ -69,6 +69,8 @@ class WatchLinkTest {
         assertEquals(example("alarm"), watchAlarm(AlarmState.Ringing(alarm), at + 1))
         assertEquals("""{"ringing":false}""", watchAlarm(AlarmState.Silenced(alarm, at), at + 1))
         assertEquals("""{"ringing":false}""", watchAlarm(AlarmState.Quiet, 0))
+        val high = org.json.JSONObject(watchAlarm(AlarmState.Ringing(alarm.copy(kind = AlarmKind.Elevated, mgdl = 190.0)), at, 90))
+        assertEquals("un reloj sin actualizar no conoce «Alta»", "High" to 90, high.getString("kind") to high.getInt("pause"))
     }
 
     @Test

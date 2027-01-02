@@ -125,7 +125,7 @@ class AlarmPlayer(private val context: Context) {
             AlarmKind.Urgent -> longArrayOf(0, 900, 150, 900, 250)
             AlarmKind.Low -> longArrayOf(0, 500, 200, 500, 700)
             AlarmKind.Forecast, AlarmKind.Falling -> longArrayOf(0, 500, 900)
-            AlarmKind.High, AlarmKind.Rising -> longArrayOf(0, 180, 120, 180, 120, 180, 900)
+            AlarmKind.High, AlarmKind.Elevated, AlarmKind.Rising -> longArrayOf(0, 180, 120, 180, 120, 180, 900)
             AlarmKind.Lost -> longArrayOf(0, 300, 1_200)
         }
         val vibrator = vibrator()?.takeIf { it.hasVibrator() } ?: return

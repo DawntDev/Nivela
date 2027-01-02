@@ -84,6 +84,8 @@ data class Alarm(
     val unit: GlucoseUnit,
     val predicted: Double?,
     val test: Boolean,
+    /** Cuánto descansa en el teléfono al silenciarla. */
+    val pauseMs: Long = SNOOZE_MS,
 )
 
 private fun JSONObject.number(name: String): Double? = if (has(name)) getDouble(name) else null
@@ -108,5 +110,6 @@ fun parseAlarm(text: String): Alarm? = JSONObject(text).run {
     Alarm(
         id = getLong("id"), kind = one("kind", AlarmKind.Urgent), atMs = getLong("at"), mgdl = getDouble("mgdl"), delta = number("delta"),
         trend = one("trend", Trend.None), unit = one("unit", GlucoseUnit.MgDl), predicted = number("predicted"), test = optBoolean("test"),
+        pauseMs = if (has("pause")) getInt("pause") * 60_000L else SNOOZE_MS,
     )
 }

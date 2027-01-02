@@ -4,6 +4,8 @@ package dev.dawnt.nivela.data
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
+import dev.dawnt.nivela.domain.AlarmKind
+import dev.dawnt.nivela.domain.AlarmLimits
 import dev.dawnt.nivela.domain.AlarmSwitches
 import dev.dawnt.nivela.domain.TargetRange
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -106,10 +108,18 @@ class SettingsStore(context: Context) {
                 urgent = prefs.getBoolean("alarm.urgent", true),
                 low = prefs.getBoolean("alarm.low", true),
                 high = prefs.getBoolean("alarm.high", true),
+                elevated = prefs.getBoolean("alarm.elevated", default.alarms.elevated),
                 lost = prefs.getBoolean("alarm.lost", true),
                 rate = prefs.getBoolean("alarm.rate", default.alarms.rate),
                 forecast = prefs.getBoolean("alarm.forecast", default.alarms.forecast),
                 sensorEnd = prefs.getBoolean("alarm.sensorEnd", default.alarms.sensorEnd),
+                limits = default.alarms.limits.let { limits ->
+                    val saved = { kind: AlarmKind -> prefs.getInt("alarm.limit.$kind", limits[kind]) }
+                    AlarmLimits(
+                        saved(AlarmKind.Urgent), saved(AlarmKind.Low), saved(AlarmKind.Elevated), saved(AlarmKind.High),
+                        prefs.getInt("alarm.every", limits.elevatedEvery).takeIf { it in AlarmLimits.EVERY } ?: limits.elevatedEvery,
+                    )
+                },
             ),
             tone = enum("tone", default.tone),
             vibrateFirst = prefs.getBoolean("alarm.vibrateFirst", default.vibrateFirst),
@@ -149,6 +159,9 @@ class SettingsStore(context: Context) {
         putBoolean("alarm.urgent", s.alarms.urgent)
         putBoolean("alarm.low", s.alarms.low)
         putBoolean("alarm.high", s.alarms.high)
+        putBoolean("alarm.elevated", s.alarms.elevated)
+        for (kind in AlarmLimits.KINDS) putInt("alarm.limit.$kind", s.alarms.limits[kind])
+        putInt("alarm.every", s.alarms.limits.elevatedEvery)
         putBoolean("alarm.lost", s.alarms.lost)
         putBoolean("alarm.rate", s.alarms.rate)
         putBoolean("alarm.forecast", s.alarms.forecast)

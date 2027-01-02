@@ -103,7 +103,7 @@ private fun moodOf(alarmState: AlarmState): BedsideMood =
     if (alarmState !is AlarmState.Ringing) BedsideMood.Resting else when (alarmState.alarm.kind) {
         AlarmKind.Urgent -> BedsideMood.Urgent
         AlarmKind.Low, AlarmKind.Forecast, AlarmKind.Falling -> BedsideMood.Low
-        AlarmKind.High, AlarmKind.Rising -> BedsideMood.High
+        AlarmKind.High, AlarmKind.Elevated, AlarmKind.Rising -> BedsideMood.High
         AlarmKind.Lost -> BedsideMood.Lost
     }
 
@@ -470,7 +470,14 @@ private fun NightReading(
             val base = stringResource(alarmState.alarm.kind.title)
             if (alarmState.alarm.test) stringResource(R.string.nivela_alarm_test, base) else base
         }
-        is AlarmState.Silenced -> stringResource(if (alarmState.alarm.test) R.string.nivela_test_done else R.string.nivela_silenced)
+        is AlarmState.Silenced -> stringResource(
+            when {
+                alarmState.alarm.test -> R.string.nivela_test_done
+                // Su pausa no es de 15 minutos: debajo dice a qué hora vuelve
+                alarmState.alarm.kind == AlarmKind.Elevated -> R.string.nivela_silenced_plain
+                else -> R.string.nivela_silenced
+            },
+        )
         AlarmState.Quiet -> null
     }
 

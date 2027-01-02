@@ -55,6 +55,7 @@ val AlarmKind.title: Int
         AlarmKind.Urgent -> R.string.nivela_alarm_urgent_title
         AlarmKind.Low -> R.string.nivela_alarm_low_title
         AlarmKind.High -> R.string.nivela_alarm_high_title
+        AlarmKind.Elevated -> R.string.nivela_alarm_elevated_title
         AlarmKind.Forecast -> R.string.nivela_alarm_forecast_title
         AlarmKind.Falling -> R.string.nivela_alarm_falling_title
         AlarmKind.Rising -> R.string.nivela_alarm_rising_title

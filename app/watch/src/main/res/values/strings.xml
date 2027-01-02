@@ -35,6 +35,7 @@
     <string name="last_value">It was %1$s, %2$s</string>
     <string name="silence">Silence</string>
     <string name="silenced">Silenced for 15 minutes</string>
+    <string name="silenced_plain">Alarm silenced</string>
     <string name="silenced_low">It will sound again before %1$s if it keeps dropping.</string>
     <string name="silenced_note">It will sound again at %1$s if nothing changes.</string>
     <string name="silenced_here">Silenced only on your watch</string>
