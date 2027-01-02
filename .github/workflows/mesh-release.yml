@@ -201,22 +201,30 @@ jobs:
           rustup toolchain install stable --profile minimal && rustup default stable
           bash core/scripts/build-mesh-android.sh --native
 
-      # Opcional. Sin una clave fija el APK se publica igual, pero para actualizar hay que desinstalar el anterior
+      # Con otra clave, Android no instala el APK encima del anterior: sin ella se puede compilar, pero no publicar
       - name: Restore signing key
         env:
-          KEYSTORE_B64: ${{ secrets.MESH_KEYSTORE_BASE64 }}
+          KEYSTORE_B64: ${{ secrets.NIVELA_KEYSTORE_BASE64 }}
+          PUBLISH: ${{ startsWith(github.ref, 'refs/tags/mesh-v') || inputs.publish_release == true }}
         run: |
           if [ -n "$KEYSTORE_B64" ]; then
-            printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/mesh.keystore"
-            echo "MESH_KEYSTORE_FILE=$RUNNER_TEMP/mesh.keystore" >> "$GITHUB_ENV"
+            printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/nivela.keystore"
+            echo "NIVELA_KEYSTORE_FILE=$RUNNER_TEMP/nivela.keystore" >> "$GITHUB_ENV"
+          elif [ "$PUBLISH" = true ]; then
+            echo "::error::The NIVELA_KEYSTORE_BASE64 secret is missing" && exit 1
           fi
 
       - name: Test and build Android Mesh Node APK
         working-directory: mesh/android
         env:
-          MESH_KEYSTORE_PASSWORD: ${{ secrets.MESH_KEYSTORE_PASSWORD }}
-          MESH_KEY_ALIAS: ${{ secrets.MESH_KEY_ALIAS }}
+          NIVELA_KEYSTORE_PASSWORD: ${{ secrets.NIVELA_KEYSTORE_PASSWORD }}
         run: gradle testReleaseUnitTest assembleRelease
+
+      - name: Check that the APK has the Nivela signature
+        if: env.NIVELA_KEYSTORE_FILE != ''
+        run: |
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs mesh/android/app/build/outputs/apk/release/app-release.apk \
+            | grep -q 0f340e3379e21e6b3ce492918d975675e36ce951210432d94ae781d5cbd23a44
 
       - name: Stage APK
         run: |

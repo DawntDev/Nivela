@@ -160,6 +160,6 @@ La versión solo se publica si el commit ya está en `master` y pasan las compro
 
 Las PR pasan la misma revisión con las reglas de `master`. No sustituye leer los cambios antes de aceptarlos.
 
-Opcional: para que cada APK se pueda instalar encima del anterior, guarda una clave de firma en los secretos del repositorio en GitHub (`MESH_KEYSTORE_BASE64`, `MESH_KEYSTORE_PASSWORD` y `MESH_KEY_ALIAS`). Sin ella, cada versión sale con una firma temporal distinta.
+El APK lleva la misma firma que la app, para poder instalarlo encima del anterior. La clave está en los secretos del repositorio en GitHub (`NIVELA_KEYSTORE_BASE64` y `NIVELA_KEYSTORE_PASSWORD`). Sin ella no se publica ninguna versión.
 
 *(Opcional: también existe [Dockerfile](Dockerfile) si en algún servidor Linux prefieres correrlo en contenedor. Se construye desde la raíz del repositorio: `docker build -f mesh/Dockerfile -t nivela-mesh .`).*

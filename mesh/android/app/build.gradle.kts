@@ -25,14 +25,14 @@ android {
     }
     testOptions.unitTests.all { it.systemProperty("jna.library.path", core.dir("host").asFile.path) }
 
-    // La clave de las versiones publicadas llega por variables de entorno (secretos de GitHub). Sin ella se firma con la
+    // La clave de las versiones publicadas es la de la app y llega por variables de entorno (secretos de GitHub). Sin ella se firma con la
     // de depuración, que cambia en cada equipo: vale para probar, pero Android no la acepta como actualización.
-    val releaseKey = System.getenv("MESH_KEYSTORE_FILE")?.let { path ->
+    val releaseKey = System.getenv("NIVELA_KEYSTORE_FILE")?.let { path ->
         signingConfigs.create("release") {
             storeFile = file(path)
-            storePassword = System.getenv("MESH_KEYSTORE_PASSWORD")
-            keyAlias = System.getenv("MESH_KEY_ALIAS")
-            keyPassword = System.getenv("MESH_KEYSTORE_PASSWORD")
+            storePassword = System.getenv("NIVELA_KEYSTORE_PASSWORD")
+            keyAlias = "nivela"
+            keyPassword = System.getenv("NIVELA_KEYSTORE_PASSWORD")
         }
     }
 
