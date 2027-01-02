@@ -24,9 +24,9 @@
 #include <array>
 #include <vector>
 #include <regex>
-#include "datbackup.hpp"
 #include "ingredient_t.h"
-extern Backup *backup;
+#include "sensoren.hpp"
+#include "destruct.hpp"
 
 extern std::string_view globalbasedir;
 
@@ -122,39 +122,6 @@ struct sendmeal  {
      */
 
 
-void updatelastmeal(int last) {
-    const int hnr=backup->getsendhostnr();
-    for(int i=0;i<hnr;i++) {
-        struct changednums *nu=backup->getnums(i,1); 
-        if(last<nu->lastmeal)
-            nu->lastmeal=last;
-        }
-    }
-int updatemeal( crypt_t*pass,Connect *connect,uint32_t &lastmeal) {
-    uint32_t startmeal=std::min(lastmeal,gotlastmeal);
-    LOGGER("updatemeal lastmeal=%u gotlastmeal=%u startmeal=%d mealindex=%d\n",lastmeal,gotlastmeal,startmeal,mealindex);
-    auto wasmealindex=mealindex;
-    if(mealindex>startmeal) {
-        std::vector<subdata> vect;
-        vect.reserve(5);
-        vect.push_back({reinterpret_cast<uint8_t*>(&startmeal),(int)offsetof(mealdata,gotlastmeal),(int)sizeof(gotlastmeal)});
-        vect.push_back({reinterpret_cast<uint8_t*>(this),0,(int)offsetof(mealdata,gotlastingredient)});
-        const int startind=offsetof(mealdata,mealindex);
-        vect.push_back({reinterpret_cast<const uint8_t*>(&mealindex),startind,(int)(offsetof(mealdata,units)-startind+unitnr*sizeof(units[0]))});
-        vect.push_back({reinterpret_cast<uint8_t*>(&ingredients),(int)offsetof(mealdata,ingredients),(int)(ingredientnr*sizeof(ingredients[0]))});
-        vect.push_back({reinterpret_cast<uint8_t*>(themeals+startmeal),(int)(offsetof(mealdata,themeals)+startmeal*sizeof(themeals[0])),(int)((mealindex-startmeal)*sizeof(themeals[0]))});
-        if(!connect->senddata(pass,vect,mealsdat) ) {
-            LOGAR("updatemeal failed");
-            return 0;
-            }
-        lastmeal=wasmealindex;
-        gotlastmeal=UINT32_MAX;
-        //gotlastingredient=UINT16_MAX;
-        LOGAR("updatemeal success");
-        return 1;    
-        }
-    return 2;
-    }
     
 void deletemeal(int index) {
     int nr=themeals[index].ingr;
@@ -172,7 +139,6 @@ void deletemeal(int index) {
         }
     LOGGER("deletemeal(%d), mealindex=%d\n",index,mealindex);
     themeals[mealindex].ingr=0;
-    updatelastmeal(start);
     }
 //void zeromeal() { themeals[mealindex].ingr=0; }
 static constexpr const uint32_t mealdeleted= UINT32_MAX;
@@ -187,10 +153,7 @@ int additemtomeal(int index,uint32_t ingre,float amount) {
         for(int i=start;i<=index;i++)
             themeals[i].ingr=mealdeleted;
         index=mealindex+nr;
-        updatelastmeal(start);
         }
-    else
-        updatelastmeal(index);
     ++(ingredients[ingre].used);
     themeals[index]={.ingr=ingre,.amount=amount};
     themeals[++index].ingr=nr+1;
@@ -207,7 +170,6 @@ int changemealitem(int mindex,int pos,uint32_t ingre,float amount) {
     int start=mindex-nr;
     int index=start+pos;
 
-    updatelastmeal(index);
     --(ingredients[themeals[index].ingr].used);
     ++(ingredients[ingre].used);
     themeals[index]={.ingr=ingre,.amount=amount};
@@ -222,7 +184,6 @@ int deletefrommeal(int mindex,int pos) {
     struct mealel *first= themeals+firstpos;
     if(nr>pos)
         memmove(first,first+1,(nr-pos)*sizeof(themeals[0]));
-    updatelastmeal(firstpos);
     themeals[mindex].ingr=nr;
     themeals[mindex].amount=NAN;
     return mindex;

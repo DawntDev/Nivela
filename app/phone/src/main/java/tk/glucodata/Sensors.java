@@ -284,7 +284,6 @@ private static void useAgain(MainActivity act,long sensorptr) {
               else
                 act.systemlocation();
             }
-       Applic.wakemirrors();
        act.requestRender();
     }
 static    void show(MainActivity act,String text, long sensorptr) {

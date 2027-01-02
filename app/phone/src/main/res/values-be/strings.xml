@@ -107,8 +107,7 @@
  <string name="showzero">Паказаць нуль</string>
  <string name="compositionof100gram">Склад 100 гр</string>
  <string name="config">Канфігурацыя</string>
- <string name="initwatchapp">Запуск праграмы для гадзінніка</string>
- <string name="nowatchesfound">Гадзіннік не знойдзены</string>
+
  <string name="mealname">Ежа</string>
  <string name="deletequestion">Выдаліць?</string>
  <string name="soundname">Гук</string>
@@ -196,9 +195,7 @@
  <string name="changeinsulin">"Змяніць тып інсуліну на "</string>
     <string name="type">"Тып: "</string>
     <string name="dosesprior">Толькі дадаваць дозы пасля:</string>
-    <string name="notsynced">Не сінхранізавана</string>
- <string name="lossdata">Вызначэнне значэнняў па змаўчанні можа прывесці да страты даных.</string>
- <string name="defaults">Па змаўчанні</string>
+
     <string name="librecurrent">неадкладна</string>
     <string name="USE_ALARM">Трывога ёсць трывога</string>
  <string name="speed">Хуткасць</string>
@@ -240,7 +237,7 @@
  <string name="enable_bluetooth">Уключыць Bluetooth</string>
  <string name="turn_on_location_permission">Уключыце дазвол на вызначэнне месцазнаходжання</string>
  <string name="bluetooth_is_turned_off">Bluetooth адключаны</string>
- <string name="nomirrorport">Нумар порта павінен адрознівацца ад люстранога порта</string>
+ 
  <string name="nohttpport">Нумар порта павінен адрознівацца ад порта http</string>
  <string name="ready_in">" гатовы у "</string>
  <string name="ready_for_use">Датчык гатовы да выкарыстання</string>
@@ -256,11 +253,6 @@
  <string name="streamingenabled">" Паток уключаны"</string>
  <string name="streamingnotenabled">" Паток не ўключаны"</string>
  <string name="threshold">Threshold</string>
-
- <string name="directsensor">Прамое злучэнне датчык-</string>
- <string name="watch">гадзіннік</string>
- <string name="phone">тэлефон</string>
- <string name="connectionl"></string>
 
     <!-- Web server additions file manager -->
     <string name="webuploadpages">Загрузіць вэб-старонкі</string>

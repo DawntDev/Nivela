@@ -74,11 +74,9 @@ static PowerManager.WakeLock wakeLock =null;
         try {
           if(intent==null) {
              if(!Applic.possiblybluetooth(this)) {
-                if(Natives.backuphostNr( )<=0) {
-                   started=false;
-                   stopSelf();
-                   return Service.START_NOT_STICKY;
-                   }
+                started=false;
+                stopSelf();
+                return Service.START_NOT_STICKY;
                 }
              }
              theservice=this;

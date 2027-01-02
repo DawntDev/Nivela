@@ -94,10 +94,6 @@ bool valid() const {
    } __attribute__ ((packed)) __attribute__ ((aligned (4))) ; /*always 32 bytes */
 
 
-extern void   sendstartsensors(int startpos);
-extern void   sendKAuth(SensorGlucoseData *hist);
-extern void sendsiScan(SensorGlucoseData *hist) ;
-extern void  setstreaming(SensorGlucoseData *hist);
 class Sensoren {
    // List readers can rebuild the links, and list operations call each other.
    mutable std::recursive_mutex sensorlistMutex;
@@ -303,7 +299,6 @@ void   removeunused() {
             LOGGER("removeunused %i\n",l);
             if(removelinks(infoblockptr()->last--))
                 setindices();
-            sendstartsensors(l); 
             delete hist;
             }
 
@@ -399,7 +394,6 @@ SensorGlucoseData *makelibre3sensor(std::string_view shortname,uint32_t starttim
    return makelibre3sensor(shortname, starttime,0,nullptr,now);
    }
 int makelibre3sensorindex(std::string_view shortname,uint32_t starttime,const uint32_t pin,const char *deviceaddress,uint32_t now ,uint16_t warmup,uint16_t wearduration) {
-     extern void resensordata(int sensorindex) ;
     const auto  name=namelibre3(shortname);
 
 #ifndef NOLOG
@@ -426,7 +420,6 @@ int makelibre3sensorindex(std::string_view shortname,uint32_t starttime,const ui
               if (!sens)
                     return -1;
 
-              resensordata(sensindex);
               return sensindex; 
               }
       if(pin) {
@@ -438,15 +431,12 @@ int makelibre3sensorindex(std::string_view shortname,uint32_t starttime,const ui
             strcpy(address,deviceaddress);
          }
       sens->getinfo()->haskAuth=false;
-      sendKAuth(sens);
       sensgegs->finished=0;
 
       sens->getinfo()->lastscantime=now;
-      sendsiScan(sens);
 
 //      int sensorindex=sensgegs - sensorlist();
 
-      resensordata(sensindex);
       return sensindex;
       }
    const pathconcat sensordir(inbasedir,name);
@@ -512,16 +502,10 @@ std::pair<int,SensorGlucoseData *> newmakeDexComSensorindex(const std::string_vi
        LOGGER("known sensor %s\n",sensgegs->showsensorname());
        const int   sensindex= sensgegs - sensorlist();
        SensorGlucoseData *sens=getSensorData(sensindex) ;
-       sendKAuth(sens);
-        sendsiScan(sens);
-       setstreaming(sens);
        sensgegs->finished=0;
        auto *info= sens->getinfo();
        info->lastscantime=now;
        if(!info->pollcount) info->starttime=now; //Not needed
-      sendsiScan(sens);
-       void resensordata(int sensorindex) ;
-       resensordata(sensindex);
        return {sensindex,sens};
        }
    const int days=(GTIN.ends_with("4581")||GTIN.ends_with("4574"sv))?15:10;
@@ -560,16 +544,11 @@ std::pair<int,SensorGlucoseData *> oldmakeDexComSensorindex(const char *pin,std:
        LOGGER("known sensor %s\n",sensgegs->showsensorname());
        const int   sensindex= sensgegs - sensorlist();
        SensorGlucoseData *sens=getSensorData(sensindex) ;
-       sendKAuth(sens);
-        sendsiScan(sens);
-       setstreaming(sens);
        sensgegs->finished=0;
        auto *info= sens->getinfo();
        info->lastscantime=now;
        if(!info->pollcount) info->starttime=now; //Not needed
-      sendsiScan(sens);
        void resensordata(int sensorindex) ;
-       resensordata(sensindex);
        return {sensindex,sens};
        }
    const pathconcat sensordir(inbasedir,name);
@@ -597,8 +576,6 @@ public:
 void useAgain(int sensindex) {
        sensor &sensgegs=sensorlist()[sensindex];
        sensgegs.finished=0;
-       void resensordata(int sensorindex) ;
-       resensordata(sensindex);
        }
 
 #ifdef SIBIONICS
@@ -614,9 +591,6 @@ std::pair<int,SensorGlucoseData *> getOldSensorPair(sensor *sensgegs,uint32_t no
        if(serialsize) {
          info->aidexXdat.serialnr=serialsize;
           }
-       sendsiScan(sens);
-       void resensordata(int sensorindex) ;
-       resensordata(sensindex);
        return {sensindex,sens};
        }
 /*
@@ -797,9 +771,6 @@ std::pair<int,SensorGlucoseData *> makeAccuCheckSensorindex(std::string_view sca
 
        info->lastscantime=now;
        if(!info->pollcount) info->starttime=now; //Not needed
-       sendsiScan(sens);
-       void resensordata(int sensorindex) ;
-       resensordata(sensindex);
        return {sensindex,sens};
        }
    const pathconcat sensordir(inbasedir,name);
@@ -817,16 +788,11 @@ std::pair<int,SensorGlucoseData *> makeSIsensorIndex(std::string_view gegsSI,uin
       LOGGER("known sensor %s\n",sensgegs->showsensorname());
       const int   sensindex= sensgegs - sensorlist();
       SensorGlucoseData *sens=getSensorData(sensindex) ;
-      sendKAuth(sens);
-      setstreaming(sens);
       sensgegs->finished=0;
       auto *info= sens->getinfo();
       info->lastscantime=now;
       info->days=maxdays;
       if(!info->pollcount) info->starttime=now; //Not needed
-      sendsiScan(sens);
-   void resensordata(int sensorindex) ;
-      resensordata(sensindex);
       return {sensindex,sens};
       }
    const pathconcat sensordir(inbasedir,name);
@@ -1579,238 +1545,18 @@ void convertlast() {
 
    void removeoldstates();
 
-   void updateinit(const int ind) {
-      for (int i = last(); i >= 0; i--) {
-         if (SensorGlucoseData *hist = getSensorData(i))
-            hist->updateinit(ind);
-      }
-   }
 
-   bool setbackuptime(crypt_t *pass, Connect *connect, const int ind, const uint32_t starttime,uint16_t &starttimeindex) {
-      int nr=last()+1;
-      if(starttimeindex>nr)
-            starttimeindex=nr;
-      while(starttimeindex>0) {
-         auto newindex=starttimeindex-1;
-         if(SensorGlucoseData *hist = getSensorData(newindex)) {
-            if(!hist->setbackuptime(pass, connect, ind, starttime))
-               return false;
-            }
-         else   {
-            LOGGER("getSensorData(%d) failed\n",newindex);
-            return false;
-            }
-         starttimeindex=newindex;
-         }
-      return true;
-   }
 
 inline static constexpr const   std::string_view sensorfile{"sensors/sensors.dat"};
 
 
 
 
-int writeStartime(crypt_t *pass,  Connect *connect, const int sensorindex) {
-    const uint8_t *starttimeptr=reinterpret_cast<uint8_t *>(&getsensor(sensorindex)->starttime);
-         const uint8_t *startdata=reinterpret_cast<uint8_t*>(map.data());
-         const int offset=starttimeptr-startdata;
-   if(!connect->senddata(pass,offset,starttimeptr,sizeof(uint32_t), sensorfile)) {
-               LOGAR("writeStartime: sending starttime failed");
-               return 0;
-               }
-          LOGGER("writeStartime: send starttime %u offset=%d\n",getsensor(sensorindex)->starttime,offset);
-          return 1;
-          }
 
-int sendCalibrates(crypt_t *pass, Connect *connect,int ind,uint16_t &startSendCalibrate) {
-      const int lastsens=last();
-      const int first=startSendCalibrate;
-      if(lastsens<first)
-        return 2;
-     extern std::mutex caliMutex;
-     std::lock_guard<std::mutex> lock(caliMutex);
-      int did=0;
-      for(int sindex=first;sindex<=lastsens;++sindex) {
-           if(SensorGlucoseData *sens=getSensorData(sindex)) {
-                if(sens->error())
-                    continue;
-               int res=sens->updateCali(pass, connect,ind,sindex);
-               if(!res)
-                    return 0;
-                did|=res;
-                }
-            }
-       startSendCalibrate=lastsens;
-       return did;
-      }
-   int update(crypt_t *pass, Connect *connect, const int ind, int &startupdate, int &firstsensor,
-            const bool upstream, const bool upscan, const bool restoreinfo,const bool resetdevices) {
-      LOGGER("Sensoren::update firstsensor=%d sock=%d ind=%d resetdevices=%d\n", firstsensor, connect->getSenderIdent(), ind,resetdevices);
-      int changed = INT_MAX;
-      int did = 2;
 
-#ifdef SENDSHOW
-      int lastlast = -1;
-#endif
-      bool newdevices=false;
-
-      const int lastsens=last();
-      int newfirst=-1;
-      std::vector<SensorGlucoseData *> sendstream;
-      destruct failed([&sendstream,ind] {
-         for(auto *el:sendstream)
-            el->getinfo()->update[ind].sendstreaming=true;
-            
-         });
-
-      const uint32_t now = time(NULL);
-      for(int i = firstsensor; i <= lastsens; i++) {
-         LOGGER("sensor %d\n", i);
-         if(SensorGlucoseData *hist = getSensorData(i)) {
-            if(hist->error())
-                        continue;
-            if(newfirst<0&&(!sensorlist()[i].finished||now<hist->getmaxtime()))  {
-               newfirst=i;
-               }
-
-            if(upstream) {
-               const int resstream = hist->updatestream(pass, connect, ind, i,0);
-               switch (resstream) {
-                  case 0: return did&0x4;
-//                  case 1: 
-                  };
-
-#ifdef SENDSHOW
-               if(resstream == 1 && i == lastsens) lastlast = i;
-#endif
-               did |= resstream;
-               if(hist->isSibionics()) {
-                  int jsonres=hist->sendSibionicsState(pass,connect,ind); //TODO send less often
-                  if(!jsonres) {
-                     return did&0x4;
-                     }
-                  did|=jsonres;
-                  }
-                  /*
-               else { //Very infrequently needed
-                 if(hist->isAir()) {
-                        int genres=hist->sendGeneratedAir(pass,connect,ind);
-                          if(!genres) {
-                             return did&0x4;
-                             }
-                          did|=genres;
-                        }
-                  } */
-               }
-
-            if(upscan) {
-               const int resscan = hist->updatescan(pass, connect, ind, i,i>=startupdate,upstream);
-               switch(resscan) {
-                  case 0: return did&0x4;
-                  case 5:  
-                     sendstream.push_back(hist);
-                     newdevices=true;
-                  case 1: {
-                     if(changed>i)
-                        changed = i + 1; //MODIFIED
-                     }
-               };
-               did |= resscan;
-            }
-         } else
-            return did&0x4;
-
-      }
-      if(((lastsens >= startupdate||resetdevices) && (changed = 0, true)) || changed < INT_MAX) {
-         const int endsens = lastsens + 1;
-         const auto *begin = map.data(); //Start with info block, sensor at position 1
-         const int afterend=endsens+1; //sensors start from 1
-
-         LOGGER("senddata(%d,%p,%d,%s)\n", changed, begin + changed, afterend  - changed,
-               sensorfile.data());
-
-         std::vector<subdata> vect;
-         int subtract;
-   
-         if(changed==0) {
-            vect.reserve(2);
-            vect.push_back({reinterpret_cast<const senddata_t*>( &lastsens),0,4});
-            subtract=4;
-            }
-         else {
-            vect.reserve(1);
-            subtract=0;
-            }
-         vect.push_back({reinterpret_cast<const senddata_t*>(begin+changed)+subtract,static_cast<int>(changed*sizeof(begin[0]))+subtract,static_cast<int>((afterend-changed)*sizeof(begin[0]))-subtract});
-
-         if(!connect->senddata(pass,  vect , sensorfile))
-            return did&0x4;
-
-/*
-         if (!senddata(pass, sock, changed, begin + changed, begin + afterend , sensorfile))
-            return did&0x4; */
-         startupdate = endsens;
-
-         did = 1;
-         if(newdevices)  {
-            if(!connect->sendResetDevices(pass)) {
-               LOGGER("GLU %s: sendResetDevices(pass) failed\n",shortsensorname()->data());
-               return did&0x4;
-               }
-            else {
-               LOGGER("GLU %s: sendResetDevices(pass)\n",shortsensorname()->data());
-               }
-            }
-         }
-#ifdef SENDSHOW
-      if(lastlast >= 0) {
-         if (!connect->sendshowglucose(pass,  lastlast))
-            return did&0x4;
-      }   
-#endif
-      if(newfirst>=0)
-         firstsensor=newfirst;
-      failed.active=false;
-      return did;
-   }
-
-   int update(crypt_t *pass,  Connect *connect, const int ind, int &firstsensor,int otheralso,
-            int (SensorGlucoseData::*proc)(crypt_t *, Connect *, int, int,int)) {
-      uint32_t now = time(NULL);
-      int did = 2;
-      for (int i = last(); i >= firstsensor; i--) {
-         auto &sensor=sensorlist()[i];
-         if(sensor.maxtime() < now)
-            break;
-         if(!sensor.finished) {
-            if(SensorGlucoseData *hist = getSensorData(i)) {
-                if(hist->error())
-                        continue;
-                int subdid = (hist->*proc)(pass, connect, ind, i,otheralso);
-                if (!subdid) return 0;
-                did |= subdid;
-                }
-            }
-         }
-      return did;
-   }
    
 
-   int updatescanss(crypt_t *pass,  Connect *connect, const int ind, int &firstsensor,int streamalso) {
-        LOGGER("updatescanss sock=%d ind=%d\n",connect->getSenderIdent(),ind);
-      return update(pass, connect, ind, firstsensor, streamalso,&SensorGlucoseData::updatescanalg);
-   }
 
-   int updatestreams(crypt_t *pass,  Connect *connect, const int ind, int &firstsensor,int scanalso) {
-        LOGGER("updatestreams sock=%d ind=%d\n",connect->getSenderIdent(),ind);
-      int res = update(pass, connect, ind, firstsensor,scanalso, &SensorGlucoseData::updatestream);
-
-      return res;
-   }
-   int updateBeforeSwitch(crypt_t *pass,  Connect *connect, const int ind, int &firstsensor,int scanalso) {
-      LOGGER("updateBeforeSwitch sock=%d ind=%d\n",connect->getSenderIdent(),ind);
-      return update(pass, connect, ind, firstsensor,scanalso, &SensorGlucoseData::updateBeforeSwitch);
-   }
    template<class FUN> void onallsensors(const FUN &fun)  {
       for(int i = last(); i >= 0; i--) {
         if(SensorGlucoseData *hist = getSensorData(i))
@@ -2025,4 +1771,5 @@ inline std::ostream& operator<<(std::ostream& os,const sensor &sens) {
         return os;
         }
 
+extern Sensoren *sensors;
 #endif

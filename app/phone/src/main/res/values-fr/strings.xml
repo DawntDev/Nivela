@@ -106,8 +106,7 @@
 <string name="showzero">Afficher zéro</string>
 <string name="compositionof100gram">Quantité par 100 grammes</string>
 <string name="config">Config</string>
-<string name="initwatchapp">Initialiser appli montre</string>
-<string name="nowatchesfound">Pas de montre trouvée</string>
+
 <string name="mealname">Repas</string>
 <string name="deletequestion">Effacer?</string>
 <string name="soundname">Son</string>
@@ -195,9 +194,7 @@
 <string name="changeinsulin">"Changer le type d\'insuline en "</string>
 <string name="type">"Type: "</string>
 <string name="dosesprior">N\'ajouter les doses qu\'après:</string>
-<string name="notsynced">Non synchronisé</string>
-<string name="lossdata">Recharger les valeurs par défaut peut provoquer une perte de données.</string>
-<string name="defaults">Défauts</string>
+
 <string name="librecurrent">Immédiat</string>
 <string name="USE_ALARM">Alarme est alarme</string>
     <string name="speed">Vitesse</string>
@@ -221,12 +218,6 @@
 <string name="day_later">Jour après</string>
 <string name="week_back">Semaine avant</string>
 <string name="week_later">Semaine après</string>
-
-<string name="phone">téléphone</string>
-<string name="watch">montre</string>
-<string name="enternums">Enter amounts on</string>
-<string name="directsensor">Connexion directe capteur-</string>
-<string name="connectionl"></string>
 
     <!-- Web server additions file manager -->
     <string name="webuploadpages">Téléverser des pages web</string>

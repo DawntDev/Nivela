@@ -107,8 +107,7 @@
  <string name="showzero">Show zero</string>
  <string name="compositionof100gram">Composition of 100 gram</string>
  <string name="config">Config</string>
- <string name="initwatchapp">Init watch app</string>
- <string name="nowatchesfound">No watches found</string>
+
  <string name="mealname">Meal</string>
  <string name="deletequestion">Delete?</string>
  <string name="soundname">Sound</string>
@@ -196,9 +195,7 @@
  <string name="changeinsulin">"Change insulin type to "</string>
     <string name="type">"Type: "</string>
     <string name="dosesprior">Only add doses from after:</string>
-    <string name="notsynced">Not synced</string>
- <string name="lossdata">Setting to defaults can result in loss of data.</string>
- <string name="defaults">Defaults</string>
+
     <string name="librecurrent">Immediate</string>
     <string name="speed">Speed</string>
  <string name="pitch">Pitch</string>
@@ -239,7 +236,7 @@
     <string name="enable_bluetooth">Enable Bluetooth</string>
  <string name="turn_on_location_permission">Turn on Location permission</string>
  <string name="bluetooth_is_turned_off">Bluetooth is turned off</string>
- <string name="nomirrorport">The port number should be different from the mirror port</string>
+ 
  <string name="nohttpport">The port number should be different from the http port</string>
  <string name="httpportxdripwarning">The web server only works with xDrip watch apps when the HTTP port is 17580.</string>
 <string name="ready_in">" ready in "</string>
@@ -265,7 +262,7 @@
    <string name="photomessage">Scan the data matrix of a Dexcom G7/ONE+ or Sibionics GS1 sensor .</string>
    <string name="exchanges">Exchange data</string>
    <string name="dexfuture">Predict (Dexcom)</string>
-   <string name="connected">Connected!</string> 
+   
    <string name="useclose">Close button</string> 
    <string name="alarmclock">\u23F0</string> 
    <string name="filesize">File size</string> 
@@ -322,11 +319,7 @@
  <string name="newdata">"New data"</string>
 <string name="isconnected">Connected</string> 
 <string name="isdisconnected">Disconnected</string> 
-<string name="phone">phone</string>
- <string name="watch">watch</string>
-<string name="directsensor">Direct sensor-</string>
-<string name="enternums">Enter amounts on</string>
-<string name="connectionl">connection</string>
+
 <string name="disconnectsensor">Bug</string>
     <string name="divorcename">Unpair</string>
     <string name="divorcemessage">Allow sensor to connect to another phone or watch (instead of this one)?</string>
@@ -336,9 +329,7 @@
     <string name="releasingsensor">Releasing sensor</string>
     <string name="timedout">Timed out</string>
     <string name="unpairing">"Unpairing "</string>
-    <string name="unpairingwatch">"Unpairing watch "</string>
-    <string name="failed">failed</string>
-    <string name="successful">successful</string>
+
     <string name="use">Activate</string>
     <string name="connecttosensor">Connecting to sensor…</string>
     <string name="clear">Clear</string>
@@ -398,7 +389,6 @@
 
     <string name="autorotate">Auto-rotate</string>
     <string name="rotateText">Rotate text</string>
-
 
  <string name="delay_can_t_be_negative">"Delay can't be negative: "</string>
  <string name="too_large_maximum_4095">" too large, maximum=4095, "</string>

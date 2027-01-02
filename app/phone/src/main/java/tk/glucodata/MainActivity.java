@@ -936,14 +936,12 @@ try {
             if(!isWearable) {
             if(askNFC) {
                 Applic.argToaster(this, getResources().getString(R.string.error_nfc_disabled), Toast.LENGTH_LONG);
-                if(Natives.backuphostNr( )==0) {
                     try {
                        startActivity(new Intent(Settings.ACTION_NFC_SETTINGS));
                        }
                        catch(Throwable th) {
                            Log.stack(LOG_ID,"Settings.ACTION_NFC_SETTINGS",th);
                            }
-                       }
                 askNFC=false;
                    }
                   }
@@ -1292,15 +1290,7 @@ void activateresult(boolean res) {
     if(!isWearable && Build.VERSION.SDK_INT>=28) ActivityHealth.onPause();
         if(!Applic.Nativesloaded)
             return;
-        if(!isWearable) {
-            wakelibreview(20);
-            }
-        else {
-            if(Natives.stopWifi()) {
-                {if(doLog) {Log.i(LOG_ID,"stopWifi");};};
-                UseWifi.stopusewifi();
-                }
-            }
+        wakelibreview(20);
     }
 @Override
 protected void onStop() {
@@ -1594,9 +1584,7 @@ public void onRequestPermissionsResult(int requestCode, String[] permissions, in
                break;
         case BLUETOOTH_PERMISSION_REQUEST_CODE:
             {if(doLog) {Log.i(LOG_ID,"onRequestPermissionsResult(BLUETOOTH_PERMISSION_REQUEST_CODE) "+granted);};};
-            // Permission callbacks are a deliberate refresh boundary. Re-read the
-            // permission state once here; BLE operations use only the cached result.
-            BleMirror.permissionsChanged();
+            Applic.refreshBluetoothPermissions(this);
             if(granted) {
               if((Build.VERSION.SDK_INT==29||Build.VERSION.SDK_INT==30)&&ContextCompat.checkSelfPermission(this, location_background_permission[0])!= PackageManager.PERMISSION_GRANTED) {
                         queuePermissionRequest(BACKGROUND_LOCATION_REQUEST_CODE, ()->requestPermissions(location_background_permission, BACKGROUND_LOCATION_REQUEST_CODE));

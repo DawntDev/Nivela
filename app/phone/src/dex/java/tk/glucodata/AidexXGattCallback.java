@@ -710,7 +710,6 @@ static boolean addbyDeviceName(MainActivity act,String deviceName) {
         else {
             Natives.updateUsedSensors();
             }
-       Applic.wakemirrors();
        act.requestRender();
        return true;
        }

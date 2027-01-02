@@ -107,8 +107,7 @@
  <string name="showzero">शून्य दिखाएं</string>
  <string name="compositionof100gram">100 ग्राम की संरचना</string>
  <string name="config">कॉन्फ़िग</string>
- <string name="initwatchapp">वॉच ऐप आरंभ करें</string>
- <string name="nowatchesfound">कोई घड़ी नहीं मिली</string>
+
  <string name="mealname">भोजन</string>
  <string name="deletequestion">हटाएं?</string>
  <string name="soundname">ध्वनि</string>
@@ -196,9 +195,7 @@
  <string name="changeinsulin">"इंसुलिन प्रकार बदलें "</string>
     <string name="type">"प्रकार: "</string>
     <string name="dosesprior">केवल इसके बाद की खुराकें जोड़ें:</string>
-    <string name="notsynced">सिंक नहीं हुआ</string>
- <string name="lossdata">डिफ़ॉल्ट पर सेट करने से डेटा हानि हो सकती है।</string>
- <string name="defaults">डिफ़ॉल्ट</string>
+
     <string name="librecurrent">तत्काल</string>
     <string name="USE_ALARM">अलार्म ही अलार्म है</string>
     <string name="speed">गति</string>
@@ -240,7 +237,7 @@
     <string name="enable_bluetooth">ब्लूटूथ सक्षम करें</string>
  <string name="turn_on_location_permission">स्थान अनुमति चालू करें</string>
  <string name="bluetooth_is_turned_off">ब्लूटूथ बंद है</string>
- <string name="nomirrorport">पोर्ट नंबर मिरर पोर्ट से अलग होना चाहिए</string>
+ 
  <string name="nohttpport">पोर्ट नंबर http पोर्ट से अलग होना चाहिए</string>
 <string name="ready_in">" इसमें तैयार "</string>
 <string name="ready_for_use">सेंसर उपयोग के लिए तैयार</string>
@@ -265,7 +262,7 @@
    <string name="photomessage">Dexcom G7/ONE+ या Sibionics GS1 सेंसर के डेटा मैट्रिक्स या मिरर QR कोड को स्कैन करें।</string>
    <string name="exchanges">डेटा आदान-प्रदान</string>
    <string name="dexfuture">भविष्यवाणी (Dexcom)</string>
-   <string name="connected">कनेक्ट हो गया!</string> 
+   
    <string name="useclose">बंद बटन</string> 
    <string name="alarmclock">\u23F0</string> 
    <string name="filesize">फ़ाइल आकार</string> 
@@ -322,11 +319,7 @@
  <string name="newdata">"नया डेटा"</string>
 <string name="isconnected">कनेक्ट हो गया</string> 
 <string name="isdisconnected">डिस्कनेक्ट हो गया</string> 
-<string name="phone">फोन</string>
- <string name="watch">घड़ी</string>
-<string name="directsensor">सीधा सेंसर-</string>
-<string name="enternums">मात्राएं दर्ज करें</string>
-<string name="connectionl">कनेक्शन</string>
+
 <string name="disconnectsensor">बग</string>
     <string name="divorcename">अनपेयर</string>
     <string name="divorcemessage">सेंसर को किसी अन्य फोन या घड़ी से जुड़ने की अनुमति दें (इसके बजाय)?</string>
@@ -336,9 +329,7 @@
     <string name="releasingsensor">सेंसर रिलीज़ कर रहा है</string>
     <string name="timedout">समय समाप्त</string>
     <string name="unpairing">"अनपेयर कर रहा है "</string>
-    <string name="unpairingwatch">"घड़ी अनपेयर कर रहा है "</string>
-    <string name="failed">विफल</string>
-    <string name="successful">सफल</string>
+
     <string name="use">सक्रिय करें</string>
     <string name="connecttosensor">सेंसर से कनेक्ट हो रहा है…</string>
     <string name="clear">साफ़ करें</string>

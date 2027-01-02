@@ -30,7 +30,6 @@
 #include "SensorGlucoseData.hpp"
 #include "settings/settings.hpp"
 #include "sensoren.hpp"
-#include "datbackup.hpp"
 extern Sensoren *sensors;
 #ifndef LOGGER
 #define LOGGER(...) printf(__VA_ARGS__)
@@ -147,7 +146,6 @@ jlong SiContext::processData(SensorGlucoseData *sens,time_t nowsecs,int8_t *data
                   sens->getinfo()->starttime=starttime;
                    sensor->starttime=starttime;
                    sensors->setindices();
-                   backup->resendResetDevices(&updateone::sendstream);
                   }
            }
        double newvalue=0.0;
@@ -180,14 +178,12 @@ jlong SiContext::processData(SensorGlucoseData *sens,time_t nowsecs,int8_t *data
                          if(sensor->finished) {
                                 sensor->finished=0;
                                 LOGGER("SIprocess finished=%d\n", sensor->finished);
-                                backup->resensordata(sensorindex);
                                 }
                             uint32_t starttime=sens->getinfo()->starttime;
                             uint32_t warminutes=sens->getinfo()->manualwarmup;
                             uint32_t endwarmup=starttime+warminutes*60;
                             if(eventTime>endwarmup) {
                                   auto res=glucoseback(eventTime,mgdL,change,sens);
-                                  backup->wakebackup(wakestream);
                                   extern void wakewithcurrent();
                                    wakewithcurrent();
 

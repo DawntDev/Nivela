@@ -93,7 +93,6 @@ std::vector<shownglucose_t> shownglucose;
 extern bool speakout;
 bool speakout=false;
 #endif
-        extern bool hasnetwork();
 
 extern int bluePermission();
 extern bool bluetoothEnabled();
@@ -2417,8 +2416,6 @@ void mkheights() {
         }
     shownlabels=nr;
     }
-#include "net/backup.hpp"
-#include "datbackup.hpp"
 /*
 extern void setuseit();
 extern void setusenl();
@@ -2775,7 +2772,7 @@ void    JCurve::startstepNVG(NVGcontext* avg,int width, int height) {
            blueperm=bluePermission();
            CURVELOGGER("waited=%lu warmup=%d starttime=%lu %s blueperm=%d\n",wait,warmup,starttime,ctime(&starttime),blueperm);
            bool bluescanner=hist->isSibionics()||hist->isDexcom();
-           if(bluescanner&&blueperm<2&&!hasnetwork()) { 
+           if(bluescanner&&blueperm<2) { 
                  float usegetx=getx-headsize/3;
                  nvgTextAlign(avg,NVG_ALIGN_LEFT|NVG_ALIGN_MIDDLE);
                  nvgFontSize(avg,headsize/6 );
@@ -2793,7 +2790,7 @@ void    JCurve::startstepNVG(NVGcontext* avg,int width, int height) {
 #endif
                  }
         else {
-          if(wait<(warmup*60)&&((blueperm>0&&!settings->data()->nobluetooth&&bluetoothEnabled())||hasnetwork())) {
+          if(wait<(warmup*60)&&blueperm>0&&!settings->data()->nobluetooth&&bluetoothEnabled()) {
              float usegetx=getx-headsize/3;
              nvgTextAlign(avg,NVG_ALIGN_LEFT|NVG_ALIGN_MIDDLE);
              nvgFontSize(avg,headsize/6 );

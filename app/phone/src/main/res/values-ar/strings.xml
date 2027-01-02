@@ -104,8 +104,7 @@
     <string name="showzero">إظهار الصفر</string>
     <string name="compositionof100gram">تركيب 100 غرام</string>
     <string name="config">الضبط</string>
-    <string name="initwatchapp">تهيئة تطبيق الساعة</string>
-    <string name="nowatchesfound">لم يتم العثور على ساعات</string>
+
     <string name="mealname">وجبة</string>
     <string name="deletequestion">حذف؟</string>
     <string name="soundname">الصوت</string>
@@ -189,9 +188,7 @@
     <string name="changeinsulin">"غيّر نوع الإنسولين إلى "</string>
     <string name="type">"النوع: "</string>
     <string name="dosesprior">أضف الجرعات فقط من بعد:</string>
-    <string name="notsynced">غير متزامن</string>
-    <string name="lossdata">قد يؤدي الضبط على القيم الافتراضية إلى فقدان البيانات.</string>
-    <string name="defaults">الإعدادات الافتراضية</string>
+
     <string name="librecurrent">فوري</string>
     <string name="USE_ALARM">التنبيه يبقى تنبيهًا</string>
     <string name="speed">السرعة</string>
@@ -233,7 +230,7 @@
     <string name="enable_bluetooth">فعّل البلوتوث</string>
     <string name="turn_on_location_permission">فعّل إذن الموقع</string>
     <string name="bluetooth_is_turned_off">البلوتوث مُعطّل</string>
-    <string name="nomirrorport">يجب أن يختلف رقم المنفذ عن منفذ الاستنساخ</string>
+    
     <string name="nohttpport">يجب أن يختلف رقم المنفذ عن منفذ HTTP</string>
     <string name="ready_in">"جاهز خلال "</string>
     <string name="ready_for_use">المستشعر جاهز للاستخدام</string>
@@ -256,7 +253,7 @@
     <string name="photomessage">امسح مصفوفة بيانات مستشعر Dexcom G7/ONE+ أو Sibionics GS1 أو رمز QR الخاص بالاستنساخ.</string>
     <string name="exchanges">تبادل البيانات</string>
     <string name="dexfuture">توقّع (Dexcom)</string>
-    <string name="connected">متصل!</string>
+    
     <string name="useclose">استخدام زر الإغلاق</string>
     <string name="alarmclock">⏰</string>
     <string name="filesize">حجم الملف</string>
@@ -311,11 +308,7 @@
     <string name="newdata">"بيانات جديدة"</string>
     <string name="isconnected">متصل</string>
     <string name="isdisconnected">غير متصل</string>
-    <string name="phone">الهاتف</string>
-    <string name="watch">الساعة</string>
-    <string name="directsensor">مستشعر مباشر-</string>
-    <string name="enternums">أدخل الكميات على</string>
-    <string name="connectionl">اتصال</string>
+
     <string name="disconnectsensor">خلل</string>
     <string name="divorcename">إلغاء الإقران</string>
     <string name="divorcemessage">هل تريد السماح للمستشعر بالاتصال بهاتف أو ساعة أخرى بدلًا من هذا الجهاز؟</string>
@@ -325,9 +318,7 @@
     <string name="releasingsensor">جارٍ تحرير المستشعر</string>
     <string name="timedout">انتهت المهلة</string>
     <string name="unpairing">"جارٍ إلغاء الإقران "</string>
-    <string name="unpairingwatch">"جارٍ إلغاء إقران الساعة "</string>
-    <string name="failed">فشل</string>
-    <string name="successful">نجاح</string>
+
     <string name="use">تفعيل</string>
     <string name="connecttosensor">جارٍ الاتصال بالمستشعر…</string>
     <string name="clear">مسح</string>

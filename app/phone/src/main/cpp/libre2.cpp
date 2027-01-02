@@ -671,8 +671,6 @@ extern bool saveSputnik_PG2(const jniHistory &hist,time_t nutime,int nuid,const 
 //            lastscan=nullptr;
             LOGGER("senso->finished was %d, set to 1. %s: newnu=%zd nutime=%zd\n",senso->finished,serial.data(),newnu,nutime);
             senso->finished=1;
-            extern void    setstreaming(SensorGlucoseData *hist);
-            setstreaming(hist);
             void setusedsensors() ;
             setusedsensors();
             }
@@ -1766,7 +1764,6 @@ bool  setDeviceAddressB(JNIEnv *env,SensorGlucoseData *hist,jbyteArray jaddress 
     }
 
 //extern "C" JNIEXPORT void JNICALL   fromjava(enabledStreaming)(JNIEnv *envin, jclass cl,jbyteArray sensorident,jbyteArray patchinfo,int val) {
-extern void    sendstreaming(SensorGlucoseData *hist) ;
 extern "C" JNIEXPORT void JNICALL   fromjava(enabledStreaming)(JNIEnv *envin, jclass cl,jbyteArray sensorident,jbyteArray patchinfo,jint val,jbyteArray address) {
     LOGGER("enabledStreaming(%d)\n",val);
       setthreadname( "enabledStreaming");
@@ -1781,7 +1778,6 @@ extern "C" JNIEXPORT void JNICALL   fromjava(enabledStreaming)(JNIEnv *envin, jc
         if(val==1) 
             setDeviceAddressB(envin,hist,address);
         setbluetoothon=false;
-        sendstreaming(hist);
         }
     }
 extern "C" JNIEXPORT void JNICALL   fromjava(USenabledStreaming)(JNIEnv *envin, jclass cl,jbyteArray sensorident,jbyteArray jauth,jbyteArray address) {
@@ -1804,7 +1800,6 @@ extern "C" JNIEXPORT void JNICALL   fromjava(USenabledStreaming)(JNIEnv *envin, 
                 }
             }
         setbluetoothon=false;
-        sendstreaming(hist);
         }
     }
 scanstate * testinitsensor( scandata *data,data_t *uid,scanstate *newstateptr) {

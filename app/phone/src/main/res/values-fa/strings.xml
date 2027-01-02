@@ -108,8 +108,7 @@
  <string name="showzero">نمایش صفر</string>
  <string name="compositionof100gram">ترکیب در ۱۰۰ گرم</string>
  <string name="config">پیکربندی</string>
- <string name="initwatchapp">راه‌اندازی اولیهٔ برنامهٔ ساعت</string>
- <string name="nowatchesfound">هیچ ساعتی پیدا نشد</string>
+
  <string name="mealname">وعدهٔ غذایی</string>
  <string name="deletequestion">حذف شود؟</string>
  <string name="soundname">صدا</string>
@@ -197,9 +196,7 @@
  <string name="changeinsulin">نوع انسولین را تغییر دهید به</string>
     <string name="type">نوع:</string>
     <string name="dosesprior">فقط دوزهای پس از این زمان را اضافه کنید:</string>
-    <string name="notsynced">همگام نشده است</string>
- <string name="lossdata">بازگرداندن پیش‌فرض‌ها ممکن است موجب ازدست‌رفتن داده‌ها شود.</string>
- <string name="defaults">پیش‌فرض‌ها</string>
+
     <string name="librecurrent">فوری</string>
     <string name="speed">سرعت</string>
  <string name="pitch">زیر و بمی صدا</string>
@@ -240,7 +237,7 @@
     <string name="enable_bluetooth">بلوتوث را روشن کنید</string>
  <string name="turn_on_location_permission">مجوز مکان را فعال کنید</string>
  <string name="bluetooth_is_turned_off">بلوتوث خاموش است</string>
- <string name="nomirrorport">شمارهٔ درگاه باید با درگاه آینه‌سازی متفاوت باشد</string>
+ 
  <string name="nohttpport">شمارهٔ درگاه باید با درگاه HTTP متفاوت باشد</string>
  <string name="httpportxdripwarning">وب‌سرور فقط هنگامی با برنامه‌های ساعت xDrip کار می‌کند که درگاه HTTP برابر 17580 باشد.</string>
 <string name="ready_in"> آماده می‌شود تا</string>
@@ -266,7 +263,7 @@
    <string name="photomessage">کد ماتریسی حسگر Dexcom G7/ONE+ یا Sibionics GS1 یا کد QR آینه‌سازی را اسکن کنید.</string>
    <string name="exchanges">تبادل داده</string>
    <string name="dexfuture">پیش‌بینی (Dexcom)</string>
-   <string name="connected">متصل شد!</string> 
+   
    <string name="useclose">دکمهٔ بستن</string> 
    <string name="alarmclock">⏰</string> 
    <string name="filesize">اندازهٔ فایل</string> 
@@ -323,11 +320,7 @@
  <string name="newdata">دادهٔ جدید</string>
 <string name="isconnected">متصل</string> 
 <string name="isdisconnected">قطع اتصال</string> 
-<string name="phone">تلفن</string>
- <string name="watch">ساعت</string>
-<string name="directsensor">حسگر مستقیم-</string>
-<string name="enternums">ورود مقدارها روی</string>
-<string name="connectionl">اتصال</string>
+
 <string name="disconnectsensor">اشکال</string>
     <string name="divorcename">لغو جفت‌سازی</string>
     <string name="divorcemessage">به حسگر اجازه داده شود به‌جای این دستگاه به تلفن یا ساعت دیگری متصل شود؟</string>
@@ -337,9 +330,7 @@
     <string name="releasingsensor">در حال آزادکردن حسگر</string>
     <string name="timedout">زمان به پایان رسید</string>
     <string name="unpairing">در حال لغو جفت‌سازی</string>
-    <string name="unpairingwatch">در حال لغو جفت‌سازی ساعت</string>
-    <string name="failed">ناموفق</string>
-    <string name="successful">موفق</string>
+
     <string name="use">فعال‌سازی</string>
     <string name="connecttosensor">در حال اتصال به حسگر…</string>
     <string name="clear">پاک‌سازی</string>

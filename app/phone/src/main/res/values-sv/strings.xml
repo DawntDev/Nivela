@@ -104,8 +104,7 @@
   <string name="showzero">Visa noll</string>
   <string name="compositionof100gram">Sammansättning per 100 gram</string>
   <string name="config">Konfiguration</string>
-  <string name="initwatchapp">Initialisera klockappen</string>
-  <string name="nowatchesfound">Ingen klocka hittades</string>
+
   <string name="mealname">Måltid</string>
   <string name="deletequestion">Radera?</string>
   <string name="soundname">Ljud</string>
@@ -189,9 +188,7 @@
   <string name="changeinsulin">"Ändra insulintyp till "</string>
   <string name="type">"Typ: "</string>
   <string name="dosesprior">Lägg bara till doser från och med:</string>
-  <string name="notsynced">Inte synkroniserat</string>
-  <string name="lossdata">Inställning till standardvärden kan resultera i förlust av data.</string>
-  <string name="defaults">Standardvärden</string>
+
   <string name="librecurrent">Omedelbart</string>
   <string name="USE_ALARM">Larm är larm</string>
   <string name="speed">Hastighet</string>
@@ -233,7 +230,7 @@
   <string name="enable_bluetooth">Aktivera Bluetooth</string>
   <string name="turn_on_location_permission">Aktivera behörigheten PLATS</string>
   <string name="bluetooth_is_turned_off">Bluetooth är avstängt</string>
-  <string name="nomirrorport">Portnumret bör skilja sig från speglingsporten</string>
+  
   <string name="nohttpport">Portnumret bör skilja sig från http-porten</string>
   <string name="ready_in">" klar om "</string>
   <string name="ready_for_use">Sensorn är klar att användas</string>
@@ -249,11 +246,6 @@
   <string name="streamingenabled">" Strömmande aktiverat"</string>
   <string name="streamingnotenabled">" Strömmande avstängt"</string>
   <string name="threshold">Tröskel</string>
-
-<string name="phone">telefon</string>
-<string name="watch">klocka</string>
-<string name="directsensor">Direktanslutning mellan sensor och</string>
-<string name="connectionl"></string>
 
     <!-- Web server additions file manager -->
     <string name="webuploadpages">Ladda upp webbsidor</string>

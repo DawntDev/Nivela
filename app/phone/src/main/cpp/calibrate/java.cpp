@@ -2,7 +2,6 @@
 #include <math.h>
 #include "SensorGlucoseData.hpp"
 #include "fromjava.h"
-#include "datbackup.hpp"
 //#include "streamdata.hpp"
 
 
@@ -32,14 +31,11 @@ extern "C" JNIEXPORT jboolean JNICALL   fromjava(getCalibrator)(JNIEnv *env, jcl
     env->SetDoubleField(jcalip,jb,gconvert(item.b*10));
     return true;
     }
-extern void setCalibrates(uint16_t sensorindex) ;
 extern "C" JNIEXPORT jboolean JNICALL   fromjava(removeCalibrator)(JNIEnv *env, jclass cl,jlong sensorptr,jint which,jint pos) {
     if(!sensorptr)
         return false;
     auto *sensor=reinterpret_cast<SensorGlucoseData*>(sensorptr);
     if(sensor->getinfo()->calis[which].removeCaliPos(pos)) {
-        setCalibrates(sensor->sensorIndex);
-        backup->wakebackup(wakenums);
         return true;
         }
     return false;

@@ -24,7 +24,6 @@ struct Status {
 #include "outbox.hpp"
 #include "account_store.hpp"
 #include "number_categories.hpp"
-#include "datbackup.hpp"
 #include "received.hpp"
 #include "sensoren.hpp"
 #include "oauth_registration.hpp"
@@ -34,7 +33,6 @@ struct Status {
 #include <sys/stat.h>
 #include <thread>
 extern Sensoren *sensors;
-extern Backup *backup;
 namespace clarity {
 class Worker {
     std::mutex mutex, sourcesMutex, networkMutex;
@@ -453,8 +451,6 @@ class Worker {
         settings->data()->bloodvar = blood;
         if (changed) {
             settings->updated();
-            if (backup)
-                backup->sendLibreNumbers();
             ++generation;
             dirty = true;
             condition.notify_one();

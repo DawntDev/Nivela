@@ -108,8 +108,7 @@
  <string name="showzero">Sıfırı göstər</string>
  <string name="compositionof100gram">100 qramın tərkibi</string>
  <string name="config">Konfiqurasiya</string>
- <string name="initwatchapp">Saat tətbiqini işə sal</string>
- <string name="nowatchesfound">Saat tapılmadı</string>
+
  <string name="mealname">Yemək</string>
  <string name="deletequestion">Silinsin?</string>
  <string name="soundname">Səs</string>
@@ -197,9 +196,7 @@
  <string name="changeinsulin">"İnsulinin növünü buna dəyiş: "</string>
     <string name="type">"Növ: "</string>
     <string name="dosesprior">Yalnız bu vaxtdan sonrakı dozaları əlavə et:</string>
-    <string name="notsynced">Sinxronlaşdırılmayıb</string>
- <string name="lossdata">Standart tənzimləmələrə qayıtmaq məlumat itkisinə səbəb ola bilər.</string>
- <string name="defaults">Standart tənzimləmələr</string>
+
     <string name="librecurrent">Dərhal</string>
     <string name="speed">Sürət</string>
  <string name="pitch">Səs tonu</string>
@@ -240,7 +237,7 @@
     <string name="enable_bluetooth">Bluetooth-u aktiv edin</string>
  <string name="turn_on_location_permission">Məkan icazəsini aktiv edin</string>
  <string name="bluetooth_is_turned_off">Bluetooth söndürülüb</string>
- <string name="nomirrorport">Bu port nömrəsi güzgü portundan fərqli olmalıdır</string>
+ 
  <string name="nohttpport">Bu port nömrəsi HTTP portundan fərqli olmalıdır</string>
  <string name="httpportxdripwarning">Veb-server xDrip saat tətbiqləri ilə yalnız HTTP portu 17580 olduqda işləyir.</string>
 <string name="ready_in">" bu müddətdən sonra hazır olacaq: "</string>
@@ -266,7 +263,7 @@
    <string name="photomessage">Dexcom G7/ONE+ və ya Sibionics GS1 sensorunun Data Matrix kodunu, yaxud güzgü bağlantısı üçün QR kodunu skan edin.</string>
    <string name="exchanges">Məlumat mübadiləsi</string>
    <string name="dexfuture">Proqnoz (Dexcom)</string>
-   <string name="connected">Qoşuldu!</string> 
+   
    <string name="useclose">Bağla düyməsi</string> 
    <string name="alarmclock">\u23F0</string> 
    <string name="filesize">Faylın ölçüsü</string> 
@@ -323,11 +320,7 @@
  <string name="newdata">Yeni məlumat</string>
 <string name="isconnected">Qoşulub</string> 
 <string name="isdisconnected">Bağlantı kəsilib</string> 
-<string name="phone">telefon</string>
- <string name="watch">saat</string>
-<string name="directsensor">Birbaşa sensor–</string>
-<string name="enternums">Miqdarları burada daxil et</string>
-<string name="connectionl">bağlantı</string>
+
 <string name="disconnectsensor">Xəta</string>
     <string name="divorcename">Cütləşməni ləğv et</string>
     <string name="divorcemessage">Sensorun bu telefon və ya saat əvəzinə başqa qurğuya qoşulmasına icazə verilsin?</string>
@@ -337,9 +330,7 @@
     <string name="releasingsensor">Sensorun bağlantısı buraxılır</string>
     <string name="timedout">Vaxt limiti keçdi</string>
     <string name="unpairing">"Cütləşmə ləğv edilir: "</string>
-    <string name="unpairingwatch">"Saatın cütləşməsi ləğv edilir: "</string>
-    <string name="failed">uğursuz</string>
-    <string name="successful">uğurlu</string>
+
     <string name="use">Aktivləşdir</string>
     <string name="connecttosensor">Sensora qoşulur…</string>
     <string name="clear">Təmizlə</string>
@@ -399,7 +390,6 @@
 
     <string name="autorotate">Avtomatik döndər</string>
     <string name="rotateText">Mətni döndər</string>
-
 
  <string name="delay_can_t_be_negative">"Gecikmə mənfi ola bilməz: "</string>
  <string name="too_large_maximum_4095">" çox böyükdür, maksimum=4095, "</string>

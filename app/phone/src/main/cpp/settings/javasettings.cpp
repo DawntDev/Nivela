@@ -19,6 +19,7 @@
 /*      Fri Jan 27 12:36:58 CET 2023                                                 */
 
 
+#include <thread>
 #include <vector>
 #include <string_view>
 #include <cstring>
@@ -30,15 +31,16 @@
 #include <string_view>
 #include "settings.hpp"
 #include <jni.h>
+#include "sensoren.hpp"
+#include "destruct.hpp"
+#include "net/clarity/clarity.hpp"
 extern jclass JNIString;
 
 extern jstring myNewStringUTF(JNIEnv *env,const std::string_view str);
 //#include "fromjava.h"
 #include "config.h"
-#include "datbackup.hpp"
 #include "fromjava.h"
 #include "rtl_label_converter.h"
-extern Backup *backup;
 //#define fromjava(x) Java_tk_glucodata_Natives_ ##x
 
 
@@ -427,14 +429,8 @@ extern "C" JNIEXPORT jboolean  JNICALL   fromjava(getusebluetooth)(JNIEnv *env, 
 extern "C" JNIEXPORT jboolean  JNICALL   fromjava(streamingAllowed)(JNIEnv *env, jclass cl) {
     if(fromjava(getusebluetooth)(env,cl))
         return true;
-    return backup->sendScans(); 
+    return false; 
     }    
-extern "C" JNIEXPORT jboolean  JNICALL   fromjava(shouldwakesender)(JNIEnv *env, jclass cl) {
-    if(!settings||!settings->data()||!settings->data()->nobluetooth||!backup)
-        return false;
-    return backup->shouldaskfordata;
-    }
-
 extern "C" JNIEXPORT jboolean  JNICALL   fromjava(getuseflash)(JNIEnv *env, jclass cl) {
     return settings->data()->flash;
     }    
@@ -665,7 +661,14 @@ extern "C" JNIEXPORT void  JNICALL   fromjava(setlevelleft)(JNIEnv *env, jclass 
     settings->data()->levelleft=val;
     }
 
-    extern void wakeaftermin(int min);
+extern void wakeaftermin(int min);
+bool networkpresent=false;
+extern "C" JNIEXPORT void JNICALL   fromjava(networkpresent)(JNIEnv *env, jclass cl) {
+    LOGAR("networkpresent");
+    networkpresent=true;
+    wakeaftermin(0);
+    wakeclarity();
+    }
 extern "C" JNIEXPORT void  JNICALL   fromjava(maintenance)(JNIEnv *env, jclass cl) {
     if(settings&&sensors) {
     /*
@@ -701,9 +704,6 @@ extern "C" JNIEXPORT void  JNICALL   fromjava(setusexdripwebserver)(JNIEnv *env,
 
 extern "C" JNIEXPORT jboolean  JNICALL   fromjava(getuseWearos)(JNIEnv *env, jclass cl) {
     return settings->data()->useWearos;
-    }
-extern "C" JNIEXPORT void  JNICALL   fromjava(setuseWearos)(JNIEnv *env, jclass cl,jboolean val) {
-    settings->data()->useWearos=val;
     }
 
 
@@ -1080,10 +1080,8 @@ extern "C" JNIEXPORT void  JNICALL   fromjava(setlibrenum)(JNIEnv *env, jclass c
         }
     (night?settings->data()->Nightnums:settings->data()->librenums)[index]={kind,weight};
     if(night) {
-        backup->sendNightNumbers();
         }
     else {
-        backup->sendLibreNumbers();
         }
     return ;
     }
@@ -1416,7 +1414,6 @@ int savedoses(NovoPen *pen,uint32_t reftime,uint8_t *bytes,int len) {
         ++savednr;
         }
     setnumchanged(now);
-    backup->wakebackup(wakenums);    
     return savednr;
     }
 extern "C" JNIEXPORT jboolean  JNICALL   fromjava(oldnovopenvalue)(JNIEnv *env, jclass cl,jlong referencetime,jstring jserial,jbyteArray jrawdoses) {

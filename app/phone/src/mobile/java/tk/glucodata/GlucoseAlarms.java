@@ -40,7 +40,6 @@ public    void handlealarm() {
         }
     SuperGattCallback.previousglucose=null;
     final long nu = System.currentTimeMillis();
-    final boolean shouldwake = Natives.shouldwakesender();
     long nexttime = nu + Notify.glucosetimeout;
     // The phone does not sound: missing data is an alarm of Nivela. Only watches connected by the xDrip protocol are told
     if(SuperGattCallback.doWearInt&&hasalarmloss()) {
@@ -52,10 +51,6 @@ public    void handlealarm() {
             WearInt.missingalarm(nu /*SIC, that what xDrip is doing*/);
         }
         LossOfSensorAlarm.setalarm(Applic.app, nexttime);
-        if (shouldwake) {
-            MessageSender.sendwakestream();
-            Natives.wakestreamsender();
-            }
     }
 
 

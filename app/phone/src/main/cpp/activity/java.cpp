@@ -417,7 +417,6 @@ extern "C" JNIEXPORT void JNICALL AJ(remove)(JNIEnv *env,jclass,jint group) {
     BEGIN
     if(!s.removeGroup(group))throw std::runtime_error("Activity is unavailable");
     LOGGER("Activity: user deleted group=%u\n",s.groupOf(group));
-    if(backup)backup->wakebackup(wakenums);
     // Number cleanup waits until any open Amount editor has closed.
     END
 }
@@ -425,7 +424,6 @@ extern "C" JNIEXPORT void JNICALL AJ(removeSource)(JNIEnv *env,jclass,jint group
     BEGIN
     if(!s.removeSource(group,source))throw std::runtime_error("Activity source is unavailable");
     filterActivities(s);
-    if(backup)backup->wakebackup(wakenums);
     END
 }
 extern "C" JNIEXPORT jintArray JNICALL AJ(sourceIDs)(JNIEnv *env,jclass,jint group) {
@@ -550,7 +548,6 @@ extern "C" JNIEXPORT void JNICALL AJ(linkAmounts)(JNIEnv *env,jclass) {
         if(group&&!counted[group]&&s.groupVisible(group)){counted[group]=true;++linked;}
     }
     LOGGER("Activity: saved groups=%u, linked Amounts=%u, createAmounts=%d\n",visible,linked,bool(s.header().options&ja::CreateAmounts));
-    if(backup)backup->wakebackup(wakenums);
     END
 }
 extern "C" JNIEXPORT jintArray JNICALL AJ(rule)(JNIEnv *env,jclass,jint type) {
@@ -573,8 +570,6 @@ extern "C" JNIEXPORT void JNICALL AJ(setRule)(JNIEnv *env,jclass,jint type,jint 
                     }
              }
         }
-    if(backup)
-        backup->wakebackup(wakenums);
     END
 }
 extern "C" JNIEXPORT jint JNICALL AJ(newLabel)(JNIEnv *env,jclass,jstring name) {
@@ -617,7 +612,6 @@ extern "C" JNIEXPORT void JNICALL AJ(link)(JNIEnv *env,jclass,jint group,jint ba
         const Num n=d->at(pos);
         if(n.time!=time||n.type!=uint32_t(label)||n.value!=value||!unlinkedAmount(s,d,n)||!d->valid(&n)||!allowedLabel(label))break;
         linkExistingAmount(s,group,{d,pos});
-        if(backup)backup->wakebackup(wakenums);
         return;
     }
     throw std::runtime_error("Amount changed; reopen the list");

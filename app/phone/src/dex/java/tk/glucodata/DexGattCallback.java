@@ -268,7 +268,6 @@ private boolean connected=false;
                   var sensorbluetooth = SensorBluetooth.blueone;
                   if (sensorbluetooth != null) {
                     if(justdata) {
-                        Applic.wakemirrors();
 //                        long alreadywaited = tim - constatchange[0];
                         final long alreadywaited = tim - datatime;
                         if(getalarmclock()) {

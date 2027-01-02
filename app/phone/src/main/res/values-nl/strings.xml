@@ -109,8 +109,7 @@
  <string name="showzero">Toon nul</string>
  <string name="compositionof100gram">Samenstelling van 100 gram</string>
  <string name="config">Config</string>
- <string name="initwatchapp">Init horloge app</string>
- <string name="nowatchesfound">Geen horloges gevonden</string>
+
  <string name="mealname">Maaltijd</string>
  <string name="deletequestion">Verwijderen?</string>
  <string name="soundname">Geluid</string>
@@ -194,9 +193,7 @@
   <string name="changeinsulin">"Verander insulinetype naar "</string>
      <string name="type">"Type: "</string>
     <string name="dosesprior">Voeg enkel doses toe van na:</string>
-<string name="notsynced">Niet gesynchroniseerd</string>
-  <string name="lossdata">Instellen op standaardwaarden kan leiden tot gegevensverlies.</string>
-  <string name="defaults">Standaardwaarden</string>
+
     <string name="librecurrent">Direct</string>
     <string name="speed">Snelheid</string>
     <string name="pitch">Toonhoogte</string>
@@ -240,7 +237,7 @@
      <string name="enable_bluetooth">Zet Bluetooth aan</string>
   <string name="turn_on_location_permission">Schakel locatietoestemming in</string>
   <string name="bluetooth_is_turned_off">Bluetooth is uitgeschakeld</string>
-  <string name="nomirrorport">Het poortnummer moet verschillen van de kloonpoort</string>
+  
   <string name="nohttpport">Het poortnummer moet verschillen van de http-poort</string>
 <string name="ready_in">" klaar in "</string>
 <string name="ready_for_use">Sensor klaar voor gebruik</string>
@@ -258,7 +255,7 @@
 <string name="photomessage">Scan data matrix van een Dexcom G7/ONE+ of Sibionics GS1 sensor of de kloon QR code</string>
    <string name="exchanges">Deel gegevens</string>
    <string name="dexfuture">Voorspel (Dexcom)</string>
-<string name="connected">Verbonden!</string>
+
    <string name="useclose">Sluitknop</string> 
    <string name="filesize">Bestandsgrootte</string> 
    <string name="logging">Loggen</string> 
@@ -299,11 +296,6 @@
 <string name="newdata">"Nieuwe gegevens"</string>
 <string name="isconnected">Verbonden</string>
 <string name="isdisconnected">Verbinding verbroken</string>
-<string name="phone">telefoon</string>
-<string name="watch">horloge</string>
-<string name="directsensor">Directe sensor-</string>
-<string name="enternums">Voer hoeveelheden in op</string>
- <string name="connectionl">verbinding</string>
 
 <string name="divorcename">Ontkoppelen</string>
 
@@ -320,11 +312,6 @@
 <string name="timedout">Time-out</string>
 <string name="unpairing">"Ontkoppelen "</string>
 
-<string name="unpairingwatch">"Horloge ontkoppelen "</string>
-
-<string name="failed">mislukt</string>
-
-<string name="successful">geslaagd</string>
     <string name="use">Activeren</string>
     <string name="connecttosensor">Verbinding maken met sensor…</string>
 

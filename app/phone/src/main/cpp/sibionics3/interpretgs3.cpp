@@ -35,7 +35,6 @@
 #include "hexstr.hpp"
 #include "SensorGlucoseData.hpp"
 #include "sensoren.hpp"
-#include "datbackup.hpp"
 #include "glucose.hpp"
 #include "streamdata.hpp"
 #include "v3crypto.hpp"
@@ -568,7 +567,6 @@ extern uint32_t makestarttime(int index,uint32_t eventTime);
                    sens->getinfo()->starttime=starttime;
                    sensor->starttime=starttime;
                    sensors->setindices();
-                   backup->resendResetDevices(&updateone::sendstream);
                    }
         if(!last_reindex) {
                 uint32_t starttime=sens->getinfo()->starttime;
@@ -580,11 +578,9 @@ extern uint32_t makestarttime(int index,uint32_t eventTime);
                              if(sensor->finished) {
                                     sensor->finished=0;
                                     LOGGER("gs3Glucose finished=%d\n", sensor->finished);
-                                    backup->resensordata(sensorindex);
                                     }
         extern jlong glucoseback(uint32_t nu,uint32_t glval,float drate,SensorGlucoseData *hist) ;
                              auto res=glucoseback(eventTime,mgdL,flchange,sens);
-                             backup->wakebackup(wakestream);
                              extern void wakewithcurrent();
                              wakewithcurrent();
 
@@ -809,7 +805,6 @@ jlong gs3Glucose(si3stream &stream,std::vector<uint8_t> &vect,std::string &messa
         sens->getinfo()->starttime=state.anchor;
         sensor->starttime=state.anchor;
         sensors->setindices();
-        backup->resendResetDevices(&updateone::sendstream);
     }
     if(reply.records.empty()) return reply.authenticated?3LL:1LL;
     uint32_t eventTime=0;
@@ -843,7 +838,6 @@ jlong gs3Glucose(si3stream &stream,std::vector<uint8_t> &vect,std::string &messa
     }
     if(!eventTime) return reply.authenticated?3LL:1LL;
     sens->receivehistory=nowsecs;
-    backup->wakebackup(wakestream);
     const int last=sens->pollcount()-1;
     if(last<sens->getbroadcastfrom()) sens->setbroadcastfrom(last);
     const uint32_t endwarmup=state.anchor+sens->getinfo()->manualwarmup*60;
@@ -851,7 +845,6 @@ jlong gs3Glucose(si3stream &stream,std::vector<uint8_t> &vect,std::string &messa
         sens->sensorerror=false;
         if(sensor->finished) {
             sensor->finished=0;
-            backup->resensordata(sensorindex);
         }
         extern jlong glucoseback(uint32_t,uint32_t,float,SensorGlucoseData *);
         const auto result=glucoseback(eventTime,mgdL,change,sens);

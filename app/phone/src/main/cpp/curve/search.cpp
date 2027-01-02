@@ -1,4 +1,5 @@
 #ifndef WEAROS
+#include <vector>
 #include "config.h"
 #include "JCurve.hpp"
 

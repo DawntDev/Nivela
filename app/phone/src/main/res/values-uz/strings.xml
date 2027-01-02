@@ -104,8 +104,7 @@
     <string name="showzero">Nolni ko\'rsatish</string>
     <string name="compositionof100gram">100 gramm tarkibi</string>
     <string name="config">Sozlash</string>
-    <string name="initwatchapp">Soat ilovasini ishga tushirish</string>
-    <string name="nowatchesfound">Hech qanday soat topilmadi</string>
+
     <string name="mealname">Ovqat</string>
     <string name="deletequestion">O\'chirilsinmi?</string>
     <string name="soundname">Ovoz</string>
@@ -189,9 +188,7 @@
     <string name="changeinsulin">"Insulin turini quyidagiga o\'zgartiring: "</string>
     <string name="type">"Turi: "</string>
     <string name="dosesprior">Faqat quyidagidan keyingi dozalarni qo\'shing:</string>
-    <string name="notsynced">Sinxronlanmagan</string>
-    <string name="lossdata">Standartlarga qaytarish ma\'lumot yo\'qolishiga olib kelishi mumkin.</string>
-    <string name="defaults">Standartlar</string>
+
     <string name="librecurrent">Darhol</string>
     <string name="USE_ALARM">Signal bu signal</string>
     <string name="speed">Tezlik</string>
@@ -233,7 +230,7 @@
     <string name="enable_bluetooth">Bluetoothni yoqing</string>
     <string name="turn_on_location_permission">Joylashuv ruxsatini yoqing</string>
     <string name="bluetooth_is_turned_off">Bluetooth o\'chirilgan</string>
-    <string name="nomirrorport">Port raqami mirror portidan farq qilishi kerak</string>
+    
     <string name="nohttpport">Port raqami http portidan farq qilishi kerak</string>
     <string name="ready_in">" tayyor bo\'ladi "</string>
     <string name="ready_for_use">Sensor foydalanishga tayyor</string>
@@ -256,7 +253,7 @@
     <string name="photomessage">Dexcom G7/ONE+ yoki Sibionics GS1 sensori data matrixini yoki mirror QR kodini skanerlang.</string>
     <string name="exchanges">Ma\'lumot almashish</string>
     <string name="dexfuture">Bashorat (Dexcom)</string>
-    <string name="connected">Ulandi!</string>
+    
     <string name="useclose">Yopish tugmasi</string>
     <string name="alarmclock">⏰</string>
     <string name="filesize">Fayl hajmi</string>
@@ -311,11 +308,7 @@ Endi transmitter data matrixini skanerlang."</string>
     <string name="newdata">"Yangi ma\'lumot"</string>
     <string name="isconnected">Ulangan</string>
     <string name="isdisconnected">Uzilgan</string>
-    <string name="phone">telefon</string>
-    <string name="watch">soat</string>
-    <string name="directsensor">To\'g\'ridan-to\'g\'ri sensor-</string>
-    <string name="enternums">Miqdorlarni kiriting</string>
-    <string name="connectionl">ulanish</string>
+
     <string name="disconnectsensor">Xato</string>
     <string name="divorcename">Juftlikni bekor qilish</string>
     <string name="divorcemessage">Sensor boshqa telefon yoki soatga ulanishiga ruxsat berilsinmi (buning o\'rniga bu qurilmaga emas)?</string>
@@ -325,9 +318,7 @@ Endi transmitter data matrixini skanerlang."</string>
     <string name="releasingsensor">Sensor bo\'shatilmoqda</string>
     <string name="timedout">Vaqt tugadi</string>
     <string name="unpairing">"Juftlik bekor qilinmoqda "</string>
-    <string name="unpairingwatch">"Soat juftligi bekor qilinmoqda "</string>
-    <string name="failed">muvaffaqiyatsiz</string>
-    <string name="successful">muvaffaqiyatli</string>
+
     <string name="use">Faollashtirish</string>
     <string name="connecttosensor">Sensorga ulanmoqda…</string>
     <string name="clear">Tozalash</string>

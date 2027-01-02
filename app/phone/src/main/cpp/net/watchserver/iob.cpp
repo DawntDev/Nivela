@@ -1,3 +1,4 @@
+#include <vector>
 #include <math.h>
 #include "nums/numdata.hpp"
 #include "nightnumcategories.hpp"

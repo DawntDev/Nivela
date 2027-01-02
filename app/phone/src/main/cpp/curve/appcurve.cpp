@@ -24,7 +24,6 @@ struct lastscan_t scantoshow={-1,nullptr};
 extern bool makepercetages() ;
 
 extern bool isRTL();
-extern bool hasnetwork();
 
 struct jugglucotext;
 extern jugglucotext artext;
@@ -219,7 +218,6 @@ extern bool showpers;
 extern void graphpercentiles(NVGcontext* avg) ;
 #endif
 int getalarmcode(const uint32_t glval,float drate,SensorGlucoseData *hist) ;
-extern void     processglucosevalue(int sendindex,int newstart) ;
 struct {
 float left,top,right,bottom;
 } menupos,hidepos;
@@ -1714,116 +1712,6 @@ template <typename  TI,typename TE> void    JCurve::textbox(NVGcontext* avg,cons
 
 
 extern    bool hasnotiset();
-void     processglucosevalue(int sendindex,int newstart) {
-    if(settings) {
-         if(!sensors)
-             return;
-         if(SensorGlucoseData *hist=sensors->getSensorData(sendindex)) {
-             if(newstart>=0) {
-               LOGGER("newstart=%d previous=%d\n",newstart,hist->previousstream);
-               hist->backstream(newstart);
-               if(newstart<=hist->previousstream) {
-                   hist->previousstream=newstart;
-                   return;
-                   }
-                hist->previousstream=newstart;
-                }
-             else
-                  hist->previousstream=hist->pollcount()-1;
-             if(const ScanData *poll=hist->lastpoll()) {
-                 const time_t tim=poll->t;
-                 if(!poll->valid()) {
-                     LOGGER("invalid value %s ",ctime(&tim));
-                     return;
-                     }
-                 const time_t nutime=time(nullptr);
-                 const int dif=nutime-tim;
-                 if(dif<maxbluetoothage) {
-                     if(!usedsensors.size())
-                         setusedsensors(nutime);
-
-
-
-                    const time_t starttime=hist->getstarttime();
-                    const uint8_t manualwarmup=hist->getinfo()->manualwarmup;
-                    if(manualwarmup) {
-                        const int waited=tim-starttime;
-                        if(waited<(manualwarmup*60)) {
-                            LOGGER("processglucosevalue in warmup period warmup period=%d minutes starttime=%u waited=%d\n",manualwarmup,starttime,waited);
-                            return; 
-                            }
-                        }
-
-
-
-                    int32_t mgdL;
-                    uint32_t mgL;
-                    float glu;
-                   // Calibrator<ScanData> calibrator(hist);
-                    auto calibrator=make_calibrator<ScanData>(hist);
-                    if(double cali=calibrator.calibrateNow(*poll);isnan(cali)) {
-                        mgdL=poll->getmgdL();
-                        mgL=mgdL*10;
-                        glu= gconvert(mgL);
-                        }
-                    else {
-                        double mgLf= cali*10.0;
-                        mgL=(uint32_t)round(mgLf);
-                        mgdL=(int32_t)round(cali);
-                        glu= gconvert(mgLf);
-                        }
-
-                     const int alarm=getalarmcode(mgL,poll->getchange(),hist);
-                     
-                     sensor *senso=sensors->getsensor(sendindex);
-                     bool wasnoblue=settings->data()->nobluetooth;
-                     const intptr_t  sensorptr=dohealth(sendindex)?reinterpret_cast<intptr_t>(hist):0LL;
-                     const int sensorgen=hist->getSensorgen2();
-                    int64_t startsensor=starttime*1000LL;
-                     LOGGER("processglucosevalue finished=%d,doglucose(%s,%d,%f,%f,%d,%lld,%d,%lld,%p,%i)\n", senso->finished,hist->shortsensorname()->data(),mgdL,glu,poll->ch,alarm,tim*1000LL,wasnoblue,startsensor,sensorptr,sensorgen);
-                     if(senso->finished) {
-                         senso->finished=0;
-                         backup->resensordata(sendindex);
-                         }
-//                     settings->data()->nobluetooth=true;
-                     settings->setusebluetooth(false);
-                     float rate=poll->ch;
-extern void telldoglucose(const char *name,int32_t mgdl,float glu,float rate,int alarm,int64_t mmsec,bool wasnoblue,int64_t startmsec,intptr_t sensorptr,int sensorgen);
-
-                     telldoglucose(hist->shortsensorname()->data(),mgdL,glu,rate,alarm,tim*1000LL,wasnoblue,startsensor,sensorptr,sensorgen);
-
-                 //    wakeuploader();
-extern                void wakewithcurrent();
-                     wakewithcurrent();
-
-                     }
-                 else {
-                     LOGGER("processglucosevalue too old %s ",ctime(&tim));
-                     LOGGER("dist=%d, dif=%d nu %s",maxbluetoothage,dif,ctime(&nutime));
-                     }
-                 }
-             }
-         else {
-             settings->setusebluetooth(false);
-             LOGGER("processglucosevalue no sensor %d\n",sendindex);
-#ifdef WEAROS
-//              static int wassensor=(settings->setranges(3*180,12*180,39*18,10*180),-1);
-              static int wassensor=-1;
-             if(sendindex>wassensor) {
-                 wassensor=sendindex;
-                extern void setInitText(const char *message);
-                constexpr const int maxbuf=50;
-                char buf[maxbuf];
-                const std::string_view sensor= usedtext->menustr0[1];
-               memcpy(buf,sensor.data(),sensor.size());
-                snprintf(buf+sensor.size(),maxbuf-sensor.size()," %d", wassensor+1);
-                setInitText(buf);
-                }
-#endif
-         }
-        }
-
-    }
 
 static bool  inmenu(float x,float y) {
     if(!nrmenu)
@@ -2929,12 +2817,7 @@ int getglucosestr(double nonconvert,char *glucosestr,int maxglucosestr,int gluco
     nvgFontSize(avg,headsize/6 );
     if(settings->data()->nobluetooth) {
         LOGAR("nobluetooth");
-        if(hasnetwork()) {
-            return 1;
-            }
-        else {
-            return 2;
-            }
+        return 2;
         }
     else {
         LOGAR("!nobluetooth");

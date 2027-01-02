@@ -102,8 +102,7 @@
   <string name="showzero">Null anzeigen</string>
   <string name="compositionof100gram">Zusammensetzung von 100 Gramm</string>
   <string name="config">Konfigurieren</string>
-  <string name="initwatchapp">Init Watch App</string>
-  <string name="nowatchesfound">Keine Uhren gefunden</string>
+
   <string name="mealname">Mahlzeit</string>
   <string name="deletequestion">Löschen?</string>
   <string name="soundname">Ton</string>
@@ -188,9 +187,7 @@
   <string name="changeinsulin">"Insulintyp ändern in "</string>
      <string name="type">"Typ: "</string>
     <string name="dosesprior">Füg nur Dosen hinzu von nach:</string>
-  <string name="notsynced">Nicht synchronisiert</string>
-  <string name="lossdata">Das Zurücksetzen auf die standardwerte kann zu Datenverlust führen.</string>
-  <string name="defaults">Standardwerte</string>
+
     <string name="librecurrent">Sofort</string>
     <string name="USE_ALARM">Alarm ist alarm</string>
     <string name="speed">Geschwindigkeit</string>
@@ -229,7 +226,7 @@
      <string name="enable_bluetooth">Bluetooth aktivieren</string>
   <string name="turn_on_location_permission">Standortberechtigung aktivieren</string>
   <string name="bluetooth_is_turned_off">Bluetooth ist ausgeschaltet</string>
-  <string name="nomirrorport">Die Portnummer sollte sich vom Klonport unterscheiden</string>
+  
   <string name="nohttpport">Die Portnummer sollte sich vom http-Port unterscheiden</string>
 <string name="ready_in">" bereit in "</string>
 <string name="ready_for_use">Sensor einsatzbereit</string>
@@ -246,7 +243,7 @@
    <string name="photo">Foto</string>
 <string name="photomessage">Scannen Sie die Datenmatrix eines Dexcom G7/ONE+ oder Sibionics GS1 Sensors oder den Klon-QR-Code</string>
    <string name="exchanges">Daten austauschen</string>
-   <string name="connected">Verbunden!</string>
+   
    <string name="useclose">Schließknopf</string>
    <string name="filesize">Dateigröße</string>
    <string name="logging">Protokollieren</string>
@@ -285,11 +282,7 @@
 <string name="newdata">"Neue Daten"</string>
 <string name="isconnected">Verbunden</string>
 <string name="isdisconnected">Getrennt</string>
-<string name="phone">Telephon</string>
-<string name="watch">Uhr</string>
-<string name="directsensor">Direkte Sensor-</string>
-<string name="enternums">Mengen eingeben auf</string>
-  <string name="connectionl">Verbindung</string>
+
 <string name="disconnectsensor">Bug</string>
 <string name="divorcename">Entkoppeln</string>
 <string name="divorcemessage">Soll der Sensor mit einem anderen Telefon oder einer anderen Smartwatch (anstatt diesem) verbunden werden?</string>
@@ -299,9 +292,7 @@
 <string name="releasingsensor">Sensor wird freigegeben</string>
 <string name="timedout">Zeitüberschreitung</string>
 <string name="unpairing">"Entkopplung "</string>
-<string name="unpairingwatch">Entkopplung der Uhr "</string>
-<string name="failed">fehlgeschlagen</string>
-<string name="successful">erfolgreich</string>
+
     <string name="use">Aktivieren</string>
 <string name="connecttosensor">Verbindung zum Sensor wird hergestellt…</string>
 <string name="clear">Löschen</string>

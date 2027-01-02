@@ -192,7 +192,6 @@ static void deviceAdded(MainActivity act) {
         else {
             Natives.updateUsedSensors();
             }
-       Applic.wakemirrors();
        MainActivity.tocalendarapp=true;
        }
 static long wasdataptr=0L;

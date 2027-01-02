@@ -20,6 +20,8 @@
 /*      Sat Jul 05 15:19:21 CEST 2025                                                */
 
 
+#include <sys/prctl.h>
+#include <thread>
 #include <vector>
 #include <math.h>
 #include <algorithm>
@@ -105,7 +107,6 @@ template <>
     } 
 extern std::mutex caliMutex;
 std::mutex caliMutex;
-extern void setCalibrates(uint16_t sensorindex) ;
 extern void removeCalibration(const Num *num);
 
 
@@ -126,7 +127,6 @@ static void removeCalibrationThread(const uint32_t tim) {
                     }
             }
             }
-        setCalibrates(*std::ranges::min_element(sensinds));
         }
     }
 void removeCalibration(uint32_t tim) {
@@ -592,10 +592,8 @@ static std::pair<int,bool> calibrateIndices2(const vector<int> &sens,uint32_t ol
             if(waithere>minwait)
                 minwait=waithere;
             }
-        setCalibrates(*std::ranges::min_element(sens));
         extern void render(); 
         render(); 
-        backup->wakebackup(wakenums);
         return {minwait*60,allsuccess};
     }
 static void calibrateIndices(const vector<int> &sens,uint32_t oldtime,uint32_t tim, Num *num,const Numdata *numdata) {

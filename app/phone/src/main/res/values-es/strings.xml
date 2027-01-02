@@ -104,8 +104,7 @@
     <string name="showzero">Mostrar cero</string>
     <string name="compositionof100gram">Composición de 100 gramos</string>
     <string name="config">Config.</string>
-    <string name="initwatchapp">Inicializar app del reloj</string>
-    <string name="nowatchesfound">No se encontraron relojes</string>
+
     <string name="mealname">Comida</string>
     <string name="deletequestion">¿Eliminar?</string>
     <string name="soundname">Sonido</string>
@@ -189,9 +188,7 @@
     <string name="changeinsulin">"Cambiar tipo de insulina a "</string>
     <string name="type">"Tipo: "</string>
     <string name="dosesprior">Agregar solo las dosis posteriores a:</string>
-    <string name="notsynced">No sincronizado</string>
-    <string name="lossdata">Restablecer los valores predeterminados puede provocar pérdida de datos.</string>
-    <string name="defaults">Predeterminados</string>
+
     <string name="librecurrent">Inmediato</string>
     <string name="USE_ALARM">La alarma es la alarma</string>
     <string name="speed">Velocidad</string>
@@ -233,7 +230,7 @@
     <string name="enable_bluetooth">Activar Bluetooth</string>
     <string name="turn_on_location_permission">Activa el permiso de ubicación</string>
     <string name="bluetooth_is_turned_off">Bluetooth está desactivado</string>
-    <string name="nomirrorport">El número de puerto debe ser diferente del puerto del clon</string>
+    
     <string name="nohttpport">El número de puerto debe ser diferente del puerto HTTP</string>
     <string name="ready_in">" listo en "</string>
     <string name="ready_for_use">Sensor listo para usar</string>
@@ -256,7 +253,7 @@
     <string name="photomessage">Escanea la matriz de datos de un sensor Dexcom G7/ONE+ o Sibionics GS1.</string>
     <string name="exchanges">Intercambiar datos</string>
     <string name="dexfuture">Predecir (Dexcom)</string>
-    <string name="connected">¡Conectado!</string>
+    
     <string name="useclose">Botón Cerrar</string>
     <string name="alarmclock">⏰</string>
     <string name="filesize">Tamaño de archivo</string>
@@ -308,11 +305,7 @@
     <string name="newdata">"Datos nuevos"</string>
     <string name="isconnected">Conectado</string>
     <string name="isdisconnected">Desconectado</string>
-    <string name="phone">teléfono</string>
-    <string name="watch">reloj</string>
-    <string name="directsensor">Sensor directo-</string>
-    <string name="enternums">Introducir cantidades en</string>
-    <string name="connectionl">conexión</string>
+
     <string name="disconnectsensor">Error</string>
     <string name="divorcename">Desemparejar</string>
     <string name="divorcemessage">¿Permitir que el sensor se conecte a otro teléfono o reloj (en lugar de a este)?</string>
@@ -322,9 +315,7 @@
     <string name="releasingsensor">Liberando sensor</string>
     <string name="timedout">Tiempo agotado</string>
     <string name="unpairing">"Desemparejando "</string>
-    <string name="unpairingwatch">"Desemparejando reloj "</string>
-    <string name="failed">falló</string>
-    <string name="successful">exitoso</string>
+
     <string name="use">Activar</string>
 
     <string name="webuploadpages">Subir páginas web</string>

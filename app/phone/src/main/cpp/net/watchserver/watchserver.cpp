@@ -84,9 +84,16 @@ using namespace std::literals;
 extern std::string_view globalbasedir;
 constexpr const int maxnighterror=200;
 char nighterrorbuf[maxnighterror]="";
-#include "mirrorerror.h"
 #define nightprint(...) snprintf( nighterrorbuf,maxnighterror,__VA_ARGS__)
-#define nighterror(...) savebuferror(nighterrorbuf,maxnighterror,__VA_ARGS__)
+static void nighterror(const char* fmt, ...) {
+    const int waser=errno;
+    va_list args;
+    va_start(args, fmt);
+    const int len=vsnprintf(nighterrorbuf,maxnighterror, fmt, args);
+    va_end(args);
+    if(len>=0&&len<maxnighterror)
+        snprintf(nighterrorbuf+len,maxnighterror-len,": %s",strerror(waser));
+    }
 static void watchserverloop(int *sockptr,bool secure) ;
 static bool startwatchserver(bool secure,int port,int *sockptr) {
    const char *servername=secure?"SSL WATCHSERVER":"WATCHSERVER";
@@ -303,8 +310,6 @@ const bool localhostonly=!settings->data()->remotelyxdripserver&&!secure;
         }
 
          LOGGERWEB("%swatchserver: got connection from %s sock=%d\n" ,secure?"secure":"",namestr ,new_fd);
-        void wakesender();
-         wakesender();
       void handlewatch(int sock) ;
       try {
 #ifdef USE_SSL

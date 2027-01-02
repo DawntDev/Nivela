@@ -294,7 +294,6 @@ void    mklabellayout(View parent ) {
         parent.setVisibility(VISIBLE);
          tk.glucodata.help.hidekeyboard(activity) ;
         if(Natives.shouldsendlabels())  {
-            Applic.wakemirrors();
         }
         /*
         if(app.curve!=null&&app.curve.search!=null) {

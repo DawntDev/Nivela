@@ -196,7 +196,7 @@
 - [x] **Rutas de Nightscout del motor de Juggluco, en el servidor embebido** (`core/src/embedded_server/nightscout.rs`), solo para leer: clave en SHA-1, diario como *treatments*, filtros de fecha, `/pebble`, API v2 y v3.
 - [x] **Quitar lo de Juggluco que Nivela ya no usa:** Garmin/Kerfstok, la ventana flotante, su widget, el envío en vivo a otras apps (xDrip, AAPS, EverSense, Libre modificado), la subida a Nightscout y el enlace entre teléfonos (con `libjuice`). Unas 22 000 líneas de Java y C/C++ y 11 000 de textos menos.
   - Lo cubren los dos widgets de Nivela, el respaldo (carpeta o servidor) y **Historial → Compartir**, que exporta también en JSON de Nightscout.
-  - Quedan, por ser otra decisión: el enlace clásico con relojes Wear OS (`Wearos.java`, `BleMirror*.java`, `MessageSender.kt` y su parte en C++), que ya no tiene app del otro lado; Watchdrip, GadgetBridge y el servidor web clásico.
+  - También el enlace clásico con relojes Wear OS, que ya no tenía app del otro lado. Quedan, por ser otra decisión, Watchdrip, GadgetBridge y el servidor web clásico.
 - [x] **Mismas respuestas de Nightscout en los dos servidores** (`core/glucose/src/nightscout.rs`): `back/` y el servidor embebido usan el mismo código.
 - [ ] **Idea: consultar los datos de Nivela desde una IA (MCP / *code mode*).** Sustituye al chat retirado sin meter un asistente dentro de la app:
   - Servidor MCP de solo lectura sobre `/api/nivela/*` (en `back/` y, si cabe, en el servidor embebido), para usarlo con el asistente que cada quien elija. Nada sale del servidor sin que el usuario lo conecte.

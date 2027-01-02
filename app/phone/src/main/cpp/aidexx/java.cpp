@@ -27,7 +27,6 @@
 #include "fromjava.h"
 #include "glucose.h"
 #include "jniclass.hpp"
-#include "datbackup.hpp"
 #include "Showhex.hpp"
 
 //void setSiAdd2Index(int32_t add) {
@@ -116,7 +115,6 @@ static jlong saveGlucose(SensorGlucoseData *sens,int id,int mgdL,int trend,jlong
              if(sensor->finished) {
                     LOGGER("saveGlucose %s finished was %d becomes 0\n", sens->showsensorname().data(),sensor->finished);
                     sensor->finished=0;
-                    backup->resensordata(sensorindex);
                     }
             uint32_t warminutes=sens->getinfo()->manualwarmup;
             const uint32_t starttime=sens->getinfo()->starttime;
@@ -132,7 +130,6 @@ static jlong saveGlucose(SensorGlucoseData *sens,int id,int mgdL,int trend,jlong
         else {
             res=2LL;
             }
-        backup->wakebackup(wakestream);
         LOGGER("saveGlucose res=%lld\n",(long long)res);
         return res;
         }
@@ -523,7 +520,6 @@ static jbyteArray receiveLocalStarttime(JNIEnv *env, SensorGlucoseData *sens,aid
                sensors->getsensor(sensorindex)->starttime=sens->getinfo()->starttime=newstarttime;
                sens->getinfo()->aidexXdat.hasTime=true;
                sensors->setindices();
-               backup->resendResetDevices(&updateone::sendstream);
                }
         else {
        //     uint32_t oldstart=sens->getinfo()->starttime;
@@ -639,8 +635,6 @@ static jbyteArray getPastValues(JNIEnv *env, SensorGlucoseData *sens,const uint8
   sens->getinfo()->lastLifeCountReceived=curID-1; 
   if(firstnew>=0) {
       sens->receivehistory=time(nullptr);
-      sens->backstream(firstnew);
-      backup->wakebackup(wakestream);
       }
    if(curID<sens->getinfo()->lastHistoricLifeCountReceivedPos)
        return askHistory(env, sens,curID);
@@ -1037,7 +1031,6 @@ extern "C" JNIEXPORT jint JNICALL   fromjava(getMinimalWarmup)(JNIEnv *env, jcla
 
 //AiDEX X-22222A2WC8
 
-extern void    sendstreaming(SensorGlucoseData *hist);
 
 
 
@@ -1058,11 +1051,6 @@ extern "C" JNIEXPORT jstring JNICALL   fromjava(aidexXaddSensorByDeviceName)(JNI
    if(sens) {
       const char *name=sens->shortsensorname()->data();
       LOGGER("addSensorByDeviceName(%s)=%s\n",deviceName,name);
-      sendstreaming(sens);  //TODO??
-      if(backup) {
-         backup->resendResetDevices();
-         backup->wakebackup(wakeall);
-         }
       return env->NewStringUTF(name);
       }
    LOGGER("addSensorByDeviceName(%s)=nullptr\n",deviceName);

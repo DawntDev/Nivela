@@ -20,6 +20,7 @@
 
 
 
+#include <vector>
 #include "nums/numdata.hpp"
 #include "net/clarity/clarity.hpp"
 #include "fromjava.h"

@@ -37,7 +37,7 @@
     <string name="day_later">День вперед</string>
     <string name="days">Дни</string>
     <string name="defaultname">Стандарт</string>
-    <string name="defaults">Стандартные</string>
+    
     <string name="define">Определить</string>
     <string name="delete">Удалить</string>
     <string name="deletelabel">Удалить метку?</string>
@@ -93,7 +93,7 @@
     <string name="historyname">История</string>
     <string name="info">Инфо</string>
     <string name="ingredient">Что ем: </string>
-    <string name="initwatchapp">Запустить приложение watch app</string>
+    
     <string name="installedlibrary">Установленная библиотека</string>
     <string name="invaliddays">"' недействительный. Дни должны быть натуральным числом."</string>
     <string name="invalidport">" неверный номер порта"</string>
@@ -108,7 +108,7 @@
     <string name="list">Список</string>
     <string name="localonly">Только локально</string>
     <string name="longinsulin">Инсулин длительного действия</string>
-    <string name="lossdata">Сброс к значениям по умолчанию может привести к потере данных.</string>
+    
     <string name="lossofsignalalarm">Тревога о потере сигнала</string>
     <string name="lowglucosealarm">Сигнал о низкой глюкозе</string>
     <string name="manual">Вручную</string>
@@ -134,14 +134,14 @@
     <string name="nobluetooth">Нет Bluetooth</string>
     <string name="nodata">Нет данных</string>
     <string name="nohttpport">Номер порта должен отличаться от http-порта</string>
-    <string name="nomirrorport">Номер порта должен отличаться от порта клонирования</string>
+    
     <string name="notentered">"не введено"</string>
     <string name="notfound">Не найден</string>
     <string name="notification_description">Уведомление о текущем уровне глюкозы</string>
     <string name="notsaved">Не сохранено</string>
-    <string name="notsynced">Не синхронизировано</string>
+    
     <string name="now">Сейчас</string>
-    <string name="nowatchesfound">Часы не найдены</string>
+    
     <string name="numalarm_description">Напоминание о дозировке, приеме пищи или физических упражнениях</string>
     <string name="numberlabels">Метки поведения</string>
     <string name="numlabel">"Метка: "</string>
@@ -249,11 +249,6 @@
 <string name="scantranstitle">Сканировать матрицу данных ПЕРЕДАТЧИКА</string>
 <string name="scantransmessage">Матрица данных датчика Sibionics 2 успешно просканирована. \nТеперь сканируйте матрицу данных передатчика."</string>
 
-<string name="phone">телефону</string>
-<string name="watch">часам</string>
-<string name="directsensor">Прямое подключение датчика к</string>
-<string name="connectionl"></string>
-
     <!-- Added translations from the newer English version -->
     <string name="play">Пуск</string>
     <string name="clampnow">Закрепить сейчас</string>
@@ -267,7 +262,7 @@
     <string name="photomessage">Отсканируйте матрицу данных датчика Dexcom G7/ONE+ или Sibionics GS1 либо QR-код зеркала.</string>
     <string name="exchanges">Обмен данными</string>
     <string name="dexfuture">Прогнозировать (Dexcom)</string>
-    <string name="connected">Подключено!</string>
+    
     <string name="useclose">Кнопка закрытия</string>
     <string name="alarmclock">\u23F0</string>
     <string name="filesize">Размер файла</string>
@@ -319,7 +314,7 @@
     <string name="newdata">&quot;Новые данные&quot;</string>
     <string name="isconnected">Подключено</string>
     <string name="isdisconnected">Отключено</string>
-    <string name="enternums">Вводить значения на</string>
+    
     <string name="disconnectsensor">Ошибка</string>
     <string name="divorcename">Разорвать пару</string>
     <string name="divorcemessage">Разрешить датчику подключиться к другому телефону или часам (вместо этого устройства)?</string>
@@ -329,9 +324,7 @@
     <string name="releasingsensor">Освобождение датчика</string>
     <string name="timedout">Время ожидания истекло</string>
     <string name="unpairing">&quot;Разрыв пары &quot;</string>
-    <string name="unpairingwatch">&quot;Разрыв пары с часами &quot;</string>
-    <string name="failed">не удалось</string>
-    <string name="successful">успешно</string>
+
     <string name="use">Активировать</string>
     <string name="connecttosensor">Подключение к датчику…</string>
     <string name="clear">Очистить</string>

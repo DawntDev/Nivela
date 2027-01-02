@@ -15,10 +15,37 @@
 /*                                                                                   */
 /*      You should have received a copy of the GNU General Public License            */
 /*      along with Juggluco. If not, see <https://www.gnu.org/licenses/>.            */
-/*                                                                                   */
-/*      Fri Jan 27 12:38:18 CET 2023                                                 */
 
+#pragma once
+// Wakes an upload thread (LibreView) that waits for new readings or for a network.
+#include <stdint.h>
+#include <mutex>
+#include <condition_variable>
+#include "logs.hpp"
 
-#include "sendmagicinit.h"
-constexpr const unsigned char sendmagic[] = sendmagicinit;
-extern std::array<unsigned char,sizeof(sendmagic)>  sendmagicspec;
+static constexpr const uintptr_t wakestream=1;
+static constexpr const uintptr_t wakeall=8;
+static constexpr const uintptr_t wakeend=64;
+
+extern bool networkpresent;
+
+struct  condvar_t {
+    uintptr_t dobackup=0;
+    std::mutex backupmutex;
+    std::condition_variable backupcond; 
+
+    void wakebackup(uintptr_t kind){
+            {
+              std::lock_guard<std::mutex> lck(backupmutex);
+              auto wasdo=dobackup;
+              dobackup=dobackup|kind;
+            if(wasdo) {
+                       LOGGER("wakebackup %lx  no-notify\n",(unsigned long)kind);
+                return;
+                }
+
+            LOGGER("wakebackup %lx notify\n",(unsigned long)kind);
+            }
+            backupcond.notify_one();                        
+          }
+    };

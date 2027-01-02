@@ -106,8 +106,7 @@
  <string name="showzero">Sıfırı Göster</string>
  <string name="compositionof100gram">100 gramın bileşimi</string>
  <string name="config">Yapılandır</string>
- <string name="initwatchapp">Saat uygumasını başlat</string>
- <string name="nowatchesfound">Saat bulunamadı</string>
+
  <string name="mealname">Yemek</string>
  <string name="deletequestion">Silinsin mi?</string>
  <string name="soundname">Ses</string>
@@ -196,9 +195,7 @@
  <string name="changeinsulin">"İnsülin tipini değiştir "</string>
     <string name="type">"Tip: "</string>
     <string name="dosesprior">Sadece dozları ekleyin:</string>
-    <string name="notsynced">Senkronize edilemedi</string>
- <string name="lossdata">Varsayılan ayarlara dönmek veri kaybına yol açabilir.</string>
- <string name="defaults">Varsayılan</string>
+
     <string name="librecurrent">Hemen</string>
     <string name="USE_ALARM">Alarmı Cihazdan Ayarla</string>
     <string name="speed">Hız</string>
@@ -240,7 +237,7 @@
     <string name="enable_bluetooth">Bluetooth Etkin</string>
  <string name="turn_on_location_permission">Konum iznini açın</string>
  <string name="bluetooth_is_turned_off">Bluetooth kapatıldı</string>
- <string name="nomirrorport">Port numarası, klon(yansıtma) portundan farklı olmalıdır.</string>
+ 
  <string name="nohttpport">Port numarası, http portundan farklı olmalıdır.</string>
 <string name="ready_in">" hazır "</string>
 <string name="ready_for_use">Sensör kullanıma hazır</string>
@@ -264,7 +261,7 @@
    <string name="photomessage">Dexcom G7 veya Sibionics (Çin) sensörünün veri matrisini (karekodunu) tarayın.</string>
    <string name="exchanges">Veri Değişimi</string>
    <string name="dexfuture">Tahmin (Dexcom)</string>
-   <string name="connected">Bağlandı!</string> 
+   
    <string name="useclose">Kapatma tuşu</string> 
    <string name="filesize">Dosya Boyutu</string> 
    <string name="logging">Günlük kaydı</string> 
@@ -279,11 +276,6 @@
     <string name="sibionics2">Sibionics2 - com.sisensing.eco</string>
     
     <string name="googlescan">Google Tarama</string>
-
- <string name="watch">saat</string>
- <string name="phone">telefon</string>
- <string name="directsensor">Doğrudan sensör-</string>
-<string name="connectionl">bağlantısı</string>
 
     <!-- Web server additions file manager -->
     <string name="webuploadpages">Web sayfalarını yükle</string>

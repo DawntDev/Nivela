@@ -869,7 +869,7 @@ int startsensor=0;
 #include <sys/prctl.h>
 extern JNIEnv *getenv();
 
-#include "datbackup.hpp"
+#include "net/wakethread.hpp"
 
 condvar_t  librecondition;
 void initlibreviewjni(JNIEnv *env) {
@@ -914,7 +914,6 @@ static bool alwaysnewstatus=false;
 static bool alwaysnewstatus3=false;
 
 static bool askforaccount=false;
-extern bool networkpresent;
 static int askhasnewcurrent2(time_t nu) {
     if(!settings->data()->LibreCurrentOnly) { 
         LIBRELOGAR("LibreCurrentOnly==false");

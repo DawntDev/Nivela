@@ -29,7 +29,6 @@ import static tk.glucodata.MainActivity.PRIVATE_REQUEST;
 import static tk.glucodata.MainActivity.doonback;
 import static tk.glucodata.MainActivity.poponback;
 import static tk.glucodata.MainActivity.setonback;
-import static tk.glucodata.Natives.getreceiveport;
 import static tk.glucodata.RingTones.EnableControls;
 import static tk.glucodata.help.hidekeyboard;
 import static tk.glucodata.settings.Settings.editoptions;
@@ -144,10 +143,6 @@ public static void show(MainActivity context,View parent) {
 			Applic.argToaster(context,httpportstr+context.getString(R.string.invalidport), Toast.LENGTH_LONG);
 			return;
                         };
-		if(portstr.equals(getreceiveport())||httpportstr.equals(getreceiveport())) {
-			Applic.argToaster(context,R.string.nomirrorport,Toast.LENGTH_LONG);
-			return;
-			}
 		if(portnum==httpportnum) {
 			Applic.argToaster(context,R.string.nohttpport,Toast.LENGTH_LONG);
 			return;

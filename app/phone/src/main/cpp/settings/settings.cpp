@@ -27,7 +27,6 @@
 */
 #include <signal.h>
 #include "logs.hpp"
-#include "datbackup.hpp"
 #include "sensoren.hpp"
 #include "settings.hpp"
 #include "config.h"
@@ -321,7 +320,9 @@ extern void startthreads();
 extern    void startwatchthread(int port) ;
 void startthreads() {
     startclaritythread();
-    Backup::startbackup(globalbasedir); 
+    // Left by the link with another phone or watch, which no longer exists. It has passwords
+    unlink(pathconcat(globalbasedir,"backup.dat").data());
+    settings->data()->nochangenum=false;
     doversionupdate();
 #ifndef WEAROS
 #ifdef ANDROID__APP
@@ -479,21 +480,6 @@ extern int dodebug() {
     return 0;
     }
 
-void setupnetwork() {
-        int hostnr=backup->gethostnr();
-        if(hostnr==0) {
-                std::string_view libreport="7117";
-                if(!strcmp(backup->getupdatedata()->port,"8795")) {
-                        memcpy(backup->getupdatedata()->port,libreport.data(),libreport.size());
-                        }
-//                backup->changehost(hostnr,nullptr,nullptr,0, true,destport,false,true,true,false,false,false,"",0,false,"libre3juggluco",true,true);
-                }
-
-        backup->getupdatedata()->wakesender();
-        backup->wakebackup(wakeall);
-//        backup->wakebackup();
-
-       }
 #ifndef JUGGLUCO_APP
 
 extern pathconcat numbasedir;
@@ -554,8 +540,6 @@ int  startjuggluco(std::string_view dirfiles,const char *country) {
 
 void initjuggluco(std::string_view dirfiles) {
      initinjuggluco(dirfiles,nullptr);
-        extern void setupnetwork();
-        setupnetwork();
     }
 void setnumchanged(uint32_t tim) {
     settings->data()->timenumchanged=tim;

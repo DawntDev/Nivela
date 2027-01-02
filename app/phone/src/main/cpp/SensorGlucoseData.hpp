@@ -48,19 +48,15 @@
 
 #include "inout.hpp"
 
-#include "net/backup.hpp"
-#include "net/passhost.hpp"
 #include "nfcdata.hpp"
 //namespace fs = std::filesystem;
 #include "gltype.hpp"
 #include "destruct.hpp"
-//#include "datbackup.hpp"
 #include "maxsendtohost.h"
 #include "settings/settings.hpp"
 #include "timevalues.h"
 #include "calibrate/CaliPara.hpp"
 #include "libre2_imp/processing/patch_profile.hpp"
-#include "net/Connect.hpp"
 
 inline constexpr const char sensorInfoStr[]="sensorInfo";
 inline constexpr const char generatedStr[]="generated";
@@ -72,8 +68,6 @@ inline    constexpr const char rawstream[]="rawstream.dat";
 extern std::string_view globalbasedir;
 //string basedir(FILEDIR);
 
-extern int writeStartime(crypt_t *pass,  Connect *connect, const int sensorindex); 
-    extern int getgetsendnr();
 
 constexpr const int maxcaliNr=50;
 constexpr int maxdays=46;
@@ -248,21 +242,6 @@ struct Calibraties {
         LOGGER("caliPosAfter(%u) no calibrator before time\n",time);
         return 0;
         }
-    void updateCaliTime(int ind, const uint32_t time) {
-            caliUpdated[ind]=caliPosAfter(time);
-            }
-
-    void updateCaliUpdated(uint32_t val) {
-        const int maxind=getgetsendnr();
-        if(maxind>0) {
-            for(int i=0;i<maxind;++i) {
-                auto &el=caliUpdated[i];
-                if(val<el)
-                    el=val;
-                }
-             }
-        }
-
 
 
     int addCali(uint32_t tim, float weight,double a, double b) {
@@ -288,7 +267,6 @@ struct Calibraties {
                             caliNr-=len;
                             }
                       }
-                    updateCaliUpdated(it);
                     }
                  else {
                     ++caliNr;
@@ -312,7 +290,6 @@ struct Calibraties {
             if(pos<caliNr) {
                     LOGGER("removeCaliPos(%d) move new CaliNr=%d\n",pos,caliNr);
                     memmove(caliPara+pos,caliPara+pos+1,sizeof(caliPara[0])*(caliNr-pos));
-                    updateCaliUpdated(pos);
                     }
               else {
                     LOGGER("removeCaliPos(%d) last\n",pos);
@@ -341,7 +318,6 @@ struct Calibraties {
                     LOGGER("removeCali(%u) pos %d len=%d\n",tim,removedpos,rmlen);
                     memmove(first,first+rmlen,reinterpret_cast<uint8_t*>(last)-reinterpret_cast<uint8_t*>(iter));
                     caliNr-=rmlen;
-                    updateCaliUpdated(removedpos);
                     return removedpos;
                     }
               LOGGER("removeCali(%u) not found\n",tim);
@@ -846,7 +822,6 @@ inline void setstarthistory(int pos)  {
     LOGGER("setstarthistory(%d)\n",pos);
     if(pos!=getinfo()->starthistory) {
         getinfo()->starthistory=pos;
-        setsendhiststart();
         }
     }
     /*
@@ -1126,8 +1101,6 @@ static int getgeneration(const char *info) {
 static int getgeneration(const char *info) {
     return libre2_processing::libre_security_generation(static_cast<std::uint8_t>(info[2]));
     } 
-
-
 
 
 static bool mkdatabase(string_view sensordir,time_t start,const  char *uid,const  char *infodat,const timevalues *timesptr,uint8_t dupl=3,uint32_t bluestart=0,const char *blueinfo=nullptr,uint16_t secinterval=defaultinterval) {
@@ -1471,9 +1444,6 @@ size_t maxscansize()  {
     LOGGER("blocksize=%d take=%d used=%d maxp=%d\n",blocksize,take,used,maxp);
     return take*blocksize/sizeof(ScanData);
      }
-
-
-
 
 
 public:
@@ -1830,8 +1800,6 @@ template <int secs,bool libre3=true> bool savepollallIDs(time_t tim,const int id
     }
 
 
-
-
 void consecutivelifecount() {
     const int pos=getinfo()->lastLifeCountReceived;
     const int count=getinfo()->pollcount;
@@ -1970,13 +1938,6 @@ uint32_t lastused() const {
     return last;
     }
 
-void updateinit(const int ind) {
-    getinfo()->update[ind]={};    
-    getinfo()->calis[0].caliUpdated[ind]={};
-    getinfo()->calis[1].caliUpdated[ind]={};
-    }
-
-
 
 static  const ScanData *firstnotless(std::span<const ScanData> dat,const uint32_t start) {
        const ScanData *scan=&dat.begin()[0];
@@ -2008,51 +1969,6 @@ CurData  streamInperiod(const uint32_t starttime,const uint32_t endtime) const {
 CurData  scanInperiod(const uint32_t starttime,const uint32_t endtime) const {
     auto dat=getScandata();
     return curInperiod(dat,starttime,endtime);
-    }
-
-
-
-dataonlyptr  getfromfile(crypt_t *pass,Connect *connect, std::string_view filename,int offset,int asklen) {
-    const int pathlen=filename.size()+1;
-    constexpr const int ali=alignof(struct askfile);
-    const int comlen=((sizeof(askfile)+(pathlen+ali-1))/ali)*ali;
-    alignas(ali) uint8_t buf[comlen];
-    struct askfile *ask=reinterpret_cast<askfile *>(buf); 
-    ask->com=saskfile;
-    ask->off=offset;
-    ask->len= asklen;
-
-    ask->namelen=pathlen;
-
-    LOGGER("GLU: getfromfile(sock=%d %s offset=%d asklen=%d comlen=%d)\n",connect->getSenderIdent(),filename.data(),offset,asklen,comlen);
-    memcpy(ask->name,filename.data(),pathlen);
-    if(!connect->s_noacksendcommand(pass,buf,comlen) ) {
-        LOGAR("GLU:  !noacksendcommand");
-        return dataonlyptr(nullptr); 
-        }
-    return connect->receivedataonly_s(pass, asklen);
-
-    };
-
-int posearlier(int pos,uint32_t starttime) {
-#ifndef NOLOG
-    time_t timt=starttime;
-    LOGGER("postearlier %d %s",pos,ctime(&timt));
-#endif
-    for(int    i=pos-1;i>=0;i--) { //CHANGED
-        if(uint32_t tim=timeatpos(i)) {
-            if(tim<=starttime) {
-                LOGGER("pos=%d\n",i+1);
-                return i+1;     
-                }
-            else  {
-                LOGAR("pos=-1?");
-                return -1;
-                }
-            }
-        }
-    LOGAR("pos=0");
-    return 0;
     }
 
 int getbackuptimestream(uint32_t starttime)  {
@@ -2093,144 +2009,11 @@ uint32_t getbackuptimehistory(uint32_t starttime)  {
 #endif
     return pos;
     }
-    /*
-void setbackuptime(int ind,uint32_t starttime) {
-     setbackuptimestream(ind,starttime)  ;
-     setbackuptimescan(ind,starttime)  ;
-     setbackuptimehistory(ind,starttime)  ;
-     }
-     */
-void backhistory(int pos) ;
-void backcalibrated(int pos,bool history);
-void backstream(int pos) ;
 
-bool setbackuptime(crypt_t *pass,Connect *connect,int ind,uint32_t starttime) {
+
     
-    constexpr const int asklen= offsetof(Info,pollinterval);
-    constexpr const int minlen= offsetof(Info,pollcount);
-    LOGGER("GLU: %s setbackuptime %u asklen=%d\n",shortsensorname()->data(),starttime,asklen);
-    auto dontdestroy=getfromfile(pass,connect,infopath, 0,asklen);
-   dataonly *dat=dontdestroy.get();
-    if(dat==nullptr) {
-        LOGSTRING("GLU: ==nullptr\n");
-        return false;
-        }
-
-    LOGGER("GLU: len=%d\n",dat->len);
-
-    if(dat->len>=minlen) {
-        const Info *infothere=reinterpret_cast<const Info*>(dat->data);
-        if(getinfo()->update[ind].scanstart==0) {
-            uint32_t scantime= infothere->lastscantime;
-            uint32_t scanend=infothere->scancount;
-#ifndef NOLOG
-            uint32_t scanstart=
-#endif
-            getinfo()->update[ind].scanstart=(scantime<starttime)?scanend:getbackuptimescan(starttime);
-            LOGGER("GLU: ind=%d scanstart=%d scancount=%d\n",ind,scanstart,scanend);
-            }
-        else {
-            LOGGER("GLU ind=%d scanstart=%d\n",ind,getinfo()->update[ind].scanstart);
-            }
-        if(getinfo()->update[ind].histstart==0) { //TODO why only when it is zero?
-        //Why not just the from the position with that time here?
-        //Why get it when it is not used?
-            uint32_t histend=infothere->endhistory;
-            int histpos;
-
-#ifndef NOLOG
-            uint32_t histstart=
-#endif
-            getinfo()->update[ind].histstart= (histpos=posearlier(histend,starttime)>=0)?histpos:getbackuptimehistory(starttime);
-
-            LOGGER("GLU: ind=%d hist start=%d endhistory=%d\n",ind,histstart,histend);
-            }
-        else {
-            LOGGER("GLU ind=%d histstart=%d\n",ind,getinfo()->update[ind].histstart);
-            }
-        if(getinfo()->update[ind].streamstart==0) {
-#ifndef NOLOG
-            uint32_t streamend=(dat->len<asklen)?0:infothere->pollcount;
-#endif
-#ifndef NOLOG
-            uint32_t streamstart=
-#endif
-            getinfo()->update[ind].streamstart=getbackuptimestream(starttime);
-            LOGGER("GLU: from getbackuptimestream ind=%d %s streamstart=%d streamend=%d\n", ind,showsensorname().data(),streamstart,streamend);
-            }
-        else {
-            LOGGER("GLU: ind=%d  %s streamstart=%d\n",ind, showsensorname().data(),getinfo()->update[ind].streamstart);
-            }
-        }
-    return true;
-    }
-    
-//constexpr const int streamupdatebit=1<<15;
-static uint16_t streamupdatecmd(int sensindex) {
-    return sensindex<0?0:(streamupdatebit|sensindex);
-    }
-
-void setupdatechange(int maxind,uint32_t updatestate::*member,uint32_t value ) {
-    updatestate  *up= getinfo()->update;
-    for(int i=0;i<maxind;i++) {
-        if(up[i].*member>value)
-            up[i].*member=value;
-            
-        }
-    }
-void setstarthistback(int maxint,uint32_t histchange) {
-    setupdatechange(maxint,&updatestate::histstart,histchange);
-    }
-void setrawstreamstart(int maxint,uint32_t newvalue) {
-    setupdatechange(maxint,&updatestate::rawstreamstart,newvalue);
-    }
-/*
-DOESN"T work with bitfield members
-template <typename VALUE_T>
-void setupdatevalue(int maxind,uint32_t updatestate::*member,VALUE_T value ) {
-    updatestate  *up= getinfo()->update;
-    for(int i=0;i<maxind;i++) {
-                    up[i].*member=value;
-        }
-    } */
 
 
-void setsendstreaming(int maxind) {
-    updatestate  *up= getinfo()->update;
-    for(int i=0;i<maxind;i++) {
-        up[i].sendstreaming=true;
-        }
-    }  
-void setsendKAuth(int maxind) {
-    updatestate  *up= getinfo()->update;
-    for(int i=0;i<maxind;i++) {
-        up[i].sendKAuth=true;
-        }
-    }
-
-void sendbluetoothOn(int maxind) {
-    updatestate  *up= getinfo()->update;
-    for(int i=0;i<maxind;i++) {
-        up[i].sendbluetoothOn=true;
-        }
-    }
-
-
-void setsiScan(int maxind) {
-    updatestate  *up= getinfo()->update;
-    for(int i=0;i<maxind;i++) {
-        up[i].siScan=false;
-        }
-    }
-
-int updateKAuth(crypt_t *pass,Connect *connect,int ind);
-void setsendhiststart() {
-    const int maxind=getgetsendnr();
-    updatestate  *up= getinfo()->update;
-    for(int i=0;i<maxind;i++) {
-        up[i].sendhiststart=true;
-        }
-    }
 /*
 sendscan:    
 0: don't send history
@@ -2238,252 +2021,16 @@ sendscan:
 2: also via scan
 */
 private:
-int sendMirrorFile(const pathconcat *sfile, crypt_t *pass,Connect *connect)  {
-    const char *statename=sfile->data();
-    Readall<unsigned char> stateBytes(statename);
-    if(!stateBytes.data()||!stateBytes.size()) {
-        LOGGER("GLU: %s doesn't exist\n",statename);
-        return 2;
-        }
-    const auto relstate=absToRel(*sfile);
-    LOGGER("statefile=%s\n",statename);
-    if(!connect->senddata(pass,0,stateBytes.data(),stateBytes.size(),relstate)) {
-        LOGGER("GLU: senddata %s failed\n",relstate.data());
-        return 0;
-        }
-    return 1;
-    }
 public:
-int sendSibionicsState(crypt_t *pass,Connect *connect,int ind)  {
-    int waslock=getinfo()->lockcount;
-    if(getinfo()->update[ind].rawstreamstart<waslock) {
-        int res=sendMirrorFile(&binstatefile,pass,connect);
-        if(res==1) {
-            getinfo()->update[ind].rawstreamstart=waslock;
-            }
-        return res;    
-        }
-    return 2;
-    }
-int sendGeneratedAir(crypt_t *pass,Connect *connect,int ind)  {
-    int wascount=getinfo()->pollcount;
-    if(getinfo()->update[ind].rawstreamstart<wascount) {
-        const pathconcat sensfile(sensordir,generatedStr);
-        int res=sendMirrorFile(&sensfile,pass,connect);
-        if(res==1) {
-            getinfo()->update[ind].rawstreamstart=wascount;
-            }
-        return res;    
-        }
-    return 2;
-    }
-
-int updateBeforeSwitch(crypt_t *pass,Connect *connect,int ind,int sensindex,int sendscan)  {
-    if(isAir()) {
-        return sendGeneratedAir(pass,connect,ind);
-        }
-     return 2;
-    }
-
-int updatestream(crypt_t *pass,Connect *connect,int ind,int sensindex,int sendscan)  {
-    getinfo()->update[ind].changedstreamstart=false;
-    int streamstart=getinfo()->update[ind].streamstart;
-    LOGGER("updatestream sock=%d ind=%d sensindex=%d streamstart=%d sendscan=%d\n",connect->getSenderIdent(),ind,sensindex,streamstart,sendscan);
-    struct {
-        uint32_t pollcount;
-        double pollinterval; 
-        uint32_t lockcount;
-        uint8_t streamingIsEnabled;
-        } pollinfo;
-    constexpr const int off=offsetof(Info,pollcount); 
-    constexpr const int len=offsetof(Info,streamingIsEnabled)+sizeof(Info::streamingIsEnabled)-off;
-    memcpy(&pollinfo,meminfo.data()+off,len);
-    const int streamend=pollinfo.pollcount;     //TODO test earlier?
-    if(streamstart<streamend) {
-        const struct ScanData *startstreambuf= polls.data();
-        const uint16_t cmd=streamupdatecmd(sensindex);
-#ifndef NOLOG
-        const struct ScanData *fn=startstreambuf+streamstart;
-        time_t tim=fn->t;
-        LOGGER("GLU: ind=%d streamstart=%d streamend=%d %s %.1f (%d) dowith=%d %s",ind,streamstart,streamend,polluit.data(),fn->g/convfactordL,fn->g,cmd,ctime(&tim));
-#endif
-
-        if(!connect->senddata(pass,streamstart,startstreambuf+streamstart,startstreambuf+streamend,polluit)) {
-            LOGGER("GLU: ind=%d senddata %s failed\n",ind,polluit.data());
-            return 0;
-            }
-
-      struct {
-          uint16_t endStreamhistory; 
-          uint16_t startedwithStreamhistory; 
-        } endinfo;
-        std::vector<subdata> vect;
-        bool wrotehistory=false;
-        const bool sendhiststart=getinfo()->update[ind].sendhiststart;
-        int vectreserve;
-        switch(sendscan) {
-            case 1: {
-                memcpy(&endinfo,&getinfo()->endStreamhistory,sizeof(endinfo));
-                int res=newsendhistory(pass,connect,ind,sensindex, true,endinfo.endStreamhistory) ;
-                switch(res) {
-                    case 0: return 0;
-                    case 1: {
-                        wrotehistory=true;
-                        vectreserve=3+sendhiststart;
-                        break;
-                        };
-                    default:
-                        vectreserve=2+sendhiststart;
-
-                    };
-                };break;
-            case 2: {
-                memcpy(&endinfo,&getinfo()->endStreamhistory,sizeof(endinfo));
-                int res=oldsendhistory(pass,connect,ind, sensindex,false,endinfo.endStreamhistory) ;
-                switch(res) {
-                    case 0: return 0;
-                    case 1: {
-                        wrotehistory=true;
-                        vectreserve=3+sendhiststart;
-                        break;
-                        };
-                    default:
-                    vectreserve=2+sendhiststart;
-                    };
-                break;
-                }
-            default: 
-                vectreserve=2;
-                break;
-            };
-      vect.reserve(vectreserve+2);
-      vect.push_back({reinterpret_cast<uint8_t*>(&pollinfo),off,len});
-      bool updateStarttime=false;
-      if(isSibionics()) {
-        if(!getinfo()->update[ind].siStream&&pollcount()>0&&getinfo()->siDeviceName[0]&&
-                                 getinfo()->deviceaddress[0]&&
-                                 getinfo()->siDeviceNamelen>3) {
-            updateStarttime=true;
-            LOGAR("updateStream send starttime, deviceName and deviceAddress");
-            vect.push_back({reinterpret_cast<const senddata_t *>(&getinfo()->starttime),offsetof(Info,starttime),4});
-            vect.push_back({reinterpret_cast<const senddata_t *>(&getinfo()->siDeviceNamelen-1),offsetof(Info,siDeviceNamelen)-1,19});
-            vect.push_back({reinterpret_cast<const senddata_t *>(getinfo()->deviceaddress),offsetof(Info,deviceaddress),deviceaddresslen});
-            }
-         }
-        else {
-          if(isAidexX()) {
-                 if(!getinfo()->update[ind].siStream&&pollcount()) {
-                     updateStarttime=true;
-                     LOGAR("updateStream AidexX send starttime");
-                     vect.push_back({reinterpret_cast<const senddata_t *>(&getinfo()->starttime),offsetof(Info,starttime),4});
-                     }
-                if(sendhiststart) {
-                     LOGAR("updateStream AidexX send patchState");
-                     vect.push_back({reinterpret_cast<const senddata_t *>(&getinfo()->patchState),offsetof(Info,patchState),1});
-                     }
-
-               vect.push_back({reinterpret_cast<const senddata_t*>(&getinfo()->lastLifeCountReceived),offsetof(Info, lastLifeCountReceived),sizeof(uint16_t)});
-              }
-           else {
-             if(isAccuChek()) {
-                 if(!getinfo()->update[ind].siStream&&pollcount()) {
-                     updateStarttime=true;
-                     LOGAR("updateStream send starttime");
-                     vect.push_back({reinterpret_cast<const senddata_t *>(&getinfo()->starttime),offsetof(Info,starttime),4});
-                     }
-                }
-             else {
-                 if(isAir()) {
-                     if(!getinfo()->update[ind].siStream&&pollcount()) {
-                         updateStarttime=true;
-                         LOGAR("updateStream send starttime");
-                         const pathconcat sensfile(sensordir,sensorInfoStr);
-                         int res=sendMirrorFile(&sensfile, pass,connect);
-                         if(!res)
-                            return res;
-                         vect.push_back({reinterpret_cast<const senddata_t *>(&getinfo()->starttime),offsetof(Info,starttime),4});
-                         }
-                    }
-                 else {
-                     if(isDexcom()&&!getinfo()->update[ind].siStream&&pollcount()) {
-                           updateStarttime=true;
-                       LOGAR("updateStream send starttime");
-                           vect.push_back({reinterpret_cast<const senddata_t *>(&getinfo()->starttime),offsetof(Info,starttime),4});
-                           vect.push_back({reinterpret_cast<const senddata_t *>(getinfo()->DexDeviceName),offsetof(Info,DexDeviceName),12});
-                           vect.push_back({reinterpret_cast<const senddata_t *>(getinfo()->deviceaddress),offsetof(Info,deviceaddress),deviceaddresslen});
-                        }
-                     }
-                  }
-             if(wrotehistory) {
-                   vect.push_back({reinterpret_cast<const senddata_t *>(&endinfo),offsetof(Info,endStreamhistory),sizeof(endinfo)});
-                   }
-               }
-           }
 
 
-
-         if(sendhiststart) {
-            vect.push_back({reinterpret_cast<const senddata_t *>(&getinfo()->starthistory),offsetof(Info,starthistory),sizeof(getinfo()->starthistory)});
-            }
-
-          vect.push_back({reinterpret_cast<const senddata_t *>(&getinfo()->broadcastfrom),offsetof(Info,broadcastfrom),sizeof(getinfo()->broadcastfrom)});
-
-         if(!connect->senddata(pass,vect, infopath,cmd,reinterpret_cast<const uint8_t *>(&streamstart),sizeof(streamstart))) {
-            LOGSTRING("GLU: senddata info.data failed\n");
-            return 0;
-            }
-        if(updateStarttime) {
-            if(!writeStartime(pass,connect,sensindex))  {
-                return 0;
-                }
-            getinfo()->update[ind].siStream=true;
-            }
-
-        if(!getinfo()->update[ind].changedstreamstart) {
-            LOGGER("ind=%d updatestream new streamstart=%d\n",ind,streamend);
-            getinfo()->update[ind].streamstart=streamend;
-
-            }
-        else  {
-            LOGSTRING("startchanged\n");
-            }
-        if(sendhiststart) getinfo()->update[ind].sendhiststart=false;
-        if(isLibre3()||isDexcom()||isAir()) {
-            int endhistory=getScanendhistory();    
-            if(oldsendhistory(pass,connect,ind,sensindex,true,endhistory))
-                return 1;
-            return 0;
-            }
-
-        return 1;
-        }
-    else {
-        if(getinfo()->update[ind].sendbluetoothOn) {
-              constexpr    const int offset=offsetof(Info,streamingIsEnabled);
-              if(!connect->senddata(pass,offset,meminfo.data()+offset,1, infopath)) {
-                LOGSTRING("GLU: senddata bluetoothON info.data failed\n");
-                      return 0;
-                   }
-            getinfo()->update[ind].sendbluetoothOn=false;
-            return 1;
-            }
-        }
-    return 2;
-    }
     
 private:
 
 
-int sendhistoryinfo(crypt_t *pass,Connect *connect,int sensorindex,uint32_t histstart,uint32_t endhistory) ;
 //int sendhistory(crypt_t *pass,int sock,int ind,int sendindex,bool) ;
-int oldsendhistory(crypt_t *pass,Connect *connect,int ind,int sensorindex,bool sendinfo,int histend) ;
-int newsendhistory(crypt_t *pass,Connect *connect,int ind,int sensorindex,bool sendStream,int histend) ;
 
 public:
-int updatescan(crypt_t *pass,Connect *connect,int  ind,int sensorindex,bool,int sendstream); 
-int updatescanalg(crypt_t *pass,Connect *connect,int  ind,int sensorindex,int alsostream) { 
-    return updatescan(pass,connect,ind,sensorindex,false,alsostream)&3; 
-    }
 int lastlifecount=0;
 time_t timelastcurrent=0;
 time_t lifeCount2time(uint32_t lifecount) {
@@ -2593,47 +2140,8 @@ auto &addToStartTime() noexcept {
 
 void resetSiIndex();
 
-    void updateCaliTime(int ind, const uint32_t time) {
-        for(int i=0;i<2;++i)
-             getinfo()->calis[i].updateCaliTime( ind, time);
-        }
 
 
-int updateCali(crypt_t *pass,Connect *connect,int ind,int sensorindex)  {
-     int res=0;
-     for(int i=0;i<2;++i) {
-             uint32_t wascaliNr=getinfo()->calis[i].caliNr;
-             uint32_t updatefrom=getinfo()->calis[i].caliUpdated[ind];
-             if(updatefrom==wascaliNr) {
-                res|=2; ;
-                continue;
-                }
-             std::vector<subdata> vect;
-             if(updatefrom<wascaliNr) {
-                vect.reserve(2);
-                int offsetcaliPara=offsetof(Info,calis[0].caliPara)+sizeof(Info::calis[0])*i;
-                int caliStart=offsetcaliPara+sizeof(Info::calis[0].caliPara[0])*updatefrom;
-                int caliEnd= offsetcaliPara+sizeof(Info::calis[0].caliPara[0])*wascaliNr;
-
-                vect.push_back({meminfo.data()+caliStart,caliStart,caliEnd-caliStart});
-                }
-             else {
-                vect.reserve(1);
-                }
-             int offsetofcalNR=offsetof(Info,calis[0].caliNr)+sizeof(Info::calis[0])*i;
-             vect.push_back({reinterpret_cast<const senddata_t *>(&wascaliNr),offsetofcalNR,4});
-            const uint16_t calibratedstartcmd=startcalibratedupdate|sensorindex;
-            CaliUpdateFrom from{.updatefrom=updatefrom,.history=(bool)i};
-            if(!connect->senddata(pass,vect, infopath,calibratedstartcmd, reinterpret_cast<const uint8_t *>(&from),sizeof(from))) {
-              LOGAR("updateCali: senddata info.data failed");
-              return 0;
-             }
-             LOGGER("updateCali %d sock=%d ind=%d sensorindex=%d caliNR=%u updatefrom=%u\n",i,connect->getSenderIdent(),ind,sensorindex,wascaliNr,updatefrom);
-             getinfo()->calis[i].caliUpdated[ind]=wascaliNr;
-             res|=1;;
-             }
-      return res;
-    }
 bool hide=false;
 
 int getLastIndex() const {
@@ -2714,7 +2222,6 @@ int getMinimalWarmup() const {
 std::atomic_flag processing{}; 
 
 void useAgain() {
-    extern void   sendKAuth(SensorGlucoseData *hist);
        auto *info= getinfo();
        info->haskAuth=false;
        info->lastscantime=time(nullptr);

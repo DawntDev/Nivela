@@ -107,8 +107,7 @@
  <string name="showzero">显示零</string>
  <string name="compositionof100gram">100 克的组成</string>
  <string name="config">配置</string>
- <string name="initwatchapp">初始化手表应用程序</string>
- <string name="nowatchesfound">未找到手表</string>
+
  <string name="mealname">餐</string>
  <string name="deletequestion">删除？</string>
  <string name="soundname">声音</string>
@@ -196,9 +195,7 @@
  <string name="changeinsulin">"将胰岛素类型更改为 "</string>
     <string name="type">"类型: "</string>
     <string name="dosesprior">仅添加之后的剂量：</string>
-    <string name="notsynced">未同步</string>
- <string name="lossdata">设置为默认值可能会导致数据丢失。</string>
- <string name="defaults">恢复默认</string>
+
     <string name="librecurrent">即时</string>
     <string name="USE_ALARM">警报是警报</string>
     <string name="speed">速度</string>
@@ -240,7 +237,7 @@
     <string name="enable_bluetooth">启用蓝牙</string>
  <string name="turn_on_location_permission">打开位置权限</string>
  <string name="bluetooth_is_turned_off">蓝牙已关闭</string>
- <string name="nomirrorport">端口号应与镜像端口不同</string>
+ 
  <string name="nohttpport">端口号应与http端口不同</string>
 <string name="ready_in">" 准备好 "</string>
 <string name="ready_for_use">传感器准备就绪</string>
@@ -253,11 +250,6 @@
  <string name="interval">Interval</string>
  <string name="streamingenabled">" 传输已开启"</string>
  <string name="streamingnotenabled">" 传输未开启"</string>
-
-<string name="directsensor"></string>
-    <string name="watch">手表</string>
-    <string name="phone">手机</string>
- <string name="connectionl">直接连接传感器</string>
 
     <!-- Web server additions file manager -->
     <string name="webuploadpages">上传网页</string>

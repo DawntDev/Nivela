@@ -26,17 +26,10 @@ import static android.view.View.VISIBLE;
 import static android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
 import static tk.glucodata.Applic.mgdLmult;
 import static tk.glucodata.Log.doLog;
-import static tk.glucodata.MessageSender.initwearos;
 import static tk.glucodata.settings.Settings.removeContentView;
 import static tk.glucodata.util.getbutton;
 import static tk.glucodata.util.getcheckbox;
-import static android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED;
-import static android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
-import static android.content.pm.PackageManager.DONT_KILL_APP;
 
-import android.app.Application;
-import android.content.ComponentName;
-import android.content.pm.PackageManager;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -48,21 +41,6 @@ static private float glucose=80f;
 static private float trend=-5.2f;
 static private final  String LOG_ID="Watch";
 
-static private void enableMessageReceiver(boolean val) {
-    try{
-       Application app= Applic.app;
-       PackageManager manage = app.getPackageManager();
-       ComponentName scan= new ComponentName(app, tk.glucodata.MessageReceiver.class);
-       int com=val?COMPONENT_ENABLED_STATE_ENABLED:COMPONENT_ENABLED_STATE_DISABLED;
-       manage.setComponentEnabledSetting(scan,com , DONT_KILL_APP);
-      }
-    catch (Throwable e) {
-        Log.stack(LOG_ID,e);
-        }
-    }
-static private void setuseWearos(boolean value) {
-    enableMessageReceiver(value);
-    }
 static public void show(MainActivity context) {
            var watchdrip=getcheckbox(context,"Watchdrip", SuperGattCallback.doWearInt);
         watchdrip.setOnCheckedChangeListener(
@@ -111,34 +89,6 @@ static public void show(MainActivity context) {
     var server=getcheckbox(context,R.string.webserver,usexdripserver);
     server.setOnCheckedChangeListener( (buttonView,  isChecked) -> Natives.setusexdripwebserver(isChecked));
     var serverconfig=getbutton(context,R.string.config);
-    var useWearos=Applic.useWearos();
-    if(useWearos) {
-        var sender=tk.glucodata.MessageSender.getMessageSender();
-            if(sender!=null) sender.finddevices();
-         Natives.switchSync();
-        }
-
-    var wearbox=getcheckbox( context, "WearOS", useWearos);
-    var wearossettings=getbutton(context,R.string.config);
-    wearossettings.setVisibility(useWearos?VISIBLE:INVISIBLE);
-    wearbox.setOnCheckedChangeListener(
-             (buttonView,  isChecked) -> {
-            setuseWearos(isChecked);
-             if(isChecked) {
-                 if(!useWearos) {
-                    initwearos(Applic.app);
-                    }
-                else  {
-                    var sender=tk.glucodata.MessageSender.getMessageSender();
-                    if(sender!=null) sender.finddevices();
-                    }
-               // Natives.networkpresent();
-                Natives.switchSync();
-                }
-            wearossettings.setVisibility(isChecked?VISIBLE:INVISIBLE);
-             });
-
-
     var Ok=getbutton(context,R.string.ok);
     var Help=getbutton(context,R.string.helpname);
     Help.setOnClickListener(v-> {
@@ -154,7 +104,7 @@ static public void show(MainActivity context) {
       l.setY(MainActivity.systembarTop);
 */
         return new int[] {w,h};
-        },mibandrow,new View[]{wearbox,wearossettings},new View[]{server,serverconfig},new View[]{Help,Ok} );
+        },mibandrow,new View[]{server,serverconfig},new View[]{Help,Ok} );
     float density=GlucoseCurve.metrics.density;
     int laypad=(int)(density*4.0);
     layout.setPadding(laypad*2,laypad*2,laypad*2,laypad);
@@ -167,9 +117,6 @@ static public void show(MainActivity context) {
                     Gravity.CENTER_HORIZONTAL| Gravity.CENTER);
 
     context.addMyContentView(layout, params);
-    wearossettings.setOnClickListener(v->{
-            Wearos.show(context,layout);
-            });
     Ok.setOnClickListener(
         v -> {
         context.poponback();

@@ -193,7 +193,6 @@ extern "C" JNIEXPORT jlong JNICALL fromjava(getLibre3secs)(JNIEnv *env, jclass t
 	return static_cast<jlong>(nu);
 	}
 
-extern void	sendstreaming(SensorGlucoseData *hist);
 
 
 static void finishsensor(const nfc1 &first) {
@@ -205,8 +204,6 @@ static void finishsensor(const nfc1 &first) {
 		sensors->finishsensor(sensorindex);
 		LOGGER("finishsensor %.16s %d\n",name,sensorindex);
 		if(SensorGlucoseData *sens=sensors->getSensorData(sensorindex) ) {
-extern void	setstreaming(SensorGlucoseData *hist) ;
-			setstreaming(sens); 
 extern					void setusedsensors() ;
 			setusedsensors();
 			}
@@ -308,7 +305,6 @@ extern "C" JNIEXPORT jstring JNICALL fromjava(interpret3NFC2)(JNIEnv *env, jclas
         }
     sens->getinfo()->lingo=first.nfcptr->producttype==9;
     sens->getinfo()->lingoSecurityVersion=sens->isLingo()?first.nfcptr->sec_version:0;
-	sendstreaming(sens); 
 	libre3stream *streamd=new libre3stream(sensindex,sens);
     CritArSave<jlong> longreturn(env,jlongreturn);
 	longreturn.data()[0]= reinterpret_cast<jlong>(streamd); 

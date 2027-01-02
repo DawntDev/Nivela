@@ -29,7 +29,6 @@
 #include "fromjava.h"
 #include "logs.hpp"
 #include "destruct.hpp"
-#include "datbackup.hpp"
 #include "hexstr.hpp"
 #include "lingo_realtime.h"
 extern Sensoren *sensors;
@@ -42,7 +41,6 @@ extern "C" JNIEXPORT jint JNICALL fromjava(getLingoSecurityVersion)(JNIEnv *, jc
     return version?version:-1;
     }
 
-extern void    sendKAuth(SensorGlucoseData *hist);
 extern "C" JNIEXPORT  void JNICALL fromjava(setLibre3kAuth)(JNIEnv *env, jclass thiz, jlong sensorptr,jbyteArray kauthin) {
     SensorGlucoseData *sens=reinterpret_cast<SensorGlucoseData *>(sensorptr);
     if(!sens) {
@@ -63,7 +61,6 @@ extern "C" JNIEXPORT  void JNICALL fromjava(setLibre3kAuth)(JNIEnv *env, jclass 
     LOGGER("setLibre3kAuth(%p,something)\n",sensorptr);
     env->GetByteArrayRegion(kauthin, 0, kauthlen,(jbyte *)sens->getinfo()->kAuth);
     sens->getinfo()->haskAuth=true;;
-    sendKAuth(sens);
     return;
     }
 
@@ -164,7 +161,6 @@ static bool saveLibre3Historyel(SensorGlucoseData *save,int lifeCount, uint16_t 
         const int newend=idpos+1;
         if(newend>save->getScanendhistory())
             save->setendhistory(newend);
-        save->backhistory(idpos);
         return true;
         }
     return false;
@@ -342,7 +338,6 @@ extern "C" JNIEXPORT  jlong JNICALL fromjava(saveLibre3MinuteL)(JNIEnv *env, jcl
     jlong res=save3current(sens,minptr,nowsec);
     save3history(sens,minptr);
 
-    backup->wakebackup(wakestream);
     wakewithcurrent();
 
     return res;
@@ -372,7 +367,6 @@ extern "C" JNIEXPORT jlong JNICALL fromjava(saveLingoMinuteL)(JNIEnv *env, jclas
     om.temperature=r.temperature_valid?static_cast<uint16_t>(r.temperature_centi):0x8000;
     const jlong result=save3current(sens,&om,msec/1000L);
     save3history(sens,&om);
-    backup->wakebackup(wakestream);
     wakewithcurrent();
     return result;
     }
@@ -447,9 +441,6 @@ extern "C" JNIEXPORT  jboolean JNICALL fromjava(saveLibre3fastData)(JNIEnv *env,
 
                 LOGAR("save fastdata");
                 sens->savepollallIDs<60>(wastime,lifecount,curval,0,NAN);
-                sens->backstream(lifecount);
-                if(lifecount>=(sens->pollcount()-2))
-                    backup->wakebackup(wakestream);
                 }
             else {
                 LOGGER("fastdata invalid lifecount=%d curval=%.1f\n",lifecount,curval/convfactordL);
@@ -475,7 +466,6 @@ static bool saveLibre3History(SensorGlucoseData *sens, const jbyte *history,cons
     const int mininterval= sens->getmininterval();
     int idpos=int(round(startlife/(double)mininterval));
     int lifecount=startlife;
-    sens->backhistory(idpos);
     int lastsave=0;
     LOGGER("saveLibre3History itemsnr=%d\n",itemsnr);
     for(int i=0;i<itemsnr;i++,idpos++,lifecount+=mininterval) {
@@ -497,7 +487,6 @@ static bool saveLibre3History(SensorGlucoseData *sens, const jbyte *history,cons
     sens->updateHistorylifecount(lastsave);
     if(++lastsave>sens->getScanendhistory())
         sens->setendhistory(lastsave);
-//    backup->wakebackup(wakescan);
     return true;
     }
 
@@ -549,7 +538,6 @@ extern "C" JNIEXPORT jboolean JNICALL fromjava(saveLingoHistory)(JNIEnv *env, jc
     int lifecount=start&0x7FFFu;
     const int interval=sens->getmininterval();
     int idpos=static_cast<int>(round(lifecount/static_cast<double>(interval)));
-    sens->backhistory(idpos);
     int lastsave=-1;
     for(int offset=2;offset<len;offset+=2,idpos++,lifecount+=interval) {
         const uint16_t raw=lingo_rd_u16(history+offset);
@@ -585,8 +573,6 @@ extern "C" JNIEXPORT jboolean JNICALL fromjava(saveLingoFastData)(JNIEnv *env, j
         const auto wastime=sens->lifeCount2time(lifecount);
         if(wastime>=1666476000 && !sens->hasStreamID(lifecount,wastime)) {
             sens->savepollallIDs<60>(wastime,lifecount,curval,0,NAN);
-            sens->backstream(lifecount);
-            if(lifecount>=(sens->pollcount()-2)) backup->wakebackup(wakestream);
             }
         }
     sens->fastupdatelifecount(lifecount);

@@ -22,7 +22,6 @@
 #include "SensorGlucoseData.hpp"
 #include "jnihistory.h"
 #include "nfcdata.hpp"
-#include "datbackup.hpp"
 extern bool saveSputnik_PG2(const jniHistory &hist,time_t nutime,int nuid,const nfcdata  *nfcptr, SensorGlucoseData &save) ;
 bool saveSputnik_PG2(const jniHistory &hist,time_t nutime,int nuid,const nfcdata  *nfcptr, SensorGlucoseData &save) { 
      jint len=hist.size();
@@ -85,8 +84,6 @@ bool saveSputnik_PG2(const jniHistory &hist,time_t nutime,int nuid,const nfcdata
 save.setendScanhistory(lastgood+1);
 if(save.getStreamendhistory()) {
     if(firstchanged!=-1) {
-        int maxint=backup->getupdatedata()->sendnr;
-        save.setstarthistback(maxint,firstchanged);
         const auto first=std::max((uint16_t)firstchanged,save.getinfo()->startedwithStreamhistory);
         if(save.getinfo()->libreviewnotsendHistory>first) {
             LOGGER("libreviewnotsendHistory=%d\n",first);

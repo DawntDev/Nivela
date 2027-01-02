@@ -29,7 +29,6 @@
 #include "logs.hpp"
 #include "streamdata.hpp"
 #include "SensorGlucoseData.hpp"
-#include "datbackup.hpp"
 #include "hexstr.hpp"
 #include "glucose.hpp"
 #include "../calibrate/calculate.hpp"
@@ -94,7 +93,6 @@ jlong mkres(SensorGlucoseData *sens,uint32_t timsec,uint32_t eventTime, int min,
                  if(sensor->finished) {
                         LOGGER("mkres %s finished was %d becomes 0\n", sens->showsensorname().data(),sensor->finished);
                         sensor->finished=0;
-                        backup->resensordata(sensorindex);
                         }
                  res=glucoseback(eventTime,mgdL,change,sens);
                  wakewithcurrent();
@@ -103,7 +101,6 @@ jlong mkres(SensorGlucoseData *sens,uint32_t timsec,uint32_t eventTime, int min,
                 sens->receivehistory=timsec;
                 res=1LL;
                 }
-             backup->wakebackup(wakestream);
              return res;
              }
      return 0LL;
@@ -282,7 +279,6 @@ extern "C" JNIEXPORT void JNICALL   fromjava(accuSetStartTime)(JNIEnv *env, jcla
           const int sensorindex=sens->sensorIndex;
            sensors->getsensor(sensorindex)->starttime=sens->getinfo()->starttime=newstarttime;
            sensors->setindices();
-           backup->resendResetDevices(&updateone::sendstream);
             }
     #ifndef NOLOG
     const time_t starttime=newstarttime;

@@ -108,8 +108,7 @@
  <string name="showzero">ゼロも表示</string>
  <string name="compositionof100gram">100gあたりの成分</string>
  <string name="config">設定</string>
- <string name="initwatchapp">ウォッチアプリを初期化</string>
- <string name="nowatchesfound">ウォッチが見つかりません</string>
+
  <string name="mealname">食事</string>
  <string name="deletequestion">削除しますか?</string>
  <string name="soundname">サウンド</string>
@@ -197,9 +196,7 @@
  <string name="changeinsulin">"インスリン種別を変更: "</string>
     <string name="type">"種別: "</string>
     <string name="dosesprior">以下の日時以降の投与量のみ追加:</string>
-    <string name="notsynced">未同期</string>
- <string name="lossdata">デフォルトに戻すとデータが失われる可能性があります。</string>
- <string name="defaults">デフォルト</string>
+
     <string name="librecurrent">即時</string>
     <string name="USE_ALARM">アラームをアラーム扱い</string>
     <string name="speed">速度</string>
@@ -241,7 +238,7 @@
     <string name="enable_bluetooth">Bluetoothを有効化</string>
  <string name="turn_on_location_permission">位置情報の権限をオンにしてください</string>
  <string name="bluetooth_is_turned_off">Bluetoothがオフです</string>
- <string name="nomirrorport">ポート番号はミラーポートと異なる必要があります</string>
+ 
  <string name="nohttpport">ポート番号はhttpポートと異なる必要があります</string>
 <string name="ready_in">" 準備完了まで "</string>
 <string name="ready_for_use">センサー使用可能</string>
@@ -266,7 +263,7 @@
    <string name="photomessage">Dexcom G7/ONE+またはSibionics GS1センサーのデータマトリクス、もしくはミラーのQRコードをスキャンしてください。</string>
    <string name="exchanges">データ交換</string>
    <string name="dexfuture">予測 (Dexcom)</string>
-   <string name="connected">接続済み!</string> 
+   
    <string name="useclose">閉じるボタン</string> 
    <string name="alarmclock">\u23F0</string> 
    <string name="filesize">ファイルサイズ</string> 
@@ -323,11 +320,7 @@
  <string name="newdata">"新しいデータ"</string>
 <string name="isconnected">接続済み</string> 
 <string name="isdisconnected">切断済み</string> 
-<string name="phone">スマートフォン</string>
- <string name="watch">ウォッチ</string>
-<string name="directsensor">直接接続センサー-</string>
-<string name="enternums">記録の入力先</string>
-<string name="connectionl">接続</string>
+
 <string name="disconnectsensor">バグ</string>
     <string name="divorcename">ペア解除</string>
     <string name="divorcemessage">このセンサーが他のスマートフォンやウォッチに接続できるようにしますか?</string>
@@ -337,9 +330,7 @@
     <string name="releasingsensor">センサーを解放中</string>
     <string name="timedout">タイムアウト</string>
     <string name="unpairing">"ペア解除中 "</string>
-    <string name="unpairingwatch">"ウォッチのペア解除中 "</string>
-    <string name="failed">失敗</string>
-    <string name="successful">成功</string>
+
     <string name="use">使用開始</string>
     <string name="connecttosensor">センサーに接続中…</string>
     <string name="clear">消去</string>

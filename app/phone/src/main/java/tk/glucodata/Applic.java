@@ -36,7 +36,6 @@ import static java.util.Locale.US;
 import static tk.glucodata.GlucoseCurve.STEPBACK;
 import static tk.glucodata.GlucoseCurve.smallfontsize;
 import static tk.glucodata.Log.doLog;
-import static tk.glucodata.MessageSender.initwearos;
 import static tk.glucodata.Natives.hasData;
 import static tk.glucodata.util.getlocale;
 
@@ -80,7 +79,6 @@ import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
 import tk.glucodata.nums.numio;
-//import static tk.glucodata.MessageSender.messagesender;
 
 public class Applic extends Application {
 static  boolean supportsRtl;
@@ -97,7 +95,6 @@ public static final  boolean horiScrollbar=true;
 //static final float mgdLmult= doLog?18.0182f:18.0f;
 //static final float mgdLmult= BuildConfig.DEBUG?18.0182f:18.0f;
 static final float mgdLmult=18.0f;
-//public static tk.glucodata.MessageSender messagesender=null;
    static boolean Nativesloaded=false;
 public static boolean hour24=true;
 static public final int TargetSDK=BuildConfig.targetSDK;
@@ -346,8 +343,7 @@ static String[] refreshBluetoothPermissions(Context context) {
             }
         // Preserve the old Android-12+ policy: the generic Bluetooth path was
         // considered usable only when all three Nearby Devices permissions were
-        // present. Individual BleMirror operations can still query their specific
-        // cached permission below.
+        // present.
         mayScan=scan&&advertise&&connect;
         }
     synchronized(Applic.class) {
@@ -426,7 +422,7 @@ static int bluePermission() {
     return 2;
     }
 public static void updateservice(Context context,boolean usebluetooth) {
-        if(isWearable||usebluetooth||Natives.backuphostNr( )>0) {
+        if(isWearable||usebluetooth) {
             if(keeprunning.start(context))
                 {if(doLog) {Log.i(LOG_ID,"updateservice: keeprunning started");};}
             else
@@ -439,9 +435,7 @@ public static void updateservice(Context context,boolean usebluetooth) {
 static void dontusebluetooth() {
     {if(doLog) {Log.i(LOG_ID,"dontusebluetooth()");};};
     SensorBluetooth.destructor();
-    if(!isWearable&&Natives.backuphostNr( )<=0) {
-        keeprunning.stop();
-        }
+    keeprunning.stop();
                //  act.setbluetoothmain( isChecked);
 //    Natives.setusebluetooth(false);
     }
@@ -477,7 +471,7 @@ static     void explicit(Context context) {
     }
 private boolean netstarted=false;
 void initbluetooth(boolean usebluetooth,Context context,boolean frommain) {
-    // Establish the permission snapshot before BleMirror.init()/SensorBluetooth
+    // Establish the permission snapshot before SensorBluetooth
     // can start Bluetooth work. Normally finepermission() already populated it,
     // so the first call is only a cached read. If Bluetooth is explicitly started
     // later in this process after having been off, refresh once at that boundary.
@@ -500,7 +494,7 @@ void initbluetooth(boolean usebluetooth,Context context,boolean frommain) {
         else {
             Log.i(LOG_ID,"can't askNotify, no MainActivity");
             }
-        if(isWearable||usebluetooth||Natives.backuphostNr( )>0) { //You can't use Wearable without net or bluetooth
+        if(isWearable||usebluetooth) { //You can't use Wearable without net or bluetooth
             if(keeprunning.start(context))
                 {if(doLog) {Log.i(LOG_ID,"keeprunning started");};}
             else
@@ -519,160 +513,19 @@ static boolean possiblybluetooth(Context context) {
     ((Applic)context.getApplicationContext()).initbluetooth(useblue,context,false);
     return useblue;
     }
-public static boolean hasip() {
-    try {
-        final var inter=java.net.NetworkInterface.getNetworkInterfaces();
-        while(inter!=null&&inter.hasMoreElements()) {
-            final var in=inter.nextElement();
-            final String name=in.getName();
-            final boolean p2p=name.startsWith("p2p");
-            if(!p2p&&(in.isVirtual()||!(name.startsWith("wlan")||name.startsWith("bt-pan"))))
-                continue;
-            for(final var addresses=in.getInetAddresses();addresses.hasMoreElements();) {
-                final String address=addresses.nextElement().getHostAddress();
-                if(address!=null&&(!p2p||address.startsWith("192.168.")))
-                    return true;
-                }
-            }
-        }
-    catch(Throwable e) {
-        Log.stack(LOG_ID,"hasip",e);
-        }
-    return false;
-    }
-//@RequiresApi(api = Build.VERSION_CODES.M)
-private static boolean hasonAvailable=false;
-/*
-public static void sendsettings() {
-      {if(doLog) {Log.i(LOG_ID,"sendsettings");};};
-         if(!MessageSender.cansend()) {
-                       {if(doLog) {Log.i(LOG_ID,"!cansend()");};};
-            return;
-            }
-        var sender=tk.glucodata.MessageSender.getMessageSender();
-        if(sender!=null) {
-            sender.sendsettings();
-            }
-        } */
-
-
-static private boolean MessageReceiverEnabled() {
-    if(!isWearable) {
-        try{
-        Application app= Applic.app;
-          PackageManager manage = app.getPackageManager();
-        ComponentName scan= new ComponentName(app, "tk.glucodata.MessageReceiver");
-        return manage.getComponentEnabledSetting(scan)!=COMPONENT_ENABLED_STATE_DISABLED;
-        }
-        catch (Throwable e) {
-
-            Log.stack(LOG_ID,e);
-        }
-        }
-    return false;
-    }
-static public boolean useWearos() {
-    if(isWearable)
-        return true;
-    else
-        return MessageReceiverEnabled();
-    }
 private void initializeNet() {
-      Natives.startthreads();
-      BleMirror.init(this);
-      if(doLog) {Log.i(LOG_ID,"after startthreads");};
-        if(isWearable) {
-            if(Natives.getWifi())
-                UseWifi.usewifi();
-            }
-        if(tk.glucodata.Applic.useWearos()) {
-            initwearos(this);
-            }
-        if (android.os.Build.VERSION.SDK_INT >=  android.os.Build.VERSION_CODES.LOLLIPOP) {
-            ConnectivityManager connectivityManager = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
-            connectivityManager.registerNetworkCallback((new NetworkRequest.Builder()).build(), new ConnectivityManager.NetworkCallback() {
+    Natives.startthreads();
+    // LibreView and Clarity upload again as soon as there is a network
+    final ConnectivityManager connectivityManager=(ConnectivityManager)getSystemService(Context.CONNECTIVITY_SERVICE);
+    connectivityManager.registerNetworkCallback(new NetworkRequest.Builder().build(),new ConnectivityManager.NetworkCallback() {
         @Override
         public void onAvailable(@NonNull Network network) {
-           hasonAvailable=true;
-           {if(doLog) {Log.i(LOG_ID, "network: onAvailable(" + network+")");};};
-           BleMirror.networkChanged();
-           if(useWearos()||hasip()) {
-             Natives.networkpresent();
-             MessageSender.reinit();
-            if(useWearos()) {
-               MessageSender.sendnetinfo();
-               Applic.scheduler.schedule(()-> { resetWearOS(); }, 20, TimeUnit.SECONDS);
-               }    
-              Applic.wakemirrors();
+            if(doLog) {Log.i(LOG_ID,"network: onAvailable("+network+")");};
+            Natives.networkpresent();
             }
-        }
-        @Override
-        public void onUnavailable () {
-            {if(doLog) {Log.i(LOG_ID,"network: onUnavailable()");};};
-            }
-        @Override
-        public void onLosing (Network network, int maxMsToLive) {
-            {if(doLog) {Log.i(LOG_ID,"network: OnLosing("+network+","+maxMsToLive+")");};};
-            }
-        @Override
-        public void onCapabilitiesChanged (Network network, NetworkCapabilities networkCapabilities) {
-            var down=networkCapabilities.getLinkDownstreamBandwidthKbps();
-            var up=networkCapabilities.getLinkUpstreamBandwidthKbps();
-            var wifi=networkCapabilities.hasTransport(TRANSPORT_WIFI);
-            var blue=networkCapabilities.hasTransport(TRANSPORT_BLUETOOTH);
-            boolean aware= false;
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-                aware = networkCapabilities.hasTransport(TRANSPORT_WIFI_AWARE);
-            }
-            {if(doLog) {Log.i(LOG_ID, "network: onCapabilitiesChanged(" + network+"downstream "+down+" Kbps up="+up+" Kbps "+(wifi?"":"no ")+" wifi, "+(blue?"":"no ")+" bluetooth, "+(aware?"":" no ")+"WIFI aware)");};};
-            }
-        @Override
-        public void onLinkPropertiesChanged (Network network, LinkProperties linkProperties) {
-            {if(doLog) {Log.i(LOG_ID, "network: onLinkPropertiesChanged("+network+", LinkProperties linkProperties) ");};};
-            // DHCP/address changes do not necessarily produce a new onAvailable().
-            // Refresh both authenticated BLE endpoint exchange and Wear /netinfo,
-            // otherwise peers can retain the previous private IP indefinitely.
-            BleMirror.networkChanged();
-            if(useWearos())
-                MessageSender.networkChanged();
-            }
-        @Override
-        public void onLost(Network network) {
-              {if(doLog) {Log.i(LOG_ID, "onLost(" + network+")");};};
-            BleMirror.networkChanged();
-            Natives.networkabsent();
-                 MessageSender.reinit();
-//           if(hasonAvailable) 
-               if(useWearos()) {
-                Applic.wakemirrors();
-                Applic.scheduler.schedule(()-> { resetWearOS(); }, 20, TimeUnit.SECONDS);
-            }
-        }
         });
-
-        if(hasip()) Natives.networkpresent();
-        }
-    else
-        Natives.networkpresent();
-
-      if(isWearable&&!(dataAtStart=hasData())) {
-          final ScheduledFuture<?>[] askstarthandle={null};
-            askstarthandle[0] = scheduler.scheduleWithFixedDelay(()->{
-             if(initStarted) {
-                 if(askstarthandle[0]!=null)
-                       askstarthandle[0].cancel(false);
-               return;
-               }
-             else
-                MessageSender.sendaskforstart();
-              }, 4, 30,TimeUnit.SECONDS);
-          }
-        else 
-           MessageSender.sendnetinfo();
     initdisplay();
-  }
-
-
+    }
 
 public static int initscreenwidth=-1;
 
@@ -719,15 +572,6 @@ void startstrictmode() {
         }
     }*/
 static boolean initproccalled=false;
-static boolean initStarted=false;
-/*
-public static void initwearos(Context app) {
-    {if(doLog) {Log.i(LOG_ID,"before new MessageSender");};};
-    messagesender=new MessageSender(app);
-    {if(doLog) {Log.i(LOG_ID,"before sendnetinfo");};};
-    MessageSender.sendnetinfo();
-    }*/
-static boolean dataAtStart=false;
 boolean initproc() {
     if(!initproccalled) {
         if(!numio.setlibrary(this))
@@ -857,28 +701,6 @@ static boolean bluetoothEnabled() {
     }
 static final boolean usewakelock=true;
 @Keep
-static void doglucose(String SerialNumber, int mgdl, float gl, float rate, int alarm, long timmsec,boolean wasblueoff,long sensorstartmsec, long sensorptr,int sensorgen) {
-   if(doLog) {Log.i(LOG_ID,"doglucose "+SerialNumber+" "+ mgdl+" "+ gl+" "+rate+" "+ alarm+" "+timmsec+" "+ wasblueoff+ " "+ sensorstartmsec +" sensorptr="+format("%x",sensorptr)+" "+ sensorgen);};
-
-    var wakelock=    usewakelock?(((PowerManager) app.getSystemService(POWER_SERVICE)).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Juggluco::Applic")):null;
-    if(wakelock!=null)
-        wakelock.acquire();
-    if(!wasblueoff) {
-        Applic.dontusebluetooth();
-        }
-    SuperGattCallback.dowithglucose( SerialNumber,  mgdl, gl,rate,  alarm,  timmsec,sensorstartmsec,Notify.glucosetimeout,sensorgen);
-    if(!isWearable) {
-            if(sensorptr!=0L) {
-                {if(doLog) {Log.i(LOG_ID,"sensorptr="+format("%x",sensorptr));};};
-                if(Build.VERSION.SDK_INT >= 28) {
-                    HealthConnection.Companion.writeAll(sensorptr,SerialNumber);
-                    }
-               }
-        }
-    if(wakelock!=null)
-        wakelock.release();
-    }
-@Keep
 static boolean updateDevices() { //Rename to reset
      if(Natives.getusebluetooth()) {
          final var blue=  tk.glucodata.SensorBluetooth.blueone;
@@ -920,21 +742,6 @@ static boolean updateDevices() { //Rename to reset
         MultiDex.install(this);
     } */
 
-public static void wakemirrors() {
-    {if(doLog) {Log.i(LOG_ID,"wakemirrors");};};
-    MessageSender.sendwake();
-    Natives.wakebackup();
-    }
-public static void switchSync() {
-    {if(doLog) {Log.i(LOG_ID,"switchSync");};};
-    MessageSender.sendwake();
-    Natives.switchSync( );
-    }
-@Keep 
-static public void resetWearOS() {
-    MessageSender.reinit();
-    wakemirrors();
-    }
 private static    void initdisplay() {
 if(isWearable) {
     Specific.setclose(!Natives.getdontuseclose());
@@ -1023,34 +830,6 @@ static public void startMain() {
       }
 
 
-static boolean sendbluetooth(String name,byte[] netinfo,boolean watchBluetooth) {
-        if(!isWearable) {
-            Log.i(LOG_ID,"switchbluetooth "+name+" watchBluetooth="+watchBluetooth);
-            if(netinfo!=null) {
-                var sender=tk.glucodata.MessageSender.getMessageSender();
-                if(sender!=null) {
-                    sender.sendBluetoothHandoff(name,netinfo,watchBluetooth);
-                    return true;
-                    }
-                }
-              }
-    return false;
-   }
-
-
-@Keep
-static boolean switchbluetooth(String name,byte[] netinfo,boolean watchBluetooth) {
-        if(!isWearable) {
-            Log.i(LOG_ID,"switchbluetooth "+name+" watchBluetooth="+watchBluetooth);
-            if(sendbluetooth(name,netinfo,watchBluetooth)) {
-                    var main=MainActivity.thisone;
-                    boolean here= !watchBluetooth;
-                    Applic.setbluetooth(main==null?Applic.app:main,here);
-                    return true;
-                    }
-              }
-    return false;
-   }
 
 
 

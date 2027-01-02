@@ -110,8 +110,6 @@ extern "C" JNIEXPORT jboolean JNICALL   fromjava(GlucoseMeterSave)(JNIEnv *env, 
                 uint32_t now=time(nullptr);
                 if(abs((int)(now-timcorrected))<60)  {
                     addCalibration( timcorrected,bloodvar,num,numda);
-                    if(backup)
-                        backup->wakebackup(wakenums);
                     setnumchanged(now);
                     ret=true;
                     }
@@ -225,8 +223,6 @@ extern "C" JNIEXPORT jboolean JNICALL   fromjava(recordCharacteristicChanged)(JN
         case 1: {
             LOGAR("Meter recordCharacteristicChanged received data"); 
             calibrateLast();
-            if(backup)
-                 backup->wakebackup(wakenums);
             return true;
             }
         case 6: {

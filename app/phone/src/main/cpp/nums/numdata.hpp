@@ -37,13 +37,9 @@
  #include <assert.h>
 #include  <mutex>
 #include "settings/settings.hpp"
-#include "net/backup.hpp"
-#include "datbackup.hpp"
 #include "meal/Meal.hpp"
 #include "num.h"
 #include "mirrorrepair.hpp"
-#include "mirrordatabase.hpp"
-#include "net/mirrorvalidate.hpp"
 #include "activity/global.hpp"
 #include "activity/amount_binding.hpp"
 //extern void wakeaftermin(const int waitmin) ;
@@ -52,7 +48,6 @@
 #define LOGGERTAG(...) LOGGER("nums: " __VA_ARGS__)
 #define LOGARTAG(...) LOGAR("nums: " __VA_ARGS__)
 extern Meal *meals;
-extern Backup *backup;
 void    setnumchanged();
 class Numdata;
 extern void removeCalibration(const Num *num);
@@ -338,7 +333,6 @@ void updated(int pos) {
     }
 void updated(int start,int end) {
     updated(end);
-    updatepos(start,end);
     }
 int getfirstpos() const { /*File functions: from which position in file starting at 256, is data present  each element is 16 bytes long*/
     const char *raw=reinterpret_cast<const char *>(nums.data());
@@ -590,22 +584,6 @@ struct Num {
 
 //Libreids libreids;
 
-bool receivelastpos(int base,int lastpos)  {
-    std::lock_guard<std::mutex> lock(nummutex);
-    if(!mirrornums::source(base,getindex())||!mappingsAvailable())return false;
-    const bool repairing=mirrorRepairPending();
-    const auto oldlastpos=getlastpos();
-    const auto first=getfirstpos();
-    if((repairing&&lastpos!=first)||lastpos<first||
-       lastpos>std::max(oldlastpos,first)||size_t(oldlastpos)>capacity())return false;
-    setlastpos(lastpos);
-    if(repairing)setlastpolledpos(lastpos);
-    if(lastpos<oldlastpos) {
-        setchangetimes(lastpos,oldlastpos);
-        }
-    finishMirrorRepair(lastpos);
-    return true;
-    }
 
 void setonlychangetimes(int ind,int nr,const Num*data) { 
     const int end=ind+nr;
@@ -664,7 +642,6 @@ Num * numsaveonly( const uint32_t time, const float32_t value, const uint32_t ty
     setlastchange(num);
     const auto lastnum=getlastpos();
     nightBack(ind);
-    updateposnowake(ind,lastnum);
     addlibrechange(ind);
     LOGGERTAG("numsaveonly pos=%d newlastnum=%d numsave %f %s mealptrin=%d\n",ind,lastnum,value,settings->getlabel(type).data(),mealptrin);
     return num;
@@ -673,8 +650,6 @@ Num * numsaveonly( const uint32_t time, const float32_t value, const uint32_t ty
 void numsave( const uint32_t time, const float32_t value, const uint32_t type,const uint32_t mealptrin) {
     if(Num *num=numsaveonly(time,  value,  type, mealptrin)) {
         addCalibration( time, type,num,this);
-        if(backup)
-            backup->wakebackup(wakenums);
         setnumchanged();
         }
      }
@@ -708,7 +683,6 @@ void numsavepos(int pos, uint32_t time, float32_t value, uint32_t type,uint32_t 
             }
         receivedbackup()=false;
         nightBack(pos);
-        updatepos(pos,getlastpos()); //ADDED
         setchangetimes(pos,pos+1);
         changeCalibration(oldtime, oldexclude,time, type,&num,this);
         }
@@ -757,7 +731,6 @@ void numremove(int pos,bool removeActivity=true) {
     else
         num.time=at(pos+1).time;
     nightBack(pos);
-    updatepos(pos,pos+1);
     setchangetimes(pos,pos+1);
     setnumchanged();
     }
@@ -812,7 +785,6 @@ int numremove(Num *num) {
            setchangetimes(pos,pos+1);
            }
     nightBack(pos);
-    updatepos(pos,getlastpos());
     setnumchanged();
     return pos;
     }
@@ -1066,7 +1038,6 @@ void numchange(const Num *hit, uint32_t time, float32_t value, uint32_t type,uin
         LOGGERTAG("%d older than getlibreSolid()=%d\n",newpos, getlibreSolid());
         }
     nightBack(pos);
-    updatepos(pos,lastupdate);
     setnumchanged();
     changeCalibration(oldtime,oldexclude, time, type,num,this);
     }
@@ -1161,81 +1132,12 @@ void updatesizeon() {
     
 void updatesize() {
 //    updatesizeon();
-//    backup->wakebackup(wakenums);
     }
 private:
-#ifdef LOCKNUM
-std::mutex nummutexupdate;
-#define NUMLOCKGUARD     std::lock_guard<std::mutex> lock(nummutexupdate);
-#else
-#define NUMLOCKGUARD
-#endif
 
 
-bool updatebusy[maxsendtohost]{};
-void updateposnowake(int pos,int end) {
-     NUMLOCKGUARD
-    int ind=getindex();
-    const int hnr=backup->getsendhostnr();
-    LOGGERTAG("updateposnowake pos=%d dbase index=%d sendhostnr=%d\n",pos, ind,hnr);
-    for(int hostindex=0;hostindex<hnr;hostindex++) {
-        updatebusy[hostindex]=true;
-        struct changednums *nu=backup->getnums(hostindex,ind); 
-        int st=nu->changed[0].start;
-        LOGGERTAG("hostindex=%d st=%d nu->len=%d\n",hostindex,st,nu->len);
-        if(pos<st) {
-            if(pos==(st-1)) {
-                nu->changed[0].start=pos;    
-                LOGGERTAG("under start=%d\n",pos);
-                }
-            else {
-                if(nu->len<maxchanged) {
-                    LOGGERTAG("changed[%d] %d %d\n",nu->len,pos,end);
-                    for(int i=1;i<nu->len;i++) {
-                        auto start=nu->changed[i].start;
-                        auto end2=nu->changed[i].end;
-                        if(start>=pos&&start<=end) {
-                            nu->changed[i].start=pos;
-                            nu->changed[i].end=std::max(end2,end);
-                            continue;
-                             }
-                        else {
-                            if(pos>=start&&pos<=end2) {
-                               nu->changed[i].end=std::max(end2,end);
-                               continue;
-                               }
-                            }
-                        }
-                    nu->changed[nu->len++]={pos,end};
-                    continue;
-                     } 
-                int mini=nu->changed[0].start;
-                for(int i=1;i<maxchanged;i++) {
-                    if(nu->changed[i].start<mini)
-                        mini=nu->changed[i].start;
-                    }
-                nu->changed[0].start=std::min(mini,pos);
-                nu->len=1;
-                LOGGERTAG("toomuch start=%d\n",mini);
-                }
-            }
-
-        }
-    LOGARTAG("end updateposnowake"); 
-    }
-void updatepos(int pos,int end) {
-    if(backup) {
-        updateposnowake(pos,end);
-        backup->wakebackup(wakenums);
-
-    //wakeuploader();
-    //wakeaftermin(1);
-
-        }
-    }
 
 
-#include "net/passhost.hpp"
 //bool update(int sock,int &len, struct numspan *ch) 
 static constexpr int sizeslen=onechange+4-lastpolledpos;
 static_assert(sizeslen==36);
@@ -1268,302 +1170,15 @@ struct ardeleter { // deleter
     }
 };
 
-static bool    sendlastpos(crypt_t*pass,Connect *connect,uint16_t dbase,uint32_t lastpo) {
-    LOGGERTAG("sendlastpos %hd %u\n",dbase,lastpo);
-    lastpos_t data{snumnr,dbase,lastpo}; 
-    return connect->sendcommand(pass,reinterpret_cast<uint8_t*>(&data),sizeof(data));
-    }
 
 //std::unique_ptr<char[]> newnumsfile;
 //static void renamefromident(std::string_view base,identtype ident) 
-bool numbackupinit(const numinit *nums) {
-    LOGARTAG("numbackupinit");
-    std::lock_guard<std::mutex> lock(nummutex);
-    if(!mirrornums::source(bool(nums->ident),getindex())||
-       !mappingsAvailable()||nums->first>capacity())return false;
-    const identtype  newident=nums->ident;
-    if(ident!=newident) {
-        extern pathconcat numbasedir;
-        pathconcat base(numbasedir,"watch");
-        if(!writeident(base,newident)) //TODO needed?
-            return false;
-        }
-    const uint32_t sendfirst=nums->first;
-    setfirstpos(sendfirst);
-    // An interrupted initialization must still leave an empty, valid range.
-    if(sendfirst>getlastpos()) {
-        setlastpos(sendfirst);
-        setlastpolledpos(sendfirst);
-    }
-    /*(
-    int endpos=getlastpos();
-    int begpos=getfirstpos();    
-    if(endpos>begpos) {
-        const uint32_t tim=at(endpos-1).time;
-        for(int pos=endpos;pos<sendfirst;pos++)  {
-            at(pos).type=removedtype;
-            at(pos).time=tim;
-            }
-        if(sendfirst<begpos)
-            setfirstpos(sendfirst);
-        else
-            setfirstpos(begpos);
-        }
-    else {
-        setfirstpos(sendfirst);
-        }
-        */
-    return true;
-    }
 
-bool sendbackupinit(crypt_t*pass,Connect *connect,struct changednums *nuall) {
-
- {     NUMLOCKGUARD
-    LOGARTAG("sendbackupinit start NUMLOCKGUARD");
-
-    struct changednums *nu=nuall+getindex();    
-    struct numspan *ch=nu->changed;
-    auto firstpos=getfirstpos();
-    ch[0].start=nu->lastlastpos=firstpos;
-    nu->len=1;
-    LOGGERTAG("end NUMLOCKGUARD lastlastpos=%d\n",firstpos);
-    }
-
-    numinit gegs{.first=static_cast<uint32_t>(getfirstpos()),.ident=ident};
-     if(!connect->sendcommand(pass, reinterpret_cast<uint8_t*>(&gegs),sizeof(gegs))) {
-        LOGARTAG("sendbackupinit failure");
-        return false;
-        }
-    LOGARTAG("sendbackupinit success");
-//    nuall->init=false;
-    return true;
-    }
-bool backupsendinit(crypt_t*pass,Connect *connect,struct changednums *nuall,uint32_t starttime) {
-    const int index=getindex();
-    LOGGERTAG("NUM%d: backupsendinit %u\n",index,starttime);
-
-    if(starttime&&(getfirstpos()!=getlastpos()))  {
-        asklastnum ask{.dbase=(bool)ident};
-         if(!connect->s_noacksendcommand(pass,reinterpret_cast<uint8_t*>(&ask),sizeof(ask))) {
-             LOGARTAG("NUM: noacksendcommand asklastnum failed");
-            return false;
-            }
-        auto ret=connect->receivedata_s( pass,sizeof(int));
-        int *posptr=reinterpret_cast<int*>(ret.get());
-        if(!posptr) {
-            LOGARTAG("NUM: receivedata==null");
-            return false;
-            }
-        int pos=*posptr;
-       LOGGERTAG("NUM: get pos=%d\n",pos);
-        if(pos<=getfirstpos())
-            goto STARTOVER;
-        if(pos>getlastpos()) {
-            pos=getlastpos();
-            }
-        const Num &num=at(pos-1);
-        if(num.time>starttime) {
-            pos=firstnotless(starttime)-startdata();
-            LOGGERTAG("NUM: startime pos=%d\n",pos);
-            }
-         { 
-        NUMLOCKGUARD
-        struct changednums *nu=nuall+index;    
-        struct numspan *ch=nu->changed;
-        ch[0].start=nu->lastlastpos=pos;
-        nu->len=1;
-        nu->lastmeal=findEarlymeal(pos);
-        meals->datameal()->gotlastmeal=UINT32_MAX; //?
-        }
-        LOGGER("end backupsendinit dindex=%d lastlastpos=%d\n",index,pos);
-        return true;
-        }
-    STARTOVER:
-    LOGARTAG("NUM: zero start");
-    return sendbackupinit(pass,connect,nuall);
-    }
 private:
-uint32_t findEarlymeal(int pos) const {
-    const uint32_t mealindex=meals->datameal()->mealindex;
-    const int mealvar=settings->data()->mealvar;
-    for(int it=pos;it>=0;--it) {
-        const Num &num=at(it);
-        if(num.mealptr&&num.type==mealvar&&num.mealptr<mealindex) {
-            LOGGER("findEarlymeal(%d)=%d\n",pos,num.mealptr);
-            return num.mealptr+1;
-            }
-        }
-    LOGGER("findEarlymeal(%d)=0\n",pos);
-    return 0;
-    }
 public:
 static inline constexpr const int intinnum=(sizeof(Num)/sizeof(uint32_t));
-int update(crypt_t*pass,Connect *connect,struct changednums *nuall,int ind) {
-// A receiver may have repaired/reinstalled its mirror while our persisted
-// outgoing cursor still points past its data. Reconcile before every update;
-// this also recovers from interrupted transfers without manual Reinit.
-    if(mirrorRepairPending())return 2; // Never echo an incomplete repair to its source.
-    asklastnum query{.dbase=static_cast<uint16_t>(bool(ident))};
-    if(!connect->s_noacksendcommand(pass,reinterpret_cast<const uint8_t*>(&query),sizeof(query)))return 0;
-    auto reply=connect->receivedata_s(pass,sizeof(int));
-    if(!reply)return 0;
-    int remote;memcpy(&remote,reply.get(),sizeof(remote));
-    if(remote<0)return 0;
-    if(remote<=getfirstpos()&&!sendbackupinit(pass,connect,nuall))return 0;
-//     NUMLOCKGUARD
-    nummutexupdate.lock();
-    updatebusy[ind]=false; //Otherwise it has lock in network operation and which can lead to an ANR kill off app.
-    const int  dbindex=getindex();
-    struct changednums *nu=nuall+dbindex;    
-    LOGGER("numdata: update ind=%d dbindex=%d nu->len=%d\n",ind,dbindex,nu->len);
-    struct numspan *ch=nu->changed;
-    if(remote<nu->lastlastpos) {
-        nu->len=1;ch[0].start=getfirstpos();ch[0].end=0;
-        nu->lastlastpos=getfirstpos();
-    }
-    int endpos=getlastpos();
-
-    uint16_t dbase=(bool)ident;
-
-    int offoutnr=0;
-    int totlen=0;
-    for(int i=nu->len-1;i>=0;i--) {
-        LOGGERTAG("update changed[%d] start=%d end=%d\n",i,ch[i].start,ch[i].end);
-        int chend=ch[i].end==0?endpos:ch[i].end;
-        if(ch[i].start<chend) {    
-            int len=sizeof(Num)*(chend-ch[i].start);
-            totlen+=(len+8);
-            offoutnr++;
-            }
-        }
-    int ret;
-    if(!offoutnr) {
-        nummutexupdate.unlock();
-        if(nu->lastlastpos==endpos) {
-            LOGGERTAG("ind=%d dbase=%d lastlastpos==endpos %d\n",ind,dbase,endpos);
-            ret=2;
-            if(remote<=getfirstpos()&&endpos==getfirstpos()) {
-                if(!sendlastpos(pass,connect,dbase,endpos))return 0;
-                ret=1;
-            }
-            }
-        else {
-            LOGGERTAG("ind=%d dbase=%d lastlastpos (%d) !=endpos (%d)\n",ind,dbase,nu->lastlastpos,endpos);
-            if(!sendlastpos(pass,connect,dbase,endpos))  {
-                return 0;
-                }
-            ret=1;
-            }
-        }
-    else {
-        totlen+=sizeof(numsend);
-        std::unique_ptr<uint8_t[],ardeleter<alignof(numsend),uint8_t>> destructptr(new(std::align_val_t(alignof(numsend))) uint8_t[totlen],ardeleter<alignof(numsend),uint8_t>());
-        numsend *uitnums= reinterpret_cast<numsend *>(destructptr.get());
-        uitnums->type=snums;
-        uitnums->dbase=dbase;
-        uitnums->nr=offoutnr;
-        uitnums->totlen=totlen;
-        uitnums->last=endpos;
-        LOGGERTAG("update numsend dbase=%d nr=%d totlen=%d last=%d\n",dbase,offoutnr,totlen,endpos);
-        uint32_t *numsar=uitnums->nums;
-        const Num *start=startdata();
-        for(int i=nu->len-1;i>=0;i--) {
-            const int chend=ch[i].end==0?endpos:ch[i].end;
-            const int chstart=ch[i].start;
-            if(chstart<chend) {    
-                *numsar++=chstart;
-                const int nr=chend-chstart;
-                LOGGERTAG("NUM SN%d: %d (%d)\n",dbase,chstart,nr);
-                *numsar++=nr;
-                const int datlen=nr*sizeof(Num);
-
-                memcpy(numsar,start+chstart,datlen);
-
-                numsar+=nr*intinnum;
-                }
-            }
-        nummutexupdate.unlock();
-         if(!connect->sendcommand(pass, destructptr.get(),totlen)) {
-            LOGGERTAG("update sendcommand failed dbase=%d totlen=%d\n",dbase,totlen);
-             return 0;
-             }
-        ret=1;
-
-        }
-
-      {NUMLOCKGUARD
-        if(updatebusy[ind]) {
-            LOGARTAG("updatebusy");
-            return 2;
-            }
-        LOGGER("numdata::update %p ind=%d dbase=%d ch[0].end=%d lastlastpos=%d\n",nu, ind,dbase,ch[0].end,endpos);
-        nu->lastlastpos=endpos;
-        ch[0].start=endpos;
-        ch[0].end=0;
-        nu->len=1;
-        LOGGER("end numdata::update dbase=%d\n",dbase);
-    }
-    return ret;
-    }
     
 //    int minpos=INT_MAX; if(off<minpos) minpos=off;
-void resendtowatch() {
-    receivedbackup()=true;
-    setlastpolledpos(getlastpos());
-    getchangedpos()=0;
-    }
-bool backupnums(const struct numsend* innums) {
-    std::lock_guard<std::mutex> lock(nummutex);
-    if(!mirrornums::source(innums->dbase,getindex())||
-       !mappingsAvailable()||getlastpos()<0||size_t(getlastpos())>capacity()||
-       getfirstpos()<0||size_t(getfirstpos())>capacity()||
-       !mirrorvalidate::numbers(*innums,innums->totlen,capacity(),getfirstpos(),
-           mirrorRepairPending()?uint32_t(getfirstpos()):uint32_t(getlastpos()))) {
-        LOGGERTAG("backupnums rejected invalid positions or spans\n");
-        return false;
-    }
-    const int nr=innums->nr;
-    const uint32_t *numsar=innums->nums;
-    Num *start=startdata();
-
-    LOGGERTAG("backupnums numsend dbase=%d nr=%d totlen=%d last=%d\n", innums->dbase,
-        nr,
-        innums->totlen,
-        innums->last);
-    for(int i=0;i<nr;i++) {
-        uint32_t off=*numsar++;
-        uint32_t nr=*numsar++;
-        LOGGERTAG("NUM RN%d: off=%d %d items\n",(bool)ident,off,nr);
-        const Num *data=reinterpret_cast<const Num *>(numsar);
-        setonlychangetimes(off, nr,data);
-        addmorelibrenumschanged(off,nr,data);
-
-        const int datlen=nr*sizeof(Num);
-        memcpy(start+off,data,datlen);
-        numsar+=nr*intinnum;
-        uint32_t eind=off+nr;
-        //if(off<getchangedpos()) getchangedpos()=off;
-                setlastchange(off);
-        nightBack(off);
-        updateposnowake(off,eind);
-        receivedbackup()=true;
-        }
-    auto newlastpos=innums->last;
-    auto oldlastpos=getlastpos();
-    if(newlastpos<oldlastpos) {
-        setchangetimes(newlastpos,getlastpos());
-        }
-    librechangelastpos(newlastpos);
-    setlastpos(newlastpos);
-    setlastpolledpos(newlastpos);
-    finishMirrorRepair(newlastpos);
-    
-    if(backup)
-        backup->wakebackup(wakenums);
-    //wakeuploader();
-    //wakeaftermin(1);
-    return true;
-    }
 
 //TODO send ident and send magic
 //update sizes? startpos?

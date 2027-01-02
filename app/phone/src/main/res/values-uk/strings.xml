@@ -104,8 +104,7 @@
     <string name="showzero">Показати нуль</string>
     <string name="compositionof100gram">Склад 100 гр</string>
     <string name="config">Конфігурація</string>
-    <string name="initwatchapp">Запустити додаток для годинника</string>
-    <string name="nowatchesfound">Годинників не знайдено</string>
+
     <string name="mealname">Їжа</string>
     <string name="deletequestion">Видалити?</string>
     <string name="soundname">Звук</string>
@@ -189,9 +188,7 @@
     <string name="changeinsulin">"Змінити тип інсуліну на "</string>
     <string name="type">"Тип: "</string>
     <string name="dosesprior">Додайте лише дози після:</string>
-    <string name="notsynced">Не синхронізовано</string>
-    <string name="lossdata">Встановлення значень за замовчуванням може призвести до втрати даних.</string>
-    <string name="defaults">За замовчуванням</string>
+
     <string name="librecurrent">негайно</string>
     <string name="speed">Швидкість</string>
     <string name="pitch">Висота</string>
@@ -232,7 +229,7 @@
     <string name="enable_bluetooth">Увімкніть Bluetooth</string>
     <string name="turn_on_location_permission">Увімкніть дозвіл на місцезнаходження</string>
     <string name="bluetooth_is_turned_off">Bluetooth вимкнено</string>
-    <string name="nomirrorport">Номер порту має відрізнятися від дзеркального порту</string>
+    
     <string name="nohttpport">Номер порту має відрізнятися від порту http</string>
     <string name="ready_in">" готовий в "</string>
     <string name="ready_for_use">Датчик готовий до використання</string>
@@ -255,7 +252,7 @@
     <string name="photomessage">Відскануйте матричний код датчика Dexcom G7/ONE+ або Sibionics GS1 чи QR-код дзеркала.</string>
     <string name="exchanges">Обмін даними</string>
     <string name="dexfuture">Прогноз (Dexcom)</string>
-    <string name="connected">З’єднано!</string>
+    
     <string name="useclose">Кнопка «Закрити»</string>
     <string name="alarmclock">\u23F0</string>
     <string name="filesize">Розмір файлу</string>
@@ -309,11 +306,7 @@
     <string name="newdata">"Нові дані"</string>
     <string name="isconnected">З’єднано</string>
     <string name="isdisconnected">Від’єднано</string>
-    <string name="phone">телефону</string>
-    <string name="watch">годинника</string>
-    <string name="directsensor">Пряме підкл. датчика до</string>
-    <string name="enternums">Вводити значення на</string>
-    <string name="connectionl"></string>
+
     <string name="disconnectsensor">Помилка</string>
     <string name="divorcename">Роз’єднати</string>
     <string name="divorcemessage">Дозволити датчику з’єднатися з іншим телефоном або годинником замість цього пристрою?</string>
@@ -323,9 +316,7 @@
     <string name="releasingsensor">Вивільнення датчика</string>
     <string name="timedout">Час вичерпано</string>
     <string name="unpairing">"Роз’єднання "</string>
-    <string name="unpairingwatch">"Роз’єднання годинника "</string>
-    <string name="failed">неуспішно</string>
-    <string name="successful">успішно</string>
+
     <string name="use">Активувати</string>
     <string name="connecttosensor">З’єднання з датчиком…</string>
     <string name="clear">Очистити</string>

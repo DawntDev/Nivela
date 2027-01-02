@@ -141,11 +141,10 @@ JavaVM *vmptr;
 static jmethodID summaryready=nullptr;
 
 static jmethodID showsensorinfo=nullptr;
-jmethodID jdoglucose=nullptr, jupdateDevices=nullptr, jbluetoothEnabled=nullptr,jspeak=nullptr, jresetWearOS=nullptr, jbluePermission=nullptr;
+jmethodID jupdateDevices=nullptr, jbluetoothEnabled=nullptr,jspeak=nullptr, jbluePermission=nullptr;
 //jmethodID jchangedProfile;
 jclass JNIApplic,JNIString;
 #ifndef WEAROS
-jmethodID jswitchbluetooth=nullptr;
 #endif
 #ifdef WEAROS
 jmethodID jsetinittext=nullptr;
@@ -153,7 +152,6 @@ jmethodID jrminitlayout=nullptr;
 #endif
 extern void initlibreviewjni(JNIEnv *env);
 
-extern bool jinitmessages(JNIEnv* env);
 #ifndef NOLOG
 #include <sys/resource.h>
 void showonelimit(const char *name, int resource) {
@@ -225,9 +223,6 @@ const static jclass cl=env->FindClass("tk/glucodata/Applic");
 if(cl) {
  JNIApplic = (jclass)env->NewGlobalRef(cl);
  env->DeleteLocalRef(cl);
- if(!(jdoglucose=env->GetStaticMethodID(JNIApplic,"doglucose","(Ljava/lang/String;IFFIJZJJI)V"))) {
- LOGAR(R"(GetStaticMethodID(JNIApplic,"doglucose","(Ljava/lang/String;IFFIJZJJI)V"))) failed)" "");
- }
  if(!(jupdateDevices=env->GetStaticMethodID(JNIApplic,"updateDevices","()Z"))) {
  LOGAR(R"(jupdateDevices=env->GetStaticMethodID(JNIApplic,"updateDevices","()Z") failed)" "");
  }
@@ -236,9 +231,6 @@ if(cl) {
  }
  if(!(jspeak=env->GetStaticMethodID(JNIApplic,"speak","(Ljava/lang/String;)V"))) {
  LOGAR(R"(jspeak=env->GetStaticMethodID(JNIApplic,"speak","(Ljava/lang/String;)V") failed)" "");
- }
- if(!(jresetWearOS=env->GetStaticMethodID(JNIApplic,"resetWearOS","()V"))) {
- LOGAR(R"(jresetWearOS=env->GetStaticMethodID(JNIApplic,"resetWearOS","()V") failed)" "");
  }
  /*  if(!(jchangedProfile=env->GetStaticMethodID(JNIApplic,"changedProfile","()V"))) {
  LOGAR(R"(jchangedProfile=env->GetStaticMethodID(JNIApplic,"changedProfile","()V") failed)" "");
@@ -249,10 +241,6 @@ if(cl) {
  }
  if(!(jrminitlayout=env->GetStaticMethodID(JNIApplic,"rminitlayout","()V"))) {
  LOGAR(R"%(jrminitlayout=env->GetStaticMethodID(JNIApplic,"rminitlayout","()V)" failed)%" );
- }
-#else
- if(!(jswitchbluetooth=env->GetStaticMethodID(JNIApplic,"switchbluetooth","(Ljava/lang/String;[BZ)Z"))) {
- LOGAR(R"(jswitchbluetooth=env->GetStaticMethodID(JNIApplic,"switchbluetooth","(Ljava/lang/String;[BZ)Z") failed)" "");
  }
 #endif
  if(!(jbluePermission=env->GetStaticMethodID(JNIApplic,"bluePermission","()I"))) {
@@ -291,7 +279,6 @@ initlibreviewjni(env);
 
 
 #ifdef WEAROS_MESSAGES
-jinitmessages(env) ;
 #endif
 
  LOGAR("end JNI_OnLoad");
@@ -325,12 +312,6 @@ bool bluetoothEnabled() {
 int bluePermission() {
  return   getenv()->CallStaticIntMethod(JNIApplic,jbluePermission);
  }
-void telldoglucose(const char *name,int32_t mgdl,float glu,float rate,int alarm,int64_t mmsec,bool wasnoblue,int64_t startmsec,intptr_t sensorptr,int sensorgen) {
- LOGGER("telldoglucose sensorptr=%p sensorgen=%d\n",sensorptr,sensorgen);
- jstring sname= getenv()->NewStringUTF(name);
- getenv()->CallStaticVoidMethod(JNIApplic,jdoglucose,sname,mgdl,glu,rate,alarm,mmsec,wasnoblue,startmsec,(jlong) sensorptr,sensorgen);
- getenv()->DeleteLocalRef(sname);
- }
 
 extern bool javaUpdateDevices();
 bool javaUpdateDevices() {
@@ -348,13 +329,6 @@ bool updateDevices() {
  LOGAR("after deletelast()");
  return  javaUpdateDevices();
  } */
-void resetWearOS() {
- if(!jresetWearOS)  {
- LOGAR("jresetWearOS==null");
- }
- else
- getenv()->CallStaticVoidMethod(JNIApplic,jresetWearOS);
- }
  /*
 void changedProfile() {
  if(!jchangedProfile)  {

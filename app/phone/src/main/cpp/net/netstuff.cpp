@@ -35,6 +35,7 @@
 #include <net/if.h>
 #include <dlfcn.h>
 #include <linux/if.h>
+#include <netinet/tcp.h>
 #include <new>
 
 #define lerrortag(...) lerror("netstuff: " __VA_ARGS__)
@@ -43,6 +44,66 @@
 #define LOGSTRINGTAG(...) LOGSTRING("netstuff: " __VA_ARGS__)
 #define flerrortag(...) flerror("netstuff: " __VA_ARGS__)
 
+
+bool sameaddress(const  struct sockaddr *addr, const struct sockaddr_in6  *known) {
+    switch(addr->sa_family) {
+        case AF_INET: {
+            uint32_t ip4= (((const struct sockaddr_in*)addr)->sin_addr).s_addr;
+#ifdef __ANDROID__
+            if(ip4==known->sin6_addr.in6_u.u6_addr32[3]&&!memcmp(known->sin6_addr.in6_u.u6_addr8,zeros,10))
+#else
+            if(ip4==known->sin6_addr.__in6_u.__u6_addr32[3]&&!memcmp(known->sin6_addr.__in6_u.__u6_addr8,zeros,10))
+#endif
+                return true;
+            };
+    case AF_INET6: {
+         const struct sockaddr_in6 *ina6=(const struct sockaddr_in6*)addr;
+         const struct in6_addr  *addr6=&ina6->sin6_addr;
+//        if(!memcmp(known->__in6_u.__u6_addr8,zeros,10)) {
+        if(!memcmp(known,zeros,10)) {
+#ifdef __ANDROID__
+            return addr6->in6_u.u6_addr32[3]==known->sin6_addr.in6_u.u6_addr32[3];
+#else
+            return addr6->__in6_u.__u6_addr32[3]==known->sin6_addr.__in6_u.__u6_addr32[3];
+#endif
+            }
+
+        return known->sin6_scope_id==ina6->sin6_scope_id&&!memcmp(&known->sin6_addr,addr6,16);
+        }
+//        return !memcmp(known->__in6_u.__u6_addr8,addr6,16);
+        default: return false;
+        }
+    }
+
+void receivetimeout(int sock,int secs) {
+   LOGGERTAG("receivetimeout(%d,%d)\n",sock,secs);
+   struct timeval tv;
+   tv.tv_usec = 0;
+   tv.tv_sec = secs;
+   setsockopt(sock, SOL_SOCKET, SO_RCVTIMEO, (const char*)&tv, sizeof tv);
+   }
+void sendtimeout(int sock,int secs) {
+   LOGGERTAG("sendtimeout(%d,%d)\n",sock,secs);
+   struct timeval tv;
+   tv.tv_usec = 0;
+   tv.tv_sec = secs;
+   setsockopt(sock, SOL_SOCKET, SO_SNDTIMEO , (const char*)&tv, sizeof tv);
+
+ const int  user_timeout = 94000;
+  if (setsockopt(sock, IPPROTO_TCP, TCP_USER_TIMEOUT, &user_timeout, sizeof(user_timeout))) {
+      flerror("setsockopt(%d,TCP_USER_TIMEOUT, ) failed",sock);
+  }
+  int retalive=-7;
+  socklen_t retlen=sizeof(retalive);   
+  if(getsockopt(sock, IPPROTO_TCP, TCP_USER_TIMEOUT, &retalive, &retlen)) {
+   flerror("getsockopt(%d,TCP_USER_TIMEOUT, ) failed",sock);
+      }
+ else {
+     LOGGER("USER_TIMEOUT=%d\n",retalive);
+     }
+
+
+   }
 
 bool  getaddr(const struct sockaddr *sa, struct sockaddr_in6  *uit) {
 	switch(sa->sa_family) {

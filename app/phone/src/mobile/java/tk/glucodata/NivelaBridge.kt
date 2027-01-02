@@ -228,7 +228,6 @@ object NivelaBridge {
         }
         android.util.Log.i("Nivela", "pairBleSensor: name=$name addr=$address blueone=${SensorBluetooth.blueone != null} useBt=${Natives.getusebluetooth()} mayScan=${Applic.mayscan()}")
         SuperGattCallback.glucosealarms?.setLossAlarm()
-        Applic.wakemirrors()
         return name
     }
 

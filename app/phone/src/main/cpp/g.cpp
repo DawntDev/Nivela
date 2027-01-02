@@ -1,4 +1,5 @@
 #include "net/clarity/clarity.hpp"
+#include <setjmp.h>
 
 #define setthreadname(buf) prctl(PR_SET_NAME, buf, 0, 0, 0)
 /*#ifndef NOLOG
@@ -60,7 +61,6 @@ sighandler_t bsd_signal(int signum, sighandler_t handler);
 #include "fromjava.h"
 
 #include "settings/settings.hpp"
-#include "datbackup.hpp"
 #include "error_codes.h"
 #ifdef DYNLINK
 #define abbottdec(x) (*x)
@@ -221,7 +221,6 @@ void alarmhandler(int sig) {
                 }
     }
 //s/setthreadname(\([^);
-extern void    setstreaming(SensorGlucoseData *hist) ;
 extern void wakeaftermin(const int waitmin);
 extern "C" JNIEXPORT jint JNICALL fromjava(nfcdata)(JNIEnv *env, jclass thiz, jbyteArray uid, jbyteArray info,jbyteArray data) {
     nfcdatatid=syscall(SYS_gettid);
@@ -284,7 +283,6 @@ static     const int waitsig=60;
         logs.lastdata(); 
         }
     LOGSTRING("after lastdata()\n");
-    destruct _back([](){ backup->wakebackup(wakeall);});
     int ret=2<<16;
     if(alg==Initialized) {
         LOGSTRING("Initialized\n");
@@ -317,9 +315,7 @@ static     const int waitsig=60;
             if(!stream_window) {
                 if(!senso->finished) {
                     senso->finished=1;
-                    setstreaming(ab.hist);
                     setusedsensors();
-                    backup->resensordata(ab.sensorindex);
                     }
                 return (4<<16)|gluval;
                 }
@@ -340,10 +336,8 @@ static     const int waitsig=60;
                     }
                 if(senso->finished) {
                     LOGAR("was finished");
-                    setstreaming(ab.hist); //NEEDED/
                     setusedsensors(); //NEEDED
                     senso->finished=0;
-                    backup->resensordata(ab.sensorindex);
                     return (reconnect?reconnect:8<<16)|gluval;
                     }
                 return reconnect|gluval;
@@ -354,7 +348,6 @@ static     const int waitsig=60;
                     LOGSTRING("was finished\n");
                     setbluetoothon=true;
                     senso->finished=0;
-                    backup->resensordata(ab.sensorindex);
                     }
                 senso->initialized=true;
                 const bool enablestreaming=setbluetoothon||(ab.hist&&!ab.hist->streamingIsEnabled());
@@ -376,9 +369,7 @@ static     const int waitsig=60;
                         /*
                         if(!senso->finished) {
                             senso->finished=1;
-                            setstreaming(ab.hist); 
                             setusedsensors();
-                            backup->resensordata(ab.sensorindex);
                             }
                             */
                         return SAS_SENSOR_REMOVED<<16;
@@ -390,10 +381,8 @@ static     const int waitsig=60;
                     }
                 if(senso->finished) {
                     LOGSTRING("was finished\n");
-                    setstreaming(ab.hist); //NEEDED/
                     setusedsensors(); //NEEDED
                     senso->finished=0;
-                    backup->resensordata(ab.sensorindex);
                     }
                 return alg->removed?ret:reconnect|ret;
                 }
@@ -461,11 +450,6 @@ extern "C" JNIEXPORT jlong JNICALL   fromjava(streamfromSensorptr)(JNIEnv *env, 
         }
     return ((jlong)len)<<48;
     }
-void    sendstreaming(SensorGlucoseData *hist) {
-    setstreaming(hist);
-    if(backup)
-        backup->wakebackup(wakeall);
-}
 extern "C" JNIEXPORT jboolean JNICALL   fromjava(useAgain)(JNIEnv *env, jclass cl,jlong sensorptr) {
     if(!sensorptr) {
         return false;
@@ -473,11 +457,6 @@ extern "C" JNIEXPORT jboolean JNICALL   fromjava(useAgain)(JNIEnv *env, jclass c
      auto *sens=reinterpret_cast<SensorGlucoseData*>(sensorptr);
      sens->useAgain();
      sensors->useAgain(sens->sensorIndex);
-     sendKAuth(sens);
-     sendsiScan(sens);
-     sendstreaming(sens);  
-     backup->resendResetDevices();
-     backup->wakebackup(wakeall);
      if(settings->data()->nobluetooth)  {
          setusedsensors();
          return false;
@@ -558,9 +537,7 @@ extern "C" JNIEXPORT void JNICALL   fromjava(updateUsedSensors)(JNIEnv *env, jcl
 static void finishsensor(SensorGlucoseData*sensorptr,int sensorindex) {
     LOGGER("finishSensor %s\n",sensorptr->showsensorname().data());
     sensors->finishsensor(sensorindex);
-    setstreaming(sensorptr); 
     setusedsensors();
-    backup->wakebackup(wakeall);
     }
 extern "C" JNIEXPORT void JNICALL   fromjava(finishSensor)(JNIEnv *env, jclass cl,jlong dataptr) {
     streamdata *sdata=reinterpret_cast<streamdata *>(dataptr);
@@ -897,12 +874,6 @@ extern "C" JNIEXPORT void JNICALL   fromjava(resetbluetooth)(JNIEnv *envin, jcla
         return;
 //    if(!usedhist->bluetoothfirst()||!waitstreaming())
     usedhist->setbluetoothOn(0);
-    if(!backup)
-        return;
-    int maxint=backup->getupdatedata()->sendnr;
-    LOGGER("resetbluetooth %d\n",maxint);
-    usedhist->sendbluetoothOn(maxint);
-    backup->wakebackup(wakestream);
     }
 
 extern "C" JNIEXPORT jbyteArray JNICALL   fromjava(sensorUnlockKey)(JNIEnv *envin, jclass cl,jlong dataptr) {
@@ -1209,10 +1180,8 @@ extern "C" JNIEXPORT jlong JNICALL   fromjava(processTooth)(JNIEnv *envin, jclas
             if(senso->finished) {
                 LOGGER("processTooth finished=%d\n", senso->finished);
                 senso->finished=0;
-                backup->resensordata(sdata->sensorindex);
                 }
 
-            backup->wakebackup(wakestream);
             wakewithcurrent();
 
             return res;
@@ -1229,7 +1198,6 @@ extern "C" JNIEXPORT jlong JNICALL   fromjava(processTooth)(JNIEnv *envin, jclas
     /*
 extern "C" JNIEXPORT void JNICALL   fromjava(backupstream)(JNIEnv *envin, jclass cl,jlong dataptr) {
     streamdata *sdata=reinterpret_cast<streamdata *>(dataptr);
-    backup->updatestream(sdata->hist);
     }
     */
 
@@ -1386,13 +1354,7 @@ extern "C" JNIEXPORT jstring  JNICALL   fromjava(chmod)(JNIEnv *env, jclass cl,j
         }
     return nullptr;    
     }
-
-extern "C" JNIEXPORT void  JNICALL   fromjava(startbackup)(JNIEnv *env, jclass cl) {
-    if(backup ) {
-        setthreadname( "Backup");
-        backup->backupthread();
-        }
-    }*/
+*/
 
 extern "C" JNIEXPORT jboolean  JNICALL   fromjava(sameSensor)(JNIEnv *env, jclass _cl,jlong one,jlong two) {
     if(one==0LL||two==0LL)
@@ -1673,30 +1635,7 @@ bool reinitabbott() {
 extern "C" JNIEXPORT jboolean  JNICALL   fromjava(abbottreinit)(JNIEnv *env, jclass _cl) {
     return reinitabbott();
     }
-void    setstreaming(SensorGlucoseData *hist) {
-        LOGSTRING("setstreaming(SensorGlucoseData)\n");
-        if(!backup)
-            return;
-        int maxint=backup->getupdatedata()->sendnr;
-        if(maxint>maxsendtohost) {
-            maxint=maxsendtohost;
-             backup->getupdatedata()->sendnr=maxint;
-            }
-        if(maxint>0)
-            hist->setsendstreaming( maxint) ;
-        }
-void    sendKAuth(SensorGlucoseData *hist) {
-        LOGSTRING("setsendKauth(SensorGlucoseData)\n");
-        if(!backup)
-            return;
-        int maxint=backup->getupdatedata()->sendnr;
-        hist->setsendKAuth( maxint) ;
-        }
 
-void    sendsiScan(SensorGlucoseData *hist) {
-        int maxint=backup->getupdatedata()->sendnr;
-        hist->setsiScan( maxint) ;
-        }
 
 
 

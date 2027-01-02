@@ -26,7 +26,6 @@
 #include "sensoren.hpp"
 #include "settings/settings.hpp"
 #include "share/fromjava.h"
-#include "datbackup.hpp"
 #include "gluconfig.hpp"
 
 #define LOGGERTAG(...) LOGGER("watchvalue: " __VA_ARGS__)
@@ -34,33 +33,9 @@
 extern Sensoren *sensors;
 extern std::vector<int> usedsensors;
 const int maxwatchage=maxbluetoothage;
-extern bool networkpresent;
 
 #define javapackage "tk/glucodata/"
 
-extern void resetnetwork();
-static void keepnet(uint32_t wastime,uint32_t nu,int minutes) {
-    const bool fromother=backup&&networkpresent&&settings->data()->nobluetooth ;
-    if(fromother) {
-        const uint32_t age=nu-wastime;
-        const int requestage=minutes*108;
-        if(age>requestage) {
-            static uint32_t nextwake=0;
-            if(nu>nextwake) {
-                static bool wakenext=false;
-                if(!wakenext) {
-                    resetnetwork();
-                    wakenext=true;
-                    }
-                else  {
-                    backup->getupdatedata()->wakestreamsender();
-                    nextwake=nu+60u;
-                    wakenext=false;
-                    }
-                }
-            }
-        }
-    }
 
 extern std::pair<const SensorGlucoseData *,int> getlaststream(const uint32_t nu) ;
 std::pair<const SensorGlucoseData *,int> getlaststream(const uint32_t nu) {
@@ -87,7 +62,6 @@ std::pair<const SensorGlucoseData *,int> getlaststream(const uint32_t nu) {
                 }
             }
         }
-    keepnet(mintime,nu,minutes);
    if(total>1)
       ++pos;
     LOGAR("end getlaststream");

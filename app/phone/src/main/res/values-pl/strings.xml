@@ -107,8 +107,7 @@
  <string name="showzero">Pokaż zero</string>
  <string name="compositionof100gram">Skład 100 gramów</string>
  <string name="config">Konfiguracja</string>
- <string name="initwatchapp">Nawiąż połączenie z zegarkiem</string>
- <string name="nowatchesfound">Nie znaleziono zegarków</string>
+
  <string name="mealname">Posiłek</string>
  <string name="deletequestion">Usuń?</string>
  <string name="soundname">Dźwięk</string>
@@ -196,9 +195,7 @@
  <string name="changeinsulin">"Zmień typ insuliny na "</string>
     <string name="type">"Typ: "</string>
     <string name="dosesprior">Dodaj dawki tylko po:</string>
-    <string name="notsynced">Nie zsynchronizowano</string>
- <string name="lossdata">Przywrócenie ustawień domyślnych może spowodować utratę danych.</string>
- <string name="defaults">Ust. domyślne</string>
+
     <string name="librecurrent">Natychmiast</string>
     <string name="USE_ALARM">Alarm to alarm</string>
     <string name="speed">Prędkość</string>
@@ -240,7 +237,7 @@
     <string name="enable_bluetooth">Włącz Bluetooth</string>
  <string name="turn_on_location_permission">Włącz uprawnienia lokalizacji</string>
  <string name="bluetooth_is_turned_off">Bluetooth jest wyłączony</string>
- <string name="nomirrorport">Numer portu powinien różnić się od numeru portu klona</string>
+ 
  <string name="nohttpport">Numer portu powinien różnić się od portu http</string>
 <string name="ready_in">" gotowy za "</string>
 <string name="ready_for_use">Sensor gotowy do użycia</string>
@@ -265,7 +262,7 @@
    <string name="photomessage">Zeskanuj kod kreskowy sensora Dexcom G7/ONE+ lub Sibionics GS1 albo kod QR urządzenia klona.</string>
    <string name="exchanges">Przesył danych</string>
    <string name="dexfuture">Przewidywanie (Dexcom)</string>
-   <string name="connected">Połączono!</string> 
+   
    <string name="useclose">Przycisk "zamknij"</string> 
    <string name="alarmclock">\u23F0</string> 
    <string name="filesize">Rozmiar pliku</string> 
@@ -322,11 +319,7 @@
  <string name="newdata">"Nowe dane"</string>
 <string name="isconnected">Połączony</string> 
 <string name="isdisconnected">Odłączony</string> 
-<string name="phone">telefon</string>
- <string name="watch">zegarek</string>
-<string name="directsensor">Bezpośrednie połączenie sensor-</string>
-<string name="enternums">Wpisuj wartości na</string>
-<string name="connectionl">połączenie</string>
+
 <string name="disconnectsensor">Błąd</string>
 
     <!-- Web server additions file manager -->

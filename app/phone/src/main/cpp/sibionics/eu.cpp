@@ -11,7 +11,6 @@
 #include "logs.hpp"
 //#include "sibionics/AlgorithmContext.hpp"
 #include "streamdata.hpp"
-#include "datbackup.hpp"
 #include "inout.hpp"
 
 #ifndef NOLOG
@@ -44,10 +43,7 @@ extern "C" JNIEXPORT void JNICALL   fromjava(setSensorptrSiSubtype)(JNIEnv *env,
         usedhist->getinfo()->reset=false;
         }
    LOGGER("after usedhist->getinfo()->siType %d\n",type);
-   sendsiScan(usedhist);
    LOGAR("sendsiScan(usedhist)");
-   if(backup)
-       backup->wakebackup(wakeall);
    LOGAR("wakebackup(wakeall)");
 
    }
@@ -125,8 +121,6 @@ jlong     SiContext::handleOneGlucose(SensorGlucoseData *sens,int sensorindex,ui
                info->starttime=starttime;
                sensor->starttime=starttime;
                sensors->setindices();
-               if(backup)
-                   backup->resendResetDevices(&updateone::sendstream);
                }
 
 
@@ -165,12 +159,8 @@ jlong     SiContext::handleOneGlucose(SensorGlucoseData *sens,int sensorindex,ui
                              if(sensor->finished) {
                                     sensor->finished=0;
                                     LOGGER("SIprocess finished=%d\n", sensor->finished);
-                                    if(backup)
-                                        backup->resensordata(sensorindex);
                                     }
                              auto res=glucoseback(eventTime,mgdL,change,sens);
-                             if(backup)
-                                 backup->wakebackup(wakestream);
                              extern void wakewithcurrent();
                              wakewithcurrent();
 

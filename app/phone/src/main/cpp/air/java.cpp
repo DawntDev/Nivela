@@ -29,7 +29,6 @@
 #include "air.hpp"
 #include "jniclass.hpp"
 #include "glucose.hpp"
-#include "datbackup.hpp"
 
 
 extern void *openlib(std::string_view libname);
@@ -144,7 +143,6 @@ void       airsavehistory( SensorGlucoseData *sens, air1_opcal4_output_t &output
         ++endhistory;
         if(endhistory>sens->getScanendhistory())
             sens->setendhistory(endhistory);
-        sens->backhistory(firstid);
         };
 
     }
@@ -433,7 +431,6 @@ extern "C" JNIEXPORT void JNICALL   fromjava(airSaveStartSensor)(JNIEnv *env, jc
            const int sensorindex=sens->sensorIndex;
            sensors->getsensor(sensorindex)->starttime=sensorstart;
            sensors->setindices();
-           backup->resendResetDevices(&updateone::sendstream);
         }
     } 
 extern "C" JNIEXPORT jbyteArray JNICALL  fromjava(airGetPin)(JNIEnv *env, jclass cl,jlong dataptr){

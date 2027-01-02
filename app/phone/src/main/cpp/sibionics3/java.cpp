@@ -28,7 +28,6 @@
 #include "streamdata.hpp"
 #include "jniclass.hpp"
 #include "logs.hpp"
-#include "datbackup.hpp"
 
 extern jlong gs3Glucose(si3stream &stream,std::vector<uint8_t> &vect,std::string &message,const uint8_t* in_packet, int in_len, uint32_t &nowsecs);
 
@@ -132,7 +131,6 @@ constexpr std::string_view nth_field(std::string_view s, std::size_t n, char d =
 }
 
 // usage
-extern void    sendstreaming(SensorGlucoseData *hist);
 extern "C" JNIEXPORT jstring JNICALL   fromjava(gs3nfc)(JNIEnv *env, jclass cl, jbyteArray jscan) {
      SensorGlucoseData *sens;
      {
@@ -178,9 +176,6 @@ extern "C" JNIEXPORT jstring JNICALL   fromjava(gs3nfc)(JNIEnv *env, jclass cl, 
     if(sens) {
       const char *name=sens->shortsensorname()->data();
       LOGGER("gen3nfc=%s\n",name);
-      sendstreaming(sens);  //TODO??
-      backup->resendResetDevices();
-      backup->wakebackup(wakeall);
       return env->NewStringUTF(name);
       }
     return nullptr;

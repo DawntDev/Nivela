@@ -266,8 +266,6 @@ bool securewatchcommands(SSL *ssl) {
 	struct recdata outdata;
 	if(sslstopconnection)
 		return false;
-        extern void wakesender();
-        wakesender();
         bool watchcommands(char *rbuf,int len,recdata *outdata,bool secure) ;
 	bool res=watchcommands(rbuf, len,&outdata,true);
 	bool res2=sslwriteall(ssl,outdata.data(),outdata.size());

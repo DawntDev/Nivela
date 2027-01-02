@@ -190,24 +190,6 @@
       <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
     </intent-filter>
   </activity-alias>
-
-        <service
-            android:name=".MessageReceiver"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
-                <data android:host="*" android:pathPrefix="/data" android:scheme="wear" />
-                <data android:host="*" android:pathPrefix="/mirrorstream" android:scheme="wear" />
-                <data android:host="*" android:pathPrefix="/messages" android:scheme="wear" />
-                <data android:host="*" android:pathPrefix="/messagesack" android:scheme="wear" />
-                <data android:host="*" android:pathPrefix="/mirrortransport" android:scheme="wear" />
-                <data android:host="*" android:pathPrefix="/netinfo" android:scheme="wear" />
-                <data android:host="*" android:pathPrefix="/wake" android:scheme="wear" />
-                <data android:host="*" android:pathPrefix="/wakestream" android:scheme="wear" />
-                <data android:host="*" android:pathPrefix="/askforstart" android:scheme="wear" />
-                <data android:host="*" android:pathPrefix="/unpair" android:scheme="wear" />
-            </intent-filter>
-        </service>
         <!-- «Silenciar» desde el reloj. Play Services es quien lo llama; WearableListenerService rechaza a cualquier otro -->
         <service
             android:name="dev.dawnt.nivela.alarm.WatchListenerService"

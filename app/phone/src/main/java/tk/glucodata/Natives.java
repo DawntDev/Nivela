@@ -257,57 +257,29 @@ public static native boolean streamingAllowed();
 public static native boolean getsystemUI();
 //public static native void startbackup();
 
-public static native int backuphostNr( );
 
-public static native String getbackuppassword(int pos);
-public static native boolean isWearOS(int pos);
 
-public static native int getbackuptransport(int pos);
-public static native boolean getbackupside(int pos);
-public static native boolean getbackupbleclient(int pos);
-public static native boolean getbackupblereverse(int pos);
-public static native boolean getbackupbleunproven(int pos);
 /**
  * One-shot migration for pre-side phone/tablet mirror rows.
  * Assigns side from the existing Scans send flag while preserving the
  * already-stored local BLE role. It does not mark or unmark direction proof.
  */
-public static native boolean setbackupbleclient(int pos,boolean bleclient);
-public static native boolean setbackupblereverse(int pos,boolean reverse);
-public static native boolean setbackupbleunproven(int pos,boolean unproven);
-public static native boolean setMirrorTransport(String label,int transport,boolean bleclient);
-public static native void setMirrorWearOS(int index);
-public static native void applyMirrorTransports();
-public static native void mirrorTransportReady(int localIndex,int remoteIndex,boolean phonePeer);
-public static native void mirrorTransportDisconnected(int localIndex,int remoteIndex);
 /** Current local TCP endpoints, for exchange only after an authenticated BLE handshake. */
-public static native byte[] getMirrorAddresses(int localIndex);
 /** Replace this mirror row's cached QR/IP candidates with a newer authenticated BLE update. */
-public static native boolean setMirrorAddresses(int localIndex,byte[] data);
 
 
 
 //public static native int addbackuphost(String name,String port,boolean nums,boolean stream,boolean scans );
-public static native String getbackuplabel(int pos);
 
 
 
 
-public static native void wakestreamsender( );
-public static native void wakebackup( );
-public static native void wakestreamhereonly();
-public static native void wakehereonly( );
 
 
 
-public static native boolean resetbylabel(String label,boolean galaxy);
 
-public static native String getreceiveport( );
 public static native void networkpresent( );
-public static native void networkabsent();
-public static native void resetnetwork();
 /** Probe cached TCP endpoints without leaving an active BLE/Message carrier. */
-public static native boolean probeMirrorTcp(int pos);
 public static native void setpaused(GlucoseCurve val);
 
 //public static native boolean usemeal();
@@ -441,7 +413,6 @@ public static native void setisalarm(boolean val);
 //public static native void settoucheverywhere(boolean val);
 public static native boolean turnoffalarm( );
 public static native void maintenance( );
-public static native boolean shouldwakesender();
 
 public static native boolean getusexdripwebserver( );
 public static native void setusexdripwebserver(boolean val);
@@ -464,9 +435,6 @@ public static native void closedynlib( );
 public static native strGlucose lastglucose();
 
 public static native long lastglucosetime( );
-public static native byte[] bytesettings();
-public static native boolean ontbytesettings(byte[]  ar);
-public static native int directsensorwatch(String ident );
 public static native boolean getshowscans();
 public static native boolean getshowhistories();
 public static native boolean getshowstream();
@@ -495,7 +463,6 @@ public static native void setaskedNotify(boolean val);
 
 /*
 public static native boolean getuseWearos( );
-public static native void setuseWearos(boolean val);
 */
 
 //public static native byte[] glucose2bytearray( Glucose val);
@@ -598,8 +565,6 @@ public static native void initjuggluco(String filesdir);
 
 public static native boolean getpriority( );
 public static native void setpriority(boolean val);
-public static native boolean stopWifi();
-public static native boolean getWifi( );
 public static native void showbytes(String mess,byte[] ar);
 //public static native boolean loadECDHCrypto( );
 //public static native boolean loadNFC( );
@@ -632,11 +597,7 @@ public static native byte[] intEncrypt(long cryptptr, int kind,byte[] plain);
 public static native byte[] intDecrypt(long cryptptr, int kind,byte[] encrypted);
 public static native float thresholdchange(float drate);
 //public static native void enddebug();
-public static native boolean message(byte[] data);
 /** Route a Bluetooth-carried frame to the already authenticated local mirror row. */
-public static native boolean messageForMirror(int localIndex,byte[] data);
-public static native boolean getBlueMessage(int index);
-public static native void setBlueMessage(String name,boolean val);
                 
 public static native void setwakelock(boolean val);
 public static native boolean getwakelock( );
@@ -678,7 +639,6 @@ public static native void setwatchdrip(boolean val);
 public static native boolean getwatchdrip( );
 
 public static native boolean mkWearIntgraph(long start, long end, GraphLine low, GraphLine within, GraphLine high);
-public static native void isGalaxyWatch(boolean val);
 
 public static native long novopentype(String serial);
 public static native int savenovopen(long time,String serial,int type,byte[] gegs,boolean last);
@@ -687,7 +647,6 @@ public static native boolean oldnovopenvalue(long referencetime,String serial,by
 
 public static native void setnovopenttimeandtype(long time,int type,String serial);
 
-public static native void setWearosdefaults(String jident,boolean galaxy);
 public static native void setSeparate(boolean val);
 public static native boolean getSeparate( );
 
@@ -754,7 +713,6 @@ public static native float getIOBvalue(long time);
 public static native String nightError();
 public static native void setcurrentRelative(boolean val);
 public static native boolean getcurrentRelative( );
-public static native boolean getHostDeactivated(int pos);
 
 //public static native long makeSIdataptr(String gegs);
 //public static native int getSIindex(long dataptr);
@@ -877,7 +835,6 @@ public static native boolean getCalibratePast( );
 public static native void setCalibrateA(boolean val);
 public static native boolean getCalibrateA( );
 public static native void setStartTime(long milli);
-public static native int hasWatchNums(String ident);
 public static native void setHidefromSensorptr(long sensorptr,boolean hide);
 public static native boolean getHidefromSensorptr(long sensorptr);
 public static native boolean shouldExclude(long msec);
@@ -894,7 +851,6 @@ public static native void setSensorptrSiSubtype(long sensorptr,int type);
 public static native int getSensorptrLibreVersion(long sensorptr);
 public static native boolean siSensorptrTransmitterScan(long sensorptr,String scancode);
 public static native String sensorptr2str(long sensorptr);
-public static native void watchBluetooth(String name,boolean sensor,boolean watch);
 public static native long getnumlasttime( );
 public static native byte[] accuAskValues(long dataptr);
 public static native long accuProcessData(long dataptr,byte[] value,long mmsec);
@@ -940,7 +896,6 @@ public static native void setDisconnectSensor(boolean val);
 public static native boolean getDisconnectSensor( );
 public static native long getSensorEndData(String sensor);
 
-public static native String getICElabel(int pos);
 
 
 
@@ -954,7 +909,6 @@ public static native boolean airSaveSensorInfo2(long dataptr,byte[] value);
 public static native void airSaveStartSensor(long dataptr, float eapp,float vref,int elapsedSecs);
 public static native byte[] airGetPin(long dataptr);
 
-public static native void switchSync();
 
 public static native boolean aidexXSaveKey(long dataptr,byte[] value);
 public static native byte[] aidexXstartCommand( boolean haskey,long dataptr, byte[] value);
@@ -1045,10 +999,6 @@ public static native void setRotateText(boolean val);
 public static native boolean getRotateText( );
 
 
-public static native byte[] getmynetinfo(String name,boolean create,int watchhassensor,boolean galaxy,int setnums,boolean phonepeer);
-public static native String setmynetinfo(String name,byte[] jar,boolean galaxy,boolean phonepeer);
-public static native void retryMessageConnections(String skipName);
-public static native void resetMessageConnection(String name);
 
 
 }
