@@ -1,7 +1,7 @@
 # Nivela para Wear OS
 
 App propia para el reloj. Sustituye a la clásica de Juggluco (`wear` y `small` de `:phone`), retirada el 2027-01-01.
-Recibe las lecturas y las alarmas del teléfono: cifra grande al abrir, gráfica al bajar, registrar al deslizar de derecha a izquierda (sin botón, lo pidió el usuario) y alarma a pantalla completa. La esfera «Aro» está en `app/face`.
+Recibe las lecturas y las alarmas del teléfono: cifra grande al abrir; al bajar, la gráfica, el día y, si no está puesta, la esfera; registrar al deslizar de derecha a izquierda (sin botón, lo pidió el usuario) y alarma a pantalla completa. La esfera «Aro» está en `app/face`.
 
 El reloj del usuario es un **Samsung Galaxy Watch Ultra** (Wear OS, pantalla redonda de 480×480).
 
@@ -15,6 +15,8 @@ El reloj del usuario es un **Samsung Galaxy Watch Ultra** (Wear OS, pantalla red
 | `Ringer.kt` | Vibración, notificación y apertura de la alarma |
 | `AlarmActivity.kt` | La alarma, con la animación de `ui/Bedside.kt` |
 | `WatchActivity.kt`, `Chart.kt` | La cifra y la gráfica |
+| `Today.kt`, `FacePage.kt` | El día desde medianoche, y el aro con cómo ponerlo |
+| `Events.kt` | Las marcas de comida, insulina y ejercicio de la gráfica |
 | `LogActivity.kt`, `Logbook.kt` | Registrar, y lo que espera a que el teléfono lo reciba |
 | `Dial.kt`, `Counter.kt` | La cantidad: se gira el borde desde cualquier punto o la corona, y los dígitos ruedan. Sin relleno de color, lo pidió el usuario |
 | `Foods.kt` | La lista de comidas y su buscador |
@@ -39,9 +41,10 @@ cd app
 
 | Ruta | Sentido | Qué lleva |
 |---|---|---|
-| `/nivela/glucose` | teléfono → reloj | Última lectura, rango, 12 h de curva cada 5 min y la proyección |
+| `/nivela/glucose` | teléfono → reloj | Última lectura, rango, 24 h de curva cada 5 min, la proyección y el día desde medianoche (zonas, mínima, promedio y máxima) |
 | `/nivela/alarm` | teléfono → reloj | La alarma que suena, o que ya no suena ninguna |
 | `/nivela/foods` | teléfono → reloj | Comidas: primero favoritas, registradas y propias; después, todos los alimentos sencillos. Un producto de tienda solo va si se usa |
+| `/nivela/events` | teléfono → reloj | Comida, insulina y ejercicio de las últimas 24 h, los registrara quien los registrara |
 | `/nivela/silence` | reloj → teléfono | La alarma que se silenció |
 | `/nivela/log/<id>` | reloj → teléfono | Un registro: comida, insulina o ejercicio |
 | `/nivela/unlog/<id>` | reloj → teléfono | Deshacer ese registro |
@@ -50,6 +53,7 @@ cd app
 - Un ejemplo de cada dato está en `src/test/resources`. Lo leen las pruebas de los dos lados: si cambia el formato, fallan las dos.
 - **Un registro no se pierde ni se repite.** Es un dato, no un mensaje: espera en el reloj hasta que el teléfono contesta. El
   teléfono (`data/WatchDiary.kt`) recuerda los últimos 200 que atendió, así que da igual que llegue dos veces o después de deshacerlo.
+- **Lo registrado en el reloj sale en la gráfica al momento**, sin esperar al teléfono: `merged` lo junta con lo que manda él por su id.
 - Decide el teléfono: el reloj no calcula alarmas. Suena el teléfono, vibra el reloj, y silenciar en uno calla los dos.
 - **La alarma se abre desde `LinkService` y no más tarde.** Android no deja abrir pantallas con la app cerrada, salvo mientras
   Play Services tiene enlazado ese servicio (`BAL_ALLOW_PERMISSION` en el registro). No hace falta ningún permiso especial.
@@ -71,6 +75,10 @@ fecha las pone ella; el aro, la cifra y el estado los dibuja `Ring.kt` y se los 
   lectura puede tardar hasta un minuto en verse. Con la pantalla encendida tarda menos de un segundo.
 - A los 15 minutos sin lecturas, la cifra pasa a «--» sola.
 - Sin lecturas, las marcas de hace más de 11 h y media se quitan solas: `planAging` vuelve a pedir el dibujo cada media hora.
+- La página de la esfera no lleva botón: una app solo puede cambiar la esfera con [Watch Face Push](https://developer.android.com/training/wearables/watch-face-push)
+  (Wear OS 6, una sola vez y solo con las esferas que instala ella).
+- Esa página solo sale si el aro no está puesto. Wear OS no dice qué esfera hay, pero avisa a `RingSource` cuando una empieza o deja de
+  enseñar el aro (`Store.ringWorn`). Si otra esfera lo usa como complicación, la página también se oculta.
 - `NumberSource` da la cifra y su flecha a cualquier otra esfera.
 - Al tocar `watchface.xml`, pasarle el [validador de Google](https://github.com/google/watchface/releases): `java -jar wff-validator.jar 1 …`
 
@@ -81,9 +89,7 @@ watchFaceId com.dawnt.nivela.face`
 
 - [ ] Comprobar con su teléfono y su reloj: que llegan las lecturas, que silenciar en el reloj calla el teléfono y que la alarma no
   sale dos veces (Wear OS también copia al reloj las notificaciones del teléfono).
-- [ ] Comprobar en sus equipos que un registro del reloj entra al diario del teléfono y que deshacer lo quita.
-- [ ] Página «Hoy» con el tiempo en rango.
-- [ ] Página para elegir la esfera desde la app.
+- [x] Un registro del reloj entra al diario del teléfono y deshacer lo quita, comprobado en sus equipos.
 
 Diseño aprobado de todo lo anterior: https://claude.ai/artifact/US121AyVjwJ79f8yFHXCvh
 

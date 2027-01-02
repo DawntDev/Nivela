@@ -20,6 +20,8 @@ class GlucoseTest {
         assertEquals(listOf(120.0, -5.0, Trend.SlightDown, GlucoseUnit.MgDl, 75, 170), reading.run { listOf(mgdl, delta, trend, unit, low, high) })
         assertEquals(Point(-40, 160) to Point(0, 120), reading.curve.first() to reading.curve.last())
         assertEquals(Point(0, 120) to 30, reading.next.first() to reading.next.last().minute)
+        assertEquals(Day(listOf(0, 0, 100, 0, 0), 120, 140, 160), reading.day)
+        assertNull("un teléfono sin actualizar", parseReading(example("glucose").replace("\"day\"", "\"x\"")).day)
         assertFalse(reading.stale(reading.atMs + STALE_MS))
         assertTrue(reading.stale(reading.atMs + STALE_MS + 1))
     }
@@ -53,6 +55,23 @@ class GlucoseTest {
         assertEquals(org.json.JSONObject(example).toString(), org.json.JSONObject(sent).toString())
         assertEquals(0.5, LogKind.Insulin.scale.moved(0.5, -1), 0.0)
         assertEquals(listOf("4.5", "20"), listOf(plain(4.5), plain(20.0)))
+    }
+
+    @Test
+    fun `lo de aqui sale en la grafica sin esperar al telefono, y lo deshecho no`() {
+        val phone = parseEvents(example("events"))
+        assertEquals(listOf("Café" to 20.0, "Insulina rápida" to 4.5, null to null), phone.map { it.name to it.amount })
+        val own = parseLogged(org.json.JSONObject(Entry(LogKind.Insulin, 6.0, null, phone[0].atMs + 1, "c3").toJson()))!!
+        assertEquals(listOf("7b0c", "c3", "b2"), merged(phone, listOf(own, phone[0]), setOf("a1")).map { it.id })
+        assertEquals("un tipo nuevo no rompe la lista", 2, parseEvents(example("events").replace("Exercise", "Sleep")).size)
+    }
+
+    @Test
+    fun `dos marcas del mismo minuto no se tapan ni se salen`() {
+        assertEquals(listOf(50f, 60f), spread(listOf(50f, 50f), 10f, 0f, 100f))
+        assertEquals(listOf(80f, 90f, 100f), spread(listOf(98f, 99f, 100f), 10f, 0f, 100f))
+        assertEquals("sin sitio se reparten", listOf(0f, 50f, 100f), spread(listOf(1f, 2f, 3f), 80f, 0f, 100f))
+        assertEquals(listOf(1, null), listOf(touched(listOf(20f, 50f), 45f, 10f), touched(listOf(20f, 50f), 80f, 10f)))
     }
 
     @Test

@@ -46,6 +46,9 @@ fun formatDelta(deltaMgdl: Double, unit: GlucoseUnit): String? {
 /** Un punto de la curva: [minute] cuenta desde la última lectura, negativo hacia atrás. */
 data class Point(val minute: Int, val mgdl: Int)
 
+/** El día desde medianoche. [zones] en porcentaje, de muy baja a muy alta; lo demás, en mg/dL. */
+data class Day(val zones: List<Int>, val min: Int, val mean: Int, val max: Int)
+
 /** Lo último que mandó el teléfono. */
 data class Reading(
     val atMs: Long,
@@ -59,6 +62,8 @@ data class Reading(
     val curve: List<Point>,
     /** La próxima media hora, cada 5 minutos; vacía si no se sabe o si está apagada en Ajustes. */
     val next: List<Point>,
+    /** El día de la última lectura; null si el teléfono tiene una versión que no lo manda. */
+    val day: Day? = null,
 ) {
     val zone: Zone get() = zoneOf(mgdl)
 
@@ -101,6 +106,7 @@ fun parseReading(text: String): Reading = JSONObject(text).run {
         low = getInt("low"), high = getInt("high"),
         curve = getJSONArray("ago").ints().mapIndexed { i, ago -> Point(-ago, values[i]) } + Point(0, mgdl.roundToInt()),
         next = getJSONArray("next").ints().mapIndexed { i, v -> Point(i * 5, v) },
+        day = optJSONObject("day")?.run { Day(getJSONArray("zones").ints(), getInt("min"), getInt("mean"), getInt("max")) },
     )
 }
 

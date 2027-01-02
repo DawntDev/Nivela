@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.tasks.await
+import org.json.JSONObject
 import kotlin.concurrent.thread
 
 /** Las rutas de `WatchPaths` en el teléfono. */
@@ -22,6 +23,7 @@ object Paths {
     const val GLUCOSE = "/nivela/glucose"
     const val ALARM = "/nivela/alarm"
     const val FOODS = "/nivela/foods"
+    const val EVENTS = "/nivela/events"
     const val SILENCE = "/nivela/silence"
     const val LOG = "/nivela/log"
     const val UNLOG = "/nivela/unlog"
@@ -39,12 +41,35 @@ class Store private constructor(context: Context) {
     /** Lo que se puede comer: primero lo de la persona. */
     val foods: StateFlow<List<Food>> = library.asStateFlow()
 
+    // Lo registrado: lo que dice el teléfono, lo de aquí que aún no tiene y lo deshecho aquí
+    private var onPhone = prefs.getString("events", null)?.let(::eventsOrNull).orEmpty()
+    private var mine = emptyList<Logged>()
+    private var undone = emptySet<String>()
+    private val all = MutableStateFlow(onPhone)
+    val logged: StateFlow<List<Logged>> = all.asStateFlow()
+
     init {
         // Son más de cien: leerlas aquí retrasaría la primera pantalla
         thread {
             val saved = prefs.getString("foods", null)?.let(::foodsOrNull)
             if (saved != null) library.compareAndSet(emptyList(), saved) // Si ya llegó otra lista, esa es la buena
         }
+    }
+
+    // Cada sitio de una esfera que enseña el aro, por su número
+    private var slots = prefs.getStringSet("ring_slots", null).orEmpty().toSet()
+    private val worn = MutableStateFlow(slots.isNotEmpty())
+
+    /** Cierto si la esfera puesta enseña el aro. */
+    val ringWorn: StateFlow<Boolean> = worn.asStateFlow()
+
+    @Synchronized
+    fun wear(slot: Int, on: Boolean) {
+        val new = if (on) slots + slot.toString() else slots - slot.toString()
+        if (new == slots) return
+        slots = new
+        prefs.edit { putStringSet("ring_slots", new) }
+        worn.value = new.isNotEmpty()
     }
 
     private val ringing = MutableStateFlow<Alarm?>(null)
@@ -65,6 +90,27 @@ class Store private constructor(context: Context) {
         prefs.edit { putString("foods", text) }
     }
 
+    @Synchronized
+    fun takeEvents(text: String) {
+        onPhone = eventsOrNull(text) ?: return
+        mine = mine.filter { own -> onPhone.none { it.id == own.id } }
+        prefs.edit { putString("events", text) }
+        all.value = merged(onPhone, mine, undone)
+    }
+
+    /** Recién registrado aquí, o esperando al teléfono desde antes. */
+    @Synchronized
+    fun jot(new: Logged) {
+        if (onPhone.none { it.id == new.id }) mine = mine.filter { it.id != new.id } + new
+        all.value = merged(onPhone, mine, undone)
+    }
+
+    @Synchronized
+    fun strike(id: String) {
+        undone = undone + id
+        all.value = merged(onPhone, mine, undone)
+    }
+
     fun ring(alarm: Alarm?) {
         ringing.value = alarm
     }
@@ -75,6 +121,7 @@ class Store private constructor(context: Context) {
         ringing.value = null
     }
 
+    private fun eventsOrNull(text: String) = runCatching { parseEvents(text) }.onFailure { Log.e(TAG, "events not understood", it) }.getOrNull()
     private fun foodsOrNull(text: String) = runCatching { parseFoods(text) }.onFailure { Log.e(TAG, "foods not understood", it) }.getOrNull()
     private fun readingOrNull(text: String) = runCatching { parseReading(text) }.onFailure { Log.e(TAG, "reading not understood", it) }.getOrNull()
 
@@ -104,6 +151,7 @@ class LinkService : WearableListenerService() {
                     reading.value?.let { FaceUpdates.onReading(applicationContext, it) }
                 }
                 Paths.FOODS -> Store.of(this).takeFoods(text)
+                Paths.EVENTS -> Store.of(this).takeEvents(text)
                 Paths.ALARM -> runCatching { parseAlarm(text) }
                     .onSuccess { Ringer.onAlarm(this, it) }
                     .onFailure { Log.e(TAG, "alarm not understood", it) }
@@ -118,6 +166,14 @@ suspend fun catchUp(context: Context) = runCatching {
     try {
         items.firstOrNull { it.uri.path == Paths.GLUCOSE }?.data?.decodeToString()?.let(Store.of(context)::take)
         items.firstOrNull { it.uri.path == Paths.FOODS }?.data?.decodeToString()?.let(Store.of(context)::takeFoods)
+        items.firstOrNull { it.uri.path == Paths.EVENTS }?.data?.decodeToString()?.let(Store.of(context)::takeEvents)
+        // Lo de aquí que el teléfono aún no contestó
+        for (item in items) {
+            val path = item.uri.path.orEmpty()
+            val text = item.data?.decodeToString() ?: continue
+            if (path.startsWith("${Paths.LOG}/")) parseLogged(JSONObject(text))?.let(Store.of(context)::jot)
+            if (path.startsWith("${Paths.UNLOG}/")) Store.of(context).strike(text)
+        }
     } finally {
         items.release()
     }

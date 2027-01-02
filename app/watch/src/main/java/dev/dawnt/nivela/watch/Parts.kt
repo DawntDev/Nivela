@@ -89,6 +89,11 @@ fun SwipeBack(onBack: () -> Unit, content: @Composable () -> Unit) {
     ) { content() }
 }
 
+/** La letra más pequeña, con tope: donde no hay sitio para crecer, con la letra del sistema muy grande se cortaría. */
+@Composable
+fun smallType(face: Face): TextStyle =
+    with(LocalDensity.current) { Type.axis.copy(fontSize = minOf(Type.axis.fontSize.toPx(), face.of(26).toPx()).toSp()) }
+
 /** Una o varias líneas; si la letra del sistema es muy grande, encoge en vez de cortarse. */
 @Composable
 fun Words(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier, lines: Int = 1) =

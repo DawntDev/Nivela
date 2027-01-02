@@ -5,6 +5,9 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- Para saber si la esfera está instalada -->
+    <queries><package android:name="com.dawnt.nivela.face" /></queries>
+
     <application
         android:allowBackup="false"
         android:icon="@drawable/nivela_launcher"

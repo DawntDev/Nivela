@@ -23,7 +23,12 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
@@ -46,7 +51,7 @@ import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.VerticalPagerScaffold
 import kotlinx.coroutines.launch
 
-/** La cifra; al bajar, la gráfica, y a la derecha, registrar. */
+/** La cifra; al bajar, la gráfica, el día y la esfera; a la derecha, registrar. */
 class WatchActivity : ComponentActivity() {
     private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
@@ -55,21 +60,24 @@ class WatchActivity : ComponentActivity() {
         val store = Store.of(this)
         setContent {
             val reading by store.reading.collectAsStateWithLifecycle()
+            val logged by store.logged.collectAsStateWithLifecycle()
+            val ringWorn by store.ringWorn.collectAsStateWithLifecycle()
             LaunchedEffect(Unit) { catchUp(this@WatchActivity) }
             val now = rememberNow(reading)
-            MaterialTheme { AppScaffold(timeText = {}) { Pages(reading, now) } }
+            MaterialTheme { AppScaffold(timeText = {}) { Pages(reading, logged, ringWorn, now) } }
         }
         // Sin este permiso una alarma no puede ni vibrar
         if (savedInstanceState == null && Build.VERSION.SDK_INT >= 33) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 }
 
-/** De arriba abajo, la cifra y la gráfica. Al deslizar de derecha a izquierda, lo que se puede registrar. */
+/** De arriba abajo, la cifra, la gráfica, el día y, si no está puesta, la esfera. Al deslizar de derecha a izquierda, lo que se puede registrar. */
 @Composable
-private fun Pages(reading: Reading?, nowMs: Long) {
+private fun Pages(reading: Reading?, logged: List<Logged>, ringWorn: Boolean, nowMs: Long) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val sides = rememberPagerState { 2 }
+    var at by remember { mutableIntStateOf(0) }
     val log = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         // Ya registrado, se vuelve a la cifra; si solo se echó atrás, al menú
         if (it.resultCode == Activity.RESULT_OK) scope.launch { sides.scrollToPage(0) }
@@ -80,9 +88,22 @@ private fun Pages(reading: Reading?, nowMs: Long) {
             if (side == 1) LogMenu { log.launch(LogActivity.of(context, it)) }
             else if (reading == null) NoData()
             else {
-                val pages = rememberPagerState { 2 }
-                VerticalPagerScaffold(pages) {
-                    VerticalPager(pages) { page -> if (page == 0) NowPage(reading, nowMs) else ChartPage(reading, nowMs) }
+                val day = reading.day
+                val count = 2 + (if (day == null) 0 else 1) + (if (ringWorn) 0 else 1)
+                // Los puntos del borde se cierran con un error si cambia el número de páginas: con otro número, páginas nuevas
+                key(count) {
+                    val pages = rememberPagerState(at.coerceAtMost(count - 1)) { count }
+                    LaunchedEffect(pages) { snapshotFlow { pages.currentPage }.collect { at = it } }
+                    VerticalPagerScaffold(pages) {
+                        VerticalPager(pages) { page ->
+                            when {
+                                page == 0 -> NowPage(reading, nowMs)
+                                page == 1 -> ChartPage(reading, logged, nowMs)
+                                page == 2 && day != null -> TodayPage(reading, day, nowMs)
+                                else -> FacePage(reading, nowMs)
+                            }
+                        }
+                    }
                 }
             }
         }

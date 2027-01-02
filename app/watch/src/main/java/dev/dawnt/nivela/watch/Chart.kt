@@ -12,9 +12,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -31,15 +33,18 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -52,23 +57,28 @@ import kotlin.math.abs
 private val HOURS = listOf(3, 6, 12)
 
 @Composable
-fun ChartPage(reading: Reading, nowMs: Long) = Round { face ->
+fun ChartPage(reading: Reading, logged: List<Logged>, nowMs: Long) = Round { face ->
     var hours by rememberSaveable { mutableIntStateOf(3) }
     var picked by remember(reading, hours) { mutableStateOf<Point?>(null) }
-    LaunchedEffect(picked) {
-        if (picked != null) {
+    var event by remember(hours) { mutableStateOf<Logged?>(null) }
+    LaunchedEffect(picked, event) {
+        if (picked != null || event != null) {
             delay(5_000)
             picked = null
+            event = null
         }
     }
     val stale = reading.stale(nowMs)
+    val line = with(LocalDensity.current) { (Type.body.fontSize * Type.body.lineHeight.value).toDp() }
     Column(
         Modifier.fillMaxSize().padding(top = face.of(36), bottom = face.of(20)),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         val point = picked
+        val mark = event
         Words(
             when {
+                mark != null -> mark.amount?.let { "${plain(it)} ${mark.kind.short}" } ?: stringResource(mark.kind.title)
                 point != null -> "${formatGlucose(point.mgdl.toDouble(), reading.unit)} ${reading.unit.label}"
                 stale -> stringResource(R.string.old_reading)
                 reading.trend == Trend.None -> stringResource(R.string.chart)
@@ -76,18 +86,20 @@ fun ChartPage(reading: Reading, nowMs: Long) = Round { face ->
                 reading.trend.angle > 0 -> stringResource(R.string.trend_down)
                 else -> stringResource(R.string.trend_flat)
             },
-            Type.title, Palette.ink, Modifier.widthIn(max = face.of(250)),
+            Type.title, mark?.kind?.color ?: Palette.ink, Modifier.widthIn(max = face.of(250)),
         )
         val ahead = reading.next.lastOrNull()?.takeIf { !stale && nowMs - reading.atMs <= 10 * 60_000 }
         Words(
             when {
+                mark != null -> clockText(mark.atMs) + ", " + mark.title()
                 point != null -> clockText(reading.atMs + point.minute * 60_000L)
                 ahead != null -> stringResource(R.string.predicted, formatGlucose(ahead.mgdl.toDouble(), reading.unit), ahead.minute)
                 else -> ageText(reading.atMs, nowMs)
             },
-            Type.body, Palette.muted, Modifier.widthIn(max = face.of(330)),
+            // Un nombre largo encoge la letra: el alto no cambia, para que la gráfica no salte
+            Type.body, Palette.muted, Modifier.widthIn(max = face.of(330)).height(line).wrapContentHeight(),
         )
-        Curve(reading, hours, nowMs, picked, { picked = it }, face, Modifier.fillMaxWidth().weight(1f).padding(top = face.of(10), bottom = face.of(8)))
+        Curve(reading, logged, hours, nowMs, picked, event, { point, mark -> picked = point; event = mark }, face, Modifier.fillMaxWidth().weight(1f).padding(top = face.of(10), bottom = face.of(8)))
         // 48 dp de alto para el dedo, aunque la pastilla se vea más baja
         val label = stringResource(R.string.change_hours, hours)
         Box(
@@ -102,10 +114,17 @@ fun ChartPage(reading: Reading, nowMs: Long) = Round { face ->
     }
 }
 
+/** Qué fue, sin la porción que el teléfono pone detrás: «Arroz (1 × 150 g)». */
+@Composable
+private fun Logged.title() = name?.substringBeforeLast(" (") ?: stringResource(kind.title)
+
 /** La curva del teléfono: toma el color de la zona por la que pasa y se corta donde faltan lecturas. */
 @Composable
-private fun Curve(reading: Reading, hours: Int, nowMs: Long, picked: Point?, onPick: (Point) -> Unit, face: Face, modifier: Modifier) {
+private fun Curve(
+    reading: Reading, logged: List<Logged>, hours: Int, nowMs: Long, picked: Point?, event: Logged?, onPick: (Point?, Logged?) -> Unit, face: Face, modifier: Modifier,
+) {
     val measurer = rememberTextMeasurer()
+    val axis = smallType(face)
     val context = LocalContext.current
     val density = LocalDensity.current
     val reveal = remember { Animatable(0f) }
@@ -118,23 +137,37 @@ private fun Curve(reading: Reading, hours: Int, nowMs: Long, picked: Point?, onP
     val seen = reading.curve.filter { it.minute >= from }
     val left = with(density) { face.of(84).toPx() }
     val inset = with(density) { face.of(54).toPx() }
-    val spoken = stringResource(R.string.chart_a11y, hours)
+    val marks = remember(logged, reading.atMs, from, to) { logged.filter { (it.atMs - reading.atMs) / 60_000f in from.toFloat()..to.toFloat() } }
+    val icons = LogKind.entries.associateWith { painterResource(it.icon) }
+    val icon = with(density) { 14.dp.toPx() }
+    fun places(width: Float): List<Float> {
+        val right = width - inset
+        return spread(marks.map { left + ((it.atMs - reading.atMs) / 60_000f - from) / (to - from) * (right - left) }, icon, left + icon / 2, right - icon / 2)
+    }
+    val spoken = (listOf(stringResource(R.string.chart_a11y, hours)) + marks.map { m ->
+        listOfNotNull(m.title(), m.amount?.let { "${plain(it)} ${m.kind.short}" }, clockText(m.atMs)).joinToString(" ")
+    }).joinToString(", ")
     Spacer(
         modifier.semantics { contentDescription = spoken }
-            .pointerInput(seen, from, to) {
+            .pointerInput(seen, marks, from, to) {
                 detectTapGestures { at ->
+                    // La franja de las marcas, y un poco más: el dedo es más grande que ellas
+                    val mark = if (at.y < size.height - 42.dp.toPx()) null else touched(places(size.width.toFloat()), at.x, 24.dp.toPx())
+                    if (mark != null) return@detectTapGestures onPick(null, marks[mark])
                     val minute = from + (at.x - left) / (size.width - inset - left) * (to - from)
-                    seen.minByOrNull { abs(it.minute - minute) }?.let(onPick)
+                    seen.minByOrNull { abs(it.minute - minute) }?.let { onPick(it, null) }
                 }
             }
             .drawWithCache {
                 val right = size.width - inset
-                val low = measurer.measure(formatGlucose(reading.low.toDouble(), reading.unit), Type.axis)
-                val high = measurer.measure(formatGlucose(reading.high.toDouble(), reading.unit), Type.axis)
-                val start = measurer.measure(context.clock(reading.atMs + from * 60_000L, short = true), Type.axis)
-                val end = measurer.measure(context.getString(R.string.now), Type.axis)
+                val low = measurer.measure(formatGlucose(reading.low.toDouble(), reading.unit), axis)
+                val high = measurer.measure(formatGlucose(reading.high.toDouble(), reading.unit), axis)
+                val start = measurer.measure(context.clock(reading.atMs + from * 60_000L, short = true), axis)
+                val end = measurer.measure(context.getString(R.string.now), axis)
                 val top = 6.dp.toPx()
-                val bottom = size.height - start.size.height - 6.dp.toPx()
+                val lane = if (marks.isEmpty()) 0f else icon + 3.dp.toPx()
+                val bottom = size.height - start.size.height - 6.dp.toPx() - lane
+                val spots = places(size.width)
                 val floor = minOf(reading.low - 16, ((seen + next).minOfOrNull { it.mgdl } ?: 400) - 8)
                 val ceiling = maxOf(reading.high + 24, ((seen + next).maxOfOrNull { it.mgdl } ?: 0) + 12)
                 fun x(minute: Int) = left + (minute - from) / (to - from).toFloat() * (right - left)
@@ -178,6 +211,16 @@ private fun Curve(reading: Reading, hours: Int, nowMs: Long, picked: Point?, onP
                         drawPath(line, brush, style = stroke)
                     }
                     if (reveal.value > 0.9f) drawCircle(Palette.ink, 5.5.dp.toPx(), Offset(x(0), y(reading.curve.last().mgdl)))
+                    marks.forEachIndexed { i, mark ->
+                        val dim = if (event == null || event == mark) 1f else 0.4f
+                        translate(spots[i] - icon / 2, bottom + 4.dp.toPx()) {
+                            with(icons.getValue(mark.kind)) { draw(Size(icon, icon), dim, ColorFilter.tint(mark.kind.color)) }
+                        }
+                    }
+                    event?.let {
+                        val x = left + ((it.atMs - reading.atMs) / 60_000f - from) / (to - from) * (right - left)
+                        drawLine(it.kind.color, Offset(x, top), Offset(x, bottom), 1.5.dp.toPx())
+                    }
                     picked?.let {
                         drawLine(Palette.ink, Offset(x(it.minute), top), Offset(x(it.minute), bottom), 1.5.dp.toPx())
                         drawCircle(Palette.ink, 6.dp.toPx(), Offset(x(it.minute), y(it.mgdl)))

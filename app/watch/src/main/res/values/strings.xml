@@ -71,4 +71,14 @@
     <string name="search_hint">Search for a food</string>
     <string name="search_clear">Clear search</string>
     <string name="search_none">No food with that name on the watch.</string>
+    <string name="today">Today</string>
+    <string name="today_in_range">in range</string>
+    <string name="today_low">%1$d%% low</string>
+    <string name="today_high">%1$d%% high</string>
+    <string name="today_min">Lowest</string>
+    <string name="today_mean">Average</string>
+    <string name="today_max">Highest</string>
+    <string name="today_empty">No readings yet today</string>
+    <string name="face_how">Touch and hold your watch face, then choose “Nivela ring”.</string>
+    <string name="face_missing">The watch face is not installed. Get it from the Nivela downloads page.</string>
 </resources>

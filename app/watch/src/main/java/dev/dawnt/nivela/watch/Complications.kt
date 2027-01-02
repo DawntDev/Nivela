@@ -60,7 +60,13 @@ abstract class GlucoseSource : SuspendingTimelineComplicationDataSourceService()
 
 /** El aro entero, para la esfera de Nivela (app/face). */
 class RingSource : GlucoseSource() {
+    override fun onComplicationActivated(complicationInstanceId: Int, type: ComplicationType) = Store.of(this).wear(complicationInstanceId, on = true)
+
+    override fun onComplicationDeactivated(complicationInstanceId: Int) = Store.of(this).wear(complicationInstanceId, on = false)
+
     override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationDataTimeline? {
+        // Tras actualizar la app nadie vuelve a decir que la esfera ya estaba puesta: pedir el aro también cuenta
+        Store.of(this).wear(request.complicationInstanceId, on = true)
         FaceUpdates.planAging(this, Store.of(this).reading.value)
         return super.onComplicationRequest(request)
     }

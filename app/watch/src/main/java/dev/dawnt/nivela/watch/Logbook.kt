@@ -70,10 +70,14 @@ object Logbook {
 
     fun pathOf(entry: Entry) = "${Paths.LOG}/${entry.id}"
 
-    suspend fun add(context: Context, entry: Entry): Boolean = put(context, pathOf(entry), entry.toJson())
+    suspend fun add(context: Context, entry: Entry): Boolean {
+        Store.of(context).jot(entry.run { Logged(id, atMs, kind, amount, name) })
+        return put(context, pathOf(entry), entry.toJson())
+    }
 
     /** Si el teléfono aún no lo tenía, no llegará a verlo; si ya lo tenía, lo borra. */
     suspend fun undo(context: Context, entry: Entry): Boolean {
+        Store.of(context).strike(entry.id)
         drop(context, pathOf(entry))
         return put(context, "${Paths.UNLOG}/${entry.id}", entry.id)
     }

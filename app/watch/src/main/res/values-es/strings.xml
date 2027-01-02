@@ -70,4 +70,14 @@
     <string name="search_hint">Buscar una comida</string>
     <string name="search_clear">Quitar búsqueda</string>
     <string name="search_none">No hay comidas con ese nombre en el reloj.</string>
+    <string name="today">Hoy</string>
+    <string name="today_in_range">en rango</string>
+    <string name="today_low">%1$d %% baja</string>
+    <string name="today_high">%1$d %% alta</string>
+    <string name="today_min">Mínima</string>
+    <string name="today_mean">Promedio</string>
+    <string name="today_max">Máxima</string>
+    <string name="today_empty">Aún no hay lecturas de hoy</string>
+    <string name="face_how">Mantén pulsada la esfera de tu reloj y elige «Aro de Nivela».</string>
+    <string name="face_missing">Falta instalar la esfera. Está en las descargas de Nivela.</string>
 </resources>
