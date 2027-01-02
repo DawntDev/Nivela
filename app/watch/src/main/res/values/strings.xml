@@ -53,6 +53,8 @@
     <string name="logged">Logged</string>
     <string name="logged_at">at %1$s</string>
     <string name="log_waiting">It will reach your phone when it’s nearby.</string>
+    <string name="remove">Remove</string>
+    <string name="remove_sure">Yes, remove</string>
     <string name="undo">Undo</string>
     <string name="source_ring">12-hour ring</string>
     <string name="source_number">Glucose</string>

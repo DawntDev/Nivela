@@ -75,11 +75,11 @@ object Logbook {
         return put(context, pathOf(entry), entry.toJson())
     }
 
-    /** Si el teléfono aún no lo tenía, no llegará a verlo; si ya lo tenía, lo borra. */
-    suspend fun undo(context: Context, entry: Entry): Boolean {
-        Store.of(context).strike(entry.id)
-        drop(context, pathOf(entry))
-        return put(context, "${Paths.UNLOG}/${entry.id}", entry.id)
+    /** Recién registrado o de antes. Si el teléfono aún no lo tenía, no llegará a verlo; si ya lo tenía, lo borra. */
+    suspend fun remove(context: Context, id: String): Boolean {
+        Store.of(context).strike(id)
+        drop(context, "${Paths.LOG}/$id")
+        return put(context, "${Paths.UNLOG}/$id", id)
     }
 
     /** El teléfono ya lo tiene: no hace falta guardarlo aquí. */

@@ -130,7 +130,7 @@ class LogActivity : ComponentActivity() {
     private fun undo(entry: Entry) {
         forget()
         // Aunque la pantalla se cierre, la orden tiene que salir
-        kotlinx.coroutines.MainScope().launch { Logbook.undo(applicationContext, entry) }
+        kotlinx.coroutines.MainScope().launch { Logbook.remove(applicationContext, entry.id) }
         finish()
     }
 

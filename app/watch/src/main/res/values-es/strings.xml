@@ -52,6 +52,8 @@
     <string name="logged">Registrado</string>
     <string name="logged_at">a las %1$s</string>
     <string name="log_waiting">Llegará al teléfono cuando esté cerca.</string>
+    <string name="remove">Quitar</string>
+    <string name="remove_sure">Sí, quitar</string>
     <string name="undo">Deshacer</string>
     <string name="source_ring">Aro de 12 horas</string>
     <string name="source_number">Glucosa</string>

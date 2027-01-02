@@ -51,17 +51,22 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.math.abs
 
-private val HOURS = listOf(3, 6, 12)
+private val HOURS = listOf(3, 6, 12, 24)
 
 @Composable
 fun ChartPage(reading: Reading, logged: List<Logged>, nowMs: Long) = Round { face ->
     var hours by rememberSaveable { mutableIntStateOf(3) }
     var picked by remember(reading, hours) { mutableStateOf<Point?>(null) }
     var event by remember(hours) { mutableStateOf<Logged?>(null) }
-    LaunchedEffect(picked, event) {
+    // Quitarlo pide dos toques: el primero puede ser sin querer
+    var sure by remember(event) { mutableStateOf(false) }
+    val context = LocalContext.current
+    LaunchedEffect(picked, event, sure) {
         if (picked != null || event != null) {
             delay(5_000)
             picked = null
@@ -101,14 +106,29 @@ fun ChartPage(reading: Reading, logged: List<Logged>, nowMs: Long) = Round { fac
         )
         Curve(reading, logged, hours, nowMs, picked, event, { point, mark -> picked = point; event = mark }, face, Modifier.fillMaxWidth().weight(1f).padding(top = face.of(10), bottom = face.of(8)))
         // 48 dp de alto para el dedo, aunque la pastilla se vea más baja
-        val label = stringResource(R.string.change_hours, hours)
+        val label = when {
+            mark == null -> stringResource(R.string.change_hours, hours)
+            sure -> stringResource(R.string.remove_sure)
+            else -> stringResource(R.string.remove)
+        }
         Box(
-            Modifier.clip(CircleShape).clickable { hours = HOURS[(HOURS.indexOf(hours) + 1) % HOURS.size] }
+            Modifier.clip(CircleShape)
+                .clickable {
+                    when {
+                        mark == null -> hours = HOURS[(HOURS.indexOf(hours) + 1) % HOURS.size]
+                        !sure -> sure = true
+                        else -> {
+                            event = null
+                            // Aunque se cierre la app a la vez
+                            MainScope().launch { Logbook.remove(context.applicationContext, mark.id) }
+                        }
+                    }
+                }
                 .heightIn(min = 48.dp).widthIn(min = 64.dp).semantics { contentDescription = label },
             contentAlignment = Alignment.Center,
         ) {
-            Box(Modifier.clip(CircleShape).background(Palette.subtle).padding(horizontal = face.of(36), vertical = face.of(12))) {
-                Words(stringResource(R.string.hours, hours), Type.label, Palette.ink)
+            Box(Modifier.clip(CircleShape).background(if (sure) Palette.action else Palette.subtle).padding(horizontal = face.of(36), vertical = face.of(12))) {
+                Words(if (mark == null) stringResource(R.string.hours, hours) else label, Type.label, if (sure) Palette.onAction else Palette.ink)
             }
         }
     }

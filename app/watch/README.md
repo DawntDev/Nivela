@@ -47,12 +47,13 @@ cd app
 | `/nivela/events` | teléfono → reloj | Comida, insulina y ejercicio de las últimas 24 h, los registrara quien los registrara |
 | `/nivela/silence` | reloj → teléfono | La alarma que se silenció |
 | `/nivela/log/<id>` | reloj → teléfono | Un registro: comida, insulina o ejercicio |
-| `/nivela/unlog/<id>` | reloj → teléfono | Deshacer ese registro |
+| `/nivela/unlog/<id>` | reloj → teléfono | Quitar ese registro, recién hecho o de antes, aunque se hiciera en el teléfono |
 | `/nivela/ok` | teléfono → reloj | La ruta que ya atendió; el reloj la borra |
 
 - Un ejemplo de cada dato está en `src/test/resources`. Lo leen las pruebas de los dos lados: si cambia el formato, fallan las dos.
 - **Un registro no se pierde ni se repite.** Es un dato, no un mensaje: espera en el reloj hasta que el teléfono contesta. El
   teléfono (`data/WatchDiary.kt`) recuerda los últimos 200 que atendió, así que da igual que llegue dos veces o después de deshacerlo.
+- **Quitar un registro viejo:** en la gráfica, tocar su icono y luego «Quitar» dos veces. La gráfica llega a 24 h.
 - **Lo registrado en el reloj sale en la gráfica al momento**, sin esperar al teléfono: `merged` lo junta con lo que manda él por su id.
 - Decide el teléfono: el reloj no calcula alarmas. Suena el teléfono, vibra el reloj, y silenciar en uno calla los dos.
 - **La alarma se abre desde `LinkService` y no más tarde.** Android no deja abrir pantallas con la app cerrada, salvo mientras
@@ -90,6 +91,7 @@ watchFaceId com.dawnt.nivela.face`
 - [ ] Comprobar con su teléfono y su reloj: que llegan las lecturas, que silenciar en el reloj calla el teléfono y que la alarma no
   sale dos veces (Wear OS también copia al reloj las notificaciones del teléfono).
 - [x] Un registro del reloj entra al diario del teléfono y deshacer lo quita, comprobado en sus equipos.
+- [ ] Comprobar en sus equipos que un registro viejo se quita desde la gráfica.
 
 Diseño aprobado de todo lo anterior: https://claude.ai/artifact/US121AyVjwJ79f8yFHXCvh
 

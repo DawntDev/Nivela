@@ -179,8 +179,8 @@
   - Funciones del chat anterior que valen como referencia: lecturas por intervalo, línea de tiempo con comidas e insulina, estadísticas, huecos sin lecturas, calibraciones, gráficas y archivos. El código sigue en el historial de git (`4c488315`, `app/Common/src/main/cpp/jgchat/src/tools.cpp`).
 - [ ] **App de reloj propia (Wear OS):** `app/watch/` muestra las lecturas y las alarmas del teléfono y registra comida, insulina y ejercicio; `app/face/` es su esfera, el aro de 12 horas. Las variantes de reloj de Juggluco ya se retiraron.
   - [x] Lecturas y esfera en un reloj real.
-  - [ ] Comprobar en el reloj real que una alarma suena una sola vez y se silencia desde los dos lados, y que un registro llega al diario del teléfono y se puede deshacer.
-  - [ ] Página «Hoy» con el tiempo en rango y página para elegir la esfera. Detalle en `app/watch/README.md`.
+  - [ ] Comprobar en el reloj real que una alarma suena una sola vez y se silencia desde los dos lados, y que un registro viejo se quita desde la gráfica.
+  - [x] Página «Hoy» con el tiempo en rango, marcas de lo registrado en la gráfica y página de la esfera. Detalle en `app/watch/README.md`.
 - [x] **Dexcom Clarity en Rust y Kotlin** (`core/src/clarity/`, `data/ClarityUploader.kt`, Ajustes → Avanzado). Las claves de la app Dexcom G7 van dentro del APK, como en Juggluco: se ponen en `app/phone/src/mobile/assets/clarity.mat` antes de compilar (git lo ignora, nunca van al repo). Sin ese archivo, la app lo pide.
 - [ ] **Poner las claves de Clarity en la app.** Falta el archivo `clarity.mat` (3 368 bytes). Se saca siguiendo la guía de las notas locales.
   1. Sacar `lib/arm64-v8a/liblibre_receiver_skb.so` del APK de Juggluco 11.5.6 (la 11.4.1 no la trae) y comprobar que su SHA-256 es el que da la guía.
