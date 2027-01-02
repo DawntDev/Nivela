@@ -115,3 +115,39 @@ fn a_new_sensor_continues_the_previous_one_but_not_someone_elses() {
     assert_eq!(merged[100].mgdl, 101.0, "desde que empezó manda el nuevo");
     assert!(one_person(std::iter::empty()).is_empty());
 }
+
+#[test]
+fn the_arrow_follows_the_trend_and_ignores_a_bump() {
+    let last = |readings: &[ForecastReading]| arrow_rates(readings).pop().flatten().unwrap();
+    for step in [1, 5] {
+        assert!((last(&series(31, step, |m| 150.0 - 2.5 * m)) + 2.5).abs() < 1e-9, "una recta da su propia pendiente");
+    }
+    // De verdad: bajaba despacio, subió 20 en cuatro minutos y siguió bajando. Comparando con 5 minutos antes daba ⇈
+    let bump = [
+        258.0, 258.0, 258.0, 258.0, 257.0, 257.0, 255.0, 252.0, 246.0, 244.0, 246.0, 256.0, 262.0, 264.0, 264.0, 264.0, 264.0,
+        262.0, 259.0, 257.0, 257.0, 256.0, 255.0,
+    ];
+    let rates = arrow_rates(&series(23, 1, |m| bump[(m + 22.0) as usize]));
+    assert!(rates[..10].iter().all(Option::is_none), "hasta los diez minutos no hay flecha");
+    assert!(rates[10..].iter().flatten().all(|r| r.abs() < 2.0), "{rates:?}");
+}
+
+#[test]
+fn the_arrow_sees_a_real_fall_within_minutes_and_sooner_near_a_low() {
+    let fall = |from: f64| series(41, 1, |m| if m < -10.0 { from } else { from - 2.5 * (m + 10.0) });
+    let high: Vec<_> = arrow_rates(&fall(180.0)).into_iter().flatten().collect();
+    let low: Vec<_> = arrow_rates(&fall(100.0)).into_iter().flatten().collect();
+    // Las diez primeras no tienen flecha: el número 20 es la última lectura antes de caer
+    assert!(high[20].abs() < 1e-9 && low[20].abs() < 1e-9);
+    assert!(high[24] > -1.0 && high[25] <= -1.0, "{high:?}");
+    assert!(low[24] <= -1.0, "por debajo de 100 gira antes: {low:?}");
+    let rise: Vec<_> = arrow_rates(&series(41, 1, |m| if m < -10.0 { 60.0 } else { 60.0 + 2.5 * (m + 10.0) })).into_iter().flatten().collect();
+    assert!((rise[25] + high[25]).abs() < 1e-9, "una subida no se adelanta: {rise:?}");
+}
+
+#[test]
+fn the_arrow_starts_over_after_a_gap() {
+    let mut cut = series(41, 1, |m| 150.0 - m);
+    cut.retain(|r| !(START - 30 * MIN..START - 5 * MIN).contains(&r.time_ms));
+    assert_eq!(arrow_rates(&cut).pop(), Some(None));
+}

@@ -7,7 +7,7 @@ mod personal;
 #[cfg(test)]
 mod tests;
 
-pub use engine::{forecast, trend, ForecastPoint, ForecastReading};
+pub use engine::{arrow_rates, forecast, trend, ForecastPoint, ForecastReading};
 pub use personal::{Personal, DAYS as PERSONAL_DAYS};
 
 use engine::DAY;

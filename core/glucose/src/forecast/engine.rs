@@ -35,6 +35,17 @@ const MAX_STEP_MS: i64 = 16 * MINUTE;
 /// Peso de una lectura según su edad, en minutos: lo reciente manda.
 const MEMORY: f64 = 9.0;
 
+/// Lo mismo para la flecha. Más corta que la de la curva, para que no tarde en girar. Medido en un millón de lecturas de
+/// 25 personas (T1D-UOM, BrisT1D y T1GDUJA, CC BY 4.0), frente a comparar con la lectura de 5 minutos antes: acierta la
+/// tendencia el 80 % de las veces en vez del 76 % y cambia casi la mitad. Con pesos aprendidos ganaba un punto, pero
+/// veía menos bajadas.
+const ARROW_MEMORY: f64 = 4.0;
+
+/// Por debajo de estos mg/dL, una bajada que empieza cuenta antes: la flecha toma la pendiente más inmediata si cae más.
+/// Sin esto quedaban sin marcar el 13 % de esas bajadas; así, el 9 %.
+const ARROW_LOW: f64 = 100.0;
+const ARROW_LOW_MEMORY: f64 = 2.5;
+
 /// La tendencia se va apagando: ninguna subida ni bajada sigue recta mucho tiempo.
 const DAMPING: f64 = 40.0;
 
@@ -73,7 +84,7 @@ pub(super) fn recent_run(readings: &[ForecastReading]) -> Option<&[ForecastReadi
     (run.len() >= 3 && last.time_ms - run[0].time_ms >= 10 * MINUTE).then_some(run)
 }
 
-/// La curva que se enseña: ajusta una recta a la última media hora, con más peso a lo reciente, la prolonga
+/// NV-G30. La curva que se enseña: ajusta una recta a la última media hora, con más peso a lo reciente, la prolonga
 /// amortiguada y la acerca al promedio de 24 horas.
 ///
 /// El primer punto es la última lectura, para que la curva continúe sin salto. Vacía si no hay de dónde sacar una
@@ -89,20 +100,43 @@ pub fn forecast(readings: &[ForecastReading]) -> Vec<ForecastPoint> {
     })
 }
 
-/// Solo la tendencia, sin corregir: es la que usa la alarma de baja en camino. La corregida acierta más en promedio,
+/// NV-EL30. Solo la tendencia, sin corregir: es la que usa la alarma de baja en camino. La corregida acierta más en promedio,
 /// pero justo cuando la glucosa va a caer predice de más y avisaría menos.
 pub fn trend(readings: &[ForecastReading]) -> Vec<ForecastPoint> {
     project(readings, TREND_SPREAD, |_, value| value)
 }
 
-fn project(readings: &[ForecastReading], spread: f64, correct: impl Fn(f64, f64) -> f64) -> Vec<ForecastPoint> {
-    let Some(recent) = recent_run(readings) else { return Vec::new() };
-    let last = recent[recent.len() - 1];
+/// NV-T. El ritmo de la flecha en cada lectura, en mg/dL por minuto: la pendiente de la última media hora hasta ella, con más
+/// peso a lo reciente. Comparar solo dos lecturas enseñaría los baches del sensor. Nada donde falten lecturas seguidas.
+///
+/// Llega unos minutos tarde a un cambio brusco: las alarmas no deben depender de él.
+pub fn arrow_rates(readings: &[ForecastReading]) -> Vec<Option<f64>> {
+    (1..=readings.len()).map(|end| recent_run(&readings[..end]).map(arrow_rate)).collect()
+}
 
+fn arrow_rate(run: &[ForecastReading]) -> f64 {
+    let rate = fit(run, ARROW_MEMORY).slope;
+    if run[run.len() - 1].mgdl < ARROW_LOW {
+        rate.min(fit(run, ARROW_LOW_MEMORY).slope)
+    } else {
+        rate
+    }
+}
+
+/// Una recta: cuánto cambia por minuto, a qué altura llega a la última lectura y cuánto se apartan de ella las demás.
+struct Line {
+    slope: f64,
+    level: f64,
+    noise: f64,
+}
+
+/// `memory` son los minutos en que una lectura pierde casi dos tercios de su peso.
+fn fit(run: &[ForecastReading], memory: f64) -> Line {
+    let last = run[run.len() - 1];
     let aged = || {
-        recent.iter().map(|r| {
+        run.iter().map(|r| {
             let age = (r.time_ms - last.time_ms) as f64 / MINUTE as f64;
-            (age, r.mgdl, (age / MEMORY).exp())
+            (age, r.mgdl, (age / memory).exp())
         })
     };
     let total: f64 = aged().map(|(_, _, w)| w).sum();
@@ -113,6 +147,13 @@ fn project(readings: &[ForecastReading], spread: f64, correct: impl Fn(f64, f64)
     let slope = (xy / xx).clamp(-MAX_SLOPE, MAX_SLOPE);
     let level = mean_y - slope * mean_x;
     let noise = (aged().map(|(x, y, w)| w * (y - level - slope * x).powi(2)).sum::<f64>() / total).sqrt();
+    Line { slope, level, noise }
+}
+
+fn project(readings: &[ForecastReading], spread: f64, correct: impl Fn(f64, f64) -> f64) -> Vec<ForecastPoint> {
+    let Some(recent) = recent_run(readings) else { return Vec::new() };
+    let last = recent[recent.len() - 1];
+    let Line { slope, level, noise } = fit(recent, MEMORY);
 
     (0..=FORECAST_MINUTES)
         .step_by(5)

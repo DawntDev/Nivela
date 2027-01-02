@@ -21,7 +21,7 @@ use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use chrono::{DateTime, Utc};
-use nivela_glucose::forecast::{current, one_person, ForecastPoint, ForecastReading};
+use nivela_glucose::forecast::{arrow_rates, current, one_person, ForecastPoint, ForecastReading};
 use nivela_glucose::{Calibrations, SensorCalibration, SettingsChange, SharedSettings};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -649,7 +649,8 @@ fn forecast_now(data: &SharedServerData, all: &[GlucoseReading], now_ms: i64) ->
     current(&line, now_ms, forecaster.as_ref().map(|f| f.learned()), offset_ms)
 }
 
-/// Completa la flecha y el cambio que el nodo no sabe, con la lectura de unos 5 minutos antes. Igual que `back/src/db.rs`.
+/// Completa la flecha y el cambio que el nodo no sabe. La flecha resume la última media hora y el cambio, unos 5
+/// minutos. Igual que `back/src/db.rs`.
 fn fill_trend(store: &[GlucoseReading], r: &mut GlucoseReading, calibrations: &Calibrations) {
     let unknown = r.direction.is_empty() || r.direction == "NONE";
     if !unknown && r.delta_mgdl != 0.0 {
@@ -661,7 +662,15 @@ fn fill_trend(store: &[GlucoseReading], r: &mut GlucoseReading, calibrations: &C
     let delta = f64::from(calibrated(r, calibrations) - calibrated(before, calibrations));
     let elapsed = (r.timestamp_ms - before.timestamp_ms) as f64 / 60_000.0;
     if unknown {
-        r.direction = direction_from_rate(delta / elapsed);
+        let from = store.partition_point(|x| x.timestamp_ms < r.timestamp_ms - 30 * 60_000);
+        let line: Vec<_> = store[from..]
+            .iter()
+            .take_while(|x| x.timestamp_ms < r.timestamp_ms)
+            .filter(|x| x.sensor_id == r.sensor_id)
+            .chain(std::iter::once(&*r))
+            .map(|x| ForecastReading { time_ms: x.timestamp_ms, mgdl: calibrated(x, calibrations).into() })
+            .collect();
+        r.direction = direction_from_rate(arrow_rates(&line).pop().flatten().unwrap_or(delta / elapsed));
     }
     if r.delta_mgdl == 0.0 {
         r.delta_mgdl = delta;
@@ -2515,6 +2524,27 @@ mod tests {
         upsert_readings_inner(&data, vec![r("b", t + 20_000, 130, Some(-50)), r("b", t + 60_000, 131, Some(-50))]);
         let store = data.readings.lock().unwrap();
         assert_eq!(store.iter().map(|x| x.sgv_mgdl).collect::<Vec<_>>(), [100, 131]);
+    }
+
+    #[test]
+    fn a_bump_barely_turns_the_arrow_of_a_node() {
+        let data = SharedServerData::new();
+        // Sube 18 en cinco minutos tras una bajada lenta: con solo dos lecturas saldría DoubleUp
+        let values = [258, 258, 258, 258, 257, 257, 255, 252, 246, 244, 246, 256, 262, 264, 264, 264];
+        let readings = values.iter().enumerate().map(|(i, &sgv_mgdl)| GlucoseReading {
+            id: format!("b_{i}"),
+            sgv_mgdl,
+            timestamp_ms: 1_800_000_000_000 + i as i64 * 60_000,
+            direction: "NONE".into(),
+            delta_mgdl: 0.0,
+            sensor_id: "x22000DEMO1".into(),
+            sensor_type: "cgm".into(),
+            node_id: "pi".into(),
+            rssi: None,
+        });
+        upsert_readings_inner(&data, readings.collect());
+        let store = data.readings.lock().unwrap();
+        assert_eq!((store.len(), store[15].direction.as_str(), store[15].delta_mgdl), (16, "FortyFiveUp", 18.0));
     }
 
     /// Un servidor propio para cada prueba: el de verdad es único en el proceso.

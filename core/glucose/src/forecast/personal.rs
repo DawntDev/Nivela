@@ -97,7 +97,7 @@ struct Moment {
     after: [f64; STEPS],
 }
 
-/// La proyección aprendida de una persona. Parte de lo que se cumple en otras y lo ajusta con tres cosas de su
+/// NV-G120. La proyección aprendida de una persona. Parte de lo que se cumple en otras y lo ajusta con tres cosas de su
 /// historial: qué suele pasar a esta hora, cómo siguieron los momentos parecidos y cuánto duran sus tendencias.
 ///
 /// No sirve para decidir una alarma: ver [`super::engine::trend`].

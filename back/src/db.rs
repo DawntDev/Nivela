@@ -2,7 +2,7 @@ use std::path::Path;
 use std::sync::{Arc, Mutex, RwLock};
 
 use chrono::{DateTime, Duration, Utc};
-use nivela_glucose::forecast::ForecastReading;
+use nivela_glucose::forecast::{arrow_rates, ForecastReading};
 use nivela_glucose::{Calibrations, SensorCalibration, SettingsChange, SharedSettings};
 use rand::RngCore;
 use rusqlite::{params, Connection, OptionalExtension};
@@ -344,8 +344,8 @@ impl Db {
                 continue;
             }
 
-            // Compute delta & direction using a ~5 min window (3–15 min) so 1-min CGM jitter
-            // doesn't produce false DoubleUp/DoubleDown spikes; fall back to the immediate previous
+            // The delta uses a ~5 min window (3–15 min) and the arrow the last half hour, so 1-min CGM jitter
+            // doesn't turn it around; with less history the arrow uses the delta's window. Fall back to the immediate previous
             // point only when less than 3 minutes of sensor history exists.
             if e.delta == 0.0 || e.direction.is_empty() || e.direction == "NONE" {
                 let target_5m = e.date - 5 * 60_000;
@@ -378,12 +378,25 @@ impl Db {
                 if let Some((prev_ts, prev_sgv)) = prev {
                     let dt_min = (e.date - prev_ts) as f64 / 60_000.0;
                     if dt_min > 0.0 {
-                        let diff = f64::from(seen(e.source == "mesh", &e.sensor_id, e.date, e.sgv) - prev_sgv);
+                        let shown = seen(e.source == "mesh", &e.sensor_id, e.date, e.sgv);
+                        let diff = f64::from(shown - prev_sgv);
                         if e.delta == 0.0 {
                             e.delta = (diff * 10.0).round() / 10.0;
                         }
                         if e.direction.is_empty() || e.direction == "NONE" {
-                            e.direction = direction_from_rate(diff / dt_min).to_string();
+                            let mut stmt = tx.prepare_cached(
+                                "SELECT timestamp_ms, sgv, source = 'mesh' FROM glucose_entries
+                                 WHERE sensor_id = ?1 AND timestamp_ms < ?2 AND timestamp_ms >= ?3
+                                 ORDER BY timestamp_ms",
+                            )?;
+                            let mut line = stmt
+                                .query_map(params![e.sensor_id, e.date, e.date - 30 * 60_000], to_prev)?
+                                .collect::<rusqlite::Result<Vec<_>>>()?;
+                            line.push((e.date, shown));
+                            let line: Vec<_> =
+                                line.iter().map(|&(time_ms, sgv)| ForecastReading { time_ms, mgdl: sgv.into() }).collect();
+                            let rate = arrow_rates(&line).pop().flatten().unwrap_or(diff / dt_min);
+                            e.direction = direction_from_rate(rate).to_string();
                         }
                     }
                 } else if e.direction.is_empty() || e.direction == "NONE" {
@@ -2004,6 +2017,25 @@ mod tests {
         let _ = std::fs::remove_file(&tmp);
         let _ = std::fs::remove_file(format!("{}-wal", tmp.display()));
         let _ = std::fs::remove_file(format!("{}-shm", tmp.display()));
+    }
+
+    #[test]
+    fn a_bump_barely_turns_the_arrow_of_a_node() {
+        let tmp: PathBuf = std::env::temp_dir().join(format!("nivela_arrow_{}.db", random_hex(6)));
+        let db = Db::open(&tmp).unwrap();
+        // Rises 18 in five minutes after a slow fall: two readings alone would say DoubleUp
+        let vals = [258, 258, 258, 258, 257, 257, 255, 252, 246, 244, 246, 256, 262, 264, 264, 264];
+        let entries = vals.iter().enumerate().map(|(i, &sgv)| GlucoseEntry {
+            direction: "NONE".into(),
+            ..entry(&format!("b_{i}"), 1_798_519_000_000 + i as i64 * 60_000, sgv, "pi", "mesh", None)
+        });
+        db.upsert_entries(entries.collect()).unwrap();
+        let list = db.get_entries_window(0, 20).unwrap();
+        let last = list.last().unwrap();
+        assert_eq!((last.sgv, last.direction.as_str()), (264, "FortyFiveUp"));
+        for end in ["", "-wal", "-shm"] {
+            let _ = std::fs::remove_file(format!("{}{end}", tmp.display()));
+        }
     }
 
     fn entry(id: &str, date: i64, sgv: i32, node: &str, source: &str, rssi: Option<i32>) -> GlucoseEntry {

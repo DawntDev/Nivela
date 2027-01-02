@@ -42,6 +42,12 @@ pub fn trend_forecast(readings: Vec<ForecastReading>) -> Vec<ForecastPoint> {
     shown(engine::trend(&given(&readings)))
 }
 
+/// El ritmo de la flecha en cada lectura, en mg/dL por minuto; nada donde aún no hay de dónde sacarlo.
+#[uniffi::export]
+pub fn arrow_rates(readings: Vec<ForecastReading>) -> Vec<Option<f64>> {
+    engine::arrow_rates(&given(&readings))
+}
+
 /// Lo aprendido del historial de una persona. Se puede preguntar desde varios hilos a la vez.
 #[derive(uniffi::Object)]
 pub struct PersonalForecaster(engine::Personal);

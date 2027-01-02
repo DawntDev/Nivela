@@ -953,6 +953,8 @@ internal open class UniffiVTableCallbackInterfaceClarityPlatform(
 
 
 
+
+
 // A JNA Library to expose the extern-C FFI definitions.
 // This is an implementation detail which will be called internally by the public API.
 
@@ -1047,6 +1049,8 @@ internal interface UniffiLib : Library {
     ): Byte
     fun uniffi_nivela_core_fn_func_anytime_verify_sum(`bytes`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): Byte
+    fun uniffi_nivela_core_fn_func_arrow_rates(`readings`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
     fun uniffi_nivela_core_fn_func_caresens_map_history_point(`seqId`: Int,`lastSeqId`: Int,`lastTimeSecs`: Long,`mgdlExact`: Double,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     fun uniffi_nivela_core_fn_func_caresens_parse_raw_packet(`payload`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -1343,6 +1347,8 @@ internal interface UniffiLib : Library {
     ): Short
     fun uniffi_nivela_core_checksum_func_anytime_verify_sum(
     ): Short
+    fun uniffi_nivela_core_checksum_func_arrow_rates(
+    ): Short
     fun uniffi_nivela_core_checksum_func_caresens_map_history_point(
     ): Short
     fun uniffi_nivela_core_checksum_func_caresens_parse_raw_packet(
@@ -1589,6 +1595,9 @@ private fun uniffiCheckApiChecksums(lib: UniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_nivela_core_checksum_func_anytime_verify_sum() != 12357.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_func_arrow_rates() != 15472.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_nivela_core_checksum_func_caresens_map_history_point() != 15130.toShort()) {
@@ -7541,6 +7550,34 @@ public object FfiConverterSequenceTypeSibionicsRecord: FfiConverterRustBuffer<Li
         }
     }
 }
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceOptionalDouble: FfiConverterRustBuffer<List<kotlin.Double?>> {
+    override fun read(buf: ByteBuffer): List<kotlin.Double?> {
+        val len = buf.getInt()
+        return List<kotlin.Double?>(len) {
+            FfiConverterOptionalDouble.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<kotlin.Double?>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterOptionalDouble.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<kotlin.Double?>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterOptionalDouble.write(it, buf)
+        }
+    }
+}
         /**
          * Build the 5-byte `indexCmd` (`accuAskValues`) written to request readings starting from `ask_index`.
          *
@@ -7821,6 +7858,18 @@ public object FfiConverterSequenceTypeSibionicsRecord: FfiConverterRustBuffer<Li
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_nivela_core_fn_func_anytime_verify_sum(
         FfiConverterByteArray.lower(`bytes`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * El ritmo de la flecha en cada lectura, en mg/dL por minuto; nada donde aún no hay de dónde sacarlo.
+         */ fun `arrowRates`(`readings`: List<ForecastReading>): List<kotlin.Double?> {
+            return FfiConverterSequenceOptionalDouble.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_func_arrow_rates(
+        FfiConverterSequenceTypeForecastReading.lower(`readings`),_status)
 }
     )
     }
