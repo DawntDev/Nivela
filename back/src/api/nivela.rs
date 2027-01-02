@@ -8,7 +8,7 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{delete, get, patch, post, put};
 use axum::{Json, Router};
 use chrono::{DateTime, NaiveDate, Utc};
-use nivela_glucose::{SensorCalibration, SettingsChange};
+use nivela_glucose::{Alarm, SensorCalibration, SettingsChange};
 use serde::Deserialize;
 use serde_json::{json, Value};
 use tokio_stream::wrappers::BroadcastStream;
@@ -28,7 +28,8 @@ use crate::model::{
     OverviewResponse, ReportResponse, Treatment,
 };
 use crate::push::{
-    default_high, default_high_repeat, zone_label, zone_limit, PushPayload, PushSubscription, PushSubscriptionSummary, SendOutcome,
+    alarm_title, default_high, default_high_repeat, default_low, format_mgdl, is_urgent, sample, zone_id, PushPayload, PushSubscription,
+    PushSubscriptionSummary, SendOutcome,
 };
 
 /// Native Nivela API routes — sensor-agnostic, push-first, zero coupling to Juggluco.
@@ -1335,6 +1336,9 @@ struct ZonesMapPayload {
     #[serde(rename = "very-high")]
     very_high: Option<ZoneSettingPayload>,
     high: Option<ZoneSettingPayload>,
+    low: Option<ZoneSettingPayload>,
+    forecast: Option<ZoneSettingPayload>,
+    rate: Option<ZoneSettingPayload>,
 }
 
 #[derive(Deserialize)]
@@ -1456,8 +1460,13 @@ async fn handle_push_subscribe(
                 .and_then(|z| z.limit)
         })
         .unwrap_or(270);
-    // Browsers that loaded the page before this alert existed do not send it: it stays off
-    let high = req.settings.as_ref().and_then(|s| s.zones.as_ref()).and_then(|z| z.high.as_ref());
+    // Browsers that loaded the page before these alarms existed do not send them: they stay off
+    let zones = req.settings.as_ref().and_then(|s| s.zones.as_ref());
+    let high = zones.and_then(|z| z.high.as_ref());
+    let low = zones.and_then(|z| z.low.as_ref());
+    let is_on = |zone: Option<&ZoneSettingPayload>| zone.is_some_and(|z| z.on);
+    let (low_on, forecast_on, rate_on) = (is_on(low), is_on(zones.and_then(|z| z.forecast.as_ref())), is_on(zones.and_then(|z| z.rate.as_ref())));
+    let low_limit = low.and_then(|z| z.limit).unwrap_or_else(default_low);
     let high_on = req.high_on.or(high.map(|z| z.on)).unwrap_or(false);
     let high_limit = req.high_limit.or(high.and_then(|z| z.limit)).unwrap_or_else(default_high);
     let high_repeat_minutes = req.high_repeat_minutes.or(high.and_then(|z| z.repeat)).unwrap_or_else(default_high_repeat);
@@ -1477,8 +1486,11 @@ async fn handle_push_subscribe(
         high_limit,
         high_repeat_minutes,
         stale_minutes: req.stale_minutes.unwrap_or(0),
-        last_zone: None,
-        next_at_ms: 0,
+        low_on,
+        low_limit,
+        forecast_on,
+        rate_on,
+        alarm_state: String::new(),
         last_stale_ms: 0,
         created_at: String::new(),
         updated_at: String::new(),
@@ -1514,12 +1526,10 @@ async fn handle_push_unsubscribe(
 #[derive(Deserialize)]
 struct SnoozePushReq {
     endpoint: String,
-    #[serde(default = "default_snooze_min")]
-    minutes: i64,
-}
-
-fn default_snooze_min() -> i64 {
-    30
+    /// Pages loaded before every alarm had its own rest send how long; the others leave it out
+    minutes: Option<i64>,
+    /// The alarm that rang on the page; without it, the last one notified
+    zone: Option<Alarm>,
 }
 
 async fn handle_push_snooze(
@@ -1531,8 +1541,8 @@ async fn handle_push_snooze(
     if let Err(code) = authorize_read(&state, &headers, q.token.as_deref(), q.secret.as_deref()) {
         return (code, Json(json!({"error": "unauthorized"}))).into_response();
     }
-    match state.db.snooze_push_subscription(&req.endpoint, req.minutes) {
-        Ok(true) => Json(json!({"ok": true, "minutes": req.minutes.clamp(1, 240)})).into_response(),
+    match state.db.silence_push_alarm(&req.endpoint, req.zone, req.minutes, Utc::now().timestamp_millis()) {
+        Ok(true) => Json(json!({"ok": true})).into_response(),
         Ok(false) => (StatusCode::NOT_FOUND, Json(json!({"error": "subscription not found"}))).into_response(),
         Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"error": e.to_string()}))).into_response(),
     }
@@ -1541,8 +1551,7 @@ async fn handle_push_snooze(
 #[derive(Deserialize)]
 struct TestPushReq {
     endpoint: String,
-    #[serde(default)]
-    zone: Option<String>,
+    zone: Option<Alarm>,
 }
 
 async fn handle_push_test(
@@ -1560,26 +1569,15 @@ async fn handle_push_test(
         Err(e) => return (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"error": e.to_string()}))).into_response(),
     };
 
-    let zone = req.zone.unwrap_or_else(|| "very-low".into());
-    let sample_sgv = if zone == "very-low" {
-        (sub.very_low_limit - 1).max(40)
-    } else {
-        zone_limit(&zone, &sub) + 1
-    };
-    let is_mmol = sub.unit.eq_ignore_ascii_case("mmol/L");
-    let val_str = if is_mmol {
-        format!("{:.1} mmol/L", f64::from(sample_sgv) / 18.0182)
-    } else {
-        format!("{sample_sgv} mg/dL")
-    };
-    let zone_es = zone_label(&zone);
+    let alarm = req.zone.unwrap_or(Alarm::VeryLow);
+    let sample_sgv = sample(alarm, &sub.rules());
 
     let payload = PushPayload {
-        title: format!("Prueba Nivela · Glucosa {zone_es}: {val_str}"),
+        title: format!("Prueba Nivela · {}: {}", alarm_title(alarm), format_mgdl(f64::from(sample_sgv), &sub.unit)),
         body: "Las alarmas en segundo plano desde el servidor están funcionando.".into(),
-        zone: zone.clone(),
+        zone: zone_id(alarm),
         tag: "nivela-glucosa".into(),
-        urgent: zone == "very-low",
+        urgent: is_urgent(alarm),
         url: "/".into(),
         sgv: Some(sample_sgv),
         unit: sub.unit.clone(),

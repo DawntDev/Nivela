@@ -3,7 +3,7 @@ use std::sync::{Arc, Mutex, RwLock};
 
 use chrono::{DateTime, Duration, Utc};
 use nivela_glucose::forecast::{arrow_rates, ForecastReading};
-use nivela_glucose::{Calibrations, SensorCalibration, SettingsChange, SharedSettings};
+use nivela_glucose::{Alarm, AlarmMemory, Calibrations, SensorCalibration, SettingsChange, SharedSettings};
 use rand::RngCore;
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::de::DeserializeOwned;
@@ -198,8 +198,11 @@ impl Db {
                 high_limit       INTEGER NOT NULL DEFAULT 180,
                 high_repeat_min  INTEGER NOT NULL DEFAULT 60,
                 stale_minutes    INTEGER NOT NULL DEFAULT 0,
-                last_zone        TEXT,
-                next_at_ms       INTEGER NOT NULL DEFAULT 0,
+                low_on           INTEGER NOT NULL DEFAULT 0,
+                low_limit        INTEGER NOT NULL DEFAULT 70,
+                forecast_on      INTEGER NOT NULL DEFAULT 0,
+                rate_on          INTEGER NOT NULL DEFAULT 0,
+                alarm_state      TEXT NOT NULL DEFAULT '',
                 last_stale_ms    INTEGER NOT NULL DEFAULT 0,
                 created_at       TEXT NOT NULL,
                 updated_at       TEXT NOT NULL
@@ -1476,9 +1479,9 @@ impl Db {
             INSERT INTO push_subscriptions
                 (endpoint, p256dh, auth, label, unit, enabled,
                  very_low_on, very_low_limit, very_high_on, very_high_limit,
-                 stale_minutes, last_zone, next_at_ms, last_stale_ms, created_at, updated_at,
-                 high_on, high_limit, high_repeat_min)
-            VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, NULL, 0, 0, ?12, ?12, ?13, ?14, ?15)
+                 stale_minutes, created_at, updated_at,
+                 high_on, high_limit, high_repeat_min, low_on, low_limit, forecast_on, rate_on)
+            VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19)
             ON CONFLICT(endpoint) DO UPDATE SET
                 p256dh = excluded.p256dh,
                 auth = excluded.auth,
@@ -1493,6 +1496,10 @@ impl Db {
                 high_on = excluded.high_on,
                 high_limit = excluded.high_limit,
                 high_repeat_min = excluded.high_repeat_min,
+                low_on = excluded.low_on,
+                low_limit = excluded.low_limit,
+                forecast_on = excluded.forecast_on,
+                rate_on = excluded.rate_on,
                 updated_at = excluded.updated_at
             "#,
             params![
@@ -1510,7 +1517,11 @@ impl Db {
                 now,
                 sub.high_on,
                 sub.high_limit.clamp(130, 400),
-                high_repeat
+                high_repeat,
+                sub.low_on,
+                sub.low_limit.clamp(45, 125),
+                sub.forecast_on,
+                sub.rate_on
             ],
         )?;
         drop(conn);
@@ -1525,8 +1536,8 @@ impl Db {
             r#"
             SELECT endpoint, p256dh, auth, label, unit, enabled,
                    very_low_on, very_low_limit, very_high_on, very_high_limit,
-                   stale_minutes, last_zone, next_at_ms, last_stale_ms, created_at, updated_at,
-                   high_on, high_limit, high_repeat_min
+                   stale_minutes, alarm_state, last_stale_ms, created_at, updated_at,
+                   high_on, high_limit, high_repeat_min, low_on, low_limit, forecast_on, rate_on
             FROM push_subscriptions
             WHERE endpoint = ?1
             "#,
@@ -1542,8 +1553,8 @@ impl Db {
             r#"
             SELECT endpoint, p256dh, auth, label, unit, enabled,
                    very_low_on, very_low_limit, very_high_on, very_high_limit,
-                   stale_minutes, last_zone, next_at_ms, last_stale_ms, created_at, updated_at,
-                   high_on, high_limit, high_repeat_min
+                   stale_minutes, alarm_state, last_stale_ms, created_at, updated_at,
+                   high_on, high_limit, high_repeat_min, low_on, low_limit, forecast_on, rate_on
             FROM push_subscriptions
             ORDER BY updated_at DESC
             "#,
@@ -1552,28 +1563,29 @@ impl Db {
         rows.collect()
     }
 
-    pub fn update_push_state(
-        &self,
-        endpoint: &str,
-        last_zone: Option<&str>,
-        next_at_ms: i64,
-    ) -> rusqlite::Result<()> {
-        let conn = self.conn.lock().expect("db mutex poisoned");
-        conn.execute(
-            "UPDATE push_subscriptions SET last_zone = ?2, next_at_ms = ?3 WHERE endpoint = ?1",
-            params![endpoint, last_zone, next_at_ms],
-        )?;
-        Ok(())
-    }
-
-    pub fn snooze_push_subscription(&self, endpoint: &str, minutes: i64) -> rusqlite::Result<bool> {
-        let next_at = Utc::now().timestamp_millis() + minutes.clamp(1, 240) * 60_000;
+    /// Saves what the alarms remember, unless it changed since `before` was read: silencing while a notification is being
+    /// sent must not be lost.
+    pub fn update_push_alarms(&self, endpoint: &str, before: &str, memory: &AlarmMemory) -> rusqlite::Result<bool> {
+        let after = serde_json::to_string(memory).unwrap_or_default();
         let conn = self.conn.lock().expect("db mutex poisoned");
         let changed = conn.execute(
-            "UPDATE push_subscriptions SET next_at_ms = ?2 WHERE endpoint = ?1",
-            params![endpoint, next_at],
+            "UPDATE push_subscriptions SET alarm_state = ?3 WHERE endpoint = ?1 AND alarm_state = ?2",
+            params![endpoint, before, after],
         )?;
         Ok(changed > 0)
+    }
+
+    /// The person attended `alarm`, or the one that rang last. It rests what each alarm rests, or `minutes`.
+    pub fn silence_push_alarm(&self, endpoint: &str, alarm: Option<Alarm>, minutes: Option<i64>, now_ms: i64) -> rusqlite::Result<bool> {
+        let mgdl = self.latest_entry()?.map(|e| f64::from(e.sgv));
+        loop {
+            let Some(sub) = self.get_push_subscription(endpoint)? else { return Ok(false) };
+            let mut memory = sub.memory();
+            memory.silence(&sub.rules(), alarm.zip(mgdl), minutes.map(|m| m.clamp(1, 240)), now_ms);
+            if self.update_push_alarms(endpoint, &sub.alarm_state, &memory)? {
+                return Ok(true);
+            }
+        }
     }
 
     pub fn update_push_stale(&self, endpoint: &str, last_stale_ms: i64) -> rusqlite::Result<()> {
@@ -1692,6 +1704,11 @@ fn ensure_push_columns(conn: &Connection) -> rusqlite::Result<()> {
             ("high_on", "INTEGER NOT NULL DEFAULT 0"),
             ("high_limit", "INTEGER NOT NULL DEFAULT 180"),
             ("high_repeat_min", "INTEGER NOT NULL DEFAULT 60"),
+            ("low_on", "INTEGER NOT NULL DEFAULT 0"),
+            ("low_limit", "INTEGER NOT NULL DEFAULT 70"),
+            ("forecast_on", "INTEGER NOT NULL DEFAULT 0"),
+            ("rate_on", "INTEGER NOT NULL DEFAULT 0"),
+            ("alarm_state", "TEXT NOT NULL DEFAULT ''"),
         ],
     )
 }
@@ -1816,14 +1833,17 @@ fn row_to_push_sub(row: &rusqlite::Row<'_>) -> rusqlite::Result<PushSubscription
         very_high_on: row.get::<_, i32>(8)? != 0,
         very_high_limit: row.get(9)?,
         stale_minutes: row.get(10)?,
-        last_zone: row.get(11)?,
-        next_at_ms: row.get(12)?,
-        last_stale_ms: row.get(13)?,
-        created_at: row.get(14)?,
-        updated_at: row.get(15)?,
-        high_on: row.get(16)?,
-        high_limit: row.get(17)?,
-        high_repeat_minutes: row.get(18)?,
+        alarm_state: row.get(11)?,
+        last_stale_ms: row.get(12)?,
+        created_at: row.get(13)?,
+        updated_at: row.get(14)?,
+        high_on: row.get(15)?,
+        high_limit: row.get(16)?,
+        high_repeat_minutes: row.get(17)?,
+        low_on: row.get(18)?,
+        low_limit: row.get(19)?,
+        forecast_on: row.get(20)?,
+        rate_on: row.get(21)?,
     })
 }
 
@@ -1861,6 +1881,7 @@ fn sha256_hex(input: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use nivela_glucose::AlarmOutput;
     use std::path::PathBuf;
 
     #[test]
@@ -2017,6 +2038,52 @@ mod tests {
         let _ = std::fs::remove_file(&tmp);
         let _ = std::fs::remove_file(format!("{}-wal", tmp.display()));
         let _ = std::fs::remove_file(format!("{}-shm", tmp.display()));
+    }
+
+    #[test]
+    fn alarms_survive_an_update_of_the_server_and_silencing_wins() {
+        let tmp: PathBuf = std::env::temp_dir().join(format!("nivela_push_{}.db", random_hex(6)));
+        {
+            let old = Connection::open(&tmp).unwrap();
+            old.execute_batch(
+                "CREATE TABLE push_subscriptions (endpoint TEXT PRIMARY KEY, p256dh TEXT NOT NULL, auth TEXT NOT NULL,
+                    label TEXT NOT NULL DEFAULT '', unit TEXT NOT NULL DEFAULT 'mg/dL', enabled INTEGER NOT NULL DEFAULT 1,
+                    very_low_on INTEGER NOT NULL DEFAULT 1, very_low_limit INTEGER NOT NULL DEFAULT 60,
+                    very_high_on INTEGER NOT NULL DEFAULT 1, very_high_limit INTEGER NOT NULL DEFAULT 270,
+                    stale_minutes INTEGER NOT NULL DEFAULT 0, last_zone TEXT, next_at_ms INTEGER NOT NULL DEFAULT 0,
+                    last_stale_ms INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
+                 INSERT INTO push_subscriptions (endpoint, p256dh, auth, very_low_limit, last_zone, created_at, updated_at)
+                    VALUES ('https://nivela.example.com/push/a', 'k', 's', 65, 'very-low', '', '');",
+            )
+            .unwrap();
+        }
+        let db = Db::open(&tmp).unwrap();
+        let sub = db.get_push_subscription("https://nivela.example.com/push/a").unwrap().unwrap();
+        assert_eq!((sub.very_low_limit, sub.low_on, sub.low_limit, sub.forecast_on, sub.rate_on), (65, false, 70, false, false));
+
+        let now = 1_800_000_000_000;
+        let low = [ForecastReading { time_ms: now, mgdl: 55.0 }];
+        let ring = |sub: &PushSubscription, now| {
+            let mut memory = sub.memory();
+            (memory.check(&low, None, &sub.rules(), AlarmOutput::Notification, now).fire, memory)
+        };
+        let (fire, memory) = ring(&sub, now);
+        assert_eq!(fire, Some(Alarm::VeryLow));
+        assert!(db.update_push_alarms(&sub.endpoint, &sub.alarm_state, &memory).unwrap());
+        // Someone silences it while another notification is on its way: what the sender remembers is old
+        let sub = db.get_push_subscription(&sub.endpoint).unwrap().unwrap();
+        assert!(db.silence_push_alarm(&sub.endpoint, None, None, now).unwrap());
+        assert!(!db.update_push_alarms(&sub.endpoint, &sub.alarm_state, &memory).unwrap());
+        let sub = db.get_push_subscription(&sub.endpoint).unwrap().unwrap();
+        assert_eq!(ring(&sub, now + 14 * 60_000).0, None);
+        assert_eq!(ring(&sub, now + 15 * 60_000).0, Some(Alarm::VeryLow));
+
+        // Changing a limit keeps what was silenced
+        db.upsert_push_subscription(&PushSubscription { low_on: true, low_limit: 80, ..sub.clone() }).unwrap();
+        let again = db.get_push_subscription(&sub.endpoint).unwrap().unwrap();
+        assert_eq!((again.low_on, again.low_limit, again.alarm_state), (true, 80, sub.alarm_state));
+        assert!(!db.silence_push_alarm("https://nivela.example.com/push/other", None, None, now).unwrap());
+        let _ = std::fs::remove_file(&tmp);
     }
 
     #[test]

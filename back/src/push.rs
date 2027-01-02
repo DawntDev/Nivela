@@ -20,13 +20,12 @@ use tokio::sync::broadcast;
 use tracing::{info, warn};
 use url::Url;
 
+use nivela_glucose::{Alarm, AlarmLimit, AlarmMemory, AlarmOutput, AlarmRules, ALARM_HISTORY_MS};
+
 use crate::db::Db;
+use crate::forecast::person;
 use crate::model::GlucoseEntry;
 
-const FRESH_MS: i64 = 15 * 60_000;
-const HYSTERESIS_MARGIN: i32 = 5;
-const REPEAT_VERY_LOW_MS: i64 = 5 * 60_000;
-const REPEAT_VERY_HIGH_MS: i64 = 30 * 60_000;
 /// The longest the "high" alert may wait before repeating; also covers `minutes` in `push/snooze`.
 pub const HIGH_REPEAT_MIN: std::ops::RangeInclusive<i32> = 15..=240;
 const REPEAT_STALE_MS: i64 = 30 * 60_000;
@@ -59,16 +58,43 @@ pub struct PushSubscription {
     pub high_repeat_minutes: i32,
     #[serde(rename = "staleMinutes", default)]
     pub stale_minutes: i32,
-    #[serde(rename = "lastZone", default, skip_serializing_if = "Option::is_none")]
-    pub last_zone: Option<String>,
-    #[serde(rename = "nextAtMs", default)]
-    pub next_at_ms: i64,
+    #[serde(rename = "lowOn", default)]
+    pub low_on: bool,
+    #[serde(rename = "lowLimit", default = "default_low")]
+    pub low_limit: i32,
+    #[serde(rename = "forecastOn", default)]
+    pub forecast_on: bool,
+    #[serde(rename = "rateOn", default)]
+    pub rate_on: bool,
+    /// An [`AlarmMemory`] as JSON; empty until the first check.
+    #[serde(rename = "alarmState", default)]
+    pub alarm_state: String,
     #[serde(rename = "lastStaleMs", default)]
     pub last_stale_ms: i64,
     #[serde(rename = "createdAt", default)]
     pub created_at: String,
     #[serde(rename = "updatedAt", default)]
     pub updated_at: String,
+}
+
+impl PushSubscription {
+    pub fn rules(&self) -> AlarmRules {
+        let limit = |on, mgdl: i32, min, max| AlarmLimit { on, limit: f64::from(mgdl.clamp(min, max)) };
+        AlarmRules {
+            very_low: limit(self.very_low_on, self.very_low_limit, 40, 120),
+            low: limit(self.low_on, self.low_limit, 45, 125),
+            high: limit(self.high_on, self.high_limit, 130, 400),
+            very_high: limit(self.very_high_on, self.very_high_limit, 130, 400),
+            high_repeat: i64::from(self.high_repeat_minutes),
+            forecast: self.forecast_on,
+            rate: self.rate_on,
+            lost: false,
+        }
+    }
+
+    pub fn memory(&self) -> AlarmMemory {
+        serde_json::from_str(&self.alarm_state).unwrap_or_default()
+    }
 }
 
 impl From<PushSubscription> for PushSubscriptionSummary {
@@ -86,8 +112,10 @@ impl From<PushSubscription> for PushSubscriptionSummary {
             high_limit: s.high_limit,
             high_repeat_minutes: s.high_repeat_minutes,
             stale_minutes: s.stale_minutes,
-            last_zone: s.last_zone,
-            next_at_ms: s.next_at_ms,
+            low_on: s.low_on,
+            low_limit: s.low_limit,
+            forecast_on: s.forecast_on,
+            rate_on: s.rate_on,
             updated_at: s.updated_at,
         }
     }
@@ -116,10 +144,14 @@ pub struct PushSubscriptionSummary {
     pub high_repeat_minutes: i32,
     #[serde(rename = "staleMinutes")]
     pub stale_minutes: i32,
-    #[serde(rename = "lastZone", skip_serializing_if = "Option::is_none")]
-    pub last_zone: Option<String>,
-    #[serde(rename = "nextAtMs")]
-    pub next_at_ms: i64,
+    #[serde(rename = "lowOn")]
+    pub low_on: bool,
+    #[serde(rename = "lowLimit")]
+    pub low_limit: i32,
+    #[serde(rename = "forecastOn")]
+    pub forecast_on: bool,
+    #[serde(rename = "rateOn")]
+    pub rate_on: bool,
     #[serde(rename = "updatedAt")]
     pub updated_at: String,
 }
@@ -135,6 +167,9 @@ fn default_very_low() -> i32 {
 }
 fn default_very_high() -> i32 {
     270
+}
+pub fn default_low() -> i32 {
+    70
 }
 pub fn default_high() -> i32 {
     180
@@ -279,110 +314,56 @@ impl PushService {
     }
 }
 
-/// Pure alert evaluation mirroring `web/src/lib/alerts.ts`.
-/// Returns `(next_zone, next_at_ms, zone_to_fire)`.
-pub fn evaluate_subscription(
-    latest: &GlucoseEntry,
-    sub: &PushSubscription,
-    now_ms: i64,
-) -> (Option<String>, i64, Option<&'static str>) {
-    if !sub.enabled || now_ms - latest.date > FRESH_MS {
-        return (sub.last_zone.clone(), sub.next_at_ms, None);
+/// The name of each alarm in the API: `very-low`, `forecast`...
+pub fn zone_id(alarm: Alarm) -> String {
+    serde_json::to_value(alarm).ok().and_then(|v| v.as_str().map(String::from)).unwrap_or_default()
+}
+
+/// How the web names each alarm.
+pub fn alarm_title(alarm: Alarm) -> &'static str {
+    match alarm {
+        Alarm::VeryLow => "Glucosa muy baja",
+        Alarm::Low => "Glucosa baja",
+        Alarm::Forecast => "Baja en camino",
+        Alarm::Falling => "Glucosa bajando rápido",
+        Alarm::VeryHigh => "Glucosa muy alta",
+        Alarm::High => "Glucosa alta",
+        Alarm::Rising => "Glucosa subiendo rápido",
+        Alarm::Lost => "Sin señal del sensor",
     }
+}
 
-    let sgv = latest.sgv;
-    let low_lim = sub.very_low_limit.clamp(40, 120);
-    let high_lim = sub.very_high_limit.clamp(130, 400);
+/// The ones that cannot wait.
+pub fn is_urgent(alarm: Alarm) -> bool {
+    matches!(alarm, Alarm::VeryLow | Alarm::Low)
+}
 
-    // "high" also covers the values above `high_lim` when the very-high alert is off
-    let zone: Option<&'static str> = if sgv < low_lim {
-        Some("very-low")
-    } else if sgv > high_lim && sub.very_high_on {
-        Some("very-high")
-    } else if sgv > sub.high_limit && sub.high_on {
-        Some("high")
+/// A reading that would ring it, for the test notification.
+pub fn sample(alarm: Alarm, rules: &AlarmRules) -> i32 {
+    let mgdl = match alarm {
+        Alarm::VeryLow => rules.very_low.limit - 1.0,
+        Alarm::Low => rules.low.limit - 1.0,
+        Alarm::Forecast => rules.low.limit + 15.0,
+        Alarm::High => rules.high.limit + 1.0,
+        Alarm::VeryHigh => rules.very_high.limit + 1.0,
+        Alarm::Falling | Alarm::Rising | Alarm::Lost => 120.0,
+    };
+    mgdl as i32
+}
+
+pub fn format_mgdl(mgdl: f64, unit: &str) -> String {
+    if unit.eq_ignore_ascii_case("mmol/L") {
+        format!("{:.1} mmol/L", mgdl / 18.0182)
     } else {
-        None
-    };
-
-    let Some(z) = zone else {
-        if let Some(prev) = sub.last_zone.as_deref() {
-            let settled = match prev {
-                "very-low" => sgv >= low_lim + HYSTERESIS_MARGIN,
-                "high" => sgv <= sub.high_limit - HYSTERESIS_MARGIN,
-                _ => sgv <= high_lim - HYSTERESIS_MARGIN,
-            };
-            if settled {
-                return (None, 0, None);
-            }
-        }
-        return (sub.last_zone.clone(), sub.next_at_ms, None);
-    };
-
-    if z == "very-low" && !sub.very_low_on {
-        return (sub.last_zone.clone(), sub.next_at_ms, None);
-    }
-
-    let high_repeat_ms = i64::from(sub.high_repeat_minutes) * 60_000;
-    if z == "high" {
-        // Coming down from very high: that alert already told it, so this one only counts its interval
-        if sub.last_zone.as_deref() == Some("very-high") {
-            return if sgv > high_lim - HYSTERESIS_MARGIN {
-                (sub.last_zone.clone(), sub.next_at_ms, None)
-            } else {
-                (Some("high".into()), now_ms + high_repeat_ms, None)
-            };
-        }
-        // Already on its way down: nothing to add
-        if latest.direction.ends_with("Down") {
-            let last_zone = sub.last_zone.clone().filter(|prev| prev == "high");
-            let next_at_ms = if last_zone.is_some() { sub.next_at_ms } else { 0 };
-            return (last_zone, next_at_ms, None);
-        }
-    }
-
-    // Crossing to the opposite extreme always fires immediately even if snoozed
-    if sub.last_zone.as_deref() == Some(z) && now_ms < sub.next_at_ms {
-        return (sub.last_zone.clone(), sub.next_at_ms, None);
-    }
-
-    let repeat_ms = match z {
-        "very-low" => REPEAT_VERY_LOW_MS,
-        "high" => high_repeat_ms,
-        _ => REPEAT_VERY_HIGH_MS,
-    };
-    (Some(z.to_string()), now_ms + repeat_ms, Some(z))
-}
-
-/// How the web names each zone.
-pub fn zone_label(zone: &str) -> &'static str {
-    match zone {
-        "very-low" => "muy baja",
-        "high" => "alta",
-        _ => "muy alta",
+        format!("{mgdl:.0} mg/dL")
     }
 }
 
-pub fn zone_limit(zone: &str, sub: &PushSubscription) -> i32 {
-    match zone {
-        "very-low" => sub.very_low_limit,
-        "high" => sub.high_limit,
-        _ => sub.very_high_limit,
-    }
-}
-
-pub fn build_glucose_payload(entry: &GlucoseEntry, zone: &str, sub: &PushSubscription) -> PushPayload {
+/// `predicted`: where the glucose is heading in half an hour, in mg/dL.
+pub fn build_glucose_payload(entry: &GlucoseEntry, alarm: Alarm, predicted: Option<f64>, sub: &PushSubscription) -> PushPayload {
     let is_mmol = sub.unit.eq_ignore_ascii_case("mmol/L");
-    let fmt_val = |mgdl: i32| -> String {
-        if is_mmol {
-            format!("{:.1}", f64::from(mgdl) / 18.0182)
-        } else {
-            mgdl.to_string()
-        }
-    };
     let unit_label = if is_mmol { "mmol/L" } else { "mg/dL" };
-    let zone_label = zone_label(zone);
-    let limit = zone_limit(zone, sub);
+    let value = |mgdl: f64| format_mgdl(mgdl, unit_label);
     let trend = trend_label(&entry.direction);
     let delta_str = if is_mmol {
         let d = entry.delta / 18.0182;
@@ -390,21 +371,24 @@ pub fn build_glucose_payload(entry: &GlucoseEntry, zone: &str, sub: &PushSubscri
     } else {
         format!("{:+.0} mg/dL", entry.delta)
     };
-    let sensor = if !entry.sensor_id.is_empty() {
-        format!(" · {}", entry.sensor_id)
-    } else {
-        String::new()
+    let rules = sub.rules();
+    let limit = |at: AlarmLimit| format!(" Tu límite es {}", value(at.limit));
+    let detail = match alarm {
+        Alarm::VeryLow => limit(rules.very_low),
+        Alarm::Low => limit(rules.low),
+        Alarm::High => limit(rules.high),
+        Alarm::VeryHigh => limit(rules.very_high),
+        Alarm::Forecast => predicted.map(|p| format!(" En media hora, cerca de {}", value(p))).unwrap_or_default(),
+        Alarm::Falling | Alarm::Rising | Alarm::Lost => String::new(),
     };
+    let sensor = if entry.sensor_id.is_empty() { String::new() } else { format!(" · {}", entry.sensor_id) };
 
     PushPayload {
-        title: format!("Glucosa {zone_label}: {} {unit_label}", fmt_val(entry.sgv)),
-        body: format!(
-            "{trend} ({delta_str}). Tu límite es {} {unit_label}{sensor}.",
-            fmt_val(limit)
-        ),
-        zone: zone.to_string(),
+        title: format!("{}: {}", alarm_title(alarm), value(f64::from(entry.sgv))),
+        body: format!("{trend} ({delta_str}).{detail}{sensor}."),
+        zone: zone_id(alarm),
         tag: "nivela-glucosa".to_string(),
-        urgent: zone == "very-low",
+        urgent: is_urgent(alarm),
         url: "/".to_string(),
         sgv: Some(entry.sgv),
         unit: unit_label.to_string(),
@@ -488,21 +472,23 @@ async fn evaluate_and_dispatch(db: &Db, push: &PushService) {
 
     let now_ms = Utc::now().timestamp_millis();
     let age_ms = (now_ms - latest.date).max(0);
+    let readings = person(&db.forecast_readings(now_ms - ALARM_HISTORY_MS).unwrap_or_default());
 
     for sub in subs {
         if !sub.enabled {
             continue;
         }
 
-        // 1) Glucose extreme alerts (only for fresh readings <= 15 min)
-        let (next_zone, next_at_ms, fire_zone) = evaluate_subscription(&latest, &sub, now_ms);
-        if let Some(zone) = fire_zone {
-            let payload = build_glucose_payload(&latest, zone, &sub);
-            let ttl = if zone == "very-low" { 300 } else { 900 };
+        // 1) Glucose alarms, with the same rules as the app and the page
+        let mut memory = sub.memory();
+        let check = memory.check(&readings, None, &sub.rules(), AlarmOutput::Notification, now_ms);
+        let mut told = true;
+        if let Some(alarm) = check.fire {
+            let payload = build_glucose_payload(&latest, alarm, check.predicted, &sub);
+            let ttl = if is_urgent(alarm) || alarm == Alarm::Forecast { 300 } else { 900 };
             match push.send(&sub, &payload, ttl, "high").await {
                 Ok(SendOutcome::Delivered) => {
-                    info!(zone, endpoint = %sub.endpoint, sgv = latest.sgv, "Web Push alert delivered");
-                    let _ = db.update_push_state(&sub.endpoint, next_zone.as_deref(), next_at_ms);
+                    info!(zone = payload.zone, endpoint = %sub.endpoint, sgv = latest.sgv, "Web Push alert delivered");
                 }
                 Ok(SendOutcome::Gone) => {
                     info!(endpoint = %sub.endpoint, "Removing expired Web Push subscription (404/410)");
@@ -510,11 +496,13 @@ async fn evaluate_and_dispatch(db: &Db, push: &PushService) {
                     continue;
                 }
                 Err(e) => {
+                    told = false; // the next check tries again
                     warn!(error = %e, endpoint = %sub.endpoint, "Failed to deliver Web Push alert");
                 }
             }
-        } else if next_zone != sub.last_zone || next_at_ms != sub.next_at_ms {
-            let _ = db.update_push_state(&sub.endpoint, next_zone.as_deref(), next_at_ms);
+        }
+        if told && memory != sub.memory() {
+            let _ = db.update_push_alarms(&sub.endpoint, &sub.alarm_state, &memory);
         }
 
         // 2) Optional stale-signal alert (when stale_minutes > 0)
@@ -671,13 +659,12 @@ mod tests {
     }
 
     #[test]
-    fn alert_evaluation_respects_hysteresis_and_repeat_window() {
-        let now = 1_800_000_000_000_i64;
-        let mut sub = PushSubscription {
-            endpoint: "https://fcm.googleapis.com/fcm/send/abc".into(),
+    fn notifications_say_what_happens_in_the_persons_unit() {
+        let sub = PushSubscription {
+            endpoint: "https://nivela.example.com/push/abc".into(),
             p256dh: String::new(),
             auth: String::new(),
-            label: "Phone".into(),
+            label: String::new(),
             unit: "mg/dL".into(),
             enabled: true,
             very_low_on: true,
@@ -688,89 +675,38 @@ mod tests {
             high_limit: 180,
             high_repeat_minutes: 60,
             stale_minutes: 0,
-            last_zone: None,
-            next_at_ms: 0,
+            low_on: true,
+            low_limit: 75,
+            forecast_on: true,
+            rate_on: false,
+            alarm_state: String::new(),
             last_stale_ms: 0,
             created_at: String::new(),
             updated_at: String::new(),
         };
-        let mk = |sgv: i32, ts: i64| GlucoseEntry {
+        let entry = GlucoseEntry {
             raw_sgv: None,
             id: "e1".into(),
             entry_type: "sgv".into(),
-            sgv,
-            date: ts,
+            sgv: 74,
+            date: 1_800_000_000_000,
             date_string: String::new(),
-            direction: "SingleDown".into(),
+            direction: "FortyFiveDown".into(),
             delta: -6.0,
-            device: "x22000DEMO1".into(),
-            sensor_id: "x22000DEMO1".into(),
+            device: String::new(),
+            sensor_id: String::new(),
             sensor_type: String::new(),
             node_id: "direct".into(),
             rssi: None,
             source: "upload".into(),
         };
+        let low = build_glucose_payload(&entry, Alarm::Low, Some(51.0), &sub);
+        assert_eq!((low.title.as_str(), low.body.as_str()), ("Glucosa baja: 74 mg/dL", "Bajando (-6 mg/dL). Tu límite es 75 mg/dL."));
+        assert_eq!((low.zone.as_str(), low.urgent), ("low", true));
 
-        // 1) Drops below 60 -> fires very-low
-        let (z, next, fire) = evaluate_subscription(&mk(56, now), &sub, now);
-        assert_eq!(fire, Some("very-low"));
-        assert_eq!(z.as_deref(), Some("very-low"));
-        sub.last_zone = z;
-        sub.next_at_ms = next;
-
-        // 2) 2 min later still 55 -> does not repeat yet
-        let (_, _, fire2) = evaluate_subscription(&mk(55, now + 120_000), &sub, now + 120_000);
-        assert_eq!(fire2, None);
-
-        // 3) 6 min later still 58 -> repeats
-        let (_, _, fire3) = evaluate_subscription(&mk(58, now + 360_000), &sub, now + 360_000);
-        assert_eq!(fire3, Some("very-low"));
-
-        // 4) Rises to 62 (within +5 hysteresis) -> stays active, no fire
-        let (z4, _, fire4) = evaluate_subscription(&mk(62, now + 400_000), &sub, now + 400_000);
-        assert_eq!(fire4, None);
-        assert_eq!(z4.as_deref(), Some("very-low"));
-
-        // 5) Rises to 66 (>= 60 + 5) -> clears episode
-        let (z5, next5, fire5) = evaluate_subscription(&mk(66, now + 460_000), &sub, now + 460_000);
-        assert_eq!(fire5, None);
-        assert_eq!(z5, None);
-        assert_eq!(next5, 0);
-
-        // 6) Stale backfill reading (20 min old) never fires
-        let (_, _, fire_old) = evaluate_subscription(&mk(50, now - 20 * 60_000), &sub, now);
-        assert_eq!(fire_old, None);
-
-        // 7) "high": silent while off, then fires on crossing 180 and repeats after its interval
-        const MIN: i64 = 60_000;
-        let at = |sub: &mut PushSubscription, sgv: i32, direction: &str, ts: i64| {
-            let entry = GlucoseEntry { direction: direction.into(), ..mk(sgv, ts) };
-            let (zone, next, fire) = evaluate_subscription(&entry, sub, ts);
-            sub.last_zone = zone;
-            sub.next_at_ms = next;
-            fire
-        };
-        sub.last_zone = None;
-        sub.next_at_ms = 0;
-        assert_eq!(at(&mut sub, 200, "Flat", now), None);
-        sub.high_on = true;
-        assert_eq!(at(&mut sub, 180, "Flat", now), None);
-        assert_eq!(at(&mut sub, 181, "FortyFiveUp", now), Some("high"));
-        assert_eq!(at(&mut sub, 178, "Flat", now + 5 * MIN), None);
-        assert_eq!(at(&mut sub, 182, "Flat", now + 10 * MIN), None, "within the margin it is the same episode");
-        assert_eq!(at(&mut sub, 210, "Flat", now + 59 * MIN), None);
-        assert_eq!(at(&mut sub, 210, "FortyFiveDown", now + 60 * MIN), None, "already coming down");
-        assert_eq!(at(&mut sub, 205, "Flat", now + 65 * MIN), Some("high"));
-
-        // 8) Very high does not wait for that interval, and coming back from it is not news
-        assert_eq!(at(&mut sub, 271, "SingleUp", now + 70 * MIN), Some("very-high"));
-        assert_eq!(at(&mut sub, 268, "Flat", now + 75 * MIN), None);
-        assert_eq!(at(&mut sub, 250, "Flat", now + 80 * MIN), None);
-        assert_eq!(at(&mut sub, 250, "Flat", now + 139 * MIN), None);
-        assert_eq!(at(&mut sub, 250, "Flat", now + 140 * MIN), Some("high"));
-
-        // 9) Back in range it starts over
-        assert_eq!(at(&mut sub, 175, "Flat", now + 145 * MIN), None);
-        assert_eq!(at(&mut sub, 181, "Flat", now + 150 * MIN), Some("high"));
+        let mmol = PushSubscription { unit: "mmol/L".into(), ..sub };
+        let coming = build_glucose_payload(&GlucoseEntry { sgv: 92, ..entry }, Alarm::Forecast, Some(64.0), &mmol);
+        assert_eq!((coming.title.as_str(), coming.zone.as_str()), ("Baja en camino: 5.1 mmol/L", "forecast"));
+        assert_eq!(coming.body, "Bajando (-0.3 mmol/L). En media hora, cerca de 3.6 mmol/L.");
     }
 }

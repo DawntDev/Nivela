@@ -46,6 +46,6 @@ impl Forecasts {
     }
 }
 
-fn person(readings: &[(String, ForecastReading)]) -> Vec<ForecastReading> {
+pub fn person(readings: &[(String, ForecastReading)]) -> Vec<ForecastReading> {
     one_person(readings.iter().map(|(sensor, reading)| (sensor.as_str(), *reading)))
 }
