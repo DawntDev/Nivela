@@ -52,7 +52,6 @@ import dev.dawnt.nivela.domain.Trend
 import dev.dawnt.nivela.domain.isLate
 import dev.dawnt.nivela.domain.isStale
 import dev.dawnt.nivela.domain.recentDelta
-import dev.dawnt.nivela.domain.trendOf
 import dev.dawnt.nivela.domain.zoneOf
 import java.io.OutputStream
 import kotlinx.coroutines.flow.map
@@ -376,7 +375,7 @@ fun dashboardState(snapshot: GlucoseSnapshot?, nowMs: Long, hours: Int, range: T
         main = data.main,
         fromHome = data.origin != Origin.Phone,
         fromNode = data.origin == Origin.Mesh,
-        trend = trendOf(data.mgdlPerMinute),
+        trend = data.trend,
         delta = recentDelta(data.readings),
         nowMs = nowMs,
         fromMs = to - hours * 3_600_000L,

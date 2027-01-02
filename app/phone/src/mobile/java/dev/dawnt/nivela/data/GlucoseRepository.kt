@@ -3,7 +3,9 @@ package dev.dawnt.nivela.data
 
 import dev.dawnt.nivela.domain.GlucoseReading
 import dev.dawnt.nivela.domain.GlucoseUnit
+import dev.dawnt.nivela.domain.Trend
 import dev.dawnt.nivela.domain.formatGlucose
+import dev.dawnt.nivela.domain.latestTrend
 import dev.dawnt.nivela.domain.MGDL_PER_MMOL
 import dev.dawnt.nivela.domain.mainSensor
 import dev.dawnt.nivela.domain.mergeSensors
@@ -24,6 +26,7 @@ enum class Origin { Phone, Home, Mesh }
 data class GlucoseSnapshot(
     /** De la más antigua a la más reciente. */
     val readings: List<GlucoseReading> = emptyList(),
+    /** El ritmo de ahora mismo: salta con cada bache. Es el de las alarmas; para enseñarlo está [trend]. */
     val mgdlPerMinute: Float? = null,
     val unit: GlucoseUnit = GlucoseUnit.MgDl,
     val sensor: String? = null,
@@ -32,7 +35,10 @@ data class GlucoseSnapshot(
     val origin: Origin = Origin.Phone,
     /** Cuál de los sensores de este teléfono da la cifra, con el nombre de su ficha. [sensor] es su clave en el servidor. */
     val main: String? = null,
-)
+) {
+    /** La flecha que se enseña (NV-T), sin los baches del sensor. */
+    val trend: Trend by lazy { latestTrend(readings, mgdlPerMinute) }
+}
 
 /** De dónde salen las lecturas. Hoy el motor de Juggluco; más adelante, nivela-core por UniFFI. */
 interface GlucoseRepository {

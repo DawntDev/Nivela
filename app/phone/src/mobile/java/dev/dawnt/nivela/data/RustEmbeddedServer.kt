@@ -7,6 +7,7 @@ import dev.dawnt.nivela.domain.EventKind
 import dev.dawnt.nivela.domain.GlucoseReading
 import dev.dawnt.nivela.domain.PersonalForecast
 import dev.dawnt.nivela.domain.TargetRange
+import dev.dawnt.nivela.domain.arrowRates
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -65,8 +66,9 @@ class RustEmbeddedServer private constructor() : EmbeddedServerController {
         if (readings.isEmpty()) return
         val sensorId = sensor?.takeIf { it.isNotBlank() } ?: "phone-local"
         val latestTimeMs = readings.lastOrNull()?.timeMs
-        val mapped = readings.map { r ->
-            val (direction, delta) = readingTrendAndDelta(r, readings, latestTimeMs, latestMgdlPerMinute, fallbackDirection = "Flat")
+        val rates = arrowRates(readings)
+        val mapped = readings.mapIndexed { i, r ->
+            val (direction, delta) = readingTrendAndDelta(r, readings, latestTimeMs, latestMgdlPerMinute, fallbackDirection = "Flat", rates[i])
             CoreReading(
                 id = "${sensorId}_${r.timeMs}",
                 sgvMgdl = r.mgdl.roundToInt(),

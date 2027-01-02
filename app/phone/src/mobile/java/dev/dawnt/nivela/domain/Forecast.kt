@@ -7,6 +7,7 @@ import uniffi.nivela_core.learnForecast
 import java.util.TimeZone
 import uniffi.nivela_core.ForecastPoint as CorePoint
 import uniffi.nivela_core.ForecastReading as CoreReading
+import uniffi.nivela_core.arrowRates as coreArrowRates
 import uniffi.nivela_core.forecast as coreForecast
 import uniffi.nivela_core.trendForecast as coreTrendForecast
 
@@ -21,6 +22,9 @@ const val FORECAST_FRESH_MS = 10 * 60_000L
 /** De cuántos días aprende [PersonalForecast]. */
 const val PERSONAL_DAYS = 30
 
+/** Lo que mira la flecha hacia atrás. */
+const val ARROW_MS = 30 * 60_000L
+
 private const val DAY_MS = 24 * 3_600_000L
 
 /**
@@ -31,13 +35,26 @@ private const val DAY_MS = 24 * 3_600_000L
 data class ForecastPoint(val timeMs: Long, val mgdl: Double, val low: Double, val high: Double, val line: Boolean = true)
 
 /**
- * La proyección de siempre: la tendencia de la última media hora, acercada al promedio de 24 horas. El primer punto es
+ * NV-G30. La proyección de siempre: la tendencia de la última media hora, acercada al promedio de 24 horas. El primer punto es
  * la última lectura, para que la curva continúe sin salto. Vacía si no hay de dónde sacar una tendencia.
  */
 fun forecast(readings: List<GlucoseReading>): List<ForecastPoint> = native(emptyList()) { coreForecast(readings.lastDay()).toPoints() }
 
-/** Solo la tendencia, sin corregir: es la que usa la alarma de baja en camino, porque avisa más. */
+/** NV-EL30. Solo la tendencia, sin corregir: es la que usa la alarma de baja en camino, porque avisa más. */
 fun trendForecast(readings: List<GlucoseReading>): List<ForecastPoint> = native(emptyList()) { coreTrendForecast(readings.lastDay()).toPoints() }
+
+/**
+ * NV-T. El ritmo de la flecha en cada lectura, en mg/dL por minuto: resume la última media hora, para que un bache del sensor
+ * no la gire. null donde no hay diez minutos seguidos. Llega unos minutos tarde: las alarmas no lo usan.
+ */
+fun arrowRates(readings: List<GlucoseReading>): List<Double?> =
+    native(List(readings.size) { null }) { coreArrowRates(readings.map { it.toCore() }) }
+
+/** La flecha de la última lectura; [fallback] es el ritmo que se usa mientras no haya bastantes. */
+fun latestTrend(readings: List<GlucoseReading>, fallback: Float?): Trend {
+    val last = readings.lastOrNull() ?: return trendOf(fallback)
+    return trendOf(arrowRates(readings.between(last.timeMs - ARROW_MS, last.timeMs)).last()?.toFloat() ?: fallback)
+}
 
 /** La proyección, solo si la última lectura es de ahora. Con [personal] manda la aprendida de esta persona. */
 fun freshForecast(readings: List<GlucoseReading>, nowMs: Long, personal: PersonalForecast? = null): List<ForecastPoint> {
@@ -45,7 +62,7 @@ fun freshForecast(readings: List<GlucoseReading>, nowMs: Long, personal: Persona
     return if (nowMs - last.timeMs > FORECAST_FRESH_MS) emptyList() else personal?.forecast(readings) ?: forecast(readings)
 }
 
-/** La proyección aprendida del historial de una persona. No sirve para decidir una alarma: ver [trendForecast]. */
+/** NV-G120. La proyección aprendida del historial de una persona. No sirve para decidir una alarma: ver [trendForecast]. */
 class PersonalForecast private constructor(internal val learned: PersonalForecaster, private val zone: TimeZone) {
     /** null si no hay de dónde sacar una tendencia. [readings] debe traer el último día. */
     fun forecast(readings: List<GlucoseReading>): List<ForecastPoint>? = native(null) {

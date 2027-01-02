@@ -7,6 +7,7 @@ import android.util.MalformedJsonException
 import dev.dawnt.nivela.domain.DiaryEvent
 import dev.dawnt.nivela.domain.EventKind
 import dev.dawnt.nivela.domain.GlucoseReading
+import dev.dawnt.nivela.domain.arrowRates
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
@@ -496,8 +497,9 @@ internal fun directionOf(mgdlPerMin: Double): String = when {
 
 /**
  * Calcula flecha y delta coherentes con lo que muestra el teléfono:
- * - Para la última lectura, usa la pendiente suavizada real del motor ([latestMgdlPerMinute]).
- * - Para el delta y las lecturas históricas, usa la lectura más cercana a 5 min antes (ventana 3–10 min),
+ * - La flecha resume la última media hora ([arrowRate], de `arrowRates`).
+ * - Mientras no haya lecturas bastantes, la de la última usa el ritmo del motor ([latestMgdlPerMinute]).
+ * - Para el delta, y la flecha de las demás, usa la lectura más cercana a 5 min antes (ventana 3–10 min),
  *   igual que `recentDelta`, evitando falsos `DoubleUp`/`DoubleDown` por saltos de 1 minuto.
  * - Si no hay contexto suficiente en el lote, devuelve `"NONE"` para que el servidor lo calcule con su historial.
  */
@@ -507,6 +509,7 @@ internal fun readingTrendAndDelta(
     latestTimeMs: Long?,
     latestMgdlPerMinute: Float?,
     fallbackDirection: String = "NONE",
+    arrowRate: Double? = null,
 ): Pair<String, Double> {
     val target5m = reading.timeMs - 5 * 60_000L
     var best5m: GlucoseReading? = null
@@ -532,6 +535,7 @@ internal fun readingTrendAndDelta(
     val deltaRef = best5m ?: immediatePrev
     val delta = if (deltaRef != null) Math.round((reading.mgdl - deltaRef.mgdl) * 10.0) / 10.0 else 0.0
     val direction = when {
+        arrowRate != null -> directionOf(arrowRate)
         latestTimeMs != null && reading.timeMs == latestTimeMs && latestMgdlPerMinute != null && latestMgdlPerMinute.isFinite() ->
             directionOf(latestMgdlPerMinute.toDouble())
         best5m != null -> {
@@ -562,9 +566,10 @@ internal fun buildPushEntriesPayload(
 ): JSONArray {
     val sensorId = sensor?.takeIf { it.isNotBlank() } ?: "phone-local"
     val latestTimeMs = contextReadings.lastOrNull()?.timeMs ?: readings.lastOrNull()?.timeMs
+    val rates = contextReadings.map { it.timeMs }.zip(arrowRates(contextReadings)).toMap()
     val array = JSONArray()
     for (r in readings) {
-        val (direction, delta) = readingTrendAndDelta(r, contextReadings, latestTimeMs, latestMgdlPerMinute, fallbackDirection = "NONE")
+        val (direction, delta) = readingTrendAndDelta(r, contextReadings, latestTimeMs, latestMgdlPerMinute, fallbackDirection = "NONE", rates[r.timeMs])
         array.put(
             JSONObject()
                 .put("_id", "${sensorId}_${r.timeMs}")

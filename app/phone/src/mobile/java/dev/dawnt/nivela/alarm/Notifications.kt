@@ -38,7 +38,6 @@ import dev.dawnt.nivela.domain.formatGlucose
 import dev.dawnt.nivela.domain.isLate
 import dev.dawnt.nivela.domain.isStale
 import dev.dawnt.nivela.domain.recentDelta
-import dev.dawnt.nivela.domain.trendOf
 import dev.dawnt.nivela.domain.zoneOf
 import dev.dawnt.nivela.ui.Clock
 import dev.dawnt.nivela.ui.Dates
@@ -161,7 +160,7 @@ class Notifications(private val context: Context) {
             val zone = context.getString(zoneOf(latest.mgdl, range).label)
             // Plegada no enseña la hora: si la lectura se atrasa hay que decirlo, y la flecha ya no vale
             val late = isLate(snapshot.readings, nowMs)
-            val trend = if (late) Trend.None else trendOf(snapshot.mgdlPerMinute)
+            val trend = if (late) Trend.None else snapshot.trend
             val change = if (late) context.getString(R.string.nivela_last_reading, clock().time(latest.timeMs))
             else context.changeText(recentDelta(snapshot.readings), snapshot.unit)
             // El reloj y la pantalla de bloqueo de algunos teléfonos solo usan estos textos

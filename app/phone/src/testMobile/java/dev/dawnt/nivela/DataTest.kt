@@ -547,6 +547,14 @@ class DataTest {
     }
 
     @Test
+    fun `al servidor sube la misma flecha que se ve`() {
+        val bump = listOf(258, 258, 258, 258, 257, 257, 255, 252, 246, 244, 246, 256, 262, 264, 264, 264)
+            .mapIndexed { i, v -> GlucoseReading(NOW + i * 60_000L, v.toDouble()) }
+        val sent = dev.dawnt.nivela.data.buildPushEntriesPayload(bump.takeLast(1), "x22000DEMO1", 3.6f, bump)
+        assertEquals("FortyFiveUp", sent.getJSONObject(0).getString("direction"))
+    }
+
+    @Test
     fun pendingReadingsIncludesBackfilledGapsAfterNewerPointWasUploaded() {
         val base = 1_798_580_000_000L
         val uploaded = mutableSetOf<Long>()

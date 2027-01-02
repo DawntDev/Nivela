@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package dev.dawnt.nivela
 
+import dev.dawnt.nivela.data.GlucoseSnapshot
 import dev.dawnt.nivela.domain.ConnectionLog
 import dev.dawnt.nivela.domain.GlucoseReading
 import dev.dawnt.nivela.domain.LinkKind
@@ -8,6 +9,7 @@ import dev.dawnt.nivela.domain.SensorFamily
 import dev.dawnt.nivela.domain.SensorInfo
 import dev.dawnt.nivela.domain.Trend
 import dev.dawnt.nivela.domain.cadenceMinutes
+import dev.dawnt.nivela.domain.outlook
 import dev.dawnt.nivela.domain.recentReadings
 import dev.dawnt.nivela.domain.sensorEndNotice
 import org.junit.Assert.assertEquals
@@ -74,9 +76,21 @@ class SensorsTest {
         val recent = recentReadings(readings, 3)
         assertEquals(listOf(136.0, 120.0, 105.0), recent.map { it.reading.mgdl })
         assertEquals(listOf(16.0, 15.0, 5.0), recent.map { it.deltaMgdl })
-        assertEquals(listOf(Trend.DoubleUp, Trend.DoubleUp, Trend.SlightUp), recent.map { it.trend })
+        assertEquals(listOf(Trend.Up, Trend.Up, Trend.SlightUp), recent.map { it.trend })
         assertNull("tras un corte no hay con qué comparar", recentReadings(listOf(readings[0], readings[1].copy(timeMs = NOW + HOUR)), 1).single().deltaMgdl)
         assertEquals(5, cadenceMinutes(readings))
         assertNull(cadenceMinutes(readings.take(2)))
+    }
+
+    @Test
+    fun `un bache del sensor apenas gira la flecha, pero la alarma ve el ritmo de ahora`() {
+        val bump = listOf(258, 258, 258, 258, 257, 257, 255, 252, 246, 244, 246, 256, 262, 264, 264, 264)
+            .mapIndexed { i, v -> GlucoseReading(NOW + i * MIN, v.toDouble()) }
+        assertEquals(Trend.SlightUp, GlucoseSnapshot(bump, 3.6f).trend)
+        assertEquals(Trend.SlightUp, recentReadings(bump, 1).single().trend)
+        val now = bump.last().timeMs
+        assertEquals("lo que dice el motor", 3.2, outlook(bump, 3.2f, now).mgdlPerMinute!!, 1e-6)
+        assertEquals("sin motor, 5 minutos", 3.6, outlook(bump, null, now).mgdlPerMinute!!, 1e-6)
+        assertEquals("con pocas lecturas manda el motor", Trend.DoubleUp, GlucoseSnapshot(bump.take(5), 3.6f).trend)
     }
 }

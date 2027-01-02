@@ -255,13 +255,19 @@ fun dayParts(readings: List<GlucoseReading>, range: TargetRange = TargetRange.St
 /** Una lectura con lo que cambió desde la anterior; [deltaMgdl] es null tras un corte. */
 data class RecentReading(val reading: GlucoseReading, val deltaMgdl: Double?, val trend: Trend)
 
-/** Las últimas [count] lecturas, la más nueva primero. La flecha resume unos 5 minutos; el cambio, solo un paso. */
-fun recentReadings(readings: List<GlucoseReading>, count: Int): List<RecentReading> =
-    (readings.lastIndex downTo maxOf(0, readings.size - count)).map { i ->
+/**
+ * Las últimas [count] lecturas, la más nueva primero. El cambio es de un solo paso. La flecha resume la última
+ * media hora y, mientras no haya lecturas bastantes, unos 5 minutos.
+ */
+fun recentReadings(readings: List<GlucoseReading>, count: Int): List<RecentReading> {
+    val oldest = readings.getOrNull(maxOf(0, readings.size - count)) ?: return emptyList()
+    val rates = arrowRates(readings.between(oldest.timeMs - ARROW_MS, readings.last().timeMs)).asReversed()
+    return (readings.lastIndex downTo maxOf(0, readings.size - count)).map { i ->
         val previous = readings.getOrNull(i - 1)?.takeIf { readings[i].timeMs - it.timeMs <= STALE_MS }
-        val rate = recentDelta(readings.subList(maxOf(0, i - 15), i + 1))?.let { it / 5 }
+        val rate = rates.getOrNull(readings.lastIndex - i) ?: recentDelta(readings.subList(maxOf(0, i - 15), i + 1))?.let { it / 5 }
         RecentReading(readings[i], previous?.let { readings[i].mgdl - it.mgdl }, trendOf(rate?.toFloat()))
     }
+}
 
 /** Cada cuántos minutos llega una lectura, según las últimas; null si aún no se sabe. */
 fun cadenceMinutes(readings: List<GlucoseReading>): Int? {

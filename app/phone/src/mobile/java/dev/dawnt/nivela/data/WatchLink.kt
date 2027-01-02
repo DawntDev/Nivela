@@ -18,7 +18,6 @@ import dev.dawnt.nivela.domain.freshForecast
 import dev.dawnt.nivela.domain.plainText
 import dev.dawnt.nivela.domain.recentDays
 import dev.dawnt.nivela.domain.recentDelta
-import dev.dawnt.nivela.domain.trendOf
 import dev.dawnt.nivela.domain.zoneShares
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -72,7 +71,7 @@ internal fun watchReading(snapshot: GlucoseSnapshot, settings: Settings, nowMs: 
         .put("at", last.timeMs)
         .put("mgdl", last.mgdl)
         .putOpt("delta", recentDelta(snapshot.readings))
-        .put("trend", trendOf(snapshot.mgdlPerMinute).name)
+        .put("trend", snapshot.trend.name)
         .put("unit", snapshot.unit.name)
         .put("low", settings.range.low)
         .put("high", settings.range.high)

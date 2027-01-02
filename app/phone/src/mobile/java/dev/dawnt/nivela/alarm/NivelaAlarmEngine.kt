@@ -9,6 +9,7 @@ import android.os.PowerManager
 import androidx.core.content.edit
 import androidx.core.content.getSystemService
 import dev.dawnt.nivela.data.GlucoseSnapshot
+import dev.dawnt.nivela.data.Origin
 import dev.dawnt.nivela.data.Settings
 import dev.dawnt.nivela.domain.ALARM_MARGIN
 import dev.dawnt.nivela.domain.AlarmKind
@@ -30,7 +31,6 @@ import dev.dawnt.nivela.domain.outlook
 import dev.dawnt.nivela.domain.pauseMs
 import dev.dawnt.nivela.domain.recentDelta
 import dev.dawnt.nivela.domain.snoozed
-import dev.dawnt.nivela.domain.trendOf
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -129,7 +129,8 @@ class NivelaAlarmEngine(
     fun evaluate() {
         val snapshot = latest ?: return
         val reading = snapshot.readings.lastOrNull()
-        val outlook = outlook(snapshot.readings, snapshot.mgdlPerMinute, clock())
+        // De un servidor solo llega el ritmo de la flecha, suavizado: la alarma calcula el suyo
+        val outlook = outlook(snapshot.readings, snapshot.mgdlPerMinute.takeIf { snapshot.origin == Origin.Phone }, clock())
         // De vuelta en rango, la próxima vez que pase de «Alta» es otra subida: no espera el intervalo de la anterior
         if (reading != null && AlarmKind.Elevated in snoozes && reading.mgdl <= settings.value.alarms.limits.elevated - ALARM_MARGIN) forget(AlarmKind.Elevated)
         val due = dueAlarm(reading, clock(), settings.value.alarms, snoozes, outlook, held)
@@ -286,7 +287,7 @@ class NivelaAlarmEngine(
     }
 
     private fun alarm(kind: AlarmKind, reading: GlucoseReading, s: GlucoseSnapshot, outlook: Outlook) = Alarm(
-        kind, reading.mgdl, reading.timeMs, recentDelta(s.readings), trendOf(s.mgdlPerMinute), s.unit,
+        kind, reading.mgdl, reading.timeMs, recentDelta(s.readings), s.trend, s.unit,
         predictedMgdl = outlook.predictedMgdl.takeIf { kind == AlarmKind.Forecast },
     )
 }
