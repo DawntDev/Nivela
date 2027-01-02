@@ -141,7 +141,9 @@ static private int[] libre3scan(GlucoseCurve curve,MainActivity main, Vibrator v
   //  if(android.os.Build.VERSION.SDK_INT >= 26) 
     {
         long streamptr;
-        streamptr=libre3NFC(tag,curve);
+        final String[] serial={null};
+        streamptr=libre3NFC(tag,serial);
+        curve.render.sensorid=serial[0];
         vibrator.cancel();
         if(streamptr==2L) {
             {if(doLog) {Log.i(LOG_ID,"streamptr==2");};};

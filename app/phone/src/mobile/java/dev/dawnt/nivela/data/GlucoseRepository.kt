@@ -64,7 +64,7 @@ class JugglucoRepository(private val mmolFallback: Flow<Boolean>, private val ch
         arrivals.trySend(Unit)
     }
 
-    private data class Version(val sensors: List<Long>, val counts: List<Int>, val mmol: Boolean, val chosen: String?)
+    private data class Version(val sensors: List<Long>, val counts: List<Int>, val calibration: Int, val mmol: Boolean, val chosen: String?)
 
     /** Lo último que dijo el motor de cada sensor: solo habla del que acaba de leer, que puede no ser el que manda. */
     private val said = mutableMapOf<Long, NivelaBridge.Latest>()
@@ -77,7 +77,7 @@ class JugglucoRepository(private val mmolFallback: Flow<Boolean>, private val ch
         var seen: Version? = null
         while (true) {
             val sensors = withContext(Dispatchers.Main.immediate) { NivelaBridge.activeSensors() }
-            val version = Version(sensors.toList(), sensors.map(NivelaBridge::readingCount), NivelaBridge.usesMmol, chosen())
+            val version = Version(sensors.toList(), sensors.map(NivelaBridge::readingCount), NivelaBridge.calibrationMark(sensors), NivelaBridge.usesMmol, chosen())
             if (version != seen) {
                 emit(read(sensors, version.mmol))
                 seen = version

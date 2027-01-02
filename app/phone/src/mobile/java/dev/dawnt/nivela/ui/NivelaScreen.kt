@@ -147,6 +147,7 @@ private fun Shell(ui: NivelaUi, state: DashboardState, nav: Nav, actions: Nivela
                 Sheet.Log -> LogSheet(ui.foods, state, nav, actions)
                 Sheet.Event -> EventSheet(ui, state, nav, actions)
                 Sheet.Pair -> PairSheet(ui, nav, actions)
+                Sheet.Sensor -> SensorSheet(nav.sensor.orEmpty(), state, nav, actions)
                 Sheet.Calibrate -> CalibrateSheet(state, nav, actions, several = ui.sensors.size > 1)
                 Sheet.Server -> ServerSheet(ui.settings, nav, actions)
                 Sheet.Link -> LinkSheet(ui.settings, nav, actions)

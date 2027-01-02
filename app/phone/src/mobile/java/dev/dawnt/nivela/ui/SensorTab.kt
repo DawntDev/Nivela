@@ -46,16 +46,15 @@ import dev.dawnt.nivela.domain.LinkKind
 import dev.dawnt.nivela.domain.STALE_MS
 import dev.dawnt.nivela.domain.SensorFamily
 import dev.dawnt.nivela.domain.SensorInfo
-import dev.dawnt.nivela.domain.Trend
 import dev.dawnt.nivela.domain.cadenceMinutes
 import dev.dawnt.nivela.domain.formatGlucose
 import kotlinx.coroutines.delay
-import tk.glucodata.NivelaBridge.Screen
 import tk.glucodata.R
 
 @Composable
 fun SensorTab(ui: NivelaUi, state: DashboardState, nav: Nav, actions: NivelaActions) {
     val colors = NivelaTheme.colors
+    val again = stringResource(R.string.nivela_sensor_used_again)
     Page(stringResource(R.string.nivela_tab_sensor), nav) {
         if (ui.sensors.isEmpty()) NoSensor(state)
         for (sensor in ui.sensors.sortedByDescending { it.name == state.main }) {
@@ -64,6 +63,10 @@ fun SensorTab(ui: NivelaUi, state: DashboardState, nav: Nav, actions: NivelaActi
         if (ui.sensors.isNotEmpty()) WideButton(stringResource(R.string.nivela_add_sensor), { nav.show(Sheet.Pair) }, primary = false, icon = R.drawable.nivela_ic_plus)
         if (ui.sensors.isNotEmpty()) ConnectionCard(ui.links, ui.sensors.size)
         if (ui.sensors.isEmpty()) WideButton(stringResource(R.string.nivela_pair), { nav.show(Sheet.Pair) }, icon = R.drawable.nivela_ic_sensor)
+        PastSensors(actions.sensors, ui.sensors.map { it.name }) { sensor ->
+            actions.sensors.useAgain(sensor.name)
+            nav.toast = Toast(again.format(sensor.name))
+        }
         if (Problem.Bluetooth in ui.problems) RowsCard({
             SettingRow(R.drawable.nivela_ic_bluetooth, stringResource(R.string.nivela_bluetooth_off), stringResource(R.string.nivela_bluetooth_off_note), tint = colors.zones.high) {
                 SmallButton(stringResource(R.string.nivela_fix), { actions.fix(Problem.Bluetooth) }, warn = true)
@@ -109,7 +112,7 @@ private fun SensorCard(sensor: SensorInfo, state: DashboardState, nav: Nav, acti
                 }
             }
             RoundButton(R.drawable.nivela_ic_ruler, stringResource(R.string.nivela_calibrate), colors.ink, { nav.show(Sheet.Calibrate) }, background = colors.surfaceSubtle)
-            RoundButton(R.drawable.nivela_ic_bang, stringResource(R.string.nivela_sensor_details), colors.ink, { actions.open(Screen.Sensors) }, background = colors.surfaceSubtle)
+            RoundButton(R.drawable.nivela_ic_bang, stringResource(R.string.nivela_sensor_details), colors.ink, { nav.openSensor(sensor.name) }, background = colors.surfaceSubtle)
         }
         if (used != null) {
             LifeBar(used, Modifier.padding(top = 14.dp))
@@ -208,22 +211,6 @@ private fun ConnectionCard(links: List<LinkEvent>, sensors: Int) {
             }
         }
     }
-}
-
-/**
- * Calibrar mientras la glucosa cambia rápido compara dos momentos distintos: el sensor va unos minutos atrás.
- * Con [several] lo advierte: el motor calcula el ajuste de cada sensor con la misma medición, no de uno solo.
- */
-@Composable
-fun CalibrateSheet(state: DashboardState, nav: Nav, actions: NivelaActions, several: Boolean) = SheetFrame(stringResource(R.string.nivela_calibrate), nav) {
-    val fast = state.trend in setOf(Trend.DoubleUp, Trend.Up, Trend.Down, Trend.DoubleDown)
-    val old = state.stale || state.fromHome
-    Text(stringResource(if (several) R.string.nivela_calibrate_note_all else R.string.nivela_calibrate_note), NivelaType.body, NivelaTheme.colors.muted)
-    if (old || fast) Text(stringResource(if (old) R.string.nivela_calibrate_old else R.string.nivela_calibrate_fast), NivelaType.label, NivelaTheme.colors.ink)
-    WideButton(stringResource(R.string.nivela_calibrate_now), {
-        nav.close()
-        actions.open(Screen.Calibrate)
-    }, enabled = !fast && !old)
 }
 
 /** Fila con un dibujo suelto, sin el cuadro de color de Ajustes. */

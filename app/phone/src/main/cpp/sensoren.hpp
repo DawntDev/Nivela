@@ -295,7 +295,8 @@ void   removeunused() {
   std::lock_guard<std::recursive_mutex> lock(sensorlistMutex);
   if(const int l=last();l>=0&&l<maxhist) {
          SensorGlucoseData *hist = getSensorData(l);
-         if(hist&&hist->unused()) {
+         // Uno recién puesto tampoco tiene lecturas: solo sobra si ya se dejó de usar
+         if(sensorlist()[l].finished&&hist&&hist->unused()) {
             LOGGER("removeunused %i\n",l);
             if(removelinks(infoblockptr()->last--))
                 setindices();

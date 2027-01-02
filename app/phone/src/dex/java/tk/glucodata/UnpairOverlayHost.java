@@ -11,7 +11,7 @@ import android.widget.Button;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
-public final class UnpairOverlayHost {
+public final class UnpairOverlayHost implements AidexXProgress {
     private final MainActivity activity;
 
     private View overlay;

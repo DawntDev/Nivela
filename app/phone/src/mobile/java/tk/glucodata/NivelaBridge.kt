@@ -114,6 +114,15 @@ object NivelaBridge {
     /** Cambia cuando el sensor guarda otra lectura. Es barato: no recorre el historial. */
     fun readingCount(sensor: Long): Int = nextPosition(Natives.streamfromSensorptr(sensor, MAX_POSITION))
 
+    /** Cambia cuando las mismas lecturas pasan a valer otra cosa: otra calibración, o encenderlas y apagarlas. */
+    fun calibrationMark(sensors: LongArray): Int {
+        val point = CaliPara()
+        var mark = listOf(Natives.getDoCalibrate(), Natives.getCalibratePast(), Natives.getCalibrateA()).hashCode()
+        for (sensor in sensors) for (index in 0 until Natives.calibrateNR(sensor, 0))
+            if (Natives.getCalibrator(sensor, 0, index, point)) mark = 31 * mark + listOf(point.time, point.a, point.b).hashCode()
+        return mark
+    }
+
     /** Lecturas del sensor, ya calibradas, desde [fromSeconds]. */
     fun history(sensor: Long, fromSeconds: Long): History {
         val count = readingCount(sensor)

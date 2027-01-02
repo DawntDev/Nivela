@@ -32,9 +32,9 @@ AidexXGattCallback(String SerialNumber, long dataptr) {
         super(SerialNumber, dataptr, 0x50);
     }
 
-public void startUnpair(UnpairOverlayHost host,Predicate<Boolean> ended) {
+public void startUnpair(AidexXProgress host,Predicate<Boolean> ended) {
     }
-public void startClear(UnpairOverlayHost host,Predicate<Boolean> ended) {
+public void startClear(AidexXProgress host,Predicate<Boolean> ended) {
     }
 }
 

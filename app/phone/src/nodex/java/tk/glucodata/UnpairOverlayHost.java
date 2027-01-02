@@ -12,7 +12,7 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 import tk.glucodata.Log;
 
-public final class UnpairOverlayHost {
+public final class UnpairOverlayHost implements AidexXProgress {
  static private final String LOG_ID="UnpairOverlayHost";
 
     public UnpairOverlayHost(Object activity,String title) {

@@ -191,7 +191,9 @@
   - [x] Base de datos en `core/src/store.rs` con copia automática de todo el historial por minuto y las calibraciones, y comprobación contra el motor clásico. Las pantallas aún no leen de ahí.
   - [ ] Copiar también los escaneos NFC y el historial de 15 minutos de Libre.
   - [ ] Que las pantallas lean de la base nueva y, después, que sea la única.
-- [ ] **Reemplazar las últimas 4 pantallas clásicas de `NivelaBridge.Screen`:** asistente nativo de emparejado QR/NFC para sensores no-AiDEX, calibración capilar nativa, vista técnica de sensores y la pantalla clásica.
+- [x] **Emparejar, calibrar y los detalles del sensor, en pantallas de Nivela:** código de la caja o NFC para todos los sensores que la app lee, medidores por Bluetooth, calibraciones con su ajuste y dónde se corta la conexión.
+  - [ ] Probar con sensores reales los que no son AiDEX X: Libre por NFC, Sibionics, Dexcom, CareSens Air y Accu-Chek.
+- [ ] **Retirar la pantalla clásica (`NivelaBridge.Screen.Classic`):** antes hay que pasar Health Connect, la lista de medidores, LibreView, NovoPen y la biblioteca de Libre.
 - [x] **Quitar el chat de ChatGPT de Juggluco y su servidor de consola** (`cpp/jgchat/`, `cpp/cmdline/`): ~296 000 líneas de C/C++ y Java menos (de 604 000 a 308 000). El lector de JSON de terceros se queda en `net/clarity/vendor/` hasta borrar el C++ de Clarity.
 - [x] **Rutas de Nightscout del motor de Juggluco, en el servidor embebido** (`core/src/embedded_server/nightscout.rs`), solo para leer: clave en SHA-1, diario como *treatments*, filtros de fecha, `/pebble`, API v2 y v3.
 - [x] **Quitar lo de Juggluco que Nivela ya no usa:** Garmin/Kerfstok, la ventana flotante, su widget, el envío en vivo a otras apps (xDrip, AAPS, EverSense, Libre modificado), la subida a Nightscout y el enlace entre teléfonos (con `libjuice`). Unas 22 000 líneas de Java y C/C++ y 11 000 de textos menos.

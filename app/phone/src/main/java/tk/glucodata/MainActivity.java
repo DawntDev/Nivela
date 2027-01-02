@@ -1113,7 +1113,7 @@ long nexttime= 0L;
 
 
 
-private static boolean isDexcomNfc(Tag tag) {
+static boolean isDexcomNfc(Tag tag) {
     var b = android.nfc.tech.NfcB.get(tag);
     if (b == null || android.nfc.tech.IsoDep.get(tag) == null)
         return false;

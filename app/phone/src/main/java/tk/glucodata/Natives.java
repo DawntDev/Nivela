@@ -922,6 +922,12 @@ public static native byte[] rawPolls(long sensorptr,int from);
 public static native long sensorStart(long sensorptr);
 public static native byte[] aidexXkey(long sensorptr);
 public static native long[] aidexXstate(long sensorptr);
+/** Mediciones del dedo, en main/cpp/nivela/fingerstick.cpp. Segundos y unidad de la pantalla. */
+/** La etiqueta con la que se guardan; la crea si falta. -1 si ya no cabe otra. */
+public static native int fingerstickLabel();
+public static native boolean addFingerstick(long seconds,float value);
+public static native float fingerstick(long seconds);
+public static native boolean removeFingerstick(long seconds);
 
 public static native int getManualWarmupMinutes(long sensorptr);
 public static native void setManualWarmupMinutes(long sensorptr,int min);

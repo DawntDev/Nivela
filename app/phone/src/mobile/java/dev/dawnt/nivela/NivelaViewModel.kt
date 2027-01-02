@@ -13,6 +13,7 @@ import dev.dawnt.nivela.domain.GlucoseReading
 import dev.dawnt.nivela.domain.SensorInfo
 import dev.dawnt.nivela.ui.NivelaUi
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -25,6 +26,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import tk.glucodata.NivelaBridge
 
 private const val HISTORY_DAYS = 30
@@ -47,11 +49,13 @@ class NivelaViewModel(app: Application) : AndroidViewModel(app) {
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(10 * 60_000), null)
 
-    /** El motor no avisa de los cambios de sensor. */
+    private val sensorsChanged = Channel<Unit>(Channel.CONFLATED)
+
+    /** El motor no avisa de los cambios de sensor; los que hace esta pantalla, sí. */
     private val sensors = flow {
         while (true) {
             emit(graph.checkSensors())
-            delay(15_000)
+            withTimeoutOrNull(15_000) { sensorsChanged.receive() }
         }
     }.distinctUntilChanged()
 
@@ -95,5 +99,12 @@ class NivelaViewModel(app: Application) : AndroidViewModel(app) {
     fun refreshProblems() {
         problems.value = health.problems(needsBluetooth = NivelaBridge.sensors().isNotEmpty())
         graph.wifiMonitor.refresh()
+    }
+
+    /** Se agregó, se quitó o se calibró un sensor desde la pantalla. */
+    fun sensorsChanged() {
+        sensorsChanged.trySend(Unit)
+        graph.repository.refresh()
+        refreshProblems()
     }
 }

@@ -127,6 +127,9 @@ interface NivelaActions {
     fun removeEvent(id: String)
     fun open(screen: Screen)
 
+    /** Detalles, calibración y emparejamiento de los sensores de este teléfono. */
+    val sensors: SensorActions get() = NoSensorActions
+
     /** Conecta un sensor detectado por Bluetooth (AiDEX X / LinX / Lumi / Smart); devuelve el id o null si falló. */
     fun pairBleSensor(deviceName: String, address: String? = null): String? = null
 
@@ -208,7 +211,7 @@ interface FoodActions {
 
 enum class Tab { Today, History, Sensor, Home }
 
-enum class Sheet { Settings, Alarms, Log, Event, Pair, Calibrate, Server, Link, Mesh, Share, Foods, Food, FoodEdit, Clarity, Backup, Engine }
+enum class Sheet { Settings, Alarms, Log, Event, Pair, Sensor, Calibrate, Server, Link, Mesh, Share, Foods, Food, FoodEdit, Clarity, Backup, Engine }
 
 /** Lo que se está escribiendo en el editor: un alimento guardado si hay [id], o uno nuevo con lo que ya se sepa. */
 data class FoodDraft(
@@ -230,7 +233,7 @@ class Toast(val text: String, val undo: (() -> Unit)? = null)
 
 /** Dónde está la persona. Sobrevive a los giros y a que Android cierre la app. */
 @Stable
-class Nav(tab: Tab = Tab.Today, hours: Int = 6, bedside: Boolean = false, sheets: List<Sheet> = emptyList(), logKind: EventKind? = null, food: String? = null, draft: FoodDraft? = null, event: String? = null, moment: Moment = Moment()) {
+class Nav(tab: Tab = Tab.Today, hours: Int = 6, bedside: Boolean = false, sheets: List<Sheet> = emptyList(), logKind: EventKind? = null, food: String? = null, draft: FoodDraft? = null, event: String? = null, moment: Moment = Moment(), sensor: String? = null) {
     var tab by mutableStateOf(tab)
     var hours by mutableIntStateOf(hours)
     var bedside by mutableStateOf(bedside)
@@ -268,6 +271,18 @@ class Nav(tab: Tab = Tab.Today, hours: Int = 6, bedside: Boolean = false, sheets
         show(Sheet.Event)
     }
 
+    /** El nombre del sensor abierto. */
+    var sensor by mutableStateOf(sensor)
+        private set
+
+    fun openSensor(name: String) {
+        sensor = name
+        show(Sheet.Sensor)
+    }
+
+    /** Lo que hay que deshacer si se cierra la hoja de encima sin terminar. */
+    var leaving: (() -> Unit)? = null
+
     /** El id del alimento abierto. */
     var food by mutableStateOf(food)
         private set
@@ -296,10 +311,18 @@ class Nav(tab: Tab = Tab.Today, hours: Int = 6, bedside: Boolean = false, sheets
     }
 
     fun close() {
+        leave()
         sheets = sheets.dropLast(1)
     }
 
+    private fun leave() {
+        val undo = leaving
+        leaving = null
+        undo?.invoke()
+    }
+
     fun closeAll() {
+        leave()
         sheets = emptyList()
     }
 
@@ -313,13 +336,13 @@ class Nav(tab: Tab = Tab.Today, hours: Int = 6, bedside: Boolean = false, sheets
 
     companion object {
         val Saver = listSaver<Nav, Any>(
-            save = { listOf(it.tab.name, it.hours, it.bedside, (it.sheets - Sheet.Share).map(Sheet::name), it.logKind?.name.orEmpty(), it.food.orEmpty(), it.draft?.encode().orEmpty(), it.event.orEmpty(), it.moment.agoMinutes, it.moment.atMs ?: 0L) },
+            save = { listOf(it.tab.name, it.hours, it.bedside, (it.sheets - Sheet.Share).map(Sheet::name), it.logKind?.name.orEmpty(), it.food.orEmpty(), it.draft?.encode().orEmpty(), it.event.orEmpty(), it.moment.agoMinutes, it.moment.atMs ?: 0L, it.sensor.orEmpty()) },
             restore = {
                 @Suppress("UNCHECKED_CAST")
                 Nav(
                     Tab.valueOf(it[0] as String), it[1] as Int, it[2] as Boolean, (it[3] as List<String>).map(Sheet::valueOf), EventKind.entries.firstOrNull { kind -> kind.name == it[4] },
                     (it[5] as String).ifEmpty { null }, (it[6] as String).ifEmpty { null }?.let(FoodDraft::decode),
-                    (it[7] as String).ifEmpty { null }, Moment(it[8] as Int, (it[9] as Long).takeIf { ms -> ms > 0 }),
+                    (it[7] as String).ifEmpty { null }, Moment(it[8] as Int, (it[9] as Long).takeIf { ms -> ms > 0 }), (it[10] as String).ifEmpty { null },
                 )
             },
         )

@@ -22,6 +22,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -31,6 +33,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasTextExactly
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -78,6 +81,16 @@ import dev.dawnt.nivela.domain.GlucoseReading
 import dev.dawnt.nivela.domain.GlucoseUnit
 import dev.dawnt.nivela.domain.LinkEvent
 import dev.dawnt.nivela.domain.LinkKind
+import dev.dawnt.nivela.domain.FingerCalibration
+import dev.dawnt.nivela.domain.LinkStep
+import dev.dawnt.nivela.domain.PairProblem
+import dev.dawnt.nivela.domain.PairStep
+import dev.dawnt.nivela.domain.PastSensor
+import dev.dawnt.nivela.domain.SensorAdjustment
+import dev.dawnt.nivela.domain.SensorDetail
+import dev.dawnt.nivela.domain.SensorTask
+import dev.dawnt.nivela.ui.NfcState
+import dev.dawnt.nivela.ui.SensorActions
 import dev.dawnt.nivela.domain.SensorFamily
 import dev.dawnt.nivela.domain.SensorInfo
 import dev.dawnt.nivela.domain.TargetRange
@@ -171,6 +184,7 @@ class NivelaScreenTest {
             override suspend fun lookup(barcode: String) = Lookup.Missing(barcode)
             override suspend fun readLabel(photo: java.io.File): LabelReading? = null
         }
+        override val sensors get() = engine
         override fun update(change: (Settings) -> Settings) { ui = ui.copy(settings = change(ui.settings)) }
         override fun setMmol(mmol: Boolean) { ui = ui.copy(snapshot = ui.snapshot?.copy(unit = if (mmol) GlucoseUnit.MmolL else GlucoseUnit.MgDl)) }
         override fun setRange(range: TargetRange) = update { it.copy(range = range) }
@@ -218,6 +232,36 @@ class NivelaScreenTest {
             shared += "$name\n${ByteArrayOutputStream().also(write).toString("UTF-8")}"
         }
     }
+    /** Un motor de mentira: apunta lo que se le pide y contesta al momento. */
+    private inner class FakeSensors : SensorActions {
+        val calls = mutableListOf<String>()
+        var detail: SensorDetail? = null
+        var steady = true
+        var works = true
+        var made = emptyList<FingerCalibration>()
+        var nfc = NfcState.Ready
+        var touched: ((PairStep) -> Unit)? = null
+        override fun detail(name: String) = detail
+        override fun setWarmup(name: String, minutes: Int) { detail = detail?.copy(warmup = minutes) }
+        override fun searchAgain(name: String) { calls += "search" }
+        override fun finish(name: String) { calls += "finish $name" }
+        override fun useAgain(name: String) { calls += "use $name" }
+        override fun past() = listOf(PastSensor("3MH0OLD", SensorFamily.Libre, NOW - 20 * DAY, NOW - 6 * DAY))
+        override fun restart(name: String, report: (SensorTask) -> Unit) { calls += "restart"; report(SensorTask("Sent", done = true, ok = true)) }
+        override fun calibrations() = made
+        override fun canCalibrate(timeMs: Long) = steady
+        override fun calibrate(value: Double, timeMs: Long): Boolean {
+            if (works) made = listOf(FingerCalibration(timeMs, value, listOf(SensorAdjustment(libre.name, 1.0, -7.0)))) + made
+            return true
+        }
+        override fun removeCalibration(timeMs: Long) { calls += "remove"; made = made.filterNot { it.timeMs == timeMs } }
+        override fun cancelPairing(name: String) { calls += "cancel $name" }
+        override fun pairModel(name: String, type: Int) = if (type == 3) PairStep.Transmitter(name) else PairStep.Done(name, SensorFamily.Sibionics)
+        override fun pairAccount(name: String, id: Long) = PairStep.Done(name, SensorFamily.Sibionics).also { calls += "account $id" }
+        override fun nfc() = nfc
+        override fun listenNfc(found: ((PairStep) -> Unit)?) { touched = found }
+    }
+    private val engine = FakeSensors()
     private val askedPeriods = mutableListOf<Pair<Long, Long>>()
     private var serverAnswers = true
     private var clarityLogins = 0
@@ -243,6 +287,14 @@ class NivelaScreenTest {
     }
 
     private fun settle() = rule.waitForIdle()
+
+    /** Elige un sensor en la hoja de emparejar; las marcas salen solas si no hay Bluetooth. */
+    private fun pickFamily(family: SensorFamily) {
+        val show = rule.onAllNodesWithText(text(R.string.nivela_pair_show_methods))
+        if (show.fetchSemanticsNodes().isNotEmpty()) { show.onFirst().performClick(); settle() }
+        rule.onAllNodes(hasText(family.label) and hasClickAction()).onFirst().performScrollTo().performClick()
+        settle()
+    }
 
     private fun shoot(name: String) {
         val folder = System.getenv("NIVELA_SHOTS") ?: return
@@ -1167,14 +1219,126 @@ class NivelaScreenTest {
         settle()
         rule.onNodeWithText(text(R.string.nivela_calibrate_note_all)).assertIsDisplayed()
         shoot("sensor-calibrate")
-        rule.onNodeWithText(text(R.string.nivela_calibrate_now)).performClick()
+        nav.close()
         settle()
-        assertEquals(listOf(Screen.Calibrate), opened)
-        assertEquals(null, nav.sheet)
         // La cifra solo sale en la ficha del que manda
         rule.onAllNodesWithText("142 mg/dL", substring = true).assertCountEquals(1)
         scrollAndTap(R.string.nivela_sensor_use)
         assertEquals(other.name, ui.settings.mainSensor)
+    }
+
+    @Test
+    fun `una medicion del dedo calibra, queda en el diario y se puede borrar`() {
+        ui = ui.copy(sensors = listOf(libre))
+        show()
+        nav.show(Sheet.Calibrate)
+        settle()
+        rule.onNodeWithText(text(R.string.nivela_calibrate_now)).assertIsNotEnabled()
+        rule.onNode(hasSetTextAction()).performTextInput("135")
+        settle()
+        shoot("calibrate-value")
+        // Si la glucosa cambiaba rápido no se guarda nada
+        engine.steady = false
+        scrollAndTap(R.string.nivela_calibrate_now)
+        rule.onNodeWithText(text(R.string.nivela_calibrate_unsteady)).assertExists()
+        assertTrue(ui.events.none { it.kind == EventKind.Fingerstick })
+        engine.steady = true
+        scrollAndTap(R.string.nivela_calibrate_now)
+        assertEquals(listOf(135.0), ui.events.filter { it.kind == EventKind.Fingerstick }.map { it.amount })
+        rule.onNodeWithText("135 mg/dL", substring = true).assertExists()
+        rule.onNodeWithText(text(R.string.nivela_calibration_change, "− 7"), substring = true).assertExists()
+        shoot("calibrate-done")
+        rule.onNodeWithContentDescription(text(R.string.nivela_delete), substring = true).performScrollTo().performClick()
+        settle()
+        scrollAndTap(R.string.nivela_delete)
+        assertEquals(listOf("remove"), engine.calls)
+        rule.onNodeWithText(text(R.string.nivela_calibrations_none)).assertExists()
+    }
+
+    @Test
+    fun `los detalles dicen donde se corta y preguntan antes de dejar el sensor`() {
+        engine.detail = SensorDetail(
+            libre.name, SensorFamily.AidexX, "AA:BB:CC:DD:EE:FF", -71, link = LinkStep(NOW - MIN), key = LinkStep(NOW - 60 * MIN, NOW - 2 * MIN, "status=133"),
+            warmup = 60, warmupFloor = 60, facts = "Start: 1", canUnpair = true,
+        )
+        ui = ui.copy(sensors = listOf(libre))
+        nav.tab = Tab.Sensor
+        show()
+        rule.onNodeWithContentDescription(text(R.string.nivela_sensor_details)).performScrollTo().performClick()
+        settle()
+        assertEquals(Sheet.Sensor, nav.sheet)
+        rule.onNodeWithText("status=133", substring = true).assertExists()
+        shoot("sensor-details")
+        scrollAndTap(R.string.nivela_sensor_search_again)
+        rule.onNodeWithContentDescription(text(R.string.nivela_sensor_restart)).performScrollTo().performClick()
+        settle()
+        assertEquals(listOf("search"), engine.calls)
+        rule.onNodeWithText(text(R.string.nivela_sensor_restart_note), substring = true).assertExists()
+        shoot("sensor-restart")
+        rule.onNodeWithText(text(R.string.nivela_cancel)).performScrollTo().performClick()
+        settle()
+        rule.onNodeWithContentDescription(text(R.string.nivela_sensor_finish)).performScrollTo().performClick()
+        settle()
+        assertEquals(listOf("search"), engine.calls)
+        rule.onNode(hasTextExactly(text(R.string.nivela_sensor_finish)) and hasClickAction()).performScrollTo().performClick()
+        settle()
+        assertEquals(listOf("search", "finish ${libre.name}"), engine.calls)
+        assertEquals(null, nav.sheet)
+    }
+
+    @Test
+    fun `un Libre se empareja acercando el telefono y los fallos se repiten igual`() {
+        ui = ui.copy(sensors = emptyList())
+        show()
+        nav.show(Sheet.Pair)
+        settle()
+        pickFamily(SensorFamily.Libre)
+        rule.onNodeWithText(text(R.string.nivela_pair_touch)).assertIsDisplayed()
+        shoot("pair-touch")
+        for (problem in PairProblem.entries.filter { it !in setOf(PairProblem.UnknownCode, PairProblem.NotTransmitter, PairProblem.NoRoom, PairProblem.NotAdded, PairProblem.DexcomByCode) }) {
+            rule.runOnIdle { requireNotNull(engine.touched) { "$problem" }(PairStep.Failed(problem)) }
+            settle()
+        }
+        shoot("pair-failed")
+        rule.runOnIdle { engine.touched!!(PairStep.Activated) }
+        settle()
+        rule.onNodeWithText(text(R.string.nivela_pair_activated)).assertIsDisplayed()
+        rule.runOnIdle { engine.touched!!(PairStep.Done("3MH1", SensorFamily.Libre, 58)) }
+        settle()
+        rule.onNodeWithText(text(R.string.nivela_pair_done_wait, 58), substring = true).assertIsDisplayed()
+        shoot("pair-done")
+        assertEquals(null, engine.touched)
+        rule.onNodeWithText(text(R.string.nivela_ready)).performClick()
+        settle()
+        assertEquals(null, nav.sheet)
+        assertEquals(emptyList<String>(), engine.calls)
+        assertEquals(emptyList<Screen>(), opened)
+    }
+
+    @Test
+    fun `cerrar a medias quita el sensor que no se iba a conectar`() {
+        show()
+        nav.show(Sheet.Pair)
+        settle()
+        pickFamily(SensorFamily.Libre)
+        rule.runOnIdle { engine.touched!!(PairStep.Account("GS3-1", 0)) }
+        settle()
+        shoot("pair-account")
+        rule.runOnIdle { nav.close() }
+        settle()
+        assertEquals(listOf("cancel GS3-1"), engine.calls)
+        nav.show(Sheet.Pair)
+        settle()
+        pickFamily(SensorFamily.Libre)
+        rule.runOnIdle { engine.touched!!(PairStep.Model("SIB-1", 0)) }
+        settle()
+        shoot("pair-model")
+        rule.onNodeWithText(text(R.string.nivela_sibionics_two)).performClick()
+        rule.onNodeWithText(text(R.string.nivela_continue)).performScrollTo().performClick()
+        settle()
+        rule.onNodeWithText(text(R.string.nivela_transmitter_title)).assertIsDisplayed()
+        shoot("pair-transmitter")
+        assertEquals(listOf("cancel GS3-1"), engine.calls)
     }
 
     @Test

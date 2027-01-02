@@ -35,7 +35,7 @@ import tk.glucodata.Natives;
 public class NFC {
 
 private static final String LOG_ID="NFC";
-public static	long   	second(byte[] nfc1,Tag tag,tk.glucodata.GlucoseCurve curve) {
+public static	long   	second(byte[] nfc1,Tag tag,String[] serial) {
 	long nowsec=(long)Math.round(System.currentTimeMillis()/1000.0);
     final long manual=Natives.manualLibreAccountIDnumber();
     final int lingoVersion=Natives.lingoPatchSecurityVersion(nfc1);
@@ -45,10 +45,10 @@ public static	long   	second(byte[] nfc1,Tag tag,tk.glucodata.GlucoseCurve curve
             Log.e(LOG_ID,"Unsupported Lingo security version or invalid patch info: "+lingoVersion);
             return 0L;
             }
-        return secondWithID(nfc1,tag,curve,nowsec,manual!=-1L?manual:1001L);
+        return secondWithID(nfc1,tag,serial,nowsec,manual!=-1L?manual:1001L);
         }
     if(manual!=-1L)  
-        return secondWithID(nfc1,tag,curve,nowsec,manual);
+        return secondWithID(nfc1,tag,serial,nowsec,manual);
 	final boolean activate=nfc1[17]==1;
 	final boolean newFirst=activate?Natives.getnewLibre3Activation():Natives.getnewLibre3Takeover();
 	final long oldID=getlibreAccountIDnumber();
@@ -59,15 +59,15 @@ public static	long   	second(byte[] nfc1,Tag tag,tk.glucodata.GlucoseCurve curve
 		return 1L;
 		}
 	final long firstID=newFirst && haveNew?newID:oldID;
-	long result=secondWithID(nfc1,tag,curve,nowsec,firstID);
+	long result=secondWithID(nfc1,tag,serial,nowsec,firstID);
 	// interpret3NFC2 returns 1 for the B1 account-ID rejection, not a stream pointer.
 	if(!activate && result==1L && haveNew && newID!=oldID) {
 		long otherID=firstID==newID?oldID:newID;
-		result=secondWithID(nfc1,tag,curve,nowsec,otherID);
+		result=secondWithID(nfc1,tag,serial,nowsec,otherID);
 		}
 	return result;
 	}
-private static long secondWithID(byte[] nfc1,Tag tag,tk.glucodata.GlucoseCurve curve,long nowsec,long accountId) {
+private static long secondWithID(byte[] nfc1,Tag tag,String[] serial,long nowsec,long accountId) {
 	{if(doLog) {Log.i(LOG_ID,"accountId="+accountId);};};
 	byte[] metcrc=new byte[10];// 8C 42 86 62 8D 6D 41 1F BC 93
 	if(Natives.startTimeIDsum(metcrc, nowsec, accountId) != 0) {
@@ -84,7 +84,7 @@ private static long secondWithID(byte[] nfc1,Tag tag,tk.glucodata.GlucoseCurve c
 	{if(doLog){showbytes("NFC command2: ",command);};}
         var second= AlgNfcV.wholenfccmd(tag,command);
         long[] uit={0L};
-	curve.render.sensorid=interpret3NFC2(nfc1,second,nowsec,uit);
+	serial[0]=interpret3NFC2(nfc1,second,nowsec,uit);
         return uit[0];
 	}
 

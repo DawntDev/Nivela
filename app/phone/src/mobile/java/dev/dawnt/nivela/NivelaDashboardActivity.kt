@@ -62,6 +62,7 @@ import dev.dawnt.nivela.data.ServerConfig
 import dev.dawnt.nivela.data.ServerException
 import dev.dawnt.nivela.data.ServerProblem
 import dev.dawnt.nivela.data.Settings
+import dev.dawnt.nivela.data.EngineSensors
 import dev.dawnt.nivela.data.FoodStore
 import dev.dawnt.nivela.data.LabelOcr
 import dev.dawnt.nivela.domain.Food
@@ -78,6 +79,7 @@ import dev.dawnt.nivela.ui.FoodActions
 import dev.dawnt.nivela.ui.Motion
 import dev.dawnt.nivela.ui.NivelaActions
 import dev.dawnt.nivela.ui.NivelaScreen
+import dev.dawnt.nivela.ui.SensorActions
 import dev.dawnt.nivela.ui.Sheet
 import dev.dawnt.nivela.ui.SplashOverlay
 import dev.dawnt.nivela.ui.firstTime
@@ -314,6 +316,9 @@ class NivelaDashboardActivity : ComponentActivity(), NivelaActions {
     override fun saveEvent(event: DiaryEvent) = graph.diary.save(event)
     override fun removeEvent(id: String) = graph.diary.remove(id)
     override fun open(screen: Screen) = NivelaBridge.open(this, screen)
+    override val sensors: SensorActions by lazy {
+        EngineSensors(this, model::sensorsChanged)
+    }
 
     override fun pairBleSensor(deviceName: String, address: String?): String? {
         val name = NivelaBridge.pairBleSensor(this, deviceName, address)

@@ -92,6 +92,7 @@ import dev.dawnt.nivela.domain.DiaryEvent
 import dev.dawnt.nivela.domain.EventKind
 import dev.dawnt.nivela.domain.GlucoseUnit
 import dev.dawnt.nivela.domain.MGDL_PER_MMOL
+import dev.dawnt.nivela.domain.PairStep
 import dev.dawnt.nivela.domain.Pairing
 import dev.dawnt.nivela.domain.SensorFamily
 import dev.dawnt.nivela.domain.Support
@@ -307,8 +308,26 @@ private fun CustomEvent(unit: GlucoseUnit, initial: EventKind?, log: (EventKind,
     }
 }
 
+/** Elegir el sensor y, después, lo que cada uno pida para terminar. */
 @Composable
 fun PairSheet(ui: NivelaUi, nav: Nav, actions: NivelaActions) {
+    var step by rememberSaveable(stateSaver = PairStepSaver) { mutableStateOf<PairStep?>(null) }
+    var touching by rememberSaveable { mutableStateOf(false) }
+    var reset by rememberSaveable { mutableStateOf(true) }
+    val scan = rememberSensorScanner(actions.sensors) { code ->
+        val now = step
+        step = if (now is PairStep.Transmitter) actions.sensors.pairTransmitter(now.name, code, reset) else actions.sensors.scanned(code)
+    }
+    if (step != null || touching) PairSteps(step, nav, actions, scan, reset, { reset = it }) { step = it; if (it == null) touching = false }
+    else PairChoices(ui, nav, actions) { way ->
+        if (way == Pairing.Nfc) touching = true
+        // Las versiones sin escáner propio usan el de la pantalla clásica
+        else if (scan != null) scan() else { nav.close(); actions.open(Screen.Pair) }
+    }
+}
+
+@Composable
+private fun PairChoices(ui: NivelaUi, nav: Nav, actions: NivelaActions, pairBy: (Pairing) -> Unit) {
     val colors = NivelaTheme.colors
     val context = LocalContext.current
     val connectedMsg = stringResource(R.string.nivela_pair_connected)
@@ -322,11 +341,7 @@ fun PairSheet(ui: NivelaUi, nav: Nav, actions: NivelaActions) {
         scanNearbySensors(context).collect { value = it }
     }
 
-    val openFor = { family: SensorFamily ->
-        nav.close()
-        // Libre empieza acercando el teléfono (NFC) en la pantalla principal; los demás escanean código QR
-        actions.open(if (family.pairing == Pairing.Nfc) Screen.Classic else Screen.Pair)
-    }
+    val openFor = { family: SensorFamily -> pairBy(family.pairing) }
 
     val connectDirect = { sensor: FoundSensor ->
         val paired = actions.pairBleSensor(sensor.deviceName, sensor.address)
@@ -509,8 +524,7 @@ fun PairSheet(ui: NivelaUi, nav: Nav, actions: NivelaActions) {
                     }
                 }
             }
-            WideButton(stringResource(R.string.nivela_pair_other), { nav.close(); actions.open(Screen.Pair) }, primary = false)
-            Text(stringResource(R.string.nivela_pair_classic_note), NivelaType.small, colors.muted)
+            WideButton(stringResource(R.string.nivela_pair_other), { pairBy(Pairing.Code) }, primary = false)
         }
     }
 }

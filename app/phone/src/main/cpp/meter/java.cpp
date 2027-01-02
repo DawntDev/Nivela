@@ -181,9 +181,6 @@ int newGlucoseMeter(std::string_view scangegs) {
                 LOGGER("newGlucoseMeter wrongsize %d %s\n",len,scangegs.data());
                 return -1; 
                 }
-        if(!settings->data()->bloodvar) {
-            return -2;
-            }
         std::string uit;
         uit.reserve(19);
         uit.append("Contour");

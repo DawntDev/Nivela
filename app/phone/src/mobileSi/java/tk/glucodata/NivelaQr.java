@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package tk.glucodata;
 
+import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
@@ -10,6 +11,9 @@ import androidx.activity.result.contract.ActivityResultContract;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.google.mlkit.vision.barcode.common.Barcode;
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions;
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning;
 import com.google.zxing.BarcodeFormat;
 import com.google.zxing.EncodeHintType;
 import com.google.zxing.common.BitMatrix;
@@ -17,10 +21,12 @@ import com.google.zxing.qrcode.QRCodeWriter;
 import com.journeyapps.barcodescanner.ScanContract;
 import com.journeyapps.barcodescanner.ScanOptions;
 
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.Map;
+import java.util.function.Consumer;
 
 /** Escáner de QR y códigos de barras para Nivela. Las variantes sin ZXing tienen su propia copia, que devuelve null. */
 public final class NivelaQr {
@@ -30,6 +36,33 @@ public final class NivelaQr {
     @Nullable
     public static ActivityResultContract<String, String> contract() {
         return scanner(Collections.singletonList(ScanOptions.QR_CODE));
+    }
+
+    /** Recibe el texto de ayuda y devuelve el código de la caja de un sensor o de un medidor, o null si se canceló. */
+    @Nullable
+    public static ActivityResultContract<String, String> sensor() {
+        return scanner(Arrays.asList(ScanOptions.DATA_MATRIX, ScanOptions.QR_CODE));
+    }
+
+    /**
+     * El escáner de Google lee mejor los códigos diminutos de los sensores, pero no está en todos los teléfonos:
+     * con {@code missing} hay que usar {@link #sensor()}.
+     */
+    public static void google(@NonNull Activity activity, @NonNull Consumer<String> found, @NonNull Runnable missing) {
+        if (!Natives.getGoogleScan()) {
+            missing.run();
+            return;
+        }
+        try {
+            GmsBarcodeScanning.getClient(activity, new GmsBarcodeScannerOptions.Builder()
+                            .setBarcodeFormats(Barcode.FORMAT_DATA_MATRIX, Barcode.FORMAT_QR_CODE).build())
+                    .startScan()
+                    .addOnSuccessListener(code -> found.accept(code.getRawValue()))
+                    .addOnCanceledListener(() -> found.accept(null))
+                    .addOnFailureListener(e -> missing.run());
+        } catch (Throwable e) {
+            missing.run();
+        }
     }
 
     /** Recibe el texto de ayuda y devuelve el código de barras de un producto, o null si se canceló. */

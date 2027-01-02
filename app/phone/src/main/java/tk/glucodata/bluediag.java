@@ -1003,7 +1003,7 @@ private void show(MainActivity act,View view) {
     showall();    
     }
 
-  private static  void setpriorities(boolean isChecked,ArrayList<SuperGattCallback> gatts) {
+  static  void setpriorities(boolean isChecked,ArrayList<SuperGattCallback> gatts) {
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
           Natives.setpriority(isChecked);
           if(gatts!=null) {

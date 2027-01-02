@@ -10,6 +10,11 @@ const headings = [
   { id: 'mesita', label: 'Modo mesita' },
   { id: 'alimentos', label: 'Alimentos' },
   { id: 'embebido', label: 'El teléfono como servidor' },
+  { id: 'emparejar', label: 'Emparejar un sensor' },
+  { id: 'calibrar', label: 'Calibrar' },
+  { id: 'sensor', label: 'Detalles del sensor' },
+  { id: 'clarity', label: 'Dexcom Clarity' },
+  { id: 'motor', label: 'Motor nuevo' },
   { id: 'respaldo', label: 'Respaldo' },
   { id: 'widgets', label: 'Widgets' },
 ];
@@ -159,6 +164,46 @@ const headings = [
   </ul>
 
   <VideoWalkthrough client:visible video={WALKTHROUGHS.find((v) => v.id === 'app-servidor-embebido')!} compact />
+
+  <h2 id="emparejar">Emparejar un sensor</h2>
+  <p>
+    En la pestaña <strong>Sensor</strong>, toca <strong>Agregar otro sensor</strong>. Los AiDEX X que estén cerca aparecen
+    solos. Para los demás, elige la marca:
+  </p>
+  <ul>
+    <li><strong>FreeStyle Libre:</strong> acerca la parte de atrás del teléfono al sensor y espera a que vibre.</li>
+    <li><strong>Los demás:</strong> escanea el código cuadrado de la caja o del aplicador.</li>
+  </ul>
+  <p>
+    Sibionics pregunta qué modelo es, porque el código no lo dice. El Sibionics 2 pide después el código del transmisor, y el
+    GS3, el número de tu cuenta si ya lo usaste con la app de Sibionics. Si cierras a medias, no se agrega nada.
+  </p>
+  <p>Con el mismo escáner se agrega un medidor de glucosa por Bluetooth.</p>
+
+  <h2 id="calibrar">Calibrar</h2>
+  <p>
+    Mídete el dedo y escribe el valor en <strong>Sensor → Calibrar</strong>. Hazlo con la glucosa estable: el sensor va unos
+    minutos atrás y, si está cambiando rápido, compararías dos momentos distintos. La app no lo acepta en ese caso.
+  </p>
+  <p>
+    El ajuste cambia las lecturas y las alarmas. Una medición calibra todos tus sensores, cada uno con su propio ajuste. Puedes
+    borrarla después y las lecturas se recalculan sin ella.
+  </p>
+
+  <h2 id="sensor">Detalles del sensor</h2>
+  <p>
+    Están en el botón <strong>!</strong> de la pestaña <strong>Sensor</strong>. Si no llega la glucosa, mira en qué paso se
+    queda:
+  </p>
+  <ul>
+    <li><strong>Conexión:</strong> el teléfono encontró el sensor. Un corte entre lecturas es normal en muchos modelos.</li>
+    <li><strong>Clave:</strong> el sensor aceptó a este teléfono. Si falla, puede que otra app lo esté usando.</li>
+    <li><strong>Glucosa:</strong> la última lectura que mandó.</li>
+  </ul>
+  <p>
+    Desde ahí también puedes buscarlo otra vez, cambiar el calentamiento o dejar de usarlo. Su historial se queda, y puedes
+    volver a usarlo en <strong>Sensores anteriores</strong>.
+  </p>
 
   <h2 id="clarity">Dexcom Clarity</h2>
   <p>

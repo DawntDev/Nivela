@@ -715,14 +715,14 @@ static boolean addbyDeviceName(MainActivity act,String deviceName) {
        }
     return false;
     }
-private UnpairOverlayHost overlayHost;
+private AidexXProgress overlayHost;
 
 /*
 public void startUnpair(MainActivity act,Runnable ended) {
     startUnpair(new UnpairOverlayHost(act),ended);
     }
 */
-public void startUnpair(UnpairOverlayHost host,Predicate<Boolean> ended) {
+public void startUnpair(AidexXProgress host,Predicate<Boolean> ended) {
     overlayHost=host;
     setUnpairMessage(Applic.app.getString(R.string.unpairing)+SerialNumber); 
     unpair(success -> {
@@ -730,7 +730,7 @@ public void startUnpair(UnpairOverlayHost host,Predicate<Boolean> ended) {
                 host.postCloser();
             });
     }
-public void startClear(UnpairOverlayHost host,Predicate<Boolean> ended) {
+public void startClear(AidexXProgress host,Predicate<Boolean> ended) {
     overlayHost=host;
     setUnpairMessage(Applic.app.getString(R.string.clearing)+SerialNumber); 
     clear(success -> {
@@ -739,14 +739,14 @@ public void startClear(UnpairOverlayHost host,Predicate<Boolean> ended) {
             });
     }
 private void setUnpairMessage(String message) {
-    UnpairOverlayHost host = overlayHost;
+    AidexXProgress host = overlayHost;
     if (host != null) {
         host.postMessage(message);
     }
 }
 
 private void       setUnpairReady(String mess,boolean success) {
-    UnpairOverlayHost host = overlayHost;
+    AidexXProgress host = overlayHost;
     if(host != null) {
          host.postFinished(mess,  success);
          overlayHost=null;
