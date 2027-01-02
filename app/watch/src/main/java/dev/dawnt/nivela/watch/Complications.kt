@@ -60,6 +60,11 @@ abstract class GlucoseSource : SuspendingTimelineComplicationDataSourceService()
 
 /** El aro entero, para la esfera de Nivela (app/face). */
 class RingSource : GlucoseSource() {
+    override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationDataTimeline? {
+        FaceUpdates.planAging(this, Store.of(this).reading.value)
+        return super.onComplicationRequest(request)
+    }
+
     override fun data(reading: Reading?, stale: Boolean): ComplicationData {
         val ring = Ring(this)
         val image = SmallImage.Builder(Icon.createWithBitmap(ring.draw(reading, stale, dim = false)), SmallImageType.PHOTO)

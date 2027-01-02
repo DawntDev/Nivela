@@ -65,8 +65,12 @@ alarma se abre sola con la pantalla encendida y apagada.
 fecha las pone ella; el aro, la cifra y el estado los dibuja `Ring.kt` y se los da `RingSource` como una imagen de complicación.
 
 - `SAFE_WATCH_FACES` en el manifiesto de `:watch` deja que esa esfera se llene sin pedir permiso. Lleva el nombre de su paquete.
-- Wear OS pide no actualizar una complicación más de una vez cada 5 minutos de media: `FaceUpdates` decide cuándo merece la pena.
+- La esfera se actualiza en cuanto cambian la cifra o la flecha, y si no, cada 5 minutos (`FaceUpdates`). Google aconseja no pasar de una
+  vez cada 5 minutos de media, por la batería; el usuario pidió que no fuera por detrás de la medición.
+- En reposo, la esfera solo se redibuja al cambiar el minuto, aunque el dato ya haya llegado (medido en el emulador, Wear OS 5.1): una
+  lectura puede tardar hasta un minuto en verse. Con la pantalla encendida tarda menos de un segundo.
 - A los 15 minutos sin lecturas, la cifra pasa a «--» sola.
+- Sin lecturas, las marcas de hace más de 11 h y media se quitan solas: `planAging` vuelve a pedir el dibujo cada media hora.
 - `NumberSource` da la cifra y su flecha a cualquier otra esfera.
 - Al tocar `watchface.xml`, pasarle el [validador de Google](https://github.com/google/watchface/releases): `java -jar wff-validator.jar 1 …`
 

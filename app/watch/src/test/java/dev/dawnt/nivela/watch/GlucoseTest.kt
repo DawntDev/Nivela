@@ -61,14 +61,17 @@ class GlucoseTest {
         // 1 de enero de 2026 a las 15:00 UTC: la última marca, a las 3; la de hace 11 h 30, a las 3 y media
         val at = 1_767_279_600_000
         val r = Reading(at, 60.0, null, Trend.Flat, GlucoseUnit.MgDl, 70, 180, listOf(Point(-720, 100), Point(-690, 200), Point(0, 60)), emptyList())
-        val marks = marksOf(r, utc)
+        val marks = marksOf(r, at, utc)
+        assertEquals("sin lecturas nuevas, las viejas se van", listOf(Zone.Low), marksOf(r, at + 60_000, utc).map { it.zone })
+        assertEquals(0, marksOf(r, at + RING_MS + 1, utc).size)
         assertEquals(listOf(Zone.High, Zone.Low), marks.map { it.zone })
         assertEquals(Math.PI / 2, marks.last().angle, 1e-9)
         assertEquals(3.5 / 12 * 2 * Math.PI, marks.first().angle, 1e-9)
-        assertFalse(FaceUpdates.worth(r, at - 60_000, 64.0))
-        assertTrue("otra zona", FaceUpdates.worth(r, at - 60_000, 71.0))
-        assertTrue("cinco minutos", FaceUpdates.worth(r, at - 300_000, 60.0))
-        assertTrue("salto grande", FaceUpdates.worth(r.copy(mgdl = 140.0), at - 60_000, 128.0))
+        assertFalse("nada distinto que enseñar", FaceUpdates.worth(r, at - 60_000, 60.3, Trend.Flat))
+        assertTrue("otra cifra", FaceUpdates.worth(r, at - 60_000, 61.0, Trend.Flat))
+        assertTrue("otra flecha", FaceUpdates.worth(r, at - 60_000, 60.0, Trend.Down))
+        assertTrue("cinco minutos", FaceUpdates.worth(r, at - 300_000, 60.0, Trend.Flat))
+        assertFalse("en mmol/L, la misma cifra", FaceUpdates.worth(r.copy(unit = GlucoseUnit.MmolL), at - 60_000, 59.0, Trend.Flat))
     }
 
     @Test

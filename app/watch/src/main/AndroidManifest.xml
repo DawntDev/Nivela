@@ -38,6 +38,8 @@
             </intent-filter>
         </service>
 
+        <receiver android:name=".FaceUpdates$RingAging" android:exported="false" />
+
         <!-- Lo que se ve en las esferas. Las actualiza la app con cada lectura, no el sistema cada cierto tiempo -->
         <service
             android:name=".RingSource"
