@@ -1,0 +1,148 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! Writes the data behind the charts of `src/pages/modelos.astro`. The readings are made up; the arrows and forecasts
+//! come from the real code. After changing a formula, from `docs/scripts/charts/`:
+//!
+//! ```sh
+//! cargo run > ../../src/data/models.json
+//! ```
+
+use nivela_glucose::forecast::{arrow_rates, forecast, trend, ForecastPoint, ForecastReading, Personal};
+use serde_json::{json, Value};
+
+const MIN: i64 = 60_000;
+const DAY: i64 = 1440;
+/// Midnight UTC, and the clock of these people
+const START: i64 = 1_766_966_400_000;
+
+/// A smooth hill: 0 far from `at`, 1 on it.
+fn hill(minute: f64, at: f64, width: f64) -> f64 {
+    (-((minute - at) / width).powi(2)).exp()
+}
+
+/// From 0 to 1 around `at`.
+fn step(minute: f64, at: f64, width: f64) -> f64 {
+    1.0 / (1.0 + (-(minute - at) / width).exp())
+}
+
+/// What a sensor adds on its own; always the same for the same minute.
+fn jitter(minute: i64) -> f64 {
+    let m = minute as f64;
+    1.1 * (m / 3.1).sin() + 0.8 * (m / 7.7 + 1.0).sin() + 0.6 * (m / 1.7 + 2.0).sin()
+}
+
+/// A reading every `every` minutes, from `from` to `to`.
+fn readings(from: i64, to: i64, every: i64, value: impl Fn(f64) -> f64) -> Vec<ForecastReading> {
+    (from..=to)
+        .step_by(every as usize)
+        .map(|m| ForecastReading { time_ms: START + m * MIN, mgdl: (value(m as f64) + jitter(m)).round() })
+        .collect()
+}
+
+fn minute(time_ms: i64) -> i64 {
+    (time_ms - START) / MIN
+}
+
+fn round(value: f64, digits: i32) -> f64 {
+    let scale = 10f64.powi(digits);
+    (value * scale).round() / scale
+}
+
+fn points(of: &[ForecastPoint]) -> Vec<Value> {
+    of.iter().map(|p| json!([round(p.mgdl, 1), round(p.low, 1), round(p.high, 1)])).collect()
+}
+
+/// Until `end`, as if the rest had not happened yet.
+fn known(all: &[ForecastReading], end: i64) -> &[ForecastReading] {
+    &all[..all.partition_point(|r| minute(r.time_ms) <= end)]
+}
+
+/// The change in the last five minutes, per minute.
+fn now_rate(all: &[ForecastReading], i: usize) -> Option<f64> {
+    let before = all[..i].iter().rev().find(|r| all[i].time_ms - r.time_ms >= 5 * MIN)?;
+    Some((all[i].mgdl - before.mgdl) / 5.0)
+}
+
+/// «Baja en camino» with its limit at 70, as in `conditions` of `Alarms.kt`.
+fn rings(all: &[ForecastReading]) -> bool {
+    let last = all[all.len() - 1].mgdl;
+    let ahead = trend(all).iter().rev().take(2).map(|p| p.mgdl).fold(f64::INFINITY, f64::min);
+    last >= 70.0 && ahead < 70.0 && last - ahead >= 5.0 && now_rate(all, all.len() - 1).is_some_and(|r| r <= -3.0)
+}
+
+fn arrow(name: &str, all: &[ForecastReading], from: i64) -> Value {
+    let rates = arrow_rates(all);
+    let rows: Vec<Value> = (0..all.len())
+        .filter(|&i| minute(all[i].time_ms) >= from)
+        .map(|i| json!([minute(all[i].time_ms) - from, all[i].mgdl, now_rate(all, i).map(|r| round(r, 2)), rates[i].map(|r| round(r, 2))]))
+        .collect();
+    json!({ "id": name, "rows": rows })
+}
+
+/// Every reading from `from` to `to`, and what each model said at each of them.
+fn film(
+    name: &str,
+    all: &[ForecastReading],
+    from: i64,
+    to: i64,
+    models: &[(&str, &dyn Fn(&[ForecastReading]) -> Vec<ForecastPoint>)],
+) -> Value {
+    let shown: Vec<Value> =
+        all.iter().filter(|r| (from..=to).contains(&minute(r.time_ms))).map(|r| json!([minute(r.time_ms) - from, r.mgdl])).collect();
+    let moments: Vec<i64> = (from + 30..=to).step_by(5).collect();
+    let said: serde_json::Map<String, Value> = models
+        .iter()
+        .map(|(model, run)| (model.to_string(), moments.iter().map(|&m| json!(points(&run(known(all, m))))).collect()))
+        .collect();
+    let rings: Vec<i64> = moments.into_iter().filter(|&m| rings(known(all, m))).map(|m| m - from).collect();
+    json!({ "id": name, "start": from.rem_euclid(DAY), "readings": shown, "first": 30, "said": said, "rings": rings })
+}
+
+fn main() {
+    // A sensor that reports every minute
+    let bump = readings(-120, 75, 1, |m| 150.0 - 19.0 * hill(m, 31.0, 4.5) + 9.0 * hill(m, 41.0, 4.0));
+    let meal = readings(-120, 75, 1, |m| 112.0 + 88.0 * step(m, 38.0, 8.0));
+    let low = readings(-120, 75, 1, |m| 104.0 - 44.0 * step(m, 42.0, 9.0));
+
+    // A sensor that reports every five, with a whole day behind it
+    let rise = readings(-DAY, 210, 5, |m| 125.0 + 85.0 * (step(m, 70.0, 12.0) - 0.75 * step(m, 165.0, 16.0)));
+    let steady = readings(-DAY, 210, 5, |m| 118.0 + 9.0 * (m / 31.0).sin());
+    let fast = readings(-DAY, 210, 5, |m| 172.0 - 114.0 * step(m, 90.0, 7.5) + 48.0 * step(m, 145.0, 9.0));
+    let slow = readings(-DAY, 210, 5, |m| 150.0 - 88.0 * step(m, 105.0, 28.0));
+
+    // A month of someone who has breakfast at 8:00, lunch at 14:00 and dinner at 20:30, never exactly the same
+    let month = readings(0, 30 * DAY, 5, |m| {
+        let day = (m / DAY as f64).floor();
+        let clock = m - day * DAY as f64;
+        let differs = |k: f64| (day * 2.4 + k).sin() * 0.6 + (day * 5.3 + 3.0 * k).sin() * 0.4;
+        let eaten = |at: f64, rise: f64, k: f64| {
+            let since = clock - at - 25.0 * differs(k);
+            rise * (1.0 + 0.5 * differs(k + 1.0)) * (step(since, 38.0, 9.0) - step(since, 130.0, 22.0))
+        };
+        // What no clock explains: it wanders all day
+        let wanders =
+            13.0 * (m / 29.3).sin() * (m / 611.0).sin() + 11.0 * (m / 21.7 + 1.0).sin() * (m / 437.0).cos() + 8.0 * (m / 83.0).sin();
+        118.0 + wanders + eaten(480.0, 85.0, 0.0) + eaten(840.0, 62.0, 2.0) + eaten(1230.0, 70.0, 4.0)
+    });
+    let today = 29 * DAY;
+    // Learned the night before: nothing of the day on the chart
+    let learned = Personal::learn(known(&month, today - 1), |_| 0).expect("a month of readings");
+    let history = |r: &[ForecastReading]| learned.forecast(r, 0).unwrap_or_default();
+
+    let out = json!({
+        "arrow": [arrow("bump", &bump, 0), arrow("meal", &meal, 0), arrow("low", &low, 0)],
+        "g30": [
+            film("rise", &rise, 0, 210, &[("g30", &forecast)]),
+            film("steady", &steady, 0, 210, &[("g30", &forecast)]),
+            film("fall", &fast, 0, 210, &[("g30", &forecast)]),
+        ],
+        "g120": [
+            film("breakfast", &month, today + 420, today + 720, &[("g30", &forecast), ("g120", &history)]),
+            film("night", &month, today + 120, today + 420, &[("g30", &forecast), ("g120", &history)]),
+        ],
+        "el30": [
+            film("fast", &fast, 0, 210, &[("g30", &forecast), ("el30", &trend)]),
+            film("slow", &slow, 0, 210, &[("g30", &forecast), ("el30", &trend)]),
+        ],
+    });
+    println!("{out}");
+}

@@ -29,6 +29,12 @@
     --low: #1f6fd0;
     --carbs: #7a2fd0;
 
+    --chart-blue: #1f3bff;
+    --chart-amber: #b36b00;
+    --chart-red: #c8401f;
+    --chart-green: #17805a;
+    --chart-later: #a3acd6;
+
     --block: #0c1452;
     --on-block: #ffffff;
     --on-block-muted: #bfd0ff;
@@ -62,6 +68,12 @@
     --very-high: #ff8560;
     --low: #6ec6ff;
     --carbs: #d0b0ff;
+
+    --chart-blue: #5b8cff;
+    --chart-amber: #d98a1f;
+    --chart-red: #e8633d;
+    --chart-green: #1f9e70;
+    --chart-later: #5a6cb8;
 
     --block: #16257a;
     --on-block: #ffffff;
@@ -331,6 +343,164 @@
   .doc-prose .table-wrap td[data-label]::before {
     content: attr(data-label) ': ';
     color: var(--muted);
+  }
+}
+
+/* ---------- Gráficas ---------- */
+.chart {
+  margin: 1.5rem 0;
+  padding: 1.25rem;
+}
+
+.chart .chart-note,
+.chart .chart-read,
+.chart .chart-axis {
+  max-width: none;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.chart .chart-note {
+  margin: 0.85rem 0;
+}
+
+.chart .chart-read {
+  margin: 0.5rem 0 0;
+}
+
+.chart .chart-axis {
+  margin: 0 0 0.25rem;
+  font-size: 0.8125rem;
+}
+
+.chart-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.1rem;
+  margin: 0.5rem 0 0.85rem;
+  font-size: 0.875rem;
+  color: var(--ink);
+}
+
+.chart-choice {
+  min-height: 2.5rem;
+  padding: 0.4rem 1rem;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  background-color: var(--surface-subtle);
+  color: var(--ink);
+  transition: background-color 160ms ease;
+}
+
+.chart-choice[aria-pressed='true'] {
+  background-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.chart-arrow {
+  width: 2.25rem;
+  flex-shrink: 0;
+  font-size: 2rem;
+  line-height: 1;
+  text-align: center;
+  color: var(--ink);
+}
+
+/* En el teléfono, deslizar de lado mueve el momento y hacia arriba sigue moviendo la página */
+.chart-plot {
+  display: block;
+  max-width: 100%;
+  touch-action: pan-y;
+  cursor: crosshair;
+}
+
+.chart-tick {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  fill: var(--muted);
+}
+
+.chart-range {
+  display: block;
+  width: calc(100% - 2.75rem);
+  height: 2.25rem;
+  margin-left: 2.4rem;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.chart-data {
+  margin-top: 0.75rem;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.chart-data summary {
+  width: fit-content;
+  padding: 0.35rem 0;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.chart-scroll {
+  max-height: 20rem;
+  overflow: auto;
+}
+
+.chart .chart-scroll :is(th, td) {
+  padding: 0.4rem 0.6rem;
+  font-size: 0.875rem;
+}
+
+.chart-bars + .chart-bars {
+  margin-top: 1.5rem;
+}
+
+.chart .chart-bars-title {
+  margin: 0 0 0.6rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.chart-bars dl > div {
+  display: grid;
+  grid-template-columns: 12rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.15rem 0.75rem;
+  margin-bottom: 0.5rem;
+  font-size: 0.9375rem;
+  color: var(--muted);
+}
+
+.chart-bars dd {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.chart-bar {
+  height: 1rem;
+  flex-shrink: 0;
+  border-radius: 0 4px 4px 0;
+  background-color: var(--chart-blue);
+}
+
+.chart-bar-base {
+  background-color: var(--chart-later);
+}
+
+@media (max-width: 639px) {
+  .chart {
+    padding: 1rem;
+  }
+
+  .chart-bars dl > div {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

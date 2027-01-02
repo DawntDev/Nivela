@@ -1,0 +1,11 @@
+[package]
+name = "nivela-docs-charts"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "Writes the data behind the charts of the docs, with the same calculations as the app"
+publish = false
+
+[dependencies]
+nivela-glucose = { path = "../../../core/glucose" }
+serde_json = "1"

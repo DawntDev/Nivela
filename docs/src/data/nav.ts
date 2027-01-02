@@ -135,6 +135,13 @@ export const NAV_ITEMS: NavItem[] = [
     keywords: 'faq dudas iphone internet privacidad costo mmol nightscout'.split(' '),
   },
   {
+    title: 'Flecha y predicciones',
+    href: '/modelos',
+    summary: 'Cómo se calculan la flecha, las predicciones y la alarma de baja, y cuánto aciertan.',
+    group: 'Referencia',
+    keywords: 'modelo algoritmo flecha tendencia prediccion historial baja alarma NV-T NV-G30 NV-G120 NV-EL30 error precision grafica'.split(' '),
+  },
+  {
     title: 'API',
     href: '/api',
     summary: 'Las rutas del servidor, cómo autenticarse y ejemplos con curl.',

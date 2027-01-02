@@ -1,0 +1,249 @@
+---
+import DocsLayout from '../layouts/DocsLayout.astro';
+import Note from '../components/Note.astro';
+import { ArrowChart, ForecastChart, WeightChart } from '../components/ModelCharts';
+import { REPO } from '../data/versions';
+
+const headings = [
+  { id: 'resumen', label: 'Los cuatro cálculos' },
+  { id: 'lecturas', label: 'Qué lecturas usan' },
+  { id: 'nv-t', label: 'NV-T: la flecha' },
+  { id: 'nv-g30', label: 'NV-G30: tu glucosa en 30 minutos' },
+  { id: 'nv-g120', label: 'NV-G120: con tu historial' },
+  { id: 'nv-el30', label: 'NV-EL30: la alarma de baja' },
+  { id: 'aciertos', label: 'Cuánto aciertan' },
+  { id: 'limites', label: 'Qué no saben' },
+  { id: 'codigo', label: 'Código y datos' },
+];
+
+const engine = `${REPO}/blob/master/core/glucose/src/forecast`;
+
+/** Error medio (RMSE, en mg/dL) en 39 personas con diabetes tipo 1. */
+const errors = [
+  {
+    at: 'A los 30 minutos',
+    rows: [
+      ['Repetir la última lectura', 24.9],
+      ['NV-EL30', 24.2],
+      ['NV-G30', 22.0],
+      ['NV-G120', 21.0],
+    ],
+  },
+  {
+    at: 'A los 60 minutos',
+    rows: [
+      ['Repetir la última lectura', 40.5],
+      ['NV-G120', 34.9],
+    ],
+  },
+] as const;
+const decimal = (v: number) => v.toFixed(1).replace('.', ',');
+---
+
+<DocsLayout
+  title="Flecha y predicciones"
+  eyebrow="Referencia"
+  description="Cómo calcula Nivela la flecha, las predicciones y la alarma de baja, con gráficas para ver qué dice cada una y qué pasó después."
+  headings={headings}
+>
+  <h2 id="resumen">Los cuatro cálculos</h2>
+  <p>
+    Las letras dicen qué calcula cada uno: <strong>T</strong> es tu tendencia, <strong>G</strong> tu glucosa y
+    <strong>EL</strong> una baja (<em>event low</em>). El número dice hasta cuántos minutos llega.
+  </p>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Nombre</th><th>Qué responde</th><th>Dónde lo ves</th><th>Cuándo se usa</th></tr>
+      </thead>
+      <tbody>
+        <tr><th>NV-T</th><td>Hacia dónde vas ahora</td><td>La flecha</td><td>Siempre</td></tr>
+        <tr><th>NV-G30</th><td>Cuánto tendrás en 30 minutos</td><td>La línea punteada</td><td>Con «Predicción en la gráfica»</td></tr>
+        <tr><th>NV-G120</th><td>Cuánto tendrás en 1 hora, y entre qué valores en 2</td><td>La línea punteada</td><td>Con «Predicción con tu historial»</td></tr>
+        <tr><th>NV-EL30</th><td>Si vas hacia una baja en 30 minutos</td><td>La alarma</td><td>Con «Baja en camino»</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>
+    La app, la web y tu servidor usan el mismo código, así que la flecha y las predicciones salen iguales. Nada de esto envía tus
+    datos fuera de tu teléfono o de tu servidor.
+  </p>
+  <Note kind="warn" title="No decidas una dosis con esto">
+    <p>Son estimaciones. Antes de ponerte insulina o tratar una baja, mira tu glucosa actual.</p>
+  </Note>
+
+  <h2 id="lecturas">Qué lecturas usan</h2>
+  <p>
+    La flecha, NV-G30 y NV-EL30 parten de tus últimos 30 minutos. Necesitan al menos 3 lecturas que abarquen 10 minutos,
+    sin huecos de más de 16. Funcionan igual con un sensor que lee cada minuto o cada 5.
+  </p>
+  <p>
+    Con esas lecturas trazan una recta, y su inclinación es tu ritmo. Lo reciente pesa más: así la recta sigue un cambio
+    nuevo sin que una sola lectura la mueva del todo. La flecha olvida antes que las predicciones.
+  </p>
+  <WeightChart client:visible />
+
+  <h2 id="nv-t">NV-T: la flecha</h2>
+  <p>
+    Comparar la última lectura con la de 5 minutos antes hace que la flecha salte con cada bache del sensor. NV-T usa la
+    inclinación de toda la media hora. Mueve el momento para comparar las dos.
+  </p>
+  <ArrowChart client:visible />
+  <h3>Cuándo cambia la flecha</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Flecha</th><th>Ritmo por minuto</th><th>En 15 minutos, si siguiera igual</th></tr></thead>
+      <tbody>
+        <tr><th>→</th><td>Menos de 1 mg/dL</td><td>Menos de 15 mg/dL</td></tr>
+        <tr><th>↗ ↘</th><td>De 1 a 2 mg/dL</td><td>De 15 a 30 mg/dL</td></tr>
+        <tr><th>↑ ↓</th><td>De 2 a 3 mg/dL</td><td>De 30 a 45 mg/dL</td></tr>
+        <tr><th>⇈ ⇊</th><td>3 mg/dL o más</td><td>45 mg/dL o más</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h3>Protección cerca de una baja</h3>
+  <p>
+    Por debajo de 100 mg/dL se calcula también una segunda recta, que da todavía más peso a lo último. Si esa baja más
+    rápido, manda ella. Sin esta protección, la flecha no marcaba el 13 % de las bajadas por debajo de 100; con ella, el 9 %.
+  </p>
+  <h3>Qué se gana y qué se pierde</h3>
+  <p>Medido en 25 personas, con sensores que leen cada 5 minutos:</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th></th><th>Comparar con 5 min antes</th><th>NV-T</th></tr></thead>
+      <tbody>
+        <tr><th>Coincide con la tendencia real</th><td data-label="Con 5 min antes">76 %</td><td data-label="NV-T">80 %</td></tr>
+        <tr><th>Cambios de flecha por hora</th><td data-label="Con 5 min antes">4,3</td><td data-label="NV-T">2,5</td></tr>
+        <tr><th>Ve las subidas y bajadas</th><td data-label="Con 5 min antes">84 %</td><td data-label="NV-T">74 %</td></tr>
+        <tr><th>No marca una bajada por debajo de 100</th><td data-label="Con 5 min antes">9 %</td><td data-label="NV-T">9 %</td></tr>
+        <tr><th>No marca una bajada rápida</th><td data-label="Con 5 min antes">4 %</td><td data-label="NV-T">7 %</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>
+    A cambio de moverse menos, NV-T tarda unos minutos más en mostrar un cambio brusco. Por eso las alarmas del
+    teléfono no usan la flecha: miran el ritmo del momento.
+  </p>
+
+  <h2 id="nv-g30">NV-G30: tu glucosa en 30 minutos</h2>
+  <p>Es la predicción que viene encendida. Mueve el momento para ver qué habría dicho y qué pasó después.</p>
+  <ForecastChart client:visible model="g30" />
+  <h3>Cómo se calcula</h3>
+  <ol>
+    <li><strong>Ritmo:</strong> la inclinación de tus últimos 30 minutos, con un máximo de 4 mg/dL por minuto. Más que eso suele ser un fallo del sensor.</li>
+    <li><strong>Freno:</strong> ninguna subida sigue recta. A 2 mg/dL por minuto, una recta sumaría 60 en media hora; con el freno suma 42.</li>
+    <li><strong>Corrección:</strong> de ese cambio se queda con el 70 % a los 15 minutos y con el 62 % a los 30.</li>
+    <li><strong>Tu promedio:</strong> acerca el resultado a tu promedio de 24 horas, un 5 % de la distancia a los 15 minutos y un 12 % a los 30.</li>
+    <li><strong>Margen:</strong> crece hasta 16 mg/dL a los 30 minutos, y más si tus lecturas vienen con saltos. Dos de cada tres veces tu glucosa queda dentro.</li>
+  </ol>
+  <p>
+    Con un ejemplo: tienes 150, subes 2 por minuto y tu promedio es 130. El freno deja la subida en 42, la corrección en 26
+    y tu promedio le quita 2. NV-G30 dice <strong>174 en 30 minutos</strong>.
+  </p>
+
+  <h2 id="nv-g120">NV-G120: con tu historial</h2>
+  <p>
+    Aprende de tus últimos 30 días. En este ejemplo, alguien que suele desayunar hacia las 8:00 todavía no ha
+    empezado a subir: NV-G30 no ve nada y NV-G120 ya lo espera.
+  </p>
+  <ForecastChart client:visible model="g120" />
+  <h3>Qué mira</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Dato</th><th>De dónde sale</th></tr></thead>
+      <tbody>
+        <tr><th>Cómo vienes</th><td>Cuánto cambiaste en 9 tramos, desde los últimos 5 minutos hasta las últimas 2 horas</td></tr>
+        <tr><th>Tu promedio</th><td>A qué distancia estás de tu promedio de 24 horas</td></tr>
+        <tr><th>Tu hora</th><td>Qué te pasó a esta misma hora en los 14 días anteriores</td></tr>
+        <tr><th>Momentos parecidos</th><td>Cómo siguieron las 40 veces en que venías más parecido a ahora, por forma, glucosa y hora</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h3>Cómo aprende</h3>
+  <ol>
+    <li>Empieza con lo que se cumplió en 39 personas con diabetes tipo 1. Por eso sirve desde el primer día.</li>
+    <li>Repasa tu historial, un momento cada 14 minutos más o menos, y compara lo que habría dicho con lo que pasó.</li>
+    <li>Ajusta cuánto pesa cada dato. Con pocos días casi no se mueve del punto de partida: hacen falta unos 2.000 momentos, cerca de 20 días, para que lo tuyo pese tanto como lo de los demás.</li>
+    <li>Se comprueba con tus últimos 3 días. Si lo aprendido falla más que el punto de partida, no lo usa.</li>
+    <li>El margen sale de sus propios fallos contigo: si eres difícil de predecir, es más ancho.</li>
+  </ol>
+  <p>
+    Calcula tu glucosa a los 15, 30, 45, 60, 90 y 120 minutos y une los puntos con una curva suave. La línea termina a la
+    hora. De ahí a las 2 horas solo se muestra el margen, porque una cifra exacta ya no sería fiable.
+  </p>
+
+  <h2 id="nv-el30">NV-EL30: la alarma de baja</h2>
+  <p>
+    Es NV-G30 sin la corrección ni tu promedio. Esas dos aciertan más en general, pero suavizan las bajadas: cuando la glucosa
+    terminó por debajo de 70, NV-G30 había dicho 12 mg/dL de más a los 30 minutos, y NV-EL30 solo 1,5.
+  </p>
+  <ForecastChart client:visible model="el30" />
+  <h3>Cuándo suena</h3>
+  <p>Tienen que cumplirse las cuatro:</p>
+  <ul>
+    <li>Todavía no estás por debajo de tu límite de baja. Si ya lo estás, suena la alarma «Baja».</li>
+    <li>NV-EL30 te pone por debajo de ese límite entre los 25 y los 30 minutos.</li>
+    <li>Son al menos 5 mg/dL menos que ahora.</li>
+    <li>Bajas 3 mg/dL por minuto o más en este momento.</li>
+  </ul>
+  <p>
+    La última evita avisos por bajadas lentas, que muchas veces se detienen solas. Mientras suena, no se calla porque la
+    bajada afloje un momento. <a href="/app#alarmas">Todas las alarmas</a>.
+  </p>
+
+  <h2 id="aciertos">Cuánto aciertan</h2>
+  <p>
+    Error medio en 39 personas con diabetes tipo 1, en mg/dL. Menos es mejor. «Repetir la última lectura» es suponer que tu
+    glucosa no cambiará: sirve para saber si predecir vale la pena.
+  </p>
+  <figure class="panel chart">
+    {
+      errors.map(({ at, rows }) => (
+        <div class="chart-bars">
+          <p class="chart-bars-title">{at}</p>
+          <dl>
+            {rows.map(([name, value]) => (
+              <div>
+                <dt>{name}</dt>
+                <dd class="tnum">
+                  <span class:list={['chart-bar', !name.startsWith('NV') && 'chart-bar-base']} style={`width: ${(value / 50) * 100}%`} />
+                  {decimal(value)}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      ))
+    }
+  </figure>
+  <p>
+    Es un error cuadrático medio (RMSE): los fallos grandes pesan más. Las cifras de NV-G120 vienen de personas que no se
+    usaron para ajustarlo. Cuanto más lejos mira, más falla: a los 60 minutos, el error ya es de unos 35 mg/dL.
+  </p>
+
+  <h2 id="limites">Qué no saben</h2>
+  <ul>
+    <li><strong>Lo que comes y la insulina que te pones,</strong> aunque lo registres. NV-G120 solo lo intuye si sueles hacerlo a la misma hora.</li>
+    <li><strong>El ejercicio, el estrés o una enfermedad.</strong></li>
+    <li><strong>Si el sensor se equivoca:</strong> una lectura falsa también mueve la estimación.</li>
+    <li><strong>Después de 10 minutos sin lecturas</strong> no hay predicción.</li>
+  </ul>
+  <p>
+    Las mediciones son de otras personas y casi todas con lecturas cada 4 a 15 minutos. Contigo puede acertar más o menos.
+  </p>
+
+  <h2 id="codigo">Código y datos</h2>
+  <ul>
+    <li><a href={`${engine}/engine.rs`}>engine.rs</a>: NV-T, NV-G30 y NV-EL30.</li>
+    <li><a href={`${engine}/personal.rs`}>personal.rs</a>: NV-G120.</li>
+    <li><a href={`${REPO}/tree/master/docs/scripts/charts`}>docs/scripts/charts</a>: genera las gráficas de esta página. Las lecturas son inventadas, pero lo que dice cada cálculo sale del código real.</li>
+  </ul>
+  <p>
+    Las mediciones usan datos públicos con licencia CC BY 4.0:
+    <a href="https://zenodo.org/records/17361905">T1D-UOM</a>,
+    <a href="https://data.mendeley.com/datasets/3hbcscwz44/1">HUPA-UCM</a>,
+    <a href="https://data.bris.ac.uk/data/dataset/33z5jc8fa6tob21ptrugzqog08/">BrisT1D</a> y
+    <a href="https://zenodo.org/records/11284018">T1GDUJA</a>. Las predicciones se midieron con los dos primeros, y la
+    flecha con T1D-UOM, BrisT1D y T1GDUJA.
+  </p>
+</DocsLayout>
