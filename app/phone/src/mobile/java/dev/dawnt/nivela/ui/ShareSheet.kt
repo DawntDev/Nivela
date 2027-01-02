@@ -38,6 +38,7 @@ import dev.dawnt.nivela.data.PeriodData
 import dev.dawnt.nivela.data.ReportPeriod
 import dev.dawnt.nivela.data.reportCsv
 import dev.dawnt.nivela.data.reportInput
+import dev.dawnt.nivela.data.reportNightscout
 import dev.dawnt.nivela.domain.Day
 import dev.dawnt.nivela.domain.recentDays
 import kotlinx.coroutines.Dispatchers
@@ -50,7 +51,7 @@ import uniffi.nivela_core.reportText
 
 private val QUICK = listOf(7, 14, 30, ReportPeriod.MOST_DAYS)
 
-/** El reporte de unas fechas: las de Historial u otras, en PDF, en texto o en CSV. */
+/** El reporte de unas fechas: las de Historial u otras, en PDF, en texto, en CSV o con el formato de Nightscout. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ShareSheet(state: DashboardState, nav: Nav, actions: NivelaActions) = SheetFrame(stringResource(R.string.nivela_share_title), nav) {
@@ -170,5 +171,11 @@ fun ShareSheet(state: DashboardState, nav: Nav, actions: NivelaActions) = SheetF
                 ).toByteArray()
             },
         ) { csv -> actions.shareFile(name, "text/csv") { out -> out.write(csv) } }
+    }, primary = false, enabled = !working)
+    WideButton(stringResource(R.string.nivela_share_nightscout), {
+        val name = "${period.fileName}.json"
+        prepare(compare = false, { reportNightscout(it.readings, it.events, state.nowMs).toByteArray() }) { json ->
+            actions.shareFile(name, "application/json") { out -> out.write(json) }
+        }
     }, primary = false, enabled = !working)
 }

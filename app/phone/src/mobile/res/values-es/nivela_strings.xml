@@ -453,6 +453,7 @@
     <string name="nivela_share_note">Para tu equipo médico o tu familia. Tú eliges a quién se lo envías.</string>
     <string name="nivela_share_summary">Enviar como texto</string>
     <string name="nivela_share_csv">Exportar CSV</string>
+    <string name="nivela_share_nightscout">Exportar para Nightscout (JSON)</string>
     <!-- El idioma de estos textos, para que el reporte salga en el mismo -->
     <string name="nivela_language">es</string>
     <string name="nivela_report_from">Desde</string>

@@ -1029,6 +1029,8 @@ internal open class UniffiVTableCallbackInterfaceClarityPlatform(
 
 
 
+
+
 // A JNA Library to expose the extern-C FFI definitions.
 // This is an implementation detail which will be called internally by the public API.
 
@@ -1327,6 +1329,8 @@ internal interface UniffiLib : Library {
     ): RustBuffer.ByValue
     fun uniffi_nivela_core_fn_func_mq_parse_frame(`buffer`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
+    fun uniffi_nivela_core_fn_func_nightscout_export(`readings`: RustBuffer.ByValue,`treatments`: RustBuffer.ByValue,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+    ): RustBuffer.ByValue
     fun uniffi_nivela_core_fn_func_nivela_core_version(uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     fun uniffi_nivela_core_fn_func_ottai_parse_payload(`payload`: RustBuffer.ByValue,`recordWidth`: Byte,uniffi_out_err: UniffiRustCallStatus, 
@@ -1622,6 +1626,8 @@ internal interface UniffiLib : Library {
     fun uniffi_nivela_core_checksum_func_mq_parse_bg_records(
     ): Short
     fun uniffi_nivela_core_checksum_func_mq_parse_frame(
+    ): Short
+    fun uniffi_nivela_core_checksum_func_nightscout_export(
     ): Short
     fun uniffi_nivela_core_checksum_func_nivela_core_version(
     ): Short
@@ -1997,6 +2003,9 @@ private fun uniffiCheckApiChecksums(lib: UniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_nivela_core_checksum_func_mq_parse_frame() != 49778.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nivela_core_checksum_func_nightscout_export() != 13254.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_nivela_core_checksum_func_nivela_core_version() != 34367.toShort()) {
@@ -6300,6 +6309,41 @@ public object FfiConverterTypeEmbeddedServerStatus: FfiConverterRustBuffer<Embed
 
 
 /**
+ * Una lectura para exportar: milisegundos desde 1970 y mg/dL.
+ */
+data class ExportReading (
+    var `timeMs`: kotlin.Long, 
+    var `mgdl`: kotlin.Double
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeExportReading: FfiConverterRustBuffer<ExportReading> {
+    override fun read(buf: ByteBuffer): ExportReading {
+        return ExportReading(
+            FfiConverterLong.read(buf),
+            FfiConverterDouble.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: ExportReading) = (
+            FfiConverterLong.allocationSize(value.`timeMs`) +
+            FfiConverterDouble.allocationSize(value.`mgdl`)
+    )
+
+    override fun write(value: ExportReading, buf: ByteBuffer) {
+            FfiConverterLong.write(value.`timeMs`, buf)
+            FfiConverterDouble.write(value.`mgdl`, buf)
+    }
+}
+
+
+
+/**
  * Un punto de la proyección, en mg/dL. `low` y `high` encierran unos dos de cada tres desenlaces.
  */
 data class ForecastPoint (
@@ -10035,6 +10079,34 @@ public object FfiConverterSequenceTypeDiaryTreatment: FfiConverterRustBuffer<Lis
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypeExportReading: FfiConverterRustBuffer<List<ExportReading>> {
+    override fun read(buf: ByteBuffer): List<ExportReading> {
+        val len = buf.getInt()
+        return List<ExportReading>(len) {
+            FfiConverterTypeExportReading.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<ExportReading>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeExportReading.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<ExportReading>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeExportReading.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeForecastPoint: FfiConverterRustBuffer<List<ForecastPoint>> {
     override fun read(buf: ByteBuffer): List<ForecastPoint> {
         val len = buf.getInt()
@@ -11416,6 +11488,18 @@ public object FfiConverterSequenceOptionalDouble: FfiConverterRustBuffer<List<ko
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_nivela_core_fn_func_mq_parse_frame(
         FfiConverterByteArray.lower(`buffer`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Lecturas y diario en un archivo JSON con el formato de Nightscout. Las lecturas van de antigua a reciente.
+         */ fun `nightscoutExport`(`readings`: List<ExportReading>, `treatments`: List<DiaryTreatment>, `nowMs`: kotlin.Long): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_nivela_core_fn_func_nightscout_export(
+        FfiConverterSequenceTypeExportReading.lower(`readings`),FfiConverterSequenceTypeDiaryTreatment.lower(`treatments`),FfiConverterLong.lower(`nowMs`),_status)
 }
     )
     }

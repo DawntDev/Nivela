@@ -16,6 +16,7 @@ import dev.dawnt.nivela.data.normalizePairCode
 import dev.dawnt.nivela.data.parseConnectUri
 import dev.dawnt.nivela.data.parsePairUri
 import dev.dawnt.nivela.data.reportCsv
+import dev.dawnt.nivela.data.reportNightscout
 import dev.dawnt.nivela.domain.DiaryEvent
 import dev.dawnt.nivela.domain.EventKind
 import dev.dawnt.nivela.domain.GlucoseReading
@@ -237,5 +238,21 @@ class PairingTest {
             ),
             csv.split("\r\n"),
         )
+    }
+
+    @Test
+    fun `el archivo de Nightscout lleva las lecturas y el diario`() {
+        val file = JSONObject(reportNightscout(
+            listOf(GlucoseReading(600_000, 120.4), GlucoseReading(900_000, 180.6)),
+            listOf(DiaryEvent("2", 900_000, EventKind.Fingerstick, 110.0), DiaryEvent("1", 300_000, EventKind.Carbs, 20.0, "Pan")), 1_000_000,
+        ))
+        val entries = file.getJSONArray("entries")
+        assertEquals(listOf(120, 181), List(entries.length()) { entries.getJSONObject(it).getInt("sgv") })
+        assertEquals("1970-01-01T00:10:00.000Z", entries.getJSONObject(0).getString("dateString"))
+        val (carbs, finger) = file.getJSONArray("treatments").let { it.getJSONObject(0) to it.getJSONObject(1) }
+        assertEquals(20.0, carbs.getDouble("carbs"), 0.0)
+        assertEquals("Pan", carbs.getString("notes"))
+        assertEquals("BG Check", finger.getString("eventType"))
+        assertEquals(110.0, finger.getDouble("glucose"), 0.0)
     }
 }

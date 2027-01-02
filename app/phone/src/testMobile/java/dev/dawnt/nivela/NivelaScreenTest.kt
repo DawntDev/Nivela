@@ -735,7 +735,7 @@ class NivelaScreenTest {
     }
 
     @Test
-    fun `comparte el resumen y el CSV de lo elegido`() {
+    fun `comparte el resumen, el CSV y el JSON de lo elegido`() {
         month()
         nav.tab = Tab.History
         show()
@@ -749,7 +749,11 @@ class NivelaScreenTest {
         openShare()
         scrollAndTap(R.string.nivela_share_csv)
         rule.waitUntil(20_000) { shared.size == 2 }
-        val (summary, csv) = shared
+        openShare()
+        scrollAndTap(R.string.nivela_share_nightscout)
+        rule.waitUntil(20_000) { shared.size == 3 }
+        val (summary, csv, json) = shared
+        assertTrue(json.take(80), json.lineSequence().first().endsWith(".json") && json.contains("\"entries\""))
         for (part in listOf("Últimos 7 días", "En rango: ", "GMI: ", "Madrugada (00–06 h): ", "Carbohidratos: ")) assertTrue("$part\n$summary", summary.contains(part))
         assertTrue(csv.lineSequence().first(), csv.startsWith("nivela-") && csv.lineSequence().first().endsWith(".csv"))
         assertTrue(csv.lineSequence().count() > 500)

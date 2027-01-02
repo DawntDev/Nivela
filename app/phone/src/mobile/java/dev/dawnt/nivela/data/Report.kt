@@ -19,11 +19,13 @@ import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 import kotlin.math.roundToInt
+import uniffi.nivela_core.ExportReading
 import uniffi.nivela_core.ReportEvent
 import uniffi.nivela_core.ReportEventKind
 import uniffi.nivela_core.ReportInput
 import uniffi.nivela_core.ReportOffset
 import uniffi.nivela_core.ReportReading
+import uniffi.nivela_core.nightscoutExport
 import uniffi.nivela_core.reportComparesFrom
 
 /** Proveedor propio: solo presta los reportes que se preparan para compartir. */
@@ -109,6 +111,10 @@ data class ReportPeriod(val first: Day, val last: Day) {
         private const val DAY_MS = 24 * 3_600_000.0
     }
 }
+
+/** Lecturas y diario en un archivo que entienden las apps de Nightscout (core/glucose/src/nightscout.rs). */
+fun reportNightscout(readings: List<GlucoseReading>, events: List<DiaryEvent>, nowMs: Long): String =
+    nightscoutExport(readings.map { ExportReading(it.timeMs, it.mgdl) }, events.sortedBy { it.timeMs }.map { it.toTreatment() }, nowMs)
 
 /** Lo que pide el motor del reporte (core/report), que es el mismo de la web. */
 fun reportInput(
