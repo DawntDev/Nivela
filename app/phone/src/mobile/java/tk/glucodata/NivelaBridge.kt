@@ -154,8 +154,8 @@ object NivelaBridge {
         val point = CaliPara()
         return activeSensors().filter { it != 0L }.map { sensor ->
             val points = (0 until if (on) Natives.calibrateNR(sensor, STREAM) else 0)
-                .filter { Natives.getCalibrator(sensor, STREAM, it, point) }
-                .map { Calibration(point.time, point.a, point.b * unit) }
+                // El motor escribe siempre en el mismo objeto: hay que copiarlo antes de pedir el siguiente
+                .mapNotNull { if (Natives.getCalibrator(sensor, STREAM, it, point)) Calibration(point.time, point.a, point.b * unit) else null }
             SensorCalibration(nameOf(sensor), Natives.getCalibratePast(), points)
         }
     }
