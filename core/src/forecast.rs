@@ -22,7 +22,7 @@ pub struct ForecastPoint {
     pub line: bool,
 }
 
-fn given(readings: &[ForecastReading]) -> Vec<engine::ForecastReading> {
+pub(crate) fn given(readings: &[ForecastReading]) -> Vec<engine::ForecastReading> {
     readings.iter().map(|r| engine::ForecastReading { time_ms: r.time_ms, mgdl: r.mgdl }).collect()
 }
 
@@ -34,12 +34,6 @@ fn shown(points: Vec<engine::ForecastPoint>) -> Vec<ForecastPoint> {
 #[uniffi::export]
 pub fn forecast(readings: Vec<ForecastReading>) -> Vec<ForecastPoint> {
     shown(engine::forecast(&given(&readings)))
-}
-
-/// Solo la tendencia, para la alarma de baja en camino.
-#[uniffi::export]
-pub fn trend_forecast(readings: Vec<ForecastReading>) -> Vec<ForecastPoint> {
-    shown(engine::trend(&given(&readings)))
 }
 
 /// El ritmo de la flecha en cada lectura, en mg/dL por minuto; nada donde aún no hay de dónde sacarlo.

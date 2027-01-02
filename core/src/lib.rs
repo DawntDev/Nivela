@@ -1,3 +1,5 @@
+#[cfg(feature = "forecast")]
+pub mod alarms;
 #[cfg(feature = "clarity")]
 pub mod clarity;
 pub mod drivers;
