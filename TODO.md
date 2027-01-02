@@ -99,10 +99,12 @@
 - [x] Comando `nivela` en cada nodo (`status` con PID, CPU, RAM y red, `log`, `capture`, `start`, `stop`, `restart`, `update`, `deactivate`) y botón **Actualizar** a distancia en la app y la web, con comprobación SHA-256.
 - [x] Revisión de seguridad de las PR en `mesh/` y `core/`: direcciones nuevas, programas que se ejecutan, dependencias, texto oculto, órdenes a asistentes de IA y conexiones fuera del servidor (`mesh_audit.py` y `mesh_network.py`).
 - [x] Firmar el APK de Mesh siempre con la misma clave, guardada en los secretos de GitHub. La próxima versión obliga a desinstalar una última vez: cambia el identificador a `com.dawnt.nivela.mesh`.
-- [ ] **Que el nodo ESP32 se recupere solo si deja de oír por Bluetooth** (`mesh/esp32/src/main.rs`). El 2027-01-01 dejó de oír el sensor de 7:37 a 7:49 y hubo que apagarlo y prenderlo; a las 7:44 seguía mandando pulsos, así que el Wi-Fi iba bien. No se sabe la causa: el sensor estaba lejos (el teléfono y la laptop tampoco lo oían) o se paró la escucha. Hoy la placa no distingue una cosa de la otra.
-  - [ ] Contar los anuncios de cualquier aparato Bluetooth. Si pasan varios minutos sin ninguno, reiniciar la escucha y, si no basta, la placa.
-  - [ ] Mandar ese dato en el pulso, para que el panel y la app digan «sensor lejos» o «Bluetooth parado».
-  - [ ] Probarlo con la placa por USB antes de publicar la versión de Mesh.
+- [x] **Que el nodo ESP32 se recupere solo si deja de oír por Bluetooth** (`mesh/esp32/src/main.rs`). El 2027-01-01 dejó de oír el sensor de 7:37 a 7:49 y hubo que apagarlo y prenderlo; a las 7:44 seguía mandando pulsos, así que el Wi-Fi iba bien. No se sabe la causa: el sensor estaba lejos (el teléfono y la laptop tampoco lo oían) o se paró la escucha. Desde ahora la placa distingue una cosa de la otra.
+  - [x] Contar los anuncios de cualquier aparato Bluetooth. La escucha ya se reinicia cada 30 s, así que tras 3 minutos sin ninguno se reinicia la placa; si sigue igual, espera cada vez más, hasta 1 hora.
+  - [x] Mandar ese dato en el pulso, para que el panel y la app digan «sensor lejos» o «Bluetooth parado».
+  - [x] Probarlo con la placa por USB: con la escucha parada a propósito, se reinició a los 180 s y volvió a oír.
+  - [ ] Comprobar que recibe lecturas con el firmware nuevo: en la prueba por USB el sensor le quedaba lejos.
+  - [ ] Publicarlo como Mesh 0.2.7, después del servidor y la web: sin ellos no se ve «Bluetooth parado».
   - Ya descartado: si NimBLE se reinicia, avisa del fin del escaneo y el programa vuelve a escuchar.
 - [x] Actualizar a la 0.2.3 un Windows real con el botón **Actualizar**: volvió en línea y entrega lecturas.
 - [ ] Probar en equipos reales: que el nodo arranque solo al reiniciar Windows, que siga oyendo tras suspenderlo, y la actualización en un Mac.
@@ -126,9 +128,12 @@
     - [x] Margen de 5 mg/dL para rearmarlas: 69 → 70 → 69 suena una sola vez.
     - [x] Alarma «Alta» (180): suena al pasar y se repite cada 30 a 120 minutos. Viene apagada. También en la web.
     - [x] Límites que se pueden cambiar, en una pantalla propia dentro de Ajustes.
-    - [ ] Probar una alarma real en el teléfono: con No molestar, con la app cerrada y que se abra sola.
+    - [x] Probar una alarma real en el teléfono con No molestar.
+    - [ ] Probar una alarma real con la app cerrada y que se abra sola.
   - [ ] Validar en uso diario los widgets y la lectura de etiquetas de alimentos con la cámara.
-  - [ ] Respaldo automático de la app (historial, ajustes y calibraciones). Hoy, al desinstalarla se pierde lo que solo está en el teléfono.
+  - [x] Respaldo automático de la app (historial, ajustes y calibraciones), en una carpeta del teléfono o en el servidor, con descarga desde la web.
+    - [ ] Probarlo en el teléfono con un sensor conectado y el historial completo.
+    - [ ] Publicar el servidor y la web antes que la app: un servidor anterior no acepta respaldos.
   - [ ] Avisar en la app qué sensores no están completos: FreeStyle Libre 2, Sibionics GS1/GS2 y CareSens Air salen como compatibles, pero al APK le faltan las bibliotecas cerradas de sus fabricantes.
   - [x] Clave de firma propia para el teléfono, el reloj y la esfera (`app/signing.gradle`). La clave pública de Juggluco ya no está en el repo.
   - [x] Workflow de la app en GitHub Actions: la etiqueta `app-vX.Y.Z` publica el teléfono, el reloj y la esfera.

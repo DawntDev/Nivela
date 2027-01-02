@@ -57,6 +57,8 @@ const routes = [
     ['GET · POST', '/api/nivela/shares', 'Ver o crear enlaces.', 'Administrador'],
     ['DELETE', '/api/nivela/shares/{token}', 'Revocar un enlace.', 'Administrador'],
     ['GET', '/api/nivela/admin/backup', 'Descargar una copia de la base.', 'Administrador'],
+    ['POST', '/api/nivela/backups', 'Guardar un respaldo de la app. Quedan los últimos 7 de cada teléfono.', 'Teléfono'],
+    ['GET', '/api/nivela/backups · /{id}', 'Ver los respaldos de la app o descargar uno.', 'Administrador'],
   ]],
   ['Red Mesh', [
     ['GET', '/api/nivela/mesh/nodes · topology', 'Nodos, señal y quién oye mejor cada sensor.', 'Lectura'],

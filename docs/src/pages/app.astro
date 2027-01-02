@@ -10,6 +10,7 @@ const headings = [
   { id: 'mesita', label: 'Modo mesita' },
   { id: 'alimentos', label: 'Alimentos' },
   { id: 'embebido', label: 'El teléfono como servidor' },
+  { id: 'respaldo', label: 'Respaldo' },
   { id: 'widgets', label: 'Widgets' },
 ];
 ---
@@ -169,6 +170,30 @@ const headings = [
     de un Dexcom G7 aunque uses otro sensor: díselo a tu médico. Si solo necesitas llevarle tus datos, el reporte en PDF de
     <strong>Historial</strong> sirve con cualquier sensor y no pide claves.
   </p>
+
+  <h2 id="respaldo">Respaldo</h2>
+  <p>
+    Guarda una vez al día tu historial, tu diario, tus ajustes y las calibraciones. Está en
+    <strong>Ajustes → Avanzado → Respaldo</strong> y viene apagado. Elige dónde:
+  </p>
+  <ul>
+    <li><strong>En una carpeta</strong> del teléfono. Se queda ahí aunque desinstales la app.</li>
+    <li>
+      <strong>En tu servidor</strong>, si el teléfono está vinculado a uno. Se descarga desde la web, en
+      <strong>Configuración → Opciones avanzadas</strong>. Sirve también si pierdes el teléfono.
+    </li>
+  </ul>
+  <p>En cada sitio se guardan los últimos 7.</p>
+  <p>
+    Para recuperar uno, toca <strong>Restaurar un respaldo</strong>, en esa misma pantalla o al abrir la app recién instalada,
+    y elige el archivo. Sustituye todo lo que haya en la app.
+  </p>
+  <ul>
+    <li>El archivo incluye las claves de tu servidor: no lo compartas.</li>
+    <li>Después de restaurar, elige la carpeta otra vez y vuelve a entrar en Dexcom Clarity si lo usas.</li>
+    <li>Si pasas a otro teléfono, quita Nivela del anterior: los dos intentarían conectarse al mismo sensor.</li>
+    <li>La app tiene que ser de la misma versión que el respaldo o más nueva.</li>
+  </ul>
 
   <h2 id="widgets">Widgets</h2>
   <p>Hay dos para la pantalla de inicio: uno de <strong>2×1</strong> con la cifra y otro de <strong>4×2</strong> con la curva.</p>
