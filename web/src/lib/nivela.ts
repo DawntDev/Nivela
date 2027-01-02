@@ -217,7 +217,7 @@ export interface MeshNode {
   lastRssi?: number;
   /** Hace cuánto oyó un sensor; `null` si nunca. Falta si el servidor es anterior a este dato. */
   sensorAgeSeconds?: number | null;
-  /** Hace cuánto oyó cualquier aparato Bluetooth. Solo lo dicen los ESP32. */
+  /** Hace cuánto oyó cualquier aparato Bluetooth. Falta en nodos anteriores a la 0.2.7 y en Android con la pantalla apagada. */
   bluetoothAgeSeconds?: number;
   entriesRelayed?: number;
   sightingsCount?: number;

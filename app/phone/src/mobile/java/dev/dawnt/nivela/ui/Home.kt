@@ -46,6 +46,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import dev.dawnt.nivela.alarm.title
+import dev.dawnt.nivela.data.ESP32
 import dev.dawnt.nivela.data.EmbeddedServerController
 import dev.dawnt.nivela.data.EmbeddedServerStatus
 import dev.dawnt.nivela.data.MeshNode
@@ -185,7 +186,10 @@ internal fun meshLedState(node: MeshNode): MeshLedState = when {
 @Composable
 internal fun deafText(node: MeshNode): String? = when {
     !node.online || !node.deaf -> null
-    node.bluetoothStopped -> stringResource(R.string.nivela_node_bluetooth_stopped, ageText(0, (node.bluetoothAgeSeconds ?: 0) * 1000))
+    node.bluetoothStopped -> stringResource(
+        if (node.platform == ESP32) R.string.nivela_node_bluetooth_stopped_board else R.string.nivela_node_bluetooth_stopped,
+        ageText(0, (node.bluetoothAgeSeconds ?: 0) * 1000),
+    )
     node.sensorAgeSeconds == null -> stringResource(R.string.nivela_node_deaf_never)
     // Solo se culpa a la distancia si se sabe que el Bluetooth funciona
     node.bluetoothAgeSeconds != null -> stringResource(R.string.nivela_node_far_since, ageText(0, node.sensorAgeSeconds * 1000))

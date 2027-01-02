@@ -649,9 +649,12 @@ private fun nodeUpdate(task: JSONObject): NodeUpdate? = when (task.optString("st
     else -> null
 }
 
+/** La placa se reinicia entera al quedarse sin Bluetooth; los demás nodos, solo la escucha. */
+internal const val ESP32 = "ESP32"
+
 private fun platformName(platform: String?): String? = when {
     platform == null -> null
-    platform.contains("esp32", true) -> "ESP32"
+    platform.contains("esp32", true) -> ESP32
     platform.contains("rpi", true) || platform.contains("raspberry", true) -> "Raspberry Pi"
     platform.contains("android", true) -> "Android"
     platform.contains("win", true) -> "Windows"

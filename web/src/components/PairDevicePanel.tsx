@@ -80,7 +80,10 @@ function formatShortDate(iso?: string): string {
 function deafText(n: MeshNode): string {
   if (n.sensorAgeSeconds === undefined || hearsSensor(n)) return '';
   const since = (seconds: number) => formatShortDate(new Date(Date.now() - seconds * 1000).toISOString());
-  if (bluetoothStopped(n)) return `Bluetooth parado desde el ${since(n.bluetoothAgeSeconds!)}. El nodo se reinicia solo para recuperarlo.`;
+  if (bluetoothStopped(n)) {
+    const fix = n.platform?.startsWith('esp32') ? 'La placa se reinicia sola para recuperarlo.' : 'El nodo lo reintenta solo; revisa que el Bluetooth esté encendido.';
+    return `Bluetooth parado desde el ${since(n.bluetoothAgeSeconds!)}. ${fix}`;
+  }
   if (n.sensorAgeSeconds === null) return 'Todavía no ha oído ningún sensor.';
   // Solo se culpa a la distancia si se sabe que el Bluetooth funciona
   if (n.bluetoothAgeSeconds !== undefined) return `Sensor lejos: no lo oye desde el ${since(n.sensorAgeSeconds)}.`;

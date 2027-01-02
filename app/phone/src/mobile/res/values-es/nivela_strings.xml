@@ -168,7 +168,8 @@
     <string name="nivela_node_state_deaf">No oye el sensor</string>
     <string name="nivela_node_deaf_since">No oye el sensor. La última vez fue %1$s.</string>
     <string name="nivela_node_far_since">Sensor lejos: la última vez que lo oyó fue %1$s.</string>
-    <string name="nivela_node_bluetooth_stopped">Bluetooth parado: el último aparato lo oyó %1$s. El nodo se reinicia solo.</string>
+    <string name="nivela_node_bluetooth_stopped">Bluetooth parado: el último aparato lo oyó %1$s. El nodo lo reintenta solo; revisa que el Bluetooth esté encendido.</string>
+    <string name="nivela_node_bluetooth_stopped_board">Bluetooth parado: el último aparato lo oyó %1$s. La placa se reinicia sola.</string>
     <string name="nivela_node_deaf_never">Todavía no ha oído ningún sensor.</string>
     <string name="nivela_node_state_warning">Con problema</string>
     <string name="nivela_node_state_offline">Apagado</string>
