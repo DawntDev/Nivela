@@ -22,9 +22,9 @@ back/src/
 
 ## Niveles de permisos (`src/api/mod.rs`)
 
-- **Admin maestro (`NIVELA_API_SECRET`):** único autorizado para generar códigos QR (`devices/pair-code`), listar/revocar dispositivos (`devices`), administrar enlaces compartibles (`shares`), renombrar/borrar nodos Mesh, ver suscripciones Push y descargar backups (`admin/backup`).
+- **Admin maestro (`NIVELA_API_SECRET`):** único autorizado para generar códigos QR (`devices/pair-code`), listar/revocar dispositivos (`devices`), administrar enlaces compartibles (`shares`), renombrar/borrar nodos Mesh, ver suscripciones Push y descargar backups (`admin/backup`). Los respaldos de la app (`backups`) los puede ver y descargar también un teléfono administrador (`phone-admin`).
 - **Nodo Mesh (`role == "mesh-node"` o admin):** puede enviar `mesh/ingest`, `mesh/heartbeat` y gestionar *leases* (`mesh/lease/acquire`, `release`).
-- **Teléfono vinculado (`role == "phone"`, token `niv_dev_*`):** puede leer datos, subir lecturas del sensor (`POST /api/nivela/entries`) y crear/borrar eventos del diario (`treatments`), pero **no** puede invitar dispositivos ni modificar nodos Mesh.
+- **Teléfono vinculado (`role == "phone"`, token `niv_dev_*`):** puede leer datos, subir lecturas del sensor (`POST /api/nivela/entries`) y crear/borrar eventos del diario (`treatments`) y guardar su respaldo (`POST /api/nivela/backups`), pero **no** puede invitar dispositivos ni modificar nodos Mesh.
 
 ## Endpoints principales
 
@@ -42,6 +42,7 @@ back/src/
 - `POST /api/nivela/mesh/{ingest,heartbeat,lease/acquire,lease/release}`, `GET /api/nivela/mesh/{nodes,topology}`, `PATCH / DELETE /api/nivela/mesh/nodes/{id}` — Red Mesh (ver [MESH_API.md](MESH_API.md)).
 - `GET /api/nivela/push/vapid-key`, `POST /api/nivela/push/{subscribe,unsubscribe,snooze,test}` — Alertas Web Push (ver [PUSH_API.md](PUSH_API.md)).
 - `GET /api/nivela/admin/backup` — Respaldo SQLite WAL-safe en caliente (`VACUUM INTO`); ver `back/scripts/backup.sh`.
+- `POST / GET /api/nivela/backups`, `GET /api/nivela/backups/{id}` — Respaldos que manda la app: un zip de hasta 64 MB. Se guardan en `<base>.backups/` (`data/nivela.backups/`), los últimos 7 de cada teléfono. `backup.sh` no los copia.
 
 ### Adaptadores desacoplados (`src/adapters/`)
 - **Nightscout Push/Read** (`ENABLE_NIGHTSCOUT_ADAPTER=true|false`): `POST/GET /api/v1/entries`, `POST/GET /api/v1/treatments`, `/sgv.json`, `/api/v1/status.json` (acepta `api-secret` en texto plano o SHA-1).

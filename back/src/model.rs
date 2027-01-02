@@ -150,6 +150,9 @@ pub struct MeshNode {
     /// Hace cuánto oyó un sensor por última vez; `null` si nunca. `lastRssi` es de ese momento, no de ahora.
     #[serde(rename = "sensorAgeSeconds", default)]
     pub sensor_age_seconds: Option<i64>,
+    /// Hace cuánto oyó cualquier aparato Bluetooth. Solo está si el nodo lo dice; hoy, los ESP32.
+    #[serde(rename = "bluetoothAgeSeconds", default, skip_serializing_if = "Option::is_none")]
+    pub bluetooth_age_seconds: Option<i64>,
     #[serde(rename = "entriesRelayed", default)]
     pub entries_relayed: i64,
     #[serde(rename = "sightingsCount", default)]

@@ -207,6 +207,9 @@ struct MeshNodeRecord {
     last_rssi: Option<i32>,
     #[serde(default)]
     last_heard_ms: Option<i64>,
+    /// Última vez que oyó cualquier aparato Bluetooth, si el nodo lo dice.
+    #[serde(default)]
+    bluetooth_heard_ms: Option<i64>,
     entries_relayed: i64,
     sightings_count: i64,
     uptime_secs: i64,
@@ -1479,6 +1482,10 @@ fn handle_mesh_heartbeat(stream: &mut TcpStream, data: &SharedServerData, dev: &
         sightings_updated as i64,
         now_ms,
     );
+    if let Some(node) = mesh.nodes.get_mut(&node_id) {
+        let silent = req.get("bluetoothSilentSecs").and_then(|v| v.as_u64()).and_then(|s| u32::try_from(s).ok());
+        node.bluetooth_heard_ms = silent.map(|s| now_ms - i64::from(s) * 1000);
+    }
     let node_gatt = capabilities.split(',').any(|c| c.trim().eq_ignore_ascii_case("gatt"));
     let directives = directives_for_node(&mesh, &node_id, node_gatt, now_ms);
     let report = req.get("task").and_then(|v| serde_json::from_value::<MeshTaskReport>(v.clone()).ok());
@@ -1876,6 +1883,7 @@ fn upsert_node_record(
                     last_sensor_id: top_sensor.map(|s| s.to_string()),
                     last_rssi: top_rssi,
                     last_heard_ms: (sightings_added > 0).then_some(now_ms),
+                    bluetooth_heard_ms: None,
                     entries_relayed: entries_added.max(0),
                     sightings_count: sightings_added.max(0),
                     uptime_secs: uptime_secs.max(0),
@@ -2000,6 +2008,9 @@ fn node_to_json(n: &MeshNodeRecord, now_ms: i64) -> Value {
         "uptimeSecs": n.uptime_secs,
         "version": n.version
     });
+    if let Some(heard) = n.bluetooth_heard_ms {
+        out["bluetoothAgeSeconds"] = json!(((now_ms - heard) / 1000).max(0));
+    }
     if let Some(task) = n.task.as_ref().and_then(|t| t.visible(now_ms)) {
         out["task"] = json!(task);
     }
@@ -2700,6 +2711,23 @@ mod tests {
         assert_eq!(upsert_readings_inner(&data, day(13 * 90_000_000)), 21_000);
         println!("día repetido: {:?}", start.elapsed());
         assert!(data.readings.guard().windows(2).all(|w| w[0].timestamp_ms <= w[1].timestamp_ms));
+    }
+
+    #[test]
+    fn a_node_says_when_it_last_heard_any_device() {
+        let path = temp_state("bluetooth");
+        let data = Arc::new(SharedServerData::new());
+        set_state_path_inner(&data, &path);
+        let port = serve(&data);
+        let token = pair_node(port);
+        let mut age = |silent: &str| {
+            let body = format!(r#"{{"nodeId":"esp32"{silent}}}"#);
+            assert_eq!(http_req(port, "POST", "/api/nivela/mesh/heartbeat", Some(&token), Some(&body)).0, 200);
+            node_to_json(&data.mesh.guard().nodes["esp32"], Utc::now().timestamp_millis())["bluetoothAgeSeconds"].as_i64()
+        };
+        assert_eq!(age(""), None);
+        assert!((400..405).contains(&age(r#","bluetoothSilentSecs":400"#).unwrap()));
+        assert_eq!(age(""), None);
     }
 
     #[test]

@@ -10,6 +10,7 @@ use serde::de::DeserializeOwned;
 use serde::Serialize;
 use sha2::{Digest, Sha256};
 
+use crate::api::backups::PhoneBackup;
 use crate::mesh::{
     node_has_gatt, signal_quality, smooth_rssi, MeshLease, MeshSighting, MeshSightingInput, MeshTask, MeshTaskReport,
     ONLINE_WINDOW_MS,
@@ -31,6 +32,8 @@ pub struct Db {
     conn: Arc<Mutex<Connection>>,
     /// Lo que el teléfono comparte con este servidor. Está también en `server_meta`.
     shared: Arc<RwLock<Shared>>,
+    /// Respaldos que mandan los teléfonos: `nivela.backups/`, junto a `nivela.db`.
+    backups: Arc<Path>,
 }
 
 #[derive(Default)]
@@ -74,6 +77,14 @@ impl Db {
             );
             CREATE INDEX IF NOT EXISTS idx_glucose_ts ON glucose_entries(timestamp_ms DESC);
             CREATE INDEX IF NOT EXISTS idx_glucose_sensor_ts ON glucose_entries(sensor_id, timestamp_ms DESC);
+
+            CREATE TABLE IF NOT EXISTS phone_backups (
+                id            TEXT PRIMARY KEY,
+                device_id     TEXT NOT NULL,
+                label         TEXT NOT NULL,
+                created_ms    INTEGER NOT NULL,
+                size          INTEGER NOT NULL
+            );
 
             CREATE TABLE IF NOT EXISTS treatments (
                 id            TEXT PRIMARY KEY,
@@ -195,6 +206,7 @@ impl Db {
         let db = Self {
             conn: Arc::new(Mutex::new(conn)),
             shared: Arc::default(),
+            backups: path.with_extension("backups").into(),
         };
         {
             let mut shared = db.shared.write().expect("shared settings poisoned");
@@ -541,6 +553,37 @@ impl Db {
         conn.execute_batch("PRAGMA wal_checkpoint(TRUNCATE);")
     }
 
+    pub fn backups_dir(&self) -> &Path {
+        &self.backups
+    }
+
+    /// Apunta un respaldo y devuelve los que sobran de ese teléfono, ya borrados de la lista.
+    pub fn add_phone_backup(&self, device_id: &str, b: &PhoneBackup, keep: usize) -> rusqlite::Result<Vec<String>> {
+        let conn = self.conn.lock().expect("db mutex poisoned");
+        conn.execute(
+            "INSERT INTO phone_backups (id, device_id, label, created_ms, size) VALUES (?1, ?2, ?3, ?4, ?5)",
+            params![b.id, device_id, b.label, b.created_ms, b.size],
+        )?;
+        let old: Vec<String> = conn
+            .prepare("SELECT id FROM phone_backups WHERE device_id = ?1 ORDER BY created_ms DESC, rowid DESC LIMIT -1 OFFSET ?2")?
+            .query_map(params![device_id, keep as i64], |row| row.get(0))?
+            .collect::<rusqlite::Result<_>>()?;
+        for id in &old {
+            conn.execute("DELETE FROM phone_backups WHERE id = ?1", params![id])?;
+        }
+        Ok(old)
+    }
+
+    /// Los de un teléfono revocado también: es justo cuando hacen falta.
+    pub fn list_phone_backups(&self) -> rusqlite::Result<Vec<PhoneBackup>> {
+        let conn = self.conn.lock().expect("db mutex poisoned");
+        let found = conn
+            .prepare("SELECT id, label, created_ms, size FROM phone_backups ORDER BY created_ms DESC, rowid DESC")?
+            .query_map([], |row| Ok(PhoneBackup { id: row.get(0)?, label: row.get(1)?, created_ms: row.get(2)?, size: row.get(3)? }))?
+            .collect();
+        found
+    }
+
     pub fn backup_to(&self, dest: &Path) -> rusqlite::Result<()> {
         if let Some(parent) = dest.parent() {
             if !parent.as_os_str().is_empty() {
@@ -862,6 +905,13 @@ impl Db {
         Ok(())
     }
 
+    /// Lo que dijo el nodo en su último pulso sobre cualquier aparato Bluetooth, no solo los sensores.
+    pub fn set_node_bluetooth(&self, node_id: &str, heard_ms: Option<i64>) -> rusqlite::Result<()> {
+        let conn = self.conn.lock().expect("db mutex poisoned");
+        conn.execute("UPDATE mesh_nodes SET bluetooth_heard_ms = ?2 WHERE node_id = ?1", params![node_id, heard_ms])?;
+        Ok(())
+    }
+
     pub fn get_mesh_node(&self, node_id: &str) -> rusqlite::Result<Option<MeshNode>> {
         let now_ms = Utc::now().timestamp_millis();
         let conn = self.conn.lock().expect("db mutex poisoned");
@@ -869,7 +919,7 @@ impl Db {
             r#"
             SELECT node_id, name, room, platform, capabilities, last_seen_ms,
                    last_sensor_id, last_rssi, entries_relayed, sightings_count, uptime_secs, version, task_json,
-                   (SELECT MAX(seen_at_ms) FROM mesh_sightings s WHERE s.node_id = mesh_nodes.node_id)
+                   (SELECT MAX(seen_at_ms) FROM mesh_sightings s WHERE s.node_id = mesh_nodes.node_id), bluetooth_heard_ms
             FROM mesh_nodes
             WHERE node_id = ?1
             "#,
@@ -886,7 +936,7 @@ impl Db {
             r#"
             SELECT node_id, name, room, platform, capabilities, last_seen_ms,
                    last_sensor_id, last_rssi, entries_relayed, sightings_count, uptime_secs, version, task_json,
-                   (SELECT MAX(seen_at_ms) FROM mesh_sightings s WHERE s.node_id = mesh_nodes.node_id)
+                   (SELECT MAX(seen_at_ms) FROM mesh_sightings s WHERE s.node_id = mesh_nodes.node_id), bluetooth_heard_ms
             FROM mesh_nodes
             ORDER BY last_seen_ms DESC
             "#,
@@ -925,7 +975,7 @@ impl Db {
             r#"
             SELECT node_id, name, room, platform, capabilities, last_seen_ms,
                    last_sensor_id, last_rssi, entries_relayed, sightings_count, uptime_secs, version, task_json,
-                   (SELECT MAX(seen_at_ms) FROM mesh_sightings s WHERE s.node_id = mesh_nodes.node_id)
+                   (SELECT MAX(seen_at_ms) FROM mesh_sightings s WHERE s.node_id = mesh_nodes.node_id), bluetooth_heard_ms
             FROM mesh_nodes
             WHERE node_id = ?1
             "#,
@@ -1620,6 +1670,7 @@ fn ensure_mesh_node_columns(conn: &Connection) -> rusqlite::Result<()> {
             ("version", "TEXT NOT NULL DEFAULT ''"),
             ("user_locked", "INTEGER NOT NULL DEFAULT 0"),
             ("task_json", "TEXT"),
+            ("bluetooth_heard_ms", "INTEGER"),
         ],
     )
 }
@@ -1667,6 +1718,7 @@ fn row_to_mesh_node(row: &rusqlite::Row<'_>, now_ms: i64) -> rusqlite::Result<Me
         last_sensor_id: row.get(6)?,
         last_rssi: row.get(7)?,
         sensor_age_seconds: row.get::<_, Option<i64>>(13)?.map(|seen| (now_ms - seen).max(0) / 1000),
+        bluetooth_age_seconds: row.get::<_, Option<i64>>(14)?.map(|heard| (now_ms - heard).max(0) / 1000),
         entries_relayed: row.get(8)?,
         sightings_count: row.get(9)?,
         uptime_secs: row.get(10)?,
@@ -1957,6 +2009,19 @@ mod tests {
             let node = db.list_mesh_nodes().unwrap().remove(0);
             assert!(node.online);
             assert!((3_600..3_610).contains(&node.sensor_age_seconds.unwrap()), "{:?}", node.sensor_age_seconds);
+        });
+    }
+
+    #[test]
+    fn a_node_says_when_it_last_heard_any_device() {
+        with_db(|db| {
+            db.upsert_mesh_node_full("esp32", "Sala", "", "", "passive", None, None, 1, "", 0, 0).unwrap();
+            let age = || db.list_mesh_nodes().unwrap().remove(0).bluetooth_age_seconds;
+            assert_eq!(age(), None);
+            db.set_node_bluetooth("esp32", Some(Utc::now().timestamp_millis() - 400_000)).unwrap();
+            assert!((400..410).contains(&age().unwrap()));
+            db.set_node_bluetooth("esp32", None).unwrap();
+            assert_eq!(age(), None);
         });
     }
 

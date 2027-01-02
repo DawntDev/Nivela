@@ -802,6 +802,9 @@ struct MeshHeartbeatReq {
     capabilities: String,
     #[serde(rename = "uptimeSecs", default)]
     uptime_secs: i64,
+    /// Segundos sin oír por Bluetooth ningún aparato.
+    #[serde(rename = "bluetoothSilentSecs")]
+    bluetooth_silent_secs: Option<u32>,
     #[serde(default)]
     version: String,
     #[serde(default)]
@@ -859,6 +862,11 @@ async fn handle_mesh_heartbeat(
         0,
         sightings_saved as i64,
     ) {
+        return (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"error": e.to_string()}))).into_response();
+    }
+
+    let bluetooth_heard_ms = req.bluetooth_silent_secs.map(|s| now_ms - i64::from(s) * 1000);
+    if let Err(e) = state.db.set_node_bluetooth(&node_id, bluetooth_heard_ms) {
         return (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"error": e.to_string()}))).into_response();
     }
 

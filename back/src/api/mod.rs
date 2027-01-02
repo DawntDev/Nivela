@@ -1,3 +1,4 @@
+pub mod backups;
 pub mod nivela;
 
 use axum::extract::DefaultBodyLimit;
@@ -43,7 +44,7 @@ pub fn build_router(
         .allow_headers(Any);
 
     // 1) Pure Nivela core routes (zero dependency on Juggluco or Nightscout)
-    let mut router = nivela::routes();
+    let mut router = nivela::routes().merge(backups::routes());
 
     // 2) Optional decoupled compatibility adapters
     if flags.enable_nightscout {
@@ -247,6 +248,55 @@ mod tests {
         assert_eq!(found(format!("from={}", now_ms - 90 * day)).await, ["meal-1", "meal-45"]);
         // Without dates nothing changes
         assert_eq!(found("hours=9999".into()).await, ["meal-1"]);
+        cleanup(&db_path);
+    }
+
+    #[tokio::test]
+    async fn phone_backups_are_kept_and_only_an_admin_downloads_them() {
+        let (app, db_path) = test_router(true);
+        let call = |method: Method, uri: String, key: String, body: Vec<u8>| {
+            let app = app.clone();
+            async move {
+                let request = Request::builder().method(method).uri(uri).header("api-secret", key).body(Body::from(body)).unwrap();
+                let resp = app.oneshot(request).await.unwrap();
+                (resp.status(), read_body(resp).await)
+            }
+        };
+        let admin = || "super-secret-key".to_string();
+        let uri = || "/api/nivela/backups".to_string();
+        let db = Db::open(&db_path).unwrap();
+        let token = |role: &str| {
+            let code = db.create_pair_code(role, "", "Pixel", 5).unwrap().code;
+            db.redeem_pair_code(&code, None, None).unwrap().unwrap().1
+        };
+        let (phone, node) = (token("phone"), token("mesh-node"));
+        let zip = |n: u8, size: usize| [b"PK\x03\x04".to_vec(), vec![n; size]].concat();
+
+        for key in [String::new(), "otra".into(), node] {
+            assert_eq!(call(Method::POST, uri(), key, zip(0, 10)).await.0, StatusCode::UNAUTHORIZED);
+        }
+        assert_eq!(call(Method::POST, uri(), phone.clone(), b"no es un zip".to_vec()).await.0, StatusCode::BAD_REQUEST);
+
+        // Uno de otro teléfono no cuenta para el límite de este, y cabe aunque pase del límite de las demás rutas
+        assert_eq!(call(Method::POST, uri(), admin(), zip(99, 9 * 1024 * 1024)).await.0, StatusCode::CREATED);
+        for n in 1..=9 {
+            assert_eq!(call(Method::POST, uri(), phone.clone(), zip(n, 10)).await.0, StatusCode::CREATED);
+        }
+        assert_eq!(call(Method::GET, uri(), phone.clone(), vec![]).await.0, StatusCode::UNAUTHORIZED);
+        assert_eq!(call(Method::GET, uri(), String::new(), vec![]).await.0, StatusCode::UNAUTHORIZED);
+        let (status, body) = call(Method::GET, uri(), admin(), vec![]).await;
+        assert_eq!(status, StatusCode::OK);
+        let found: Vec<Value> = serde_json::from_slice(&body).unwrap();
+        assert_eq!(found.iter().map(|b| b["label"].as_str().unwrap()).collect::<Vec<_>>(), [vec!["Pixel"; 7], vec![""]].concat());
+        assert_eq!(std::fs::read_dir(db.backups_dir()).unwrap().count(), 8);
+
+        let one = format!("/api/nivela/backups/{}", found[0]["id"].as_str().unwrap());
+        assert_eq!(call(Method::GET, one.clone(), admin(), vec![]).await, (StatusCode::OK, zip(9, 10)));
+        assert_eq!(call(Method::GET, one, phone, vec![]).await.0, StatusCode::UNAUTHORIZED);
+        for bad in ["nada", "..%2Fnivela", "%2Fetc%2Fpasswd"] {
+            assert_eq!(call(Method::GET, format!("/api/nivela/backups/{bad}"), admin(), vec![]).await.0, StatusCode::NOT_FOUND);
+        }
+        std::fs::remove_dir_all(db.backups_dir()).unwrap();
         cleanup(&db_path);
     }
 
@@ -766,6 +816,7 @@ mod tests {
             "platform": "linux-bluez",
             "capabilities": "passive,gatt",
             "uptimeSecs": 300,
+            "bluetoothSilentSecs": 7,
             "version": "0.1.0",
             "sightings": [{
                 "sensorId": "x22000DEMO1",
@@ -802,6 +853,8 @@ mod tests {
         let topo: Value = serde_json::from_slice(&read_body(resp).await).unwrap();
         assert_eq!(topo["onlineNodes"].as_u64(), Some(2));
         assert_eq!(topo["sensors"][0]["recommendedNodeId"], "rpi-cuarto");
+        let heard = |id: &str| topo["nodes"].as_array().unwrap().iter().find(|n| n["nodeId"] == id).unwrap()["bluetoothAgeSeconds"].as_i64();
+        assert_eq!((heard("laptop-sala"), heard("rpi-cuarto").map(|s| (7..12).contains(&s))), (None, Some(true)));
         assert_eq!(topo["sensors"][0]["candidates"].as_array().unwrap().len(), 2);
 
         // rpi-cuarto acquires GATT lease -> granted

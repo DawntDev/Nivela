@@ -20,6 +20,7 @@ Cada nodo reporta periódicamente (cada 10–15 s) su salud y los sensores CGM d
   "platform": "linux-bluez",
   "capabilities": "passive,relay,update",
   "uptimeSecs": 420,
+  "bluetoothSilentSecs": 2,
   "version": "0.2.1",
   "sightings": [
     {
@@ -33,6 +34,8 @@ Cada nodo reporta periódicamente (cada 10–15 s) su salud y los sensores CGM d
   ]
 }
 ```
+
+`bluetoothSilentSecs` es opcional: segundos desde que el nodo oyó cualquier aparato Bluetooth, sea o no un sensor. Distingue un sensor lejos de una escucha parada. Hoy solo lo manda el ESP32.
 
 Respuesta:
 ```json
@@ -125,7 +128,7 @@ La mayoría de los sensores CGM (Libre, Dexcom, AiDEX X, Sibionics, Accu-Chek) s
 
 ## 4. Topología y métricas en vivo (para `web/` y diagnóstico)
 
-- `GET /api/nivela/mesh/nodes` — lista de nodos registrados con estado `online`, `ageSeconds`, `room`, `platform`, `capabilities`, `version`, `entriesRelayed`, `sightingsCount`, `lastSensorId`, `lastRssi`, `sensorAgeSeconds` (hace cuánto oyó un sensor; `null` si nunca. `lastRssi` es de ese momento) y, durante una hora tras pedirla, `task` (`id`, `type`, `status`: `pending`, `running`, `done` o `failed`, `detail`).
+- `GET /api/nivela/mesh/nodes` — lista de nodos registrados con estado `online`, `ageSeconds`, `room`, `platform`, `capabilities`, `version`, `entriesRelayed`, `sightingsCount`, `lastSensorId`, `lastRssi`, `sensorAgeSeconds` (hace cuánto oyó un sensor; `null` si nunca. `lastRssi` es de ese momento), `bluetoothAgeSeconds` (hace cuánto oyó cualquier aparato Bluetooth; falta si el nodo no lo manda) y, durante una hora tras pedirla, `task` (`id`, `type`, `status`: `pending`, `running`, `done` o `failed`, `detail`).
 - `GET /api/nivela/mesh/topology` — mapa completo en vivo:
   - `onlineNodes`, `totalNodes`, `activeSensors`
   - `nodes[]`
