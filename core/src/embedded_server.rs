@@ -2649,7 +2649,8 @@ mod tests {
         let data = Arc::new(SharedServerData::new());
         let port = serve(&data);
         let token = pair_node(port);
-        let at = |min: i64, sgv: i32| json!({"sgv": sgv, "date": Utc::now().timestamp_millis() - min * 60_000, "sensorId": "x1"});
+        let now = Utc::now().timestamp_millis();
+        let at = |min: i64, sgv: i32| json!({"sgv": sgv, "date": now - min * 60_000, "sensorId": "x1"});
         assert_eq!(ingest(port, &token, "pi", json!([at(6, 100), at(1, 85)])), 200);
         let last = latest(port);
         assert_eq!((last["delta"].as_f64(), last["direction"].as_str()), (Some(-15.0), Some("DoubleDown")));
