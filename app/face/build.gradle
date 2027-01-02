@@ -11,7 +11,7 @@ android {
         minSdk = 33 // Watch Face Format 1: Wear OS 4
         targetSdk = 36
         versionCode = 1
-        versionName = '0.1.0'
+        versionName = '0.2.0'
     }
     buildTypes {
         // Con minify no queda ningún .dex: una esfera con código se rechaza. Los recursos no se recortan: solo los nombra el XML

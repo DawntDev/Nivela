@@ -15,7 +15,7 @@ android {
         minSdk = 30 // Wear OS 3
         targetSdk = 36
         versionCode = 941 // Distinto al del teléfono y por encima del 940, que usó la app clásica del reloj
-        versionName = '0.1.0'
+        versionName = '0.2.0'
     }
 
     buildFeatures { compose = true }
