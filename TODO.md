@@ -123,9 +123,9 @@
 - [ ] **Pendientes operativos de Fase 4:**
   - [ ] Verificar reconexión automática tras reinicio del teléfono (`BOOT_COMPLETED`) en `com.dawnt.nivela`.
   - [ ] **Mejorar las alarmas de glucosa** (`domain/Alarms.kt`, `alarm/NivelaAlarmEngine.kt`):
-    - [ ] Poner un margen para rearmarlas. Hoy la de baja suena por debajo de 70 y se detiene justo en 70: si la glucosa va 69 → 70 → 69 y nadie la silencia, vuelve a sonar cada vez.
-    - [ ] Avisar de una glucosa alta sostenida. Entre 180 y 250 no suena nada, aunque dure horas.
-    - [ ] Poder cambiar los límites. Hoy son fijos: 54, 70 y 250.
+    - [x] Margen de 5 mg/dL para rearmarlas: 69 → 70 → 69 suena una sola vez.
+    - [x] Alarma «Alta» (180): suena al pasar y se repite cada 30 a 120 minutos. Viene apagada. También en la web.
+    - [x] Límites que se pueden cambiar, en una pantalla propia dentro de Ajustes.
     - [ ] Probar una alarma real en el teléfono: con No molestar, con la app cerrada y que se abra sola.
   - [ ] Validar en uso diario los widgets y la lectura de etiquetas de alimentos con la cámara.
   - [ ] Respaldo automático de la app (historial, ajustes y calibraciones). Hoy, al desinstalarla se pierde lo que solo está en el teléfono.

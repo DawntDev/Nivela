@@ -74,9 +74,10 @@ const headings = [
 
   <h2 id="alarmas">Alarmas</h2>
   <ul>
-    <li><strong>Urgente, baja y alta:</strong> con tus propios límites. Suenan aunque el teléfono esté en silencio o en No molestar, si das los permisos.</li>
-    <li><strong>Baja en camino:</strong> avisa antes de llegar, si tu tendencia te lleva por debajo de tu límite en media hora.</li>
-    <li><strong>Cambio rápido, sin datos y fin del sensor:</strong> «Sin datos» suena tras 15 minutos sin lecturas. El fin del sensor avisa 24 y 6 horas antes.</li>
+    <li><strong>Muy baja, baja, alta y muy alta:</strong> toca una para cambiar su límite. Empiezan en 54, 70, 180 y 250 mg/dL. Suenan aunque el teléfono esté en silencio o en No molestar, si das los permisos.</li>
+    <li><strong>«Alta» viene apagada.</strong> Al encenderla suena en cuanto pasas de su límite y, si sigues alta, otra vez cada 30 minutos, 1 hora, 1 h 30 o 2 horas. Si ya vas bajando, no se repite.</li>
+    <li><strong>Baja en camino:</strong> avisa antes de llegar, si bajas 3 mg/dL por minuto o más y en media hora estarías por debajo de tu límite. Una bajada más lenta no la hace sonar.</li>
+    <li><strong>Cambio rápido, sensor sin señal y fin del sensor:</strong> «Sensor sin señal» suena tras 15 minutos sin lecturas. El fin del sensor avisa 24 y 6 horas antes.</li>
     <li><strong>Abrir la app al sonar:</strong> la alarma se pone delante de cualquier app, con botones grandes para silenciarla. Android pedirá permitir «Mostrar sobre otras apps».</li>
     <li><strong>Vibrar primero y leer en voz alta:</strong> 15 segundos de vibración antes del sonido, y tu glucosa dicha en voz alta.</li>
   </ul>
@@ -100,7 +101,7 @@ const headings = [
     bloqueado. El color dice qué pasa antes de leer la cifra:
   </p>
   <ul class="mood-list">
-    <li><span style="background-color: #1a3fa8"></span><strong>Azul fuerte:</strong> urgente, glucosa muy baja.</li>
+    <li><span style="background-color: #1a3fa8"></span><strong>Azul fuerte:</strong> glucosa muy baja.</li>
     <li><span style="background-color: #1b5fb4"></span><strong>Azul claro:</strong> baja, bajando rápido o baja en camino.</li>
     <li><span style="background-color: #b83a1b"></span><strong>Rojo:</strong> alta o subiendo rápido.</li>
     <li><span style="background-color: #3f4770"></span><strong>Gris:</strong> no llegan lecturas.</li>

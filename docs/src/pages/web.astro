@@ -8,7 +8,7 @@ const headings = [
   { id: 'grafica', label: 'Gráfica, predicción y medición de tramos' },
   { id: 'mesita', label: 'Modo mesita' },
   { id: 'reportes', label: 'Patrón de 24 horas y reportes' },
-  { id: 'enlaces', label: 'Enlaces y avisos' },
+  { id: 'enlaces', label: 'Enlaces y alarmas' },
   { id: 'iphone', label: 'Instalar en iPhone' },
 ];
 ---
@@ -42,8 +42,8 @@ const headings = [
     computadora junto a la cama.
   </p>
   <ul>
-    <li>Si suena un aviso, sale ahí con dos botones: <strong>Detener</strong> y <strong>Posponer 30 min</strong>.</li>
-    <li>Solo suena si activaste los avisos con la campana. Si están apagados, la misma pantalla te lo dice.</li>
+    <li>Si suena una alarma, sale ahí con el botón <strong>Detener</strong>. La de muy baja y la de muy alta tienen también <strong>Posponer 30 min</strong>.</li>
+    <li>Solo suena si activaste las alarmas con la campana. Si están apagadas, la misma pantalla te lo dice.</li>
     <li>También te avisa si el navegador no puede mantener la pantalla encendida.</li>
   </ul>
   <p>Para dormir, usa mejor las <a href="/app#mesita-alarmas">alarmas de la app Android</a>: suenan aunque el teléfono esté en silencio.</p>
@@ -56,20 +56,20 @@ const headings = [
     <strong>CSV</strong> y <strong>JSON</strong>.
   </p>
 
-  <h2 id="enlaces">Enlaces y avisos</h2>
+  <h2 id="enlaces">Enlaces y alarmas</h2>
   <p>
     Desde <strong>Configuración</strong>, después de <a href="/servidor#desbloquear">desbloquear</a> el navegador con tu secreto, puedes:
   </p>
   <ul>
     <li>Crear enlaces de <strong>solo lectura</strong> con caducidad opcional (por ejemplo 24 h para una consulta médica) y revocarlos en un clic.</li>
     <li>Generar códigos para vincular teléfonos y nodos.</li>
-    <li>Recibir <strong>avisos</strong> de glucosa muy baja o muy alta, incluso con la pestaña cerrada. Requiere <a href="/seguridad">HTTPS</a>. Se activan con la campana.</li>
+    <li>Activar <strong>alarmas</strong> con la campana: muy baja, alta, muy alta y sensor sin señal. Cada navegador guarda las suyas, con sus límites y sonidos. Con la pestaña cerrada llega una notificación, y para eso hace falta <a href="/seguridad">HTTPS</a>.</li>
   </ul>
 
   <h2 id="iphone">Instalar en iPhone</h2>
   <ol>
     <li>Abre tu dirección HTTPS de Nivela Web en <strong>Safari</strong>.</li>
     <li>Toca el botón <strong>Compartir</strong> y elige <strong>Añadir a pantalla de inicio</strong>.</li>
-    <li>Ábrela desde tu pantalla de inicio: ocupa toda la pantalla y puede recibir avisos, con iOS 16.4 o más nuevo.</li>
+    <li>Ábrela desde tu pantalla de inicio: ocupa toda la pantalla y puede recibir notificaciones, con iOS 16.4 o más nuevo.</li>
   </ol>
 </DocsLayout>
