@@ -63,8 +63,8 @@ class ForecastTest {
         val day = series(300) { if (it < -1440) 400.0 else if (it < -60) 200.0 else 120.0 }
         val mean = day.filter { NOW - it.timeMs <= 1440 * MIN }.map { it.mgdl }.average()
         val points = forecast(day)
-        assertEquals(120 + 0.048 * (mean - 120), points[3].mgdl, 0.01)
-        assertEquals(120 + 0.115 * (mean - 120), points[6].mgdl, 0.01)
+        assertEquals(120 + 0.0468 * (mean - 120), points[3].mgdl, 0.01)
+        assertEquals(120 + 0.1182 * (mean - 120), points[6].mgdl, 0.01)
         assertEquals("la alarma no mira el promedio", 120.0, trendForecast(day).last().mgdl, 0.01)
     }
 

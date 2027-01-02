@@ -35,8 +35,8 @@ private const val DAY_MS = 24 * 3_600_000L
 data class ForecastPoint(val timeMs: Long, val mgdl: Double, val low: Double, val high: Double, val line: Boolean = true)
 
 /**
- * NV-G30. La proyección de siempre: la tendencia de la última media hora, acercada al promedio de 24 horas. El primer punto es
- * la última lectura, para que la curva continúe sin salto. Vacía si no hay de dónde sacar una tendencia.
+ * NV-G30. La proyección de siempre: hacia dónde va la última media hora y si se acelera o se frena, acercado al promedio de 24
+ * horas. El primer punto es la última lectura, para que la curva continúe sin salto. Vacía si no hay de dónde sacar una tendencia.
  */
 fun forecast(readings: List<GlucoseReading>): List<ForecastPoint> = native(emptyList()) { coreForecast(readings.lastDay()).toPoints() }
 

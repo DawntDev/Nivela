@@ -54,6 +54,38 @@ fn the_alarm_trend_falls_further_than_the_curve() {
 }
 
 #[test]
+fn the_curve_sees_a_change_speeding_up_or_slowing_down() {
+    // Las tres subieron 20 en media hora y están en 150: seguido, todo al final o todo al principio
+    let ends = |value: fn(f64) -> f64| forecast(&series(7, 5, value))[6].mgdl - 150.0;
+    let steady = ends(|m| 150.0 + m * 20.0 / 30.0);
+    let speeding = ends(|m| 150.0 + m.max(-10.0) * 2.0);
+    let slowing = ends(|m| 150.0 + (m + 20.0).min(0.0) * 2.0);
+    assert!(speeding > steady + 5.0 && steady > slowing + 5.0, "{speeding} {steady} {slowing}");
+}
+
+#[test]
+fn a_fall_slows_near_a_low_but_the_curve_never_rises_while_falling() {
+    let falling = |from: f64| forecast(&series(7, 5, |m| from - 2.0 * m));
+    let drop = |from: f64| from - falling(from)[6].mgdl;
+    assert!(drop(200.0) > drop(100.0) && drop(100.0) > drop(75.0), "{} {} {}", drop(200.0), drop(100.0), drop(75.0));
+    for from in [41.0, 50.0, 60.0, 75.0] {
+        for rate in [0.6, 1.5, 3.0] {
+            let points = forecast(&series(7, 5, |m| from - rate * m));
+            assert!(points.windows(2).all(|p| p[1].mgdl <= p[0].mgdl), "{from} a {rate}: {points:?}");
+        }
+    }
+    let still = forecast(&series(7, 5, |_| 60.0));
+    assert!(still[6].mgdl > 61.0, "quieta y baja, suele recuperarse: {still:?}");
+}
+
+#[test]
+fn the_margin_widens_when_the_glucose_moves() {
+    let wide = |value: fn(f64) -> f64| forecast(&series(7, 5, value)).last().map(|p| p.high - p.low).unwrap();
+    assert!(wide(|m| 150.0 + 2.0 * m) > wide(|_| 150.0) + 20.0);
+    assert!(wide(|_| 250.0) > wide(|_| 100.0));
+}
+
+#[test]
 fn silence_without_a_trend() {
     assert!(forecast(&[]).is_empty());
     assert!(forecast(&series(2, 5, |_| 100.0)).is_empty());

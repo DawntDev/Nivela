@@ -52,14 +52,29 @@ const DAMPING: f64 = 40.0;
 /// Lo que cambia una glucosa sin freno. Más pendiente que esto es ruido del sensor.
 const MAX_SLOPE: f64 = 4.0;
 
-/// Error típico a 30 minutos de una proyección que solo mira la tendencia, y el de la corregida.
+/// Error típico a 30 minutos de una proyección que solo mira la tendencia.
 const TREND_SPREAD: f64 = 18.0;
-const SPREAD: f64 = 16.0;
 
-/// La tendencia sola exagera. Medido en 39 personas con diabetes tipo 1: cuánto de ella se cumple y cuánto vuelve la
-/// glucosa a su promedio de 24 horas, a los 15 y a los 30 minutos. Baja el error a 30 min de 24,2 a 22,0 mg/dL.
-const KEPT: [f64; 2] = [0.697, 0.623];
-const PULL: [f64; 2] = [0.048, 0.115];
+/// Una segunda pendiente, que olvida más despacio: comparada con la otra, dice si el cambio se acelera o se frena.
+const SLOW_MEMORY: f64 = 20.0;
+
+/// Por debajo de estos mg/dL la glucosa suele rebotar, y por debajo de estos otros las bajadas suelen frenar.
+const REBOUND: f64 = 80.0;
+const BRAKE: f64 = 130.0;
+
+/// Cuánto cambia la glucosa a los 15 y a los 30 minutos por cada unidad de: la pendiente, la pendiente lenta, la distancia
+/// al promedio de 24 horas, lo que falta para [`REBOUND`], y lo que baja por minuto por lo que falta para [`BRAKE`].
+///
+/// Ajustado con 37 personas con diabetes tipo 1 (T1D-UOM, BrisT1D y T1GDUJA, CC BY 4.0), a medio camino entre la fórmula
+/// anterior y lo que mejor encaja en ellas. Con este código, el error a 30 min baja en 36 de las 37.
+const CHANGE: [[f64; 5]; 2] = [[18.9, -10.54, 0.0468, 0.0499, 0.0475], [25.97, -13.62, 0.1182, 0.1125, 0.1067]];
+
+/// Lo que falla dos de cada tres veces a los 15 y a los 30 minutos: un mínimo, y más según la pendiente, cuánto ha variado
+/// la glucosa en 24 horas y lo alta que está.
+const MARGIN: [[f64; 4]; 2] = [[4.35, 3.59, 0.0276, 0.0143], [7.44, 6.17, 0.0818, 0.0253]];
+
+/// Con esta pendiente o más bajada, la curva no puede subir.
+const FALLING: f64 = -0.5;
 
 /// Las lecturas entre dos momentos, los dos incluidos.
 pub(super) fn between(readings: &[ForecastReading], from: i64, to: i64) -> &[ForecastReading] {
@@ -84,26 +99,65 @@ pub(super) fn recent_run(readings: &[ForecastReading]) -> Option<&[ForecastReadi
     (run.len() >= 3 && last.time_ms - run[0].time_ms >= 10 * MINUTE).then_some(run)
 }
 
-/// NV-G30. La curva que se enseña: ajusta una recta a la última media hora, con más peso a lo reciente, la prolonga
-/// amortiguada y la acerca al promedio de 24 horas.
+/// NV-G30. La curva que se enseña. Mira hacia dónde va la última media hora y si se acelera o se frena, acerca el resultado
+/// al promedio de 24 horas y cuenta con que una bajada suele frenar cerca del límite.
 ///
 /// El primer punto es la última lectura, para que la curva continúe sin salto. Vacía si no hay de dónde sacar una
 /// tendencia.
 pub fn forecast(readings: &[ForecastReading]) -> Vec<ForecastPoint> {
-    let Some(last) = readings.last() else { return Vec::new() };
-    let day = mean(between(readings, last.time_ms - DAY, last.time_ms));
-    project(readings, SPREAD, |minute, value| {
-        let far = ((minute - 15.0) / 15.0).clamp(0.0, 1.0);
-        let kept = KEPT[0] + (KEPT[1] - KEPT[0]) * far;
-        let pull = if minute < 15.0 { PULL[0] * minute / 15.0 } else { PULL[0] + (PULL[1] - PULL[0]) * far };
-        last.mgdl + kept * (value - last.mgdl) + pull * (day - last.mgdl)
-    })
+    let Some(recent) = recent_run(readings) else { return Vec::new() };
+    let last = recent[recent.len() - 1];
+    let day = between(readings, last.time_ms - DAY, last.time_ms);
+    let usual = mean(day);
+    let varied = (day.iter().map(|r| (r.mgdl - usual).powi(2)).sum::<f64>() / day.len() as f64).sqrt();
+    let (slope, slow) = (fit(recent, MEMORY).slope, fit(recent, SLOW_MEMORY).slope);
+
+    let brake = (-slope).max(0.0) * (BRAKE - last.mgdl).max(0.0);
+    let seen = [slope, slow, usual - last.mgdl, (REBOUND - last.mgdl).max(0.0), brake];
+    let change = CHANGE.map(|weights| dot(&weights, &seen));
+    let margin = MARGIN.map(|weights| dot(&weights, &[1.0, slope.abs(), varied, last.mgdl]));
+    let mut lowest = f64::INFINITY;
+    steps()
+        .map(|minute| {
+            let mut change = bend(minute, change);
+            // Muchas bajas se recuperan solas o se tratan, pero dibujar la subida mientras cae tranquilizaría sin motivo
+            if slope <= FALLING {
+                lowest = lowest.min(change);
+                change = lowest;
+            }
+            point(last, minute, last.mgdl + change, bend(minute, margin), true)
+        })
+        .collect()
 }
 
-/// NV-EL30. Solo la tendencia, sin corregir: es la que usa la alarma de baja en camino. La corregida acierta más en promedio,
-/// pero justo cuando la glucosa va a caer predice de más y avisaría menos.
+/// NV-EL30. Solo la tendencia, sin corregir: es la que usa la alarma de baja en camino. NV-G30 acierta más en promedio, pero
+/// justo cuando la glucosa va a caer predice de más y avisaría menos.
 pub fn trend(readings: &[ForecastReading]) -> Vec<ForecastPoint> {
-    project(readings, TREND_SPREAD, |_, value| value)
+    let Some(recent) = recent_run(readings) else { return Vec::new() };
+    let last = recent[recent.len() - 1];
+    let Line { slope, level, noise } = fit(recent, MEMORY);
+    steps()
+        .map(|minute| {
+            let m = f64::from(minute);
+            let settle = (-m / 5.0).exp();
+            let mgdl = last.mgdl * settle + level * (1.0 - settle) + slope * DAMPING * (1.0 - (-m / DAMPING).exp());
+            point(last, minute, mgdl, noise * (1.0 - settle) + TREND_SPREAD * m / f64::from(FORECAST_MINUTES), true)
+        })
+        .collect()
+}
+
+fn steps() -> impl Iterator<Item = i32> {
+    (0..=FORECAST_MINUTES).step_by(5)
+}
+
+fn dot<const N: usize>(a: &[f64; N], b: &[f64; N]) -> f64 {
+    a.iter().zip(b).map(|(x, y)| x * y).sum()
+}
+
+/// La curva que sale de 0 y pasa por lo calculado para los 15 y los 30 minutos.
+fn bend(minute: i32, [half, full]: [f64; 2]) -> f64 {
+    let t = f64::from(minute) / 15.0;
+    half * t * (2.0 - t) + full * t * (t - 1.0) / 2.0
 }
 
 /// NV-T. El ritmo de la flecha en cada lectura, en mg/dL por minuto: la pendiente de la última media hora hasta ella, con más
@@ -148,23 +202,6 @@ fn fit(run: &[ForecastReading], memory: f64) -> Line {
     let level = mean_y - slope * mean_x;
     let noise = (aged().map(|(x, y, w)| w * (y - level - slope * x).powi(2)).sum::<f64>() / total).sqrt();
     Line { slope, level, noise }
-}
-
-fn project(readings: &[ForecastReading], spread: f64, correct: impl Fn(f64, f64) -> f64) -> Vec<ForecastPoint> {
-    let Some(recent) = recent_run(readings) else { return Vec::new() };
-    let last = recent[recent.len() - 1];
-    let Line { slope, level, noise } = fit(recent, MEMORY);
-
-    (0..=FORECAST_MINUTES)
-        .step_by(5)
-        .map(|minute| {
-            let m = f64::from(minute);
-            let settle = (-m / 5.0).exp();
-            let trend = last.mgdl * settle + level * (1.0 - settle) + slope * DAMPING * (1.0 - (-m / DAMPING).exp());
-            let margin = noise * (1.0 - settle) + spread * m / f64::from(FORECAST_MINUTES);
-            point(last, minute, correct(m, trend), margin, true)
-        })
-        .collect()
 }
 
 /// Dentro de lo que mide un sensor; si la última lectura ya se sale, la curva no la contradice.
