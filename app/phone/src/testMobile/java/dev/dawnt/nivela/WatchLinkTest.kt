@@ -10,6 +10,7 @@ import dev.dawnt.nivela.data.EventStore
 import dev.dawnt.nivela.data.WatchDiary
 import dev.dawnt.nivela.data.watchAlarm
 import dev.dawnt.nivela.data.watchEvent
+import dev.dawnt.nivela.data.watchEvents
 import dev.dawnt.nivela.data.watchFoods
 import dev.dawnt.nivela.data.watchReading
 import dev.dawnt.nivela.domain.AlarmKind
@@ -52,15 +53,36 @@ class WatchLinkTest {
     }
 
     @Test
-    fun `sin proyeccion en Ajustes tampoco la hay en el reloj, y doce horas bastan`() {
+    fun `sin proyeccion en Ajustes tampoco la hay en el reloj, y un dia basta`() {
         val readings = (25 * 60 downTo 0).map { GlucoseReading(at - it * 60_000L, 100.0) }
         val sent = watchReading(GlucoseSnapshot(readings, 0f), Settings(forecast = false), at)!!
         val json = JSONObject(sent)
         assertEquals(0, json.getJSONArray("next").length())
         assertEquals(json.getJSONArray("ago").length(), json.getJSONArray("values").length())
-        assertTrue(json.getJSONArray("ago").getInt(0) in 710..720)
-        assertTrue("${sent.length} bytes", sent.length < 3_000)
+        assertTrue(json.getJSONArray("ago").getInt(0) in 1430..1440)
+        assertTrue("${sent.length} bytes", sent.length < 4_000)
         assertNull(watchReading(GlucoseSnapshot(), Settings(), at))
+    }
+
+    @Test
+    fun `el dia del reloj empieza a medianoche y sus zonas suman cien`() {
+        val midnight = dev.dawnt.nivela.domain.recentDays(at, 1).single().fromMs
+        // Ayer, todo muy alto; hoy, una hora baja y dos en rango
+        val readings = (-60..179 step 5).map { GlucoseReading(midnight + it * 60_000L, if (it < 0) 300.0 else if (it < 60) 60.0 else 120.0) }
+        val day = JSONObject(watchReading(GlucoseSnapshot(readings, 0f), Settings(), readings.last().timeMs)!!).getJSONObject("day")
+        assertEquals("[0,33,67,0,0]", day.getJSONArray("zones").toString())
+        assertEquals(listOf(60, 100, 120), listOf("min", "mean", "max").map(day::getInt))
+    }
+
+    @Test
+    fun `las marcas de la grafica llevan lo registrado en el ultimo dia`() {
+        val hour = 3_600_000L
+        val diary = listOf(
+            DiaryEvent("viejo", at - 25 * hour, EventKind.Carbs, 30.0), DiaryEvent("7b0c", at - 2 * hour, EventKind.Carbs, 20.0, "Café"),
+            DiaryEvent("nota", at - hour, EventKind.Note, null, "Estrés"), DiaryEvent("a1", at - hour, EventKind.Insulin, 4.5, "Insulina rápida"),
+            DiaryEvent("b2", at, EventKind.Exercise, null),
+        )
+        assertEquals(example("events"), watchEvents(diary, at))
     }
 
     @Test

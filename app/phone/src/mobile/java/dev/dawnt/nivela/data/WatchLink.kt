@@ -12,13 +12,18 @@ import dev.dawnt.nivela.domain.EventKind
 import dev.dawnt.nivela.domain.Food
 import dev.dawnt.nivela.domain.FoodOrigin
 import dev.dawnt.nivela.domain.PersonalForecast
+import dev.dawnt.nivela.domain.between
+import dev.dawnt.nivela.domain.computeStats
 import dev.dawnt.nivela.domain.freshForecast
 import dev.dawnt.nivela.domain.plainText
+import dev.dawnt.nivela.domain.recentDays
 import dev.dawnt.nivela.domain.recentDelta
 import dev.dawnt.nivela.domain.trendOf
+import dev.dawnt.nivela.domain.zoneShares
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
@@ -38,6 +43,7 @@ object WatchPaths {
     const val ALARM = "/nivela/alarm"
     const val SILENCE = "/nivela/silence"
     const val FOODS = "/nivela/foods"
+    const val EVENTS = "/nivela/events"
 
     /** Un registro del reloj, uno por ruta; [UNLOG] lo deshace y con [LOGGED] se contesta que ya está. */
     const val LOG = "/nivela/log"
@@ -45,12 +51,13 @@ object WatchPaths {
     const val LOGGED = "/nivela/ok"
 }
 
-private const val CHART_MS = 12 * 3_600_000L
+/** Un día de curva y de registros: lo que la gráfica del reloj enseña como mucho. */
+private const val CHART_MS = 24 * 3_600_000L
 private const val STEP_MS = 5 * 60_000L
 
 /**
  * Lo que el reloj necesita para enseñar la última lectura y su gráfica; null si no hay ninguna. La curva va cada
- * 5 minutos, igual que se dibuja en el teléfono: así cada envío pesa unos 2 KB.
+ * 5 minutos, igual que se dibuja en el teléfono: así cada envío pesa unos 3 KB.
  */
 internal fun watchReading(snapshot: GlucoseSnapshot, settings: Settings, nowMs: Long, personal: PersonalForecast? = null): String? {
     val last = snapshot.readings.lastOrNull() ?: return null
@@ -58,6 +65,9 @@ internal fun watchReading(snapshot: GlucoseSnapshot, settings: Settings, nowMs: 
         .filter { it !== last && last.timeMs - it.timeMs <= CHART_MS }
         .groupBy { it.timeMs / STEP_MS }.values
         .map { near -> near.map { last.timeMs - it.timeMs }.average() to near.map { it.mgdl }.average() }
+    // Desde la medianoche del día de la última lectura, como en la pestaña Hoy
+    val today = recentDays(last.timeMs, 1).single()
+    val day = computeStats(snapshot.readings.between(today.fromMs, last.timeMs), settings.range)
     return JSONObject()
         .put("at", last.timeMs)
         .put("mgdl", last.mgdl)
@@ -69,8 +79,23 @@ internal fun watchReading(snapshot: GlucoseSnapshot, settings: Settings, nowMs: 
         .put("ago", JSONArray(curve.map { (it.first / 60_000).roundToInt() }))
         .put("values", JSONArray(curve.map { it.second.roundToInt() }))
         .put("next", JSONArray(if (settings.forecast) freshForecast(snapshot.readings, nowMs, personal).filter { it.line }.map { it.mgdl.roundToInt() } else emptyList<Int>()))
+        .putOpt("day", day?.let { d ->
+            JSONObject().put("zones", JSONArray(zoneShares(d).map { it.whole }))
+                .put("min", d.minMgdl.roundToInt()).put("mean", d.averageMgdl.roundToInt()).put("max", d.maxMgdl.roundToInt())
+        })
         .toString()
 }
+
+/** Comida, insulina y ejercicio del último día, para las marcas de la gráfica. Con su id: el reloj sabe cuáles registró él. */
+internal fun watchEvents(events: List<DiaryEvent>, nowMs: Long): String =
+    JSONObject().put("events", JSONArray(
+        events.filter { it.kind in WATCH_KINDS && nowMs - it.timeMs < CHART_MS }.takeLast(EVENTS_ON_WATCH).map { e ->
+            JSONObject().put("id", e.id).put("time", e.timeMs).put("kind", e.kind.name).putOpt("amount", e.amount).putOpt("name", e.name?.take(80))
+        },
+    )).toString()
+
+private val WATCH_KINDS = setOf(EventKind.Carbs, EventKind.Insulin, EventKind.Exercise)
+private const val EVENTS_ON_WATCH = 60
 
 /** @param id la misma mientras suena la misma alarma: con otra, el reloj vuelve a vibrar */
 internal fun watchAlarm(state: AlarmState, id: Long, pauseMinutes: Int = 15): String {
@@ -113,7 +138,7 @@ internal fun watchFoods(foods: List<Food>, events: List<DiaryEvent>): String {
 }
 
 /**
- * Manda al reloj la última lectura, la alarma que suena y las comidas. Son datos y no mensajes: si el reloj está lejos, le
+ * Manda al reloj la última lectura, la alarma que suena, las comidas y lo registrado. Son datos y no mensajes: si el reloj está lejos, le
  * llega lo último al volver. Sin servicios de Google o sin reloj no pasa nada.
  */
 class WatchLink(context: Context, private val scope: CoroutineScope) {
@@ -149,6 +174,14 @@ class WatchLink(context: Context, private val scope: CoroutineScope) {
             .distinctUntilChanged().collectLatest { text ->
                 if (text != null) repeat(TRIES) { if (put(WatchPaths.FOODS, text)) return@collectLatest else delay(5_000) }
             }
+    }
+
+    /** Lo registrado en el teléfono, en el reloj o en la web. */
+    fun mark(store: EventStore, diary: Flow<List<DiaryEvent>>) = scope.launch {
+        store.complete() // Antes de leer el archivo parecería que no hay nada
+        diary.map { watchEvents(it, System.currentTimeMillis()) }.distinctUntilChanged().collectLatest { text ->
+            repeat(TRIES) { if (put(WatchPaths.EVENTS, text)) return@collectLatest else delay(5_000) }
+        }
     }
 
     private suspend fun put(path: String, text: String): Boolean = try {
