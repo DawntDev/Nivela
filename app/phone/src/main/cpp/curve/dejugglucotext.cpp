@@ -115,7 +115,6 @@ jugglucotext detext {
 },
 .menustr1={
 "Export",
-"Klon",
 detext.newamount,
 "Liste",
 #else

@@ -115,7 +115,6 @@ jugglucotext pltext {
 		},
 	.menustr1={
 		"Eksport",
-		"Klonowanie",
 		pltext.newamount,
 		"Lista", 
 #else

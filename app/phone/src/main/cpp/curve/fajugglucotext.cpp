@@ -76,7 +76,7 @@ const jugglucotext fatext {
  RTL("درباره"),
 #endif
  RTL("بستن"), RTL("قطع هشدار")},
- .menustr1={RTL("خروجی"), RTL("آینه‌سازی"), fatext.newamount, RTL("فهرست"),
+ .menustr1={RTL("خروجی"), fatext.newamount, RTL("فهرست"),
 #else
  .statistics=
 #endif

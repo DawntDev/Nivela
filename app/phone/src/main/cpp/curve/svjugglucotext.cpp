@@ -87,7 +87,6 @@ jugglucotext svtext {
 		},
 	.menustr1={
 		"Export",
-		"Spegling",
                 svtext.newamount,
 		"Lista",
 #else

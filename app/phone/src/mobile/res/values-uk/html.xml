@@ -47,94 +47,7 @@ To modify, change the html files in https://github.com/j-kaltes/Jugglucohelp -->
 
 ]]>
 </string>
-<string name="connectionoverview" >
-<![CDATA[
-<p><a href="https://www.juggluco.nl/Jugglucohelp/uk/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/ar/connectionoverview.html">ar</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/az/connectionoverview.html">az</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/be/connectionoverview.html">be</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/connectionoverview.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/es/connectionoverview.html">es</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fa/connectionoverview.html">fa</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fr/connectionoverview.html">fr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/hi/connectionoverview.html">hi</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/it/connectionoverview.html">it</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ja/connectionoverview.html">ja</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ko/connectionoverview.html">ko</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/connectionoverview.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pl/connectionoverview.html">pl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pt/connectionoverview.html">pt</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ru/connectionoverview.html">ru</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/sv/connectionoverview.html">sv</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/tr/connectionoverview.html">tr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uk/connectionoverview.html">uk</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uz/connectionoverview.html">uz</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/zh/connectionoverview.html">zh</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/connectionoverview.html?lang=en">en</a>&emsp;&emsp;</p>
-<h1>Клон</h1>
-<p style="margin-bottom: 0cm; line-height: 100%"><span lang="en-US">Надсилайте дані на інший пристрій або отримуйте їх з нього. Можна підключитися до пристрою Android із Juggluco,</span> <span lang="en-US">щоб відображати дані так само, як тут.</span> <span lang="en-US">Після отримання даних сканування дзеркальний пристрій також може </span><span lang="en-US">підключитися</span><span lang="en-US">
-</span><span lang="en-US">до</span><span lang="en-US"> датчика через Bluetooth. Щоб із датчиком зв’язувався лише один пристрій, параметр «</span><span lang="en-US"><i>ліве меню→Датчик→Використовуйте Bluetooth</i></span><span lang="en-US">» автоматично вимикається, коли потокові значення надходять через IP/TCP.</span></p>
-<p style="line-height: 100%; margin-bottom: 0cm">На цьому екрані після «WLAN» показано локальну IP-адресу Wi-Fi цього пристрою. Уведіть її на іншому пристрої в домашній мережі, до якого підключаєтеся, або на модемі для віддаленого підключення.</p>
-<p style="line-height: 100%; margin-bottom: 0cm">Після поля <i>Port</i>
-можна змінити TCP-порт, на якому ця програма очікує з’єднань.</p>
-<p style="line-height: 100%; margin-bottom: 0cm">Натиснувши <a class="western" href="https://www.juggluco.nl/Jugglucohelp/addconnection.html"><i><b>Додати підключення</b></i></a> , можна вказати вузли для підключення та спосіб зв’язку.</p>
-<p style="margin-bottom: 0cm; line-height: 100%">В Android надійні мережеві з’єднання порушуються різними оптимізаціями батареї й фоновими обмеженнями. Кнопка <a class="western" href="https://www.juggluco.nl/Jugglucohelp/battery.html"><b>Режим дрімоти?</b></a> допомагає змінити ці налаштування.</p>
-<p style="margin-bottom: 0cm; line-height: 100%"><b>Клон надсилає суми:</b>Якщо ця програма отримує значення ліків, їжі й активності від Juggluco на іншому пристрої, тут не слід додавати або змінювати їх. Увімкнення цього параметра забороняє такі дії.</p>
-<p style="line-height: 100%; margin-bottom: 0cm"><b>Синхронізувати</b> надсилає нові дані підключеному пристрою, якщо вони є, або запитує нові дані. 
-</p>
-<p style="line-height: 100%; margin-bottom: 0cm"><b>Reinit</b>: закриває наявне з’єднання та створює нове.</p>
-<p><a class="western" href="https://www.juggluco.nl/Jugglucohelp/QRmirror.html"><b>Автоматичний QR</b></a>: створює з’єднання для надсилання всіх даних із цього телефона до Juggluco на іншому. Інший телефон має відсканувати QR-код через ліве меню→Фото.</p>
-<p style="line-height: 100%; margin-bottom: 0cm"><b>Wifi</b> (лише Wear OS): якщо параметр не встановлено, Wear OS через деякий час автоматично вимикає Wi-Fi для заощадження батареї, а Juggluco переходить на Bluetooth для зв’язку між телефоном і годинником. Якщо параметр увімкнено, Wear OS отримує запит не вимикати Wi-Fi, тому він працюватиме довше, хоча все одно може вимкнутися. Зазвичай цей параметр не потрібен; розробники Wear OS вважають, що постійний Wi-Fi значно збільшує витрати батареї.</p>
-<p style="line-height: 100%; margin-bottom: 0cm">Наявні з’єднання показано списком: відображаються мітка, IP-порт, а також місяць, день і час останньої успішної синхронізації. 
-</p>
-<p style="line-height: 100%; margin-bottom: 0cm">Спосіб використання з’єднання позначається так:</p>
-<p style="line-height: 100%; margin-bottom: 0cm">n: значення (числа)</p>
-<p style="line-height: 100%; margin-bottom: 0cm">s: сканування</p>
-<p style="line-height: 100%; margin-bottom: 0cm">b: потік (Bluetooth)</p>
-<p style="line-height: 100%; margin-bottom: 0cm">r: отримання</p>
-<p style="line-height: 100%; margin-bottom: 0cm"><br>
-</p>
-<p style="line-height: 100%; margin-bottom: 0cm">Докладніше про дзеркальні з’єднання читайте в довідці «<a class="western" href="https://www.juggluco.nl/Jugglucohelp/addconnection.html"><i>Додати підключення</i></a>» і на сторінці
-<a class="western" href="https://www.juggluco.nl/Juggluco/index.html#mirror">https://www.juggluco.nl/Juggluco/index.html#mirror</a></p>
-<h1>Настільний комп\'ютер</h1>
-<p>Програму Juggluco для Android можна запустити на комп’ютері з Windows, macOS або Linux за допомогою емулятора Android, наприклад
-<a class="western" href="https://www.genymotion.com/">Genymotion</a>. Якщо ви використовуєте Linux, наприклад Ubuntu у MS Windows, можна також скористатися <a class="western" href="https://docs.waydro.id/">Waydroid</a>. Juggluco в емуляторі отримує дані через дзеркальне з’єднання від телефона Android, підключеного до датчика. В емуляторі Android Studio та Genymotion жест масштабування двома пальцями можна імітувати, утримуючи клавішу Control і рухаючи вказівник миші. Waydroid цього не підтримує, але Juggluco реалізує таку взаємодію самостійно.</p>
-<p style="line-height: 100%; margin-bottom: 0cm"><br>
-</p>
 
-]]>
-</string>
-<string name="addconnection" >
-<![CDATA[
-<p><a href="https://www.juggluco.nl/Jugglucohelp/uk/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/ar/addconnection.html">ar</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/az/addconnection.html">az</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/be/addconnection.html">be</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/addconnection.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/es/addconnection.html">es</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fa/addconnection.html">fa</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fr/addconnection.html">fr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/hi/addconnection.html">hi</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/it/addconnection.html">it</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ja/addconnection.html">ja</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ko/addconnection.html">ko</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/addconnection.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pl/addconnection.html">pl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pt/addconnection.html">pt</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ru/addconnection.html">ru</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/sv/addconnection.html">sv</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/tr/addconnection.html">tr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uk/addconnection.html">uk</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uz/addconnection.html">uz</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/zh/addconnection.html">zh</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/addconnection.html?lang=en">en</a>&emsp;&emsp;</p>
-<h1>Додати підключення</h1>
-<p style="line-height: 100%; margin-bottom: 0cm">Налаштуйте з’єднання з іншим екземпляром Juggluco. Juggluco на одному пристрої надсилає дані через IP/TCP до Juggluco на іншому. Для встановлення з’єднання один екземпляр має очікувати на порту, а інший — звернутися до цього порту. Порт, який прослуховує цей екземпляр Juggluco, указано на попередньому екрані: ліве середнє меню→<a href="https://www.juggluco.nl/Jugglucohelp/connectionoverview.html">Клон</a>. Тут указується порт, до якого звертатиметься цей екземпляр Juggluco, коли сам ініціює з’єднання. Якщо цей пристрій не може прослуховувати порт, виберіть «<b>Тільки активний</b>». Якщо інша сторона не може прослуховувати порт, виберіть «<b>Тільки пасивний</b>», інакше залиште вибраним «<b>Обидва</b>». На іншій стороні Juggluco слід вибрати <i>Тільки пасивний</i>, якщо тут вибрано
-<i>Тільки активний</i> , і <i>Тільки активний</i> , якщо тут вибрано <i>Лише</i>
-<i>пасивне</i> , а <i>Обидва</i> , якщо тут вибрано <i>Обидва</i>.</p>
-<p style="line-height: 100%; margin-bottom: 0cm">Якщо цей екземпляр Juggluco активно встановлює з’єднання, укажіть IP-адреси, до яких він має звертатися. Якщо вузол має кілька IP-адрес, можна вказати більше однієї, наприклад коли два пристрої іноді з’єднані через домашню мережу, а іноді напряму через мобільну точку доступу. 
-</p>
-<p style="line-height: 100%; margin-bottom: 0cm"><b>УВАГА: ніколи не вказуйте IP-адреси кількох різних пристроїв — кожен із них отримає лише частину даних. </b>
-</p>
-<p style="margin-bottom: 0cm; line-height: 100%"><b>hostname</b>: укажіть одне ім’я вузла замість IP-адрес. Це робить з’єднання залежним від DNS-сервера, тому воно буде повільнішим і вразливішим до проблем із DNS. Умикайте лише тоді, коли статичну IP-адресу налаштувати неможливо, а ім’я вузла автоматично пов’язується з динамічною адресою. В усіх режимах, крім «Лише активне», можна вибрати «<b>Виявляти</b>: Juggluco збереже першу IP-адресу, з якої до нього звернулися, як адресу іншої сторони. Переконатися, що звернувся правильний пристрій, можна двома способами. Виберіть «<b>Тест IP</b>, щоб перевіряти адресу. Якщо вибрано <b>Тестова етикетка</b>, з’єднання встановлюється лише тоді, коли на обох сторонах указано однакову мітку.</p>
-<p style="line-height: 100%; margin-bottom: 0cm">Виберіть <b>Отримати від</b> , якщо ця програма має працювати як дзеркало. 
-</p>
-<p style="line-height: 100%; margin-bottom: 0cm">Якщо цей пристрій має бути <b>відправником</b> даних, укажіть, які саме дані надсилати.</p>
-<p style="line-height: 100%; margin-bottom: 0cm"><b>Суми</b>: дані про дози, їжу та спорт, які ви ввели.</p>
-<p style="line-height: 100%; margin-bottom: 0cm"><b>Скани</b>: дані, отримані під час сканування датчика: для Libre 2 — сканування й історія, для Libre 3 — лише дані, потрібні для доступу до датчика через Bluetooth.</p>
-<p style="line-height: 100%; margin-bottom: 0cm"><b>Потік</b>: дані, отримані через Bluetooth. Для Libre 3 сюди також входить історія.</p>
-<p style="line-height: 100%; margin-bottom: 0cm">Іноді частина даних уже є на пристрої-одержувачі. Можна вказати, до якого моменту вони наявні:</p>
-<p style="line-height: 100%; margin-bottom: 0cm"><i>Почніть:</i>даних немає;</p>
-<p style="line-height: 100%; margin-bottom: 0cm"><i>Зараз: </i>усі дані вже є;</p>
-<p style="line-height: 100%; margin-bottom: 0cm">або конкретна дата, визначена початковою позицією екрана.</p>
-<p style="margin-bottom: 0cm; line-height: 100%">Якщо до наявного з’єднання додається нове джерело даних, дата початку стосується лише його. Наприклад, якщо сканування й потік уже надсилалися на вузол, а тепер додано значення, дата початку визначає лише значення для надсилання. 
-</p>
-<p style="line-height: 100%; margin-bottom: 0cm">Коли два пристрої з’єднуються через незахищену мережу, дані можна підписувати й шифрувати, указавши однаковий <b>пароль</b>
-завдовжки не більше 16 символів на обох сторонах. Натисніть <b>Зберегти</b> , щоб зберегти налаштування. <b>Видалити</b> видаляє цей опис з’єднання.</p>
-<p><a href="https://www.juggluco.nl/Jugglucohelp/QRmirror.html"><b>QR</b></a>: створити іншу сторону з’єднання скануванням QR-коду.</p>
-<p style="margin-bottom: 0cm; line-height: 100%">У найпростішому випадку всі з’єднання працюють у домашній мережі, тому можна використовувати локальні IP-адреси. Для з’єднання через інтернет і Wi-Fi перегляньте інструкцію модема щодо перенаправлення зовнішнього порту на IP-адресу й порт домашньої мережі. 
-</p>
-<p style="line-height: 100%; margin-bottom: 0cm">Два смартфони, підключені до інтернету через мобільні дані, можуть з’єднатися напряму, якщо хоча б один із них здатний прослуховувати мережевий порт. Якщо не може жоден, наприклад через відсутність окремої IP-адреси, вони все одно можуть обмінюватися даними через третій пристрій. Один варіант — запустити Juggluco на домашньому Android-пристрої з Android 4.4 або новішим, підключеному до інтернету через модем. Інший — запустити командну програму Juggluco на комп’ютері, наприклад ПК або Amazon AWS:
-<a href="https://www.juggluco.nl/Juggluco/cmdline/index.html">https://www.juggluco.nl/Juggluco/cmdline/index.html</a></p>
-<p style="line-height: 100%; margin-bottom: 0cm">Інструкції з перенаправлення портів:</p>
-<p style="line-height: 100%; margin-bottom: 0cm"><a href="https://portforward.com/how-to-port-forward/">https://portforward.com/how-to-port-forward/</a></p>
-<p style="line-height: 100%; margin-bottom: 0cm"><a href="https://stevessmarthomeguide.com/understanding-port-forwarding/">https://stevessmarthomeguide.com/understanding-port-forwarding/</a></p>
-<p style="line-height: 100%; margin-bottom: 0cm">Значення глюкози можна отримувати через Bluetooth на пристрої без NFC, див.
-<a href="https://www.juggluco.nl/Juggluco/mirror">https://www.juggluco.nl/Juggluco/mirror</a>. Ініціалізуйте датчик через NFC на пристрої з NFC, а потім передайте дані сканування й потоку на пристрій без NFC. Після цього змініть напрямок потоку: вимкніть Bluetooth-з’єднання з датчиком і параметр «Датчик через Bluetooth» на пристрої з NFC та ввімкніть їх на пристрої без NFC. Так один пристрій сканує, а інший отримує значення через Bluetooth. Однак усі дані датчика мають бути доступні на всіх пристроях. Пристрої, що обмінюються даними, завжди повинні отримувати і сканування, і потік. Тому потік слід надсилати назад на NFC-пристрій, а сканування — назад на пристрій без NFC. Інакше дані розсинхронізуються, використовуватимуться старі дані автентифікації або нові дані буде перезаписано старими.</p>
-<p style="line-height: 100%; margin-bottom: 0cm">Дані введених значень повністю незалежні.</p>
-<h2 class="western">ICE</h2>
-<p>Зовсім інший спосіб створити з’єднання — ICE (Interactive Connectivity Establishment). Він дає змогу з’єднати два екземпляри Juggluco без перенаправлення портів. У більшості випадків телефони встановлюють пряме з’єднання без проміжного сервера. Іноді це неможливо й потрібен TURN-сервер, який можна вказати через ліве середнє меню→Клон→<a href="https://www.juggluco.nl/Jugglucohelp/turnservers.html">TURN-сервер</a>. В інших випадках сервери потрібні лише для початкового зведення двох телефонів. Для цього задайте «<b>Мітка ICE</b>», яку знають лише обидві сторони цього з’єднання й не використовує жоден інший користувач Juggluco. На одній стороні вкажіть <b>0</b>
-, на іншій — <b>1</b>. Також обидві сторони мають використовувати спільну <b>Мітка:</b>, але вона повинна бути унікальною лише на цих телефонах. Замість ручного введення всіх параметрів можна вибрати ліве середнє меню→Клон→<a href="https://www.juggluco.nl/Jugglucohelp/autoqrmessage.html">Авто QR</a>
-, щоб автоматично створити з’єднання й відсканувати QR-код телефоном на іншій стороні.</p>
-<h2 class="western">Проблеми з мережею</h2>
-<p>Параметри на двох сторонах мають бути строго взаємодоповнювальними. Навіть один пропущений параметр може повністю заблокувати передавання даних.</p>
-<p>Іноді з’єднання зависає, і його потрібно скинути, вимкнувши або ввімкнувши Wi-Fi чи натиснувши «Синхронізація». Також може допомогти зміна режиму
-<i>лише активне–лише пасивне</i> на <i>обидва</i> або навпаки.</p>
-<p>Також ураховуйте зміну IP-адрес під час зміни типу підключення. Наприклад, у домашній мережі та через мобільну точку доступу потрібні різні адреси.</p>
-<p><br>
-<br>
-</p>
-
-]]>
-</string>
 <string name="locationpermission" >
 <![CDATA[
 <p><a href="https://www.juggluco.nl/Jugglucohelp/uk/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/ar/locationpermission.html">ar</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/az/locationpermission.html">az</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/be/locationpermission.html">be</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/locationpermission.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/es/locationpermission.html">es</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fa/locationpermission.html">fa</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fr/locationpermission.html">fr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/hi/locationpermission.html">hi</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/it/locationpermission.html">it</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ja/locationpermission.html">ja</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ko/locationpermission.html">ko</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/locationpermission.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pl/locationpermission.html">pl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pt/locationpermission.html">pt</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ru/locationpermission.html">ru</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/tr/locationpermission.html">tr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uk/locationpermission.html">uk</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uz/locationpermission.html">uz</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/zh/locationpermission.html">zh</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/locationpermission.html?lang=en">en</a>&emsp;&emsp;</p><h1>Дозвіл на місцезнаходження</h1>
@@ -231,26 +144,7 @@ To modify, change the html files in https://github.com/j-kaltes/Jugglucohelp -->
 
 ]]>
 </string>
-<string name="shortcuthelp" >
-<![CDATA[
-<p><a href="https://www.juggluco.nl/Jugglucohelp/uk/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/ar/shortcuthelp.html">ar</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/az/shortcuthelp.html">az</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/be/shortcuthelp.html">be</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/shortcuthelp.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/es/shortcuthelp.html">es</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fa/shortcuthelp.html">fa</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fr/shortcuthelp.html">fr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/hi/shortcuthelp.html">hi</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/it/shortcuthelp.html">it</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ja/shortcuthelp.html">ja</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ko/shortcuthelp.html">ko</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/shortcuthelp.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pl/shortcuthelp.html">pl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pt/shortcuthelp.html">pt</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ru/shortcuthelp.html">ru</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/tr/shortcuthelp.html">tr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uk/shortcuthelp.html">uk</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uz/shortcuthelp.html">uz</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/zh/shortcuthelp.html">zh</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/shortcuthelp.html?lang=en">en</a>&emsp;&emsp;</p>
-<p style="margin-bottom: 0.14in"><font color="#365f91"><font face="Cambria, serif"><font size="4" style="font-size: 14pt"><b>Ярлики</b></font></font></font>
-можна використовувати в Kerfstok.</p>
-<p style="margin-bottom: 0.14in">На екрані введення числа на годиннику можна перейти до екрана швидких команд (на моєму Vivoactive 3 — жестом ліворуч). Там показано список міток; натискання однієї з них вставляє відповідне значення на екран введення. Значеннями можуть бути числа або арифметичні оператори в поєднанні з числами, наприклад *0,5 для множення на 0,5.</p>
-<p style="margin-bottom: 0.14in">Тут, у меню налаштувань,
-ви можете створювати, видаляти та
-редагувати ці ярлики.</p>
-<p style="margin-bottom: 0.14in">Список <font color="#4f81bd"><font face="Cambria, serif"><font size="3" style="font-size: 13pt"><b>Список</b></font></font></font>
-показано ліворуч. Після торкання команди відкривається вікно, де її можна видалити або змінити мітку чи значення.</p>
-<p style="margin-bottom: 0.14in">Нову швидку команду створюють кнопкою <font color="#4f81bd"><font face="Cambria, serif"><font size="3" style="font-size: 13pt"><b>Новий</b></font></font></font>.</p>
-<p style="margin-bottom: 0.14in">Зміни зберігаються
-лише після натискання кнопки <font color="#4f81bd"><font face="Cambria, serif"><font size="3" style="font-size: 13pt"><b>Зберегти</b></font></font></font>.</p>
-<p style="margin-bottom: 0.14in"><br>
-<br>
-</p>
 
-]]>
-</string>
 <string name="labelhelp" >
 <![CDATA[
 <p><a href="https://www.juggluco.nl/Jugglucohelp/uk/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/ar/labelhelp.html">ar</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/az/labelhelp.html">az</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/be/labelhelp.html">be</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/labelhelp.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/es/labelhelp.html">es</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fa/labelhelp.html">fa</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fr/labelhelp.html">fr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/hi/labelhelp.html">hi</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/it/labelhelp.html">it</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ja/labelhelp.html">ja</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ko/labelhelp.html">ko</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/labelhelp.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pl/labelhelp.html">pl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pt/labelhelp.html">pt</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ru/labelhelp.html">ru</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/tr/labelhelp.html">tr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uk/labelhelp.html">uk</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uz/labelhelp.html">uz</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/zh/labelhelp.html">zh</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/labelhelp.html?lang=en">en</a>&emsp;&emsp;</p>
@@ -348,57 +242,7 @@ com.freestylelibre.app.nl/com.librelink.app.ui.common.ScanSensorActivity</p>
 
 ]]>
 </string>
-<string name="kerfstok" >
-<![CDATA[
-<p><a href="https://www.juggluco.nl/Jugglucohelp/uk/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/ar/kerfstok.html">ar</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/az/kerfstok.html">az</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/be/kerfstok.html">be</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/kerfstok.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/es/kerfstok.html">es</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fa/kerfstok.html">fa</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fr/kerfstok.html">fr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/hi/kerfstok.html">hi</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/it/kerfstok.html">it</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ja/kerfstok.html">ja</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ko/kerfstok.html">ko</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/kerfstok.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pl/kerfstok.html">pl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pt/kerfstok.html">pt</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ru/kerfstok.html">ru</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/tr/kerfstok.html">tr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uk/kerfstok.html">uk</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uz/kerfstok.html">uz</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/zh/kerfstok.html">zh</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/kerfstok.html?lang=en">en</a>&emsp;&emsp;</p>
-<h1 class="western">Kerfstok</h1>
-<p style="line-height: 100%; margin-bottom: 0cm">Kerfstok (<a href="https://apps.garmin.com/en-US/apps/b6348ccc-86d8-4780-8013-d9e19fed5260">https://apps.garmin.com/en-US/apps/b6348ccc-86d8-4780-8013-d9e19fed5260</a>
-; див. також <a href="https://www.juggluco.nl/Kerfstok/index.html">https://www.juggluco.nl/Kerfstok/index.html</a>) — це програма для спортивних годинників Garmin, які підтримують сторонні програми. Починаючи з версії 1.6.0 вона працює і на годинниках без сенсорного екрана. Kerfstok дає змогу:</p>
-<ul>
-<li><p style="line-height: 100%; margin-bottom: 0cm">вводити числа й обмінюватися ними з Juggluco;</p></li>
-<li><p style="line-height: 100%; margin-bottom: 0cm">показувати потокове значення глюкози, отримане від Juggluco;</p></li>
-<li><p style="line-height: 100%; margin-bottom: 0cm">показувати це значення глюкози під час занять спортом разом зі швидкістю та відстанню. Активність записується й може відображатися в програмі Garmin Connect.</p></li>
-</ul>
-<p style="line-height: 100%; margin-bottom: 0cm">Ця програма на годиннику може підключатися до Juggluco через Bluetooth, обмінюватися введеними значеннями й постійно показувати поточну глюкозу. 
-</p>
-<p style="line-height: 100%; margin-bottom: 0cm"><b>УСУНЕННЯ НЕСПРАВНОСТЕЙ</b>:</p>
-<p style="line-height: 100%; margin-bottom: 0cm">Спочатку біля назви годинника має бути показано «<i>З’єднано</i>». Якщо ні, усуньте проблему в програмі Garmin Connect. Потім запустіть Kerfstok на годиннику. 
-</p>
-<p style="line-height: 100%; margin-bottom: 0cm">Іноді зв\'язок
-між годинником і телефоном порушується.</p>
-<p style="line-height: 100%; margin-bottom: 0cm">Якщо стан надсилання — FAILURE_DURING_TRANSFER, виконайте одну або кілька таких дій:</p>
-<p style="line-height: 100%; margin-bottom: 0cm">— вимкніть і знову ввімкніть Bluetooth, а потім натисніть <i>Reinit</i>;</p>
-<p style="line-height: 100%; margin-bottom: 0cm">- Перезавантажте
-годинник (майже завжди успішно, але
-іноді це потрібно зробити кілька разів);</p>
-<p style="line-height: 100%; margin-bottom: 0cm">- Перезавантажте
-телефон (останній варіант).</p>
-<p style="line-height: 100%; margin-bottom: 0cm">За інших проблем може допомогти примусове зупинення Garmin Connect, повторний запуск і натискання «Reinit».</p>
-<p style="line-height: 100%; margin-bottom: 0cm">Якщо з’єднання працює, але введені значення на годиннику й телефоні з якоїсь причини не синхронізовані, натисніть <b>Синхронізувати,</b>щоб обидва пристрої надіслали один одному ще не передані числа.</p>
-<p style="line-height: 100%; margin-bottom: 0cm">Іноді з’являється кнопка «<b>Надіслати чергу»,</b> що означає наявність повідомлень, які ще не надіслано на годинник. Зазвичай вони надсилаються автоматично, але якщо процес було перервано, натискання <i>Надіслати чергу</i> продовжує передавання. Якщо причиною є розірване з’єднання, це майже не допоможе. Натискання <i>Надіслати чергу </i>під час поточної транзакції може розірвати з’єднання.</p>
-<p style="line-height: 100%; margin-bottom: 0cm">Іноді після появи «<i>Надіслати чергу</i>» проблема з’єднання дає змогу передавати повідомлення лише з телефона на годинник, але не навпаки. Це так, коли час після «<i>Отримано</i>» давніший за час після «<i>Надіслано</i>». Щоб виправити ситуацію, виконайте одну або кілька з таких дій, за потреби кілька разів:</p>
-<ul>
-<li><p style="line-height: 100%; margin-bottom: 0cm">натисніть «Reinit»;</p></li>
-<li><p style="line-height: 100%; margin-bottom: 0cm">примусово зупиніть Garmin Connect, запустіть її знову й натисніть «Reinit»;</p></li>
-<li><p style="line-height: 100%; margin-bottom: 0cm">вимкніть і знову ввімкніть Bluetooth;</p></li>
-<li><p style="line-height: 100%; margin-bottom: 0cm">перезапустіть годинник;</p></li>
-<li><p style="line-height: 100%; margin-bottom: 0cm">перезапустіть телефон.</p></li>
-</ul>
-<p>Кілька разів проблеми зі з’єднанням залишалися навіть після цих дій, але їх усувало перевстановлення <b>Garmin Connect
-</b>або очищення сховища в інформації про програму Garmin Connect із подальшим повторним запуском. Оскільки Garmin Connect зберігає дані на інтернет-сервері, програму можна перевстановити без втрати даних. Після очищення даних мені навіть не довелося входити знову — лише надати багато дозволів.</p>
-<p style="line-height: 100%; margin-bottom: 0cm"><b>Оновити</b>
-оновлює цей діалог новими відомостями, наприклад після переініціалізації або синхронізації.</p>
-<p style="line-height: 100%; margin-bottom: 0cm">Перевірка
-«<b>Глюкоза</b>» визначає, чи надсилаються
-значення глюкози на годинник.</p>
-<p style="line-height: 100%; margin-bottom: 0cm"><a href="https://www.juggluco.nl/Jugglucohelp/garminconfig.html"><b>Конфігурація</b></a>: Dark mode, Ярлики та ID.</p>
-<p style="line-height: 100%; margin-bottom: 0cm"><b>УВАГА: Juggluco може працювати лише з одним Kerfstok. Не можна підключити Juggluco до Kerfstok на кількох годинниках або одночасно на годиннику й велокомп’ютері. </b>
-</p>
-<p style="line-height: 100%; margin-bottom: 0cm"><br>
-</p>
 
-]]>
-</string>
 <string name="newlabelhelp" >
 <![CDATA[
 <p><a href="https://www.juggluco.nl/Jugglucohelp/uk/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/ar/newlabelhelp.html">ar</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/az/newlabelhelp.html">az</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/be/newlabelhelp.html">be</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/newlabelhelp.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/es/newlabelhelp.html">es</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fa/newlabelhelp.html">fa</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fr/newlabelhelp.html">fr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/hi/newlabelhelp.html">hi</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/it/newlabelhelp.html">it</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ja/newlabelhelp.html">ja</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ko/newlabelhelp.html">ko</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/newlabelhelp.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pl/newlabelhelp.html">pl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pt/newlabelhelp.html">pt</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ru/newlabelhelp.html">ru</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/tr/newlabelhelp.html">tr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uk/newlabelhelp.html">uk</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uz/newlabelhelp.html">uz</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/zh/newlabelhelp.html">zh</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/newlabelhelp.html?lang=en">en</a>&emsp;&emsp;</p>
@@ -568,13 +412,6 @@ set tk.glucodata RUN_IN_BACKGROUND allow</b></p>
 <h2 class="western">GadgetBridge</h2>
 <p><a href="https://gadgetbridge.org/">Gadgetbridge</a> дає змогу показувати на годинниках MiBand/Amazfit інформацію про погоду. Коли параметр Gadgetbridge увімкнено, Juggluco надсилає значення глюкози як нібито погодні дані. Це значно швидше за Watchdrip, але показує менше інформації. Juggluco розміщує значення глюкози та стрілку напряму в полі погоди, яке на годиннику відображається в розділі «Погода». Я не знайшов циферблата, який показував би саме це поле. Лише для <b>mmol/L</b>: ціла частина значення записується як максимальна температура, а дробова — як мінімальна. Значення <b>mg/dL</b> завеликі для температур, тому остання цифра стає мінімальною температурою, а решта — максимальною. Наприклад, 106 mg/dL перетворюється на максимальну температуру 10 і мінімальну 6.</p>
 <p>Напрям зміни визначає погодну піктограму: сніг означає падіння глюкози, дощ — зростання. Напрям також записується як поточна температура: більше нуля означає зростання, менше нуля — падіння.</p>
-<h2 class="western"><a href="https://www.juggluco.nl/Jugglucohelp/kerfstok.html">Kerfstok</a></h2>
-<p style="line-height: 100%; margin-bottom: 0cm"><span lang="en-US">Kerfstok </span><span lang="en-US">— </span><span lang="en-US">програма для годинника, </span><span lang="en-US">у</span><span lang="en-US">
-якій можна вводити числа, наприклад дози інсуліну,</span> <span lang="en-US">а також показує поточне значення глюкози. Щойно надходить нове значення, Juggluco відправляє його до Kerfstok, тому там завжди показано найсвіжіші дані. Kerfstok може записувати всі види активності, які підтримує Garmin, і показувати швидкість та відстань. Див. Годинник→Стан Kerfstok→Довідка та
-<a href="https://www.juggluco.nl/Kerfstok">https://www.juggluco.nl/Kerfstok</a></span></p>
-<h2 class="western"><a href="https://www.juggluco.nl/Juggluco/glucosebroadcast.html">Трансляція</a></h2>
-<p style="line-height: 100%; margin-bottom: 0cm">Програми можуть приймати одну з трансляцій глюкози Juggluco й передавати значення на годинник. Наприклад, G-Watch (<a href="https://play.google.com/store/apps/details?id=sk.trupici.g_watch">Tizen OS</a>
-або <a href="https://play.google.com/store/apps/details?id=sk.trupici.gwatch.wear">Wear OS</a>) може отримувати дані з трансляції Glucodata; див. ліве меню→Налаштування→<a href="https://www.juggluco.nl/Jugglucohelp/exchangehelp.html">Обмін даними</a>.</p>
 <h2 class="western"><a href="https://www.juggluco.nl/Jugglucohelp/Nightscouthelp.html">Додатки для годинника xDrip</a></h2>
 <p style="line-height: 100%; margin-bottom: 0cm"><span lang="en-US">Juggluco містить вебсервер xDrip/Nightscout.</span> <span lang="en-US">Це дає змогу безпосередньо використовувати з Juggluco програми xDrip для годинників. xDrip показує нове значення лише кожні 5 хвилин, а Juggluco — щохвилини. Juggluco надсилає таким програмам найновіше значення, але лише коли програма на годиннику його запитує, тому вік даних залежить від частоти запитів. Наприклад, циферблати й поля даних Garmin запитують значення раз на 5 хвилин. Через xDrip дані часто були давніші на 10 хвилин; із прямим підключенням до Juggluco — не більше ніж приблизно на 6 хвилин. Для </span><span lang="en-US"><b>Garmin</b></span><span lang="en-US">, якщо Kerfstok недоступний, є такі способи регулярно отримувати свіже значення. Віджет xDrip (<a href="https://apps.garmin.com/en-US/apps/73115e04-dc9f-4765-ad88-e7ae283ce995">https://apps.garmin.com/en-US/apps/73115e04-dc9f-4765-ad88-e7ae283ce995</a>) можна використовувати під час запису активності. Якщо одна рука вільна, перейдіть до цього віджета, поки стандартна спортивна програма Garmin записує активність. Є також спортивна програма xDrip, яка регулярно оновлює глюкозу:
 <a href="https://apps.garmin.com/en-US/apps/aaf6533b-bca1-4365-9131-9f882f6f148c">https://apps.garmin.com/en-US/apps/aaf6533b-bca1-4365-9131-9f882f6f148c</a>. Можна спробувати запускати її в момент, коли вона запитає значення одразу після його надходження. Поля даних і циферблати були б ідеальним рішенням, але обмеження Garmin значно зменшують їхню користь. </span>
@@ -755,22 +592,7 @@ Korthals Altes</a></p>
 
 ]]>
 </string>
-<string name="garminconfig" >
-<![CDATA[
-<p><a href="https://www.juggluco.nl/Jugglucohelp/uk/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/ar/garminconfig.html">ar</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/az/garminconfig.html">az</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/be/garminconfig.html">be</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/garminconfig.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/es/garminconfig.html">es</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fa/garminconfig.html">fa</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fr/garminconfig.html">fr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/hi/garminconfig.html">hi</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/it/garminconfig.html">it</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ja/garminconfig.html">ja</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ko/garminconfig.html">ko</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/garminconfig.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pl/garminconfig.html">pl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pt/garminconfig.html">pt</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ru/garminconfig.html">ru</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/tr/garminconfig.html">tr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uk/garminconfig.html">uk</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uz/garminconfig.html">uz</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/zh/garminconfig.html">zh</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/garminconfig.html?lang=en">en</a>&emsp;&emsp;</p>
-<h1>Конфігурація Garmin
-Kerfstok</h1>
-<p style="line-height: 100%; margin-bottom: 0in">Вихідний <b>код</b> Kerfstok можна завантажити з
-<a href="https://www.juggluco.nl/Kerfstok/Kerfstok-source.html">https://www.juggluco.nl/Kerfstok/Kerfstok-source.html</a>. Користувачі можуть вільно його змінювати. Кожна програма годинника має унікальний ідентифікатор. Якщо він відрізняється від типового, Juggluco має знати його для зв’язку з програмою на годиннику. Щоб указати інший ідентифікатор, натисніть <b>ID</b> і введіть 32-символьний шістнадцятковий рядок. Juggluco на одному пристрої може бути підключено лише до однієї програми на одному годиннику. Зміни призведуть до втрати даних.</p>
-<h2 class="western"><a href="https://www.juggluco.nl/Jugglucohelp/shortcuthelp.html">Ярлики</a></h2>
-<p style="line-height: 100%; margin-bottom: 0in">Швидкі команди надсилаються до програми Kerfstok на годиннику Garmin, щоб полегшити введення певних значень.</p>
-<h2 class="western">Dark mode</h2>
-<p style="line-height: 100%; margin-bottom: 0in">Визначає, чи має Kerfstok показувати білий текст на чорному тлі замість чорного на білому.</p>
-<p style="line-height: 100%; margin-bottom: 0in"><br>
-</p>
 
-]]>
-</string>
 <string name="librenumhelp" >
 <![CDATA[
 <p><a href="https://www.juggluco.nl/Jugglucohelp/uk/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/ar/librenumhelp.html">ar</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/az/librenumhelp.html">az</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/be/librenumhelp.html">be</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/librenumhelp.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/es/librenumhelp.html">es</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fa/librenumhelp.html">fa</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fr/librenumhelp.html">fr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/hi/librenumhelp.html">hi</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/it/librenumhelp.html">it</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ja/librenumhelp.html">ja</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ko/librenumhelp.html">ko</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/librenumhelp.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pl/librenumhelp.html">pl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pt/librenumhelp.html">pt</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ru/librenumhelp.html">ru</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/tr/librenumhelp.html">tr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uk/librenumhelp.html">uk</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uz/librenumhelp.html">uz</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/zh/librenumhelp.html">zh</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/librenumhelp.html?lang=en">en</a>&emsp;&emsp;</p>
@@ -798,28 +620,7 @@ Libreview, ви також можете вказати, як
 </p>
 ]]>
 </string>
-<string name="floatingconfig" >
-<![CDATA[
-<p><a href="https://www.juggluco.nl/Jugglucohelp/uk/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/ar/floatingconfig.html">ar</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/az/floatingconfig.html">az</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/be/floatingconfig.html">be</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/floatingconfig.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/es/floatingconfig.html">es</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fa/floatingconfig.html">fa</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fr/floatingconfig.html">fr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/hi/floatingconfig.html">hi</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/it/floatingconfig.html">it</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ja/floatingconfig.html">ja</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ko/floatingconfig.html">ko</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/floatingconfig.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pl/floatingconfig.html">pl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ru/floatingconfig.html">ru</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/tr/floatingconfig.html">tr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uk/floatingconfig.html">uk</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uz/floatingconfig.html">uz</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/zh/floatingconfig.html">zh</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/floatingconfig.html?lang=en">en</a>&emsp;&emsp;</p>
-<h1 class="western">Плав. глюкоза</h1>
-<p>Тут можна налаштувати розмір шрифту, колір тексту й тла плаваючого значення глюкози. 
-</p>
-<p><b>Доторкається</b>: коли параметр увімкнено, плаваюче значення можна переміщати пальцем і зменшувати тривалим натисканням без руху. Коли його вимкнено, дотики передаються вікну під плаваючим значенням, тому програмою під ним можна користуватися. Зробити плаваюче значення недоступним для дотиків можна також <b>подвійним торканням</b> .</p>
-<p><b>Прозорий:</b> невидиме тло.</p>
-<p><b>Вище</b>: залишати плаваюче значення видимим, навіть коли Juggluco на передньому плані.</p>
-<p><b>Час</b>: часова позначка значення глюкози.</p>
-<p><b>Активний</b>: увімкнути.</p>
-<p>Параметр «Плав. глюкоза» можна вмикати й вимикати через ліве середнє меню→Плавати. 
-</p>
-<p>Перейти до Juggluco можна, торкнувшись <b>сторони зі стрілкою</b> плаваючого вікна. Подвійне торкання сторони зі значенням глюкози робить вікно недоступним для дотиків. <b>Тривале натискання</b> значення глюкози залишає лише маленьке число, щоб можна було взаємодіяти з елементами під ним. Торкніться маленького вікна, щоб знову його збільшити. Рух пальця по стороні зі значенням
-<b>переміщує</b> плаваюче вікно.</p>
-<p>Для відображення поверх інших програм Juggluco потрібен спеціальний дозвіл. На Wear OS і Android Automotive його слід надати через adb:</p>
-<p style="margin-bottom: 0in"><b>adb shell pm
-grant tk.glucodata android.permission.SYSTEM_ALERT_WINDOW</b></p>
-<p style="background: transparent">На деяких годинниках, наприклад TicWatch Pro, дозвіл також можна надати в Android/Wear OS: Налаштування→Програми й сповіщення→Відомості про програму→Juggluco→Додатково→Показ поверх інших програм.</p>
 
-]]>
-</string>
 <string name="getaccountidhelp" >
 <![CDATA[
 <p><a href="https://www.juggluco.nl/Jugglucohelp/uk/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/ar/getaccountidhelp.html">ar</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/az/getaccountidhelp.html">az</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/be/getaccountidhelp.html">be</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/getaccountidhelp.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/es/getaccountidhelp.html">es</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fa/getaccountidhelp.html">fa</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fr/getaccountidhelp.html">fr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/hi/getaccountidhelp.html">hi</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/it/getaccountidhelp.html">it</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ja/getaccountidhelp.html">ja</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ko/getaccountidhelp.html">ko</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/getaccountidhelp.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pl/getaccountidhelp.html">pl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ru/getaccountidhelp.html">ru</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/tr/getaccountidhelp.html">tr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uk/getaccountidhelp.html">uk</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uz/getaccountidhelp.html">uz</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/zh/getaccountidhelp.html">zh</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/getaccountidhelp.html?lang=en">en</a>&emsp;&emsp;</p>
@@ -919,49 +720,7 @@ SSL (https). Для SSL вам потрібно надати
 
 ]]>
 </string>
-<string name="NightPost" >
-<![CDATA[
-<p><a href="https://www.juggluco.nl/Jugglucohelp/uk/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/ar/NightPost.html">ar</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/az/NightPost.html">az</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/be/NightPost.html">be</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/NightPost.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/es/NightPost.html">es</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fa/NightPost.html">fa</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fr/NightPost.html">fr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/hi/NightPost.html">hi</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/it/NightPost.html">it</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ja/NightPost.html">ja</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ko/NightPost.html">ko</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/NightPost.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pl/NightPost.html">pl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ru/NightPost.html">ru</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/sv/NightPost.html">sv</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/tr/NightPost.html">tr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uk/NightPost.html">uk</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uz/NightPost.html">uz</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/zh/NightPost.html">zh</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/NightPost.html?lang=en">en</a>&emsp;&emsp;</p>
-<h1>Завантаження на сервер Nightscout</h1>
-<p>У більшості випадків можна також використовувати <a href="https://www.juggluco.nl/Jugglucohelp/Nightscouthelp.html">вебсервер Juggluco</a> або <a href="https://www.juggluco.nl/Juggluco/cmdline">juggluco-server</a>. Лише кільком програмам, які фактично тільки показують вебсторінку Nightscout, потрібен <a href="https://github.com/nightscout/cgm-remote-monitor">cgm-remote-monitor</a>. Навіть AAPS і AAPSClient можуть працювати з вебсервером Juggluco 7.4.1.</p>
-<p>Усі потокові значення завантажуються на сервер Nightscout одразу після надходження. Якщо використовується кілька датчиків, завантажуються значення кожного з них. Деякі програми, циферблати й віджети Garmin припускають, що значення мають інтервал 5 хвилин. Отримуючи хвилинні значення, вони показують лише останню п’яту частину кривої. Тому вбудований вебсервер Juggluco видає значення з п’ятихвилинним інтервалом, якщо тільки параметр interval=secs не встановлено на менше значення.</p>
-<p><b>URL</b>: URL-адреса має бути у формі
-https://hostname:port, наприклад,
-https://myname.herokuapp.com:6789</p>
-<p><b>Активний</b>: увімкнути завантажувач</p>
-<p><b>тест V3</b>: використовувати api/v3 для завантаження до Nightscout. Не використовуйте V3 із сервером Nightscout, який раніше отримував завантаження V1, і не надсилайте V1 на сервер, що раніше отримував V3. Замість api_secret потрібно вказати <i>токен доступу</i> з дозволом завантажувати treatments і entries. Його можна створити у вебінтерфейсі Nightscout у розділі Admin Tools. Параметр названо «<i>тест»,</i>оскільки інших завантажувачів V3 немає. Зазвичай використовується V1.</p>
-<p><b>Надайте суми</b>: також надсилати значення до Nightscout як treatments. Торкання прапорця відкриває діалог, де для кожної мітки можна вказати її значення в Nightscout. Ці параметри спільні з вебсервером Juggluco (<a href="https://www.juggluco.nl/Jugglucohelp/Nightscouthelp.html">ліве меню→Налашт.→Обмін даними→Web server</a>). Прапорець «<i>Надайте суми</i>» можна встановити лише після обробки всіх міток. Якщо згодом додати нову мітку, потрібно не забути вказати, як її передавати. <span lang="en-US">Через помилку в <a href="https://github.com/nightscout/cgm-remote-monitor">Nightscout</a>вставки в давніші часові періоди й видалення відображаються лише після додавання елементів із новішим часом. Тому краще надсилати дані до Nightscout рідше. Тепер це робиться щоразу, коли користувач залишає Juggluco — вимикає екран або переходить до іншої програми.</span></p>
-<p><b>Повторно надіслати дані</b>: знову
-завантажити всі дані на сервер Nightscout</p>
-<p><b>Відправити зараз</b>: зазвичай дані
-надсилаються негайно, коли вони надходять
-від датчика або дзеркала. Натисніть цю
-кнопку, якщо з якоїсь причини попередня
-спроба не вдалася.</p>
-<p>Версія Juggluco для Wear OS 4.15.0 і новіші також можуть завантажувати значення глюкози до Nightscout. Майже завжди краще надсилати їх через Juggluco на телефоні чи планшеті або через Juggluco Server на комп’ютері. Завантаження витрачає батарею, особливо коли не вдається зв’язатися із сервером Nightscout, тому за відсутності надійного з’єднання краще вимкнути
-<i>Активний</i> .</p>
-<h2>Помилки</h2>
-<p style="line-height: 100%; margin-bottom: 0cm">Два повідомлення про помилку часто спричиняють плутанину.</p>
-<p style="line-height: 100%; margin-bottom: 0cm">Якщо повідомлення має вигляд «<b>upload failure:</b>» і після двокрапки нічого немає, можливі причини:</p>
-<ul>
-<li><p style="line-height: 100%; margin-bottom: 0cm">мережеве з’єднання вимкнено;</p></li>
-<li><p style="line-height: 100%; margin-bottom: 0cm">ім’я вузла написано неправильно.</p></li>
-</ul>
-<p style="line-height: 100%; margin-bottom: 0cm"><b>upload failure: java.io.FileNotFoundException</b>: NIGHTSCOUTURL/api/v1/entries</p>
-<p style="line-height: 100%; margin-bottom: 0cm">Тут NIGHTSCOUTURL — адреса сервера, введена в полі «Nightscout URL».</p>
-<p style="line-height: 100%; margin-bottom: 0cm">Причиною є одна з таких помилок:</p>
-<ul>
-<li><p style="line-height: 100%; margin-bottom: 0cm">URL указує на неправильний сайт. Наприклад, після імені вузла немає порту, тому Juggluco підключається до звичайного вебсервера;</p></li>
-<li><p style="line-height: 100%; margin-bottom: 0cm">api_secret неправильний;</p></li>
-<li><p style="line-height: 100%; margin-bottom: 0cm"><span lang="en-US">NIGHTSCOUTURL містить зайвий шлях. Наприклад, адреса Nightscout — <a href="https://ahost.org:8887/">https://ahost.org:8887</a>
-	, а введено</span> <span lang="en-US"><a href="https://ahost.org:8887/extra">https://ahost.org:8887/extra</a>.</span></p></li>
-</ul>
-<p><br>
-<br>
-</p>
 
-]]>
-</string>
 <string name="notificationpermission" >
 <![CDATA[
 <p><a href="https://www.juggluco.nl/Jugglucohelp/uk/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/ar/notificationpermission.html">ar</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/az/notificationpermission.html">az</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/be/notificationpermission.html">be</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/notificationpermission.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/es/notificationpermission.html">es</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fa/notificationpermission.html">fa</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fr/notificationpermission.html">fr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/hi/notificationpermission.html">hi</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/it/notificationpermission.html">it</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ja/notificationpermission.html">ja</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ko/notificationpermission.html">ko</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/notificationpermission.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pl/notificationpermission.html">pl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ru/notificationpermission.html">ru</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/tr/notificationpermission.html">tr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uk/notificationpermission.html">uk</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uz/notificationpermission.html">uz</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/zh/notificationpermission.html">zh</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/notificationpermission.html?lang=en">en</a>&emsp;&emsp;</p><h1>Сповіщення</h1>
@@ -1143,31 +902,8 @@ https://myname.herokuapp.com:6789</p>
 <p>Надсилати щохвилинні значення глюкози до <a href="https://play.google.com/store/apps/details?id=com.google.android.apps.healthdata">Health Connect</a>. Іншим програмам можна надати доступ до цих значень, наприклад <a href="https://play.google.com/store/apps/details?id=com.google.android.apps.fitness">Google Fit</a>. Своєю чергою інші програми можуть отримувати ці дані з <a href="https://play.google.com/store/apps/details?id=com.google.android.apps.fitness">Google Fit</a>.</p>
 <h2 class="western"><a href="https://www.juggluco.nl/Jugglucohelp/libreview.html">LibreView</a></h2>
 <p>Підключіться до LibreView, щоб надсилати туди значення глюкози й записи FreeStyle Libre 2 і 3, а також отримувати ID облікового запису, використаний під час активації датчика FreeStyle Libre 3. Торкніться, щоб змінити налаштування.</p>
-<h2 class="western">Модифікований Libre</h2>
-<p>Із самою трансляцією Patched Libre усе гаразд, але xDrip змінює значення, коли отримує їх через цю трансляцію. Оскільки користувачі застосовують її лише в такий спосіб, я планував вилучити цю трансляцію.</p>
-<p>xDrip не змінює значення, отримані через трансляцію EverSense або коли вебсервер Juggluco використовується як джерело даних Nightscout.</p>
-<h2 class="western"><a name="eversense"></a>EverSense</h2>
-<p>Ще одна трансляція глюкози. Її можна використовувати для щохвилинного надсилання значення глюкози до xDrip. У xDrip потрібно вибрати «<i>640G/EverSense</i>» як <i>Апаратне джерело даних</i>. 
-</p>
-<p>xDrip проігнорує майже всі значення через жорстке обмеження — одне значення на 5 хвилин. Це обмеження можна вилучити, змінивши вихідний код xDrip. Замініть <i>4 * 60 * 1000</i> на <i>55 * 1000</i>
-у файлі
-<a href="https://github.com/NightscoutFoundation/xDrip/blob/645e8b4cb8fa3ad7b280f598d6f2f6bdb84ce392/app/src/main/java/com/eveningoutpost/dexdrip/models/BgReading.java#L969">app/src/main/java/com/eveningoutpost/dexdrip/models/BgReading.java</a>, щоб код мав вигляд:</p>
-<p>public static BgReading readingNearTimeStamp(long startTime) {<br>
-         long margin = (55 * 1000);<br>
-         return readingNearTimeStamp(startTime, margin);<br>
-         }</p>
-<p>Перевага над трансляцією Patched Libre полягає в тому, що xDrip не перетворює значення глюкози невизначеним способом.</p>
-<h2 class="western">Трансляція xDrip</h2>
-<p>Надсилає таку саму трансляцію, як параметр xDrip «Налаштування→Налаштування взаємодії програм→Локальна трансляція». Її приймають програми на кшталт AndroidAPS. На відміну від оригінальної трансляції xDrip, що надсилалася кожні 5 хвилин, Juggluco надсилає її щохвилини, якщо датчик теж передає значення щохвилини.</p>
-<h2 class="western">Трансляція Glucodata</h2>
-<p>Нова трансляція з тією самою функцією, що й трансляція xDrip. Просту демонстраційну програму, яка записує отримані значення глюкози в logcat, можна знайти тут: <a href="https://www.juggluco.nl/Juggluco/glucosebroadcast.html">Трансляції глюкози</a>. Якщо в G-Watch вибрано Juggluco як джерело даних, цю трансляцію потрібно ввімкнути.</p>
-<p>Показано програми, які слухають цю трансляцію. Позначте програми, яким потрібно її надсилати.</p>
 <h2 class="western"><a href="https://www.juggluco.nl/Jugglucohelp/Nightscouthelp.html">Web server</a></h2>
 <p>Вебсервер, який можна використовувати з годинниками xDrip і деякими програмами Nightscout. Раніше називався вебсервером xDrip.</p>
-<h2 class="western"><a href="https://www.juggluco.nl/Jugglucohelp/NightPost.html">Завантаж.</a></h2>
-<p>Завантажувати дані на сервер Nightscout.</p>
-<h2 class="western"><a href="https://www.juggluco.nl/Jugglucohelp/connectionoverview.html">Дзеркало/клон</a></h2>
-<p style="line-height: 100%; margin-bottom: 0cm">Надсилає всі дані через інтернет-з’єднання до іншого екземпляра Juggluco, створюючи клон Juggluco на іншому пристрої. Наявні дані буде перезаписано.</p>
 <h2 class="western"><a href="https://www.juggluco.nl/Jugglucohelp/helpexport.html">Експорт</a></h2>
 <p>Зберігати дані у файл.</p>
 <p><br>
@@ -1274,21 +1010,7 @@ https://myname.herokuapp.com:6789</p>
 
 ]]>
 </string>
-<string name="QRmirror" >
-<![CDATA[
-<p><a href="https://www.juggluco.nl/Jugglucohelp/uk/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/ar/QRmirror.html">ar</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/az/QRmirror.html">az</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/QRmirror.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/es/QRmirror.html">es</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fa/QRmirror.html">fa</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/hi/QRmirror.html">hi</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/it/QRmirror.html">it</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ja/QRmirror.html">ja</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ko/QRmirror.html">ko</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/QRmirror.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pl/QRmirror.html">pl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ru/QRmirror.html">ru</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/tr/QRmirror.html">tr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uk/QRmirror.html">uk</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uz/QRmirror.html">uz</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/QRmirror.html?lang=en">en</a>&emsp;&emsp;</p>
-<h1>QR для дзеркала</h1>
-<p style="line-height: 100%; margin-bottom: 0cm">Іншу сторону дзеркального з’єднання можна налаштувати, відсканувавши QR-код через ліве меню→Фото на іншому телефоні.</p>
-<p style="line-height: 100%; margin-bottom: 0cm">Команда ліве середнє меню→Клон→Автоматичний QR автоматично створює обидві сторони з’єднання. Її можна використати, щоб передавати всі дані з цього телефона на інший.</p>
-<p style="line-height: 100%; margin-bottom: 0cm">У такий спосіб можна випадково створити багато з’єднань. Щоб видалити з’єднання, торкніться його, натисніть <i>Змінити</i> а потім <i>Видалити</i>.</p>
-<p style="line-height: 100%; margin-bottom: 0cm">Щоб налаштувати з’єднання вручну, виберіть ліве середнє меню→Клон→Додати підключення→QR на одному телефоні, а іншу сторону налаштуйте скануванням QR-коду.</p>
-<p style="line-height: 100%; margin-bottom: 0cm"><br>
-</p>
-<p style="line-height: 100%; margin-bottom: 0cm"><br>
-</p>
 
-]]>
-</string>
 <string name="advancedAlarmshelp" >
 <![CDATA[
 <p><a href="https://www.juggluco.nl/Jugglucohelp/uk/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/ar/advancedAlarmshelp.html">ar</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/az/advancedAlarmshelp.html">az</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/advancedAlarmshelp.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/es/advancedAlarmshelp.html">es</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fa/advancedAlarmshelp.html">fa</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/hi/advancedAlarmshelp.html">hi</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/it/advancedAlarmshelp.html">it</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ja/advancedAlarmshelp.html">ja</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ko/advancedAlarmshelp.html">ko</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/advancedAlarmshelp.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ru/advancedAlarmshelp.html">ru</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uk/advancedAlarmshelp.html">uk</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uz/advancedAlarmshelp.html">uz</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/advancedAlarmshelp.html?lang=en">en</a>&emsp;&emsp;</p><h1>Розширені тривоги</h1>
@@ -1421,46 +1143,7 @@ Juggluco більше не підключатиметься до </span><span st
 <p>&YAcy;&kcy;&shchcy;&ocy; &ucy; &vcy;&acy;&scy; &gcy;&lcy;&yucy;&kcy;&ocy;&mcy;&iecy;&tcy;&rcy; Contour Next ONE, &zcy;&acy;&mcy;&iukcy;&scy;&tcy;&softcy; &vcy;&icy;&bcy;&ocy;&rcy;&ucy; &zcy;&iukcy; &scy;&pcy;&icy;&scy;&kcy;&ucy; &mcy;&ocy;&zhcy;&ncy;&acy; &vcy;&iukcy;&dcy;&scy;&kcy;&acy;&ncy;&ucy;&vcy;&acy;&tcy;&icy; &jcy;&ocy;&gcy;&ocy; &mcy;&acy;&tcy;&rcy;&icy;&chcy;&ncy;&icy;&jcy; &kcy;&ocy;&dcy; &chcy;&iecy;&rcy;&iecy;&zcy; &lcy;&iukcy;&vcy;&iecy; &mcy;&iecy;&ncy;&yucy;&rarr;&Fcy;&ocy;&tcy;&ocy;.</p>
 ]]>
 </string>
-<string name="turnservers" >
-<![CDATA[
-<p><a href="https://www.juggluco.nl/Jugglucohelp/uk/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/ar/turnservers.html">ar</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/az/turnservers.html">az</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/turnservers.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/es/turnservers.html">es</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fa/turnservers.html">fa</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/hi/turnservers.html">hi</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/it/turnservers.html">it</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ja/turnservers.html">ja</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ko/turnservers.html">ko</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/turnservers.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ru/turnservers.html">ru</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uk/turnservers.html">uk</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uz/turnservers.html">uz</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/turnservers.html?lang=en">en</a>&emsp;&emsp;</p><p align="center" style="line-height: 100%; margin-top: 0.17in; margin-bottom: 0.08in; page-break-after: avoid">
-<font face="Liberation Sans, sans-serif"><font size="6" style="font-size: 28pt"><b>TURN-&scy;&iecy;&rcy;&vcy;&iecy;&rcy;</b></font></font></p>
-<p style="line-height: 100%; margin-bottom: 0in">ICE-&zcy;&rsquo;&jukcy;&dcy;&ncy;&acy;&ncy;&ncy;&yacy; &vcy;&icy;&kcy;&ocy;&rcy;&icy;&scy;&tcy;&ocy;&vcy;&ucy;&jukcy;&tcy;&softcy;&scy;&yacy; &pcy;&iukcy;&dcy; &chcy;&acy;&scy; &scy;&tcy;&vcy;&ocy;&rcy;&iecy;&ncy;&ncy;&yacy; &iukcy;&ncy;&tcy;&iecy;&rcy;&ncy;&iecy;&tcy;-&zcy;&rsquo;&jukcy;&dcy;&ncy;&acy;&ncy;&ncy;&yacy; Auto QR &acy;&bcy;&ocy; &kcy;&ocy;&lcy;&icy; ICE &vcy;&icy;&bcy;&rcy;&acy;&ncy;&ocy; &pcy;&iukcy;&dcy; &chcy;&acy;&scy; &rcy;&ucy;&chcy;&ncy;&ocy;&gcy;&ocy; &ncy;&acy;&lcy;&acy;&shcy;&tcy;&ucy;&vcy;&acy;&ncy;&ncy;&yacy; &zcy;&rsquo;&jukcy;&dcy;&ncy;&acy;&ncy;&ncy;&yacy;. 
-</p>
-<p style="line-height: 100%; margin-bottom: 0in">&YAcy;&kcy;&shchcy;&ocy; Interactive Connectivity Establishment (ICE) &ncy;&iecy; &mcy;&ocy;&zhcy;&iecy; &scy;&tcy;&vcy;&ocy;&rcy;&icy;&tcy;&icy; &pcy;&rcy;&yacy;&mcy;&iecy; &zcy;&rsquo;&jukcy;&dcy;&ncy;&acy;&ncy;&ncy;&yacy; &mcy;&iukcy;&zhcy; &dcy;&vcy;&ocy;&mcy;&acy; &iecy;&kcy;&zcy;&iecy;&mcy;&pcy;&lcy;&yacy;&rcy;&acy;&mcy;&icy; Juggluco, &dcy;&lcy;&yacy; &rcy;&iecy;&tcy;&rcy;&acy;&ncy;&scy;&lcy;&yacy;&tscy;&iukcy;&yicy; &tcy;&rcy;&acy;&fcy;&iukcy;&kcy;&ucy; &mcy;&iukcy;&zhcy; &ncy;&icy;&mcy;&icy; &mcy;&ocy;&zhcy;&ncy;&acy; &vcy;&icy;&kcy;&ocy;&rcy;&icy;&scy;&tcy;&acy;&tcy;&icy; TURN-&scy;&iecy;&rcy;&vcy;&iecy;&rcy;. 
-</p>
-<p style="line-height: 100%; margin-bottom: 0in">&Ncy;&acy; &tscy;&softcy;&ocy;&mcy;&ucy; &iecy;&kcy;&rcy;&acy;&ncy;&iukcy; &mcy;&ocy;&zhcy;&ncy;&acy; &vcy;&kcy;&acy;&zcy;&acy;&tcy;&icy; &tcy;&acy;&kcy;&icy;&jcy; TURN-&scy;&iecy;&rcy;&vcy;&iecy;&rcy;. &YAcy;&kcy;&shchcy;&ocy; &ncy;&iukcy;&chcy;&ocy;&gcy;&ocy; &ncy;&iecy; &zcy;&acy;&dcy;&acy;&ncy;&ocy;, &vcy;&icy;&kcy;&ocy;&rcy;&icy;&scy;&tcy;&ocy;&vcy;&ucy;&yucy;&tcy;&softcy;&scy;&yacy; &tcy;&icy;&pcy;&ocy;&vcy;&iukcy; &scy;&iecy;&rcy;&vcy;&iecy;&rcy;&icy;, &acy;&lcy;&iecy; &vcy;&ocy;&ncy;&icy; &mcy;&ocy;&zhcy;&ucy;&tcy;&softcy; &ncy;&iecy; &vcy;&pcy;&ocy;&rcy;&acy;&tcy;&icy;&scy;&yacy; &zcy; &ucy;&scy;&iukcy;&mcy; &tcy;&rcy;&acy;&fcy;&iukcy;&kcy;&ocy;&mcy; &iukcy; &mcy;&acy;&tcy;&icy; &ocy;&bcy;&mcy;&iecy;&zhcy;&iecy;&ncy;&ncy;&yacy; &zcy;&acy;&gcy;&acy;&lcy;&softcy;&ncy;&ocy;&gcy;&ocy; &ocy;&bcy;&scy;&yacy;&gcy;&ucy;. &Dcy;&lcy;&yacy; &shcy;&vcy;&icy;&dcy;&kcy;&ocy;&gcy;&ocy; &jcy; &ncy;&acy;&dcy;&iukcy;&jcy;&ncy;&ocy;&gcy;&ocy; &zcy;&rsquo;&jukcy;&dcy;&ncy;&acy;&ncy;&ncy;&yacy; &kcy;&rcy;&acy;&shchcy;&iecy; &vcy;&kcy;&acy;&zcy;&acy;&tcy;&icy; &iukcy;&ncy;&shcy;&icy;&jcy; TURN-&scy;&iecy;&rcy;&vcy;&iecy;&rcy;.</p>
-<p style="line-height: 100%; margin-bottom: 0in"><br/>
-</p>
-<p style="line-height: 100%; margin-bottom: 0in">&Bcy;&iecy;&zcy;&kcy;&ocy;&shcy;&tcy;&ocy;&vcy;&ncy;&iukcy; TURN-&scy;&iecy;&rcy;&vcy;&iecy;&rcy;&icy;:</p>
-<p style="line-height: 100%; margin-bottom: 0in"><a href="https://www.metered.ca/tools/openrelay/">https://www.metered.ca/tools/openrelay</a></p>
-<p style="line-height: 100%; margin-bottom: 0in"><a href="https://www.expressturn.com/">https://www.expressturn.com</a></p>
-<p style="line-height: 100%; margin-bottom: 0in"><a href="https://xirsys.com/">https://xirsys.com</a></p>
-<p style="line-height: 100%; margin-bottom: 0in"><a href="https://www.twilio.com/en-us/stun-turn">https://www.twilio.com/en-us/stun-turn</a></p>
-<p style="line-height: 100%; margin-bottom: 0in"><br/>
-</p>
-<p style="line-height: 100%; margin-bottom: 0in"><br/>
-</p>
-<p style="line-height: 100%; margin-bottom: 0in"><br/>
-</p>
-<p style="line-height: 100%; margin-bottom: 0in"><br/>
-</p>
-]]>
-</string>
-<string name="autoqrmessage" >
-<![CDATA[
-<p><a href="https://www.juggluco.nl/Jugglucohelp/uk/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/ar/autoqrmessage.html">ar</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/az/autoqrmessage.html">az</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/autoqrmessage.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/es/autoqrmessage.html">es</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fa/autoqrmessage.html">fa</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/hi/autoqrmessage.html">hi</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/it/autoqrmessage.html">it</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ja/autoqrmessage.html">ja</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ko/autoqrmessage.html">ko</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/autoqrmessage.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pl/autoqrmessage.html">pl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ru/autoqrmessage.html">ru</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/tr/autoqrmessage.html">tr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uk/autoqrmessage.html">uk</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uz/autoqrmessage.html">uz</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/autoqrmessage.html?lang=en">en</a>&emsp;&emsp;</p><h1>Авто QR</h1>
-<p>Створює з’єднання на цьому телефоні та показує QR-код, який можна відсканувати іншим пристроєм Android. Сканування QR-коду через ліве меню→Фото на іншому телефоні створить з’єднання, через яке він отримуватиме всі дані з цього телефона або надсилатиме їх на нього.</p>
-<p style="line-height: 100%; margin-bottom: 0cm"><b>Відправити</b>: надсилати дані з цього телефона на інший. Дані містяться на цьому телефоні; телефон, який відсканує QR-код, отримуватиме їх через це з’єднання.</p>
-<p style="line-height: 100%; margin-bottom: 0cm"><b>Отримати від</b>: цей телефон отримуватиме дані з іншого телефона, який відсканує QR-код.</p>
-<p style="line-height: 100%; margin-bottom: 0cm"><b>Домашня мережа</b>: створити з’єднання, яке працює лише тоді, коли обидва телефони підключені до поточного модема.</p>
-<p style="line-height: 100%; margin-bottom: 0cm"><span lang="en-US"><b>Інтернет</b></span><span lang="en-US">: створити з’єднання, яке також працює через інтернет. Для цього використовується ICE (Interactive Connectivity Establishment). Іноді пряме з’єднання неможливе — тоді застосовується TURN-сервер. TURN-сервер можна вказати через ліве середнє меню→Клон→<a href="https://www.juggluco.nl/Jugglucohelp/turnservers.html">TURN-сервер</a>.</span></p>
-<p style="line-height: 100%; margin-bottom: 0cm"><br>
-</p>
-<p style="line-height: 100%; margin-bottom: 0cm"><br>
-</p>
-]]>
-</string>
+
 <string name="sensorinfo" >
 <![CDATA[
 <p><a href="https://www.juggluco.nl/Jugglucohelp/uk/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/ar/sensorinfo.html">ar</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/az/sensorinfo.html">az</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/sensorinfo.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/es/sensorinfo.html">es</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fa/sensorinfo.html">fa</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/hi/sensorinfo.html">hi</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/it/sensorinfo.html">it</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ja/sensorinfo.html">ja</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ko/sensorinfo.html">ko</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/sensorinfo.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ru/sensorinfo.html">ru</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uk/sensorinfo.html">uk</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uz/sensorinfo.html">uz</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/sensorinfo.html?lang=en">en</a>&emsp;&emsp;</p>

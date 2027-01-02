@@ -6,12 +6,8 @@
     <string name="ok">确定</string>
     <string name="cancel">取消</string>
 
-    <string name="garmin_initialization_error">"初始化 Garmin 连接 SDK 失败: "</string>
-
     <string name="error_nfc_device_not_supported">无法扫描，此设备上没有 NFC</string>
     <string name="error_nfc_disabled">NFC 已禁用，您可以在设置中启用它。</string>
-
-
 
     <string name="numalarm_description">提醒剂量、进食或锻炼</string>
     <string name="notification_description">通知当前葡萄糖值</string>
@@ -30,29 +26,15 @@
     <string name="mealsname">餐</string>
     <string name="closename">关闭</string>
     <string name="exporthelp">保存到屏幕上显示的最后一个值。开始是指定天数回退的数字。</string>
-    <string name="detect">检测</string>
-    <string name="testip">测试 IP</string>
-    <string name="testlabel">测试标签</string>
-    <string name="passiveonly">仅被动</string>
-    <string name="activeonly">仅主动</string>
-    <string name="both">双向</string>
-    <string name="receivefrom">接收数据</string>
-    <string name="datapresentuntil">"数据在接收器上存在直到: "</string>
     <string name="visible">可见</string>
     <string name="password">密码</string>
     <string name="delete">删除</string>
-    <string name="specifyreceiveordata">指定“接收自”或发送到其他设备的数据</string>
-    <string name="specifyip">您应该指定一个 IP</string>
     <string name="portrange">网络端口应在 1024 和 65535 之间</string>
-    <string name="start">开始</string>
     <string name="now">现在</string>
     <string name="dontchangeamounts">禁止新建标签</string>
-    <string name="thishost">本主机:</string>
     <string name="dozemode">打盹模式？</string>
-    <string name="sync">同步</string>
     <string name="alarms">警报</string>
     <string name="save">保存</string>
- <string name="addconnectionbutton">添加连接</string>
  <string name="glucosestatusbar">葡萄糖通知</string>
  <string name="lowglucosealarm">低葡萄糖警报</string>
  <string name="numlabel">"标签: "</string>
@@ -70,7 +52,6 @@
  <string name="unit">"单位: "</string>
  <string name="glucoseaxisleft">葡萄糖轴左</string>
  <string name="startsapp">扫描启动应用程序</string>
- <string name="patchedlibrebroadcast">修补 Libre 广播</string>
  <string name="disablecamerakey">禁用相机键</string>
  <string name="invertscreen">反转屏幕</string>
  <string name="nfcsound">NFC 声音</string>
@@ -82,7 +63,6 @@
  <string name="colors">颜色</string>
  <string name="remindersname">提醒</string>
  <string name="display">显示</string>
- <string name="shutcuts">快捷方式</string>
  <string name="advanced">高级</string>
  <string name="newname">创建</string>
  <string name="deletelast">删除最后一个</string>
@@ -102,9 +82,6 @@
  <string name="glucose_value">葡萄糖值</string>
  <string name="info">信息</string>
  <string name="dozeupdate">在打盹模式下更新</string>
- <string name="sendqueue">发送队列</string>
- <string name="reinit">重新初始化</string>
- <string name="watchappinstalled">手表应用程序已安装在手表上</string>
  <string name="error">错误</string>
  <string name="additem">添加项目</string>
  <string name="round">"四舍五入 "</string>
@@ -129,21 +106,17 @@
  <string name="unknown">未知</string>
  <string name="showzero">显示零</string>
  <string name="compositionof100gram">100 克的组成</string>
- <string name="status">状态</string>
  <string name="config">配置</string>
  <string name="initwatchapp">初始化手表应用程序</string>
  <string name="nowatchesfound">未找到手表</string>
- <string name="getkerfstok">获取手表应用程序 Kerfstok</string>
  <string name="mealname">餐</string>
  <string name="deletequestion">删除？</string>
  <string name="soundname">声音</string>
  <string name="play">播放测试</string>
  <string name="defaultname">默认声音</string>
  <string name="flash">闪光灯</string>
- <string name="shortcut">快捷方式</string>
- <string name="value">值</string>
+
  <string name="nextpage">下一页</string>
- <string name="ips">IP：</string>
  <string name="port">端口</string>
  <string name="saved">"已保存"</string>
  <string name="savefailed">保存失败</string>
@@ -159,9 +132,6 @@
  <string name="cantextract">无法提取 %s，尝试另一个 apk</string>
  <string name="connectwithsensor">与传感器连接</string>
  <string name="exchangedata">交换数据</string>
- <string name="nonewvalue">"自 "</string>
- <string name="sendto">发送数据</string>
- <string name="resenddata">重新发送数据</string>
  <string name="minimum">最小</string>
  <string name="minuteddeactivated">分钟不连续报警：</string>
  <string name="duractionsec">持续时间（秒）：</string>
@@ -186,21 +156,7 @@
  <string name="resendmessage">小心不要向 Libreview 重叠发送数据。</string>
  <string name="getaccountidquestion">从 Libreview 获取帐户 ID？</string>
  <string name="getaccountidmessage">需要帐户 ID 才能使用与此 Libreview 帐户激活的 Abbotts Libre3 应用程序的 Libre3 传感器。</string>
- <string name="deleteconnection">删除连接？</string>
- <string name="wifi">Wifi</string>
- <string name="xdripbroadcast">xDrip 广播</string>
- <string name="floatglucose">悬浮窗设置</string>
- <string name="floatglucoseshort">@string/floatglucose</string>
 
- <string name="fontsize">字体大小</string>
- <string name="fonttoolarge">字体大小太大：最大=</string>
- <string name="foreground">文字颜色</string>
- <string name="background">背景颜色</string>
-
- <string name="transparent">透明</string>
- <string name="touchable">可触摸</string>
-
- <string name="overlaypermission">授予权限：</string>
  <string name="deletereminder">删除提醒？</string>
  <string name="deletelabel">删除标签？</string>
 
@@ -218,7 +174,6 @@
  <string name="manual">手动</string>
 <string name="noaccountidspecified">"未指定帐户ID"</string>
 <string name="wrongformat">"格式错误 "</string>
-<string name="noapplisteningto">"没有应用程序监听 "</string>
 <string name="secret">api_secret</string>
 <string name="withoutsaving">不保存离开？</string>
 <string name="active">活性</string>
@@ -241,7 +196,6 @@
  <string name="changeinsulin">"将胰岛素类型更改为 "</string>
     <string name="type">"类型: "</string>
     <string name="dosesprior">仅添加之后的剂量：</string>
-    <string name="modify">修改</string>
     <string name="notsynced">未同步</string>
  <string name="lossdata">设置为默认值可能会导致数据丢失。</string>
  <string name="defaults">恢复默认</string>
@@ -254,7 +208,6 @@
  <string name="test">测试</string>
  <string name="streamhistory">蓝牙历史记录</string>
  <string name="libreisviewed">查看状态同步</string>
- <string name="novalue">没有值</string>
  <string name="talk">播报</string>
     <string name="watches">手表</string>
  <string name="menus">菜单</string>
@@ -263,11 +216,9 @@
  <string name="settings">设置</string>
  <string name="aboutname">关于</string>
  <string name="export">导出</string>
- <string name="mirror">镜像</string>
  <string name="new_amount">新标签</string>
  <string name="list">列表</string>
  <string name="statistics">统计</string>
- <string name="floatname">悬浮窗</string>
     <string name="date">日期搜索</string>
  <string name="day_back">向前一天</string>
  <string name="day_later">向后一天</string>
@@ -289,7 +240,6 @@
     <string name="enable_bluetooth">启用蓝牙</string>
  <string name="turn_on_location_permission">打开位置权限</string>
  <string name="bluetooth_is_turned_off">蓝牙已关闭</string>
- <string name="allsentnoreceive">当一切都发送给主机时，“接收自”应该关闭。</string>
  <string name="nomirrorport">端口号应与镜像端口不同</string>
  <string name="nohttpport">端口号应与http端口不同</string>
 <string name="ready_in">" 准备好 "</string>
@@ -297,18 +247,10 @@
 <string name="endstime">" 结束时间"</string>
 <string name="triednothing">什么也没试</string>
 <string name="success">成功</string>
-<string name="resendwarning">所有数据将再次发送，这需要时间，并且可能对 Libreview 和 Kerfstok 产生影响</string>
-<string name="parseip">解析IP错误</string>
-<string name="toomanyhosts">超过最大主机数</string>
-<string name="senthosts">Juggluco最多发送到6个主机</string>
-    <string name="hostname">主机名</string>
    <string name="clampnow">固定当前时刻</string>
     <string name="sendfrom">"发送自:"</string>
  <string name="changestartbutton">选择数据发送</string>
- <string name="floatjuggluco">置顶</string>
-<string name="uploader">上传到NS</string>
  <string name="interval">Interval</string>
- <string name="off">关</string>
  <string name="streamingenabled">" 传输已开启"</string>
  <string name="streamingnotenabled">" 传输未开启"</string>
 

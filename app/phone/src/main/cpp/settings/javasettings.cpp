@@ -73,9 +73,6 @@ extern "C" JNIEXPORT jboolean  JNICALL   fromjava(getGoogleScan)(JNIEnv *env, jc
 extern "C" JNIEXPORT jfloat  JNICALL   fromjava(getweight)(JNIEnv *env, jclass cl,jint pos) {
     return settings->getlabelweight(pos)  ;
     }
-extern "C" JNIEXPORT jfloat  JNICALL   fromjava(getprec)(JNIEnv *env, jclass cl,jint pos) {
-    return settings->getlabelprec(pos)  ;
-    }
 
 extern "C" JNIEXPORT jint  JNICALL   fromjava(getunit)(JNIEnv *env, jclass cl) {
     return settings->data()->unit;
@@ -184,9 +181,6 @@ extern "C" JNIEXPORT jboolean  JNICALL   fromjava(staticnum)(JNIEnv *env, jclass
 bool Settings::staticnum() const {
      return data()->nochangenum;
     }
-extern "C" JNIEXPORT void  JNICALL   fromjava(setstaticnum)(JNIEnv *env, jclass cl,jboolean val) {
-    settings->data()->nochangenum=val;
-    }
 
     /*
 extern bool haslib;
@@ -260,15 +254,6 @@ extern "C" JNIEXPORT jboolean  JNICALL   fromjava(setlabel)(JNIEnv *env, jclass 
     return true;
     }
 
-extern "C" JNIEXPORT void  JNICALL   fromjava(setshouldsendlabels)(JNIEnv *env, jclass cl,jboolean val) {
-    settings->data()->sendlabels=val;
-    }
-extern "C" JNIEXPORT void  JNICALL   fromjava(setsendcuts)(JNIEnv *env, jclass cl,jboolean val) {
-    settings-> data()->sendcuts=val;
-    }
-extern "C" JNIEXPORT jboolean  JNICALL   fromjava(sendcuts)(JNIEnv *env, jclass cl) {
-    return settings-> data()->sendcuts;
-    }
 extern "C" JNIEXPORT void  JNICALL   fromjava(setnrlabel)(JNIEnv *env, jclass cl,jint index) {
     if(index>=0) {
         settings->varcount()=index;
@@ -347,9 +332,6 @@ extern "C" JNIEXPORT void  JNICALL   fromjava(setlibversion)(JNIEnv *env, jclass
     settings->data()->libversion[len]='\0';
     }
     */
-extern "C" JNIEXPORT jfloat  JNICALL   fromjava(getPrecision)(JNIEnv *env, jclass cl,jint index) {
-    return settings->data()->vars[index].prec;
-    }
 
 extern "C" JNIEXPORT jobject  JNICALL   fromjava(getLabels)(JNIEnv *env, jclass cl) {
     int len=settings->getlabelcount();
@@ -371,51 +353,7 @@ extern "C" JNIEXPORT jobject  JNICALL   fromjava(getLabels)(JNIEnv *env, jclass 
         env->CallBooleanMethod(arlist,add, env->NewStringUTF(""));
     return arlist;
     }
-extern "C" JNIEXPORT jobject  JNICALL   fromjava(getShortcuts)(JNIEnv *env, jclass cl) {
-    int len=settings->getshortcutcount();
-    LOGGER("getshortcutcount=%d\n",len);
-    jclass carlist=env->FindClass("java/util/ArrayList");
-    jmethodID init=env->GetMethodID(carlist,"<init>","(I)V");
-    jobject arlist=env->NewObject(carlist,init,len);
-//    jmethodID cap=env->GetMethodID(carlist,"ensureCapacity","(I)V"); env->CallVoidMethod(arlist,cap,len);
-    jmethodID add=env->GetMethodID(carlist,"add","(Ljava/lang/Object;)Z");
 
-     for(int i=0;i<len;i++) {
-        jobject arel=env->NewObject(carlist,init,2);
-        env->CallBooleanMethod(arel,add, myNewStringUTF(env,settings->data()->shorts[i].name));
-        env->CallBooleanMethod(arel,add, myNewStringUTF(env,settings->data()->shorts[i].value));
-         env->CallBooleanMethod(arlist,add, arel);
-         env->DeleteLocalRef(arel);
-         }
-    return arlist;
-    }
-extern "C" JNIEXPORT int  JNICALL   fromjava(setShortcut)(JNIEnv *env, jclass cl,jint index,jstring jname,jstring jvalue) {
-    if( index>=settings->data()->shorts.size()) {
-        return -5;
-        }
-    jint len = env->GetStringUTFLength( jname);
-    if(len>11) {
-        return 0;
-        }
-
-    jint jlen = env->GetStringLength( jname);
-    env->GetStringUTFRegion(jname, 0,jlen, settings->data()->shorts[index].name);
-    settings->data()->shorts[index].name[len]='\0';
-
-    len = env->GetStringUTFLength( jvalue);
-    if(len>11) {
-        return 1;
-        }
-    jlen = env->GetStringLength( jvalue);
-    env->GetStringUTFRegion(jvalue, 0,len, settings->data()->shorts[index].value);
-    settings->data()->shorts[index].value[len]='\0';
-    return -1;
-    }
-
-extern "C" JNIEXPORT void  JNICALL   fromjava(setnrshortcuts)(JNIEnv *env, jclass cl,jint nr) {
-    settings->setshortcutcount(nr);
-    settings->updated();
-    }
 
 
 extern "C" JNIEXPORT void  JNICALL   fromjava(setnodebug)(JNIEnv *env, jclass cl,jboolean val) {
@@ -471,12 +409,6 @@ extern "C" JNIEXPORT void  JNICALL   fromjava(setaskedNotify)(JNIEnv *env, jclas
     }
 
     
-extern "C" JNIEXPORT jboolean  JNICALL   fromjava(gethasgarmin)(JNIEnv *env, jclass cl) {
-    return settings->data()->hasgarmin;
-    }
-extern "C" JNIEXPORT void  JNICALL   fromjava(sethasgarmin)(JNIEnv *env, jclass cl,jboolean val) {
-    settings->data()->hasgarmin=val;
-    }
 
 
 extern "C" JNIEXPORT void  JNICALL   fromjava(setusebluetooth)(JNIEnv *env, jclass cl,jboolean val) {
@@ -687,26 +619,6 @@ extern "C" JNIEXPORT void  JNICALL   fromjava(setroundto)(JNIEnv *env, jclass cl
     }
 
 #include "hex.hpp"
-extern "C" JNIEXPORT jboolean  JNICALL   fromjava(setgarminid)(JNIEnv *env, jclass cl,jstring jid) {
-    if(jid==nullptr) {
-        settings->data()->setdefault();
-        return true;
-        }
-      const char *id = env->GetStringUTFChars( jid, NULL);
-        if (id == nullptr) return false;
-        destruct   dest([jid,id,env]() {env->ReleaseStringUTFChars(jid, id);});
-    uint8_t *nid=settings->data()->watchid;
-    for(int i=0;i<16;i++) {
-        char h=id[i*2];
-        if(!isxdigit(h))
-            return false;
-        char l=id[i*2+1];
-        if(!isxdigit(l))
-            return false;
-        nid[i]=hexnum(h,l);
-        }
-    return true;
-    }
 jstring gethexstring(JNIEnv *env,const uint8_t *nid ) {
     char hexstr[33];
     int uit=0;
@@ -717,12 +629,6 @@ jstring gethexstring(JNIEnv *env,const uint8_t *nid ) {
     hexstr[32]='\0';
      return env->NewStringUTF(hexstr);
      }
-extern "C" JNIEXPORT jstring  JNICALL   fromjava(getdefaultid)(JNIEnv *env, jclass cl) {
-    return gethexstring(env,defaultid);
-    }
-extern "C" JNIEXPORT jstring  JNICALL   fromjava(getgarminid)(JNIEnv *env, jclass cl) {
-    return gethexstring(env,settings->data()->watchid);
-    }
 
 
 extern "C" JNIEXPORT jboolean  JNICALL   fromjava(getwaitwithenablestreaming)(JNIEnv *env, jclass cl) {
@@ -739,9 +645,6 @@ extern "C" JNIEXPORT void  JNICALL   fromjava(setnfcsound)(JNIEnv *env, jclass c
     settings->data()->nfcsound=val;
     }
 
-extern "C" JNIEXPORT jboolean  JNICALL   fromjava(getlibrelinkused)(JNIEnv *env, jclass cl) {
-    return settings->data()->librelinkBroadcast.nr;
-    }
     /*
 extern "C" JNIEXPORT void  JNICALL   fromjava(setxinfuus)(JNIEnv *env, jclass cl,jboolean val) {
     settings->data()->xinfuus=val;
@@ -777,12 +680,6 @@ extern "C" JNIEXPORT void  JNICALL   fromjava(maintenance)(JNIEnv *env, jclass c
     
     }
 
-extern "C" JNIEXPORT jboolean  JNICALL   fromjava(getusegarmin)(JNIEnv *env, jclass cl) {
-    return settings->data()->usegarmin;
-    }
-extern "C" JNIEXPORT void  JNICALL   fromjava(setusegarmin)(JNIEnv *env, jclass cl,jboolean val) {
-    settings->data()->usegarmin=val;
-    }
 extern "C" JNIEXPORT jboolean  JNICALL   fromjava(getusexdripwebserver)(JNIEnv *env, jclass cl) {
     return settings->data()->usexdripwebserver;
     }
@@ -1173,9 +1070,6 @@ extern "C" JNIEXPORT void  JNICALL   fromjava(setShownintro)(JNIEnv *env, jclass
     settings->data()->shownintro=val;
     }
 
-extern "C" JNIEXPORT jboolean  JNICALL   fromjava(getkerfstokblack)(JNIEnv *env, jclass cl) {
-    return settings->data()->kerfstokblack;
-    }
 extern "C" JNIEXPORT void  JNICALL   fromjava(setkerfstokblack)(JNIEnv *env, jclass cl,jboolean val) {
     settings->data()->kerfstokblack=val;
     }
@@ -1215,12 +1109,6 @@ extern "C" JNIEXPORT jboolean  JNICALL   fromjava(getGiveAmounts)(JNIEnv *env, j
     return settings->data()->GiveAmounts;
     }
 
-extern "C" JNIEXPORT jboolean  JNICALL   fromjava(getpostTreatments)(JNIEnv *env, jclass cl) {
-    return settings->data()->postTreatments;
-    }
-extern "C" JNIEXPORT void  JNICALL   fromjava(setpostTreatments)(JNIEnv *env, jclass cl,jboolean val) {
-    settings->data()->postTreatments=val;
-    }
 
 extern "C" JNIEXPORT jboolean  JNICALL   fromjava(getSendNumbers)(JNIEnv *env, jclass cl) {
     return settings->data()->sendnumbers;
@@ -1287,114 +1175,36 @@ void setstringarray(JNIEnv *env,jobjectArray jnames,BroadcastListeners<0> *liste
     }
 
 
-extern "C" JNIEXPORT jobjectArray  JNICALL   fromjava(librelinkRecepters)(JNIEnv *env, jclass cl) {
-    return mkjavastringarray(env,&settings->data()->librelinkBroadcast);
-        }
-extern "C" JNIEXPORT void  JNICALL   fromjava(setlibrelinkRecepters)(JNIEnv *env, jclass cl, jobjectArray jnames) {
-    auto *broad=&settings->data()->librelinkBroadcast;
-    setstringarray(env,jnames,reinterpret_cast<BroadcastListeners<0> *>(broad), broad->getmax());
-        }
 
 
-extern "C" JNIEXPORT jobjectArray  JNICALL   fromjava(xdripRecepters)(JNIEnv *env, jclass cl) {
-    return mkjavastringarray(env,&settings->data()->xdripBroadcast);
-        }
-extern "C" JNIEXPORT void  JNICALL   fromjava(setxdripRecepters)(JNIEnv *env, jclass cl, jobjectArray jnames) {
-    auto *broad=&settings->data()->xdripBroadcast;
-    setstringarray(env,jnames,reinterpret_cast<BroadcastListeners<0> *>(broad), broad->getmax());
-        }
 
-extern "C" JNIEXPORT jobjectArray  JNICALL   fromjava(glucodataRecepters)(JNIEnv *env, jclass cl) {
-    return mkjavastringarray(env,&settings->data()->glucodataBroadcast);
-        }
-extern "C" JNIEXPORT void  JNICALL   fromjava(setglucodataRecepters)(JNIEnv *env, jclass cl, jobjectArray jnames) {
-    auto *broad=&settings->data()->glucodataBroadcast;
-    setstringarray(env,jnames,reinterpret_cast<BroadcastListeners<0> *>(broad), broad->getmax());
-        }
 
-extern "C" JNIEXPORT jobjectArray  JNICALL   fromjava(everSenseRecepters)(JNIEnv *env, jclass cl) {
-    return mkjavastringarray(env,&settings->data()->everSenseBroadcast);
-        }
-extern "C" JNIEXPORT void  JNICALL   fromjava(seteverSenseRecepters)(JNIEnv *env, jclass cl, jobjectArray jnames) {
-    auto *broad=&settings->data()->everSenseBroadcast;
-    setstringarray(env,jnames,reinterpret_cast<BroadcastListeners<0> *>(broad), broad->getmax());
-        }
-extern "C" JNIEXPORT jboolean  JNICALL   fromjava(geteverSensebroadcast)(JNIEnv *env, jclass cl) {
-    return settings->data()->everSenseBroadcast.nr;
-    }
 
-extern "C" JNIEXPORT jboolean  JNICALL   fromjava(getxbroadcast)(JNIEnv *env, jclass cl) {
-    return settings->data()->xdripBroadcast.nr;
-    }
 
-extern "C" JNIEXPORT jboolean  JNICALL   fromjava(getJugglucobroadcast)(JNIEnv *env, jclass cl) {
-    return settings->data()->glucodataBroadcast.nr;
-    }
     /*
 extern "C" JNIEXPORT void  JNICALL   fromjava(setJugglucobroadcast)(JNIEnv *env, jclass cl,jboolean val) {
     settings->data()->jugglucobroadcast=val;
     }*/
 
-        extern int updateMirrorSides();
 extern "C" JNIEXPORT void  JNICALL   fromjava(setinitVersion)(JNIEnv *env, jclass cl,jint val) {
-    if(settings->data()->initVersion<39)
-          updateMirrorSides();
-
     settings->data()->initVersion=val;
     }
 extern "C" JNIEXPORT jint  JNICALL   fromjava(getinitVersion)(JNIEnv *env, jclass cl) {
     return settings->data()->initVersion;
     }
 
-extern "C" JNIEXPORT void  JNICALL   fromjava(setfloatglucose)(JNIEnv *env, jclass cl,jboolean val) {
-    settings->data()->floatglucose=val;
-    }
-extern "C" JNIEXPORT jboolean  JNICALL   fromjava(getfloatglucose)(JNIEnv *env, jclass cl) {
-    return settings->data()->floatglucose;
-    }
-
-
-extern "C" JNIEXPORT void  JNICALL   fromjava(setfloatingFontsize)(JNIEnv *env, jclass cl,jint val) {
-    settings->data()->floatingFontsize=val;
-    }
-extern "C" JNIEXPORT jint  JNICALL   fromjava(getfloatingFontsize)(JNIEnv *env, jclass cl) {
-    return settings->data()->floatingFontsize;
-    }
-
-extern "C" JNIEXPORT void  JNICALL   fromjava(setfloatingbackground)(JNIEnv *env, jclass cl,jint val) {
-    settings->data()->floatingbackground=val;
-    }
-extern "C" JNIEXPORT jint  JNICALL   fromjava(getfloatingbackground)(JNIEnv *env, jclass cl) {
-    return settings->data()->floatingbackground;
-    }
 
 
 
-extern "C" JNIEXPORT void  JNICALL   fromjava(setfloatingforeground)(JNIEnv *env, jclass cl,jint val) {
-    settings->data()->floatingforeground=val;
-    }
-extern "C" JNIEXPORT jint  JNICALL   fromjava(getfloatingforeground)(JNIEnv *env, jclass cl) {
-    return (settings->data()->floatingforeground|0xFF000000);
-    }
 
 
 
-extern "C" JNIEXPORT void  JNICALL   fromjava(setfloatingTouchable)(JNIEnv *env, jclass cl,jboolean val) {
-    settings->data()->floatingNotTouchable=!val;
-    }
-extern "C" JNIEXPORT jboolean  JNICALL   fromjava(getfloatingTouchable)(JNIEnv *env, jclass cl) {
-    return !settings->data()->floatingNotTouchable;
-    }
 
-extern "C" JNIEXPORT void  JNICALL   fromjava(setfloatingPos)(JNIEnv *env, jclass cl,jint val) {
-    settings->data()->floatingPos=val;
-    }
+
+
+
 
 extern void    makenightswitch();
-extern "C" JNIEXPORT jint  JNICALL   fromjava(getfloatingPos)(JNIEnv *env, jclass cl) {
-    makenightswitch(); //Something after everything
-    return settings->data()->floatingPos;
-    }
 
 
 
@@ -1467,6 +1277,12 @@ extern "C" JNIEXPORT jint  JNICALL   fromjava(gethttpport)(JNIEnv *env, jclass c
     return settings->data()->httpport;
     }
 
+#ifndef WEAROS
+extern char nighterrorbuf[];
+extern "C" JNIEXPORT jstring JNICALL   fromjava(nightError)(JNIEnv *envin, jclass cl) {
+    return envin->NewStringUTF(nighterrorbuf);
+    }
+#endif
 extern "C" JNIEXPORT void  JNICALL   fromjava(setAndroid13)(JNIEnv *env, jclass cl,jboolean val) {
     settings->data()->android13=val;
     }
@@ -1791,9 +1607,6 @@ extern "C" JNIEXPORT jint  JNICALL   fromjava(getinterval)(JNIEnv *env, jclass c
 extern "C" JNIEXPORT void  JNICALL   fromjava(setnightscoutV3)(JNIEnv *env, jclass cl,jboolean val) {
     settings->data()->nightscoutV3=val;
     } */
-extern "C" JNIEXPORT jboolean  JNICALL   fromjava(getnightscoutV3)(JNIEnv *env, jclass cl) {
-    return settings->data()->nightscoutV3;
-    }
 
 
 extern "C" JNIEXPORT void  JNICALL   fromjava(sethealthConnect)(JNIEnv *env, jclass cl,jboolean val) {
@@ -1877,18 +1690,6 @@ extern "C" JNIEXPORT jfloat  JNICALL   fromjava(getIOBvalue)(JNIEnv *env, jclass
 #endif
 
 
-extern "C" JNIEXPORT void  JNICALL   fromjava(setfloattime)(JNIEnv *env, jclass cl,jboolean val) {
-    settings->data()->floattime=val;
-    }
-extern "C" JNIEXPORT jboolean  JNICALL   fromjava(getfloattime)(JNIEnv *env, jclass cl) {
-    return settings->data()->floattime;
-    }
-extern "C" JNIEXPORT void  JNICALL   fromjava(sethidefloatinJuggluco)(JNIEnv *env, jclass cl,jboolean val) {
-    settings->data()->hidefloatinJuggluco=val;
-    }
-extern "C" JNIEXPORT jboolean  JNICALL   fromjava(gethidefloatinJuggluco)(JNIEnv *env, jclass cl) {
-    return settings->data()->hidefloatinJuggluco;
-    }
 
 extern "C" JNIEXPORT jfloat  JNICALL   fromjava(getthreshold)(JNIEnv *env, jclass cl) {
     return settings->data()->threshold;

@@ -166,7 +166,7 @@ template<recvni_type recvni,getIdent_type getIdent> unique_al<4> receivedatanopa
 virtual ~Connect() = default;
 };
 
-// connections[] is shared between UI, sender/receiver and ICE threads.
+// connections[] is shared between UI, sender/receiver threads.
 // Always acquire a shared_ptr before dereferencing a connection: replacing or
 // removing the slot can then not destroy the object while a caller is using it.
 extern std::shared_ptr<Connect> connections[];

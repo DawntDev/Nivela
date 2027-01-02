@@ -100,7 +100,6 @@ jugglucotext kotext {
         },
     .menustr1={
         "내보내기",
-        "미러",
         kotext.newamount,
         "목록",
 #else

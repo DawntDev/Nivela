@@ -65,7 +65,7 @@ import static android.view.View.INVISIBLE;
 import static android.view.View.VISIBLE;
 import static android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
 import static java.net.HttpURLConnection.HTTP_OK;
-import static tk.glucodata.Backup.getedit;
+import static tk.glucodata.util.getedit;
 import static tk.glucodata.Log.stackline;
 import static tk.glucodata.Natives.getlibreDeviceID;
 import static tk.glucodata.Natives.getlibrebaseurl;

@@ -95,7 +95,6 @@ jugglucotext uktext {
 		},
 	.menustr1={
 		"Експорт",
-		"Клон",
 		uktext.newamount,
 		"Список",
 #else

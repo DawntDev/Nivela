@@ -115,7 +115,6 @@ jugglucotext trtext {
                 },
         .menustr1={
                 "Dışa Aktar",
-                "Klon",
                 trtext.newamount,
                 "Liste", 
 #else

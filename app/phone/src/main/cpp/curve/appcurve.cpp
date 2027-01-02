@@ -414,10 +414,10 @@ int64_t JCurve::doehier(int menu,int item,bool right) {
                 };break;
         case 1: switch(item) {
 //                case 0: notify=!notify;return menu|item*0x10|(notify<<8);
-                case 2: nrmenu=0;
+                case 1: nrmenu=0;
 //                    if(settings->staticnum()) return -1LL;
                     break;
-                case 3:    nrmenu=0; 
+                case 2:    nrmenu=0; 
                    if(!numlist) {
                       numiterinit();
                       numlist=1;
@@ -425,11 +425,10 @@ int64_t JCurve::doehier(int menu,int item,bool right) {
                     break;
 
 #ifdef PERCENTILES
-                case 4:  nrmenu=0; if(!makepercetages())
+                case 3:  nrmenu=0; if(!makepercetages())
                         return -1LL;
                     ;break;
 #endif
-                case 6:break;
                 default:
                     nrmenu=0;
                     break;
@@ -752,7 +751,7 @@ extern bool showsummarygraph;
         if(showsummarygraph) {
             showsummarygraph=false;
             fixatey=settings->data()->fixatey;
-            return 1+4*0x10;
+            return 1+3*0x10;
             }
         }
     else
@@ -2090,7 +2089,7 @@ int menus=0;
 const int *menuopt0[]={&menus,nullptr,nullptr,nullptr,nullptr,nullptr,nullptr};
 
 
-const int *menuopt0b[]={nullptr,nullptr,nullptr,nullptr,nullptr,nullptr};
+const int *menuopt0b[]={nullptr,nullptr,nullptr,nullptr,nullptr};
 const int *menuopt1[]={&showui,&appcurve.showscans,&appcurve.showstream,&appcurve.showhistories,&appcurve.shownumbers,&appcurve.showmeals,&appcurve.invertcolors};
 const int **optionsmenu[]={menuopt0,menuopt0b,menuopt1,nullptr};
 const int *premenuopt1[]={nullptr,&appcurve.showcalibratedscans,&appcurve.showcalibratedstream,&appcurve.showcalibratedhistories,nullptr,nullptr,nullptr};

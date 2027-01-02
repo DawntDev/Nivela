@@ -6,12 +6,8 @@
     <string name="ok">OK</string>
     <string name="cancel">Адмяніць</string>
 
-    <string name="garmin_initialization_error">"Збой ініцыялізацыі Garmin Connect SDK: "</string>
-
     <string name="error_nfc_device_not_supported">Сканаванне немагчымае, на гэтай прыладзе няма NFC</string>
     <string name="error_nfc_disabled">NFC адключаны, вы можаце ўключыць яго ў наладах прылады.</string>
-
-
 
     <string name="numalarm_description">Напамін пра дозу, ежу або фізічныя практыкаванні</string>
     <string name="notification_description">Паведамляе бягучае значэнне глюкозы</string>
@@ -30,29 +26,15 @@
     <string name="mealsname">Ежа</string>
     <string name="closename">Зачыніць</string>
     <string name="exporthelp">Харчаванне, захаванае ў html\nRest у фармаце .tsv (значэнні падзеленыя табуляцыяй)</string>
-    <string name="detect">Выявіць</string>
-    <string name="testip">Тэст IP</string>
-    <string name="testlabel">Тэставы ярлык</string>
-    <string name="passiveonly">Толькі пасіўна</string>
-    <string name="activeonly">Толькі актыўна</string>
-    <string name="both">Абодва</string>
-    <string name="receivefrom">Атрымаць ад</string>
-    <string name="datapresentuntil">"Даныя прысутнічаюць на прыёмніку да: "</string>
     <string name="visible">Бачны</string>
     <string name="password">Пароль</string>
     <string name="delete">Выдаліць</string>
-    <string name="specifyreceiveordata">Укажыце \'Атрымаць ад\' або дадзеныя для адпраўкі на іншую прыладу</string>
-    <string name="specifyip">Вы павінны паказаць IP</string>
     <string name="portrange">Сеткавыя парты (port) павінны быць паміж 1024 і 65535</string>
-    <string name="start">Пачаць</string>
     <string name="now">Зараз</string>
     <string name="dontchangeamounts">Сумы, атрыманыя ад люстэрка</string>
-    <string name="thishost">Гэты хост:</string>
     <string name="dozemode">Рэжым дрымоты?</string>
-    <string name="sync">Сінхранізацыя</string>
     <string name="alarms">Трывогі</string>
     <string name="save">Захаваць</string>
- <string name="addconnectionbutton">Дадаць злучэнне</string>
  <string name="glucosestatusbar">Глюкоза ў радку стану android</string>
  <string name="lowglucosealarm">Трывога нізкай глюкозы:</string>
  <string name="numlabel">"Этыкетка: "</string>
@@ -81,7 +63,6 @@
  <string name="colors">Колеры</string>
  <string name="remindersname">Напаміны</string>
  <string name="display">Дысплей</string>
- <string name="shutcuts">Ярлыкі</string>
  <string name="advanced">Пашыраны</string>
  <string name="newname">Новы</string>
  <string name="deletelast">Выдаліць апошні</string>
@@ -101,9 +82,6 @@
  <string name="glucose_value">Значэнне глюкозы</string>
  <string name="info">Інфармацыя</string>
  <string name="dozeupdate">Абнаўленне ў рэжыме дрымоты</string>
- <string name="sendqueue">Адправіць чаргу</string>
- <string name="reinit">Паўторная ініцыялізацыя</string>
- <string name="watchappinstalled">Прыкладанне усталяванае на гадзінніку</string>
  <string name="error">Памылка</string>
  <string name="additem">Дадаць элемент</string>
  <string name="round">"Акругленне "</string>
@@ -128,21 +106,17 @@
  <string name="unknown">Невядомы</string>
  <string name="showzero">Паказаць нуль</string>
  <string name="compositionof100gram">Склад 100 гр</string>
- <string name="status">Статус</string>
  <string name="config">Канфігурацыя</string>
  <string name="initwatchapp">Запуск праграмы для гадзінніка</string>
  <string name="nowatchesfound">Гадзіннік не знойдзены</string>
- <string name="getkerfstok">Спампаваць праграму для гадзіннікаў Kerfstok</string>
  <string name="mealname">Ежа</string>
  <string name="deletequestion">Выдаліць?</string>
  <string name="soundname">Гук</string>
  <string name="play">Граць</string>
  <string name="defaultname">Па змаўчанні</string>
  <string name="flash">Успышка</string>
- <string name="shortcut">Ярлык</string>
- <string name="value">Значэнне</string>
+
  <string name="nextpage">Наступная старонка</string>
- <string name="ips">IPs:</string>
  <string name="port">Port</string>
  <string name="saved">"Захаваць"</string>
  <string name="savefailed">Не атрымалася захаваць</string>
@@ -158,9 +132,6 @@
  <string name="cantextract">Немагчыма распакаваць %s, паспрабуйце іншы apk</string>
  <string name="connectwithsensor">Каб злучыцца з датчыкам</string>
  <string name="exchangedata">Для абмену дадзенымі</string>
- <string name="nonewvalue">"Няма новага значэння "</string>
- <string name="sendto">Адправіць</string>
- <string name="resenddata">Адправіць даныя паўторна</string>
  <string name="minimum">Мінімум</string>
  <string name="minuteddeactivated">Хвіліны адключаны:</string>
  <string name="duractionsec">Працягласць (сек):</string>
@@ -185,21 +156,7 @@
  <string name="resendmessage">Выкарыстоўвайце \"Адправіць дадзеныя\" толькі пасля пераключэння на іншы ўліковы запіс Libreview або пасля першага выдалення ўжо выкарыстоўванай прылады з Libreview (Настройкі ўліковага запісу->Мае прылады).</string>
  <string name="getaccountidquestion">Атрымайце ідэнтыфікатар уліковага запісу (ID) з Libreview?</string>
  <string name="getaccountidmessage">Ідэнтыфікатар уліковага запісу (ID) неабходны для выкарыстання датчыкаў Libre3, якія актывуюцца з дапамогай праграмы Abbotts Libre3 з гэтым уліковым запісам Libreview.</string>
- <string name="deleteconnection">Выдаліць злучэнне?</string>
- <string name="wifi">Wifi</string>
- <string name="xdripbroadcast">Tрансляцыя ў AAPS</string>
- <string name="floatglucose">Плав. глюкоза</string>
- <string name="floatglucoseshort">@string/floatglucose</string>
 
- <string name="fontsize">Памер шрыфта</string>
- <string name="fonttoolarge">Памер шрыфта занадта вялікі: max=</string>
- <string name="foreground">Пярэдні план</string>
- <string name="background">Фон</string>
-
- <string name="transparent">Празрысты</string>
- <string name="touchable">Дакранальны</string>
-
- <string name="overlaypermission">Даць дазвол:</string>
  <string name="deletereminder">Выдаліць напамін?</string>
  <string name="deletelabel">Выдаліць метку?</string>
 
@@ -217,7 +174,6 @@
  <string name="manual">Ўручную</string>
 <string name="noaccountidspecified">"Ідэнтыфікатар уліковага запісу (ID) не пазначаны "</string>
 <string name="wrongformat">"Няправільны фармат "</string>
-<string name="noapplisteningto">"Праграма не слухае "</string>
 <string name="secret">api_secret</string>
 <string name="withoutsaving">Пакінуць без захавання?</string>
 <string name="active">Актыўны</string>
@@ -240,7 +196,6 @@
  <string name="changeinsulin">"Змяніць тып інсуліну на "</string>
     <string name="type">"Тып: "</string>
     <string name="dosesprior">Толькі дадаваць дозы пасля:</string>
-    <string name="modify">Змяніць</string>
     <string name="notsynced">Не сінхранізавана</string>
  <string name="lossdata">Вызначэнне значэнняў па змаўчанні можа прывесці да страты даных.</string>
  <string name="defaults">Па змаўчанні</string>
@@ -253,7 +208,6 @@
  <string name="test">Тэст</string>
  <string name="streamhistory">Гісторыя патоку</string>
  <string name="libreisviewed">Шпіёнскія віды</string>
- <string name="novalue">Няма каштоўнасці</string>
  <string name="talk">Размаўляць</string>
  <string name="watches">Глядзець</string>
  <string name="menus">Меню</string>
@@ -262,11 +216,9 @@
 <string name="settings">Налады</string>
 <string name="aboutname">Аб Juggluco</string>
 <string name="export">Экспарт</string>
-<string name="mirror">Клон</string>
 <string name="new_amount">Новая сума</string>
 <string name="list">Спіс</string>
 <string name="statistics">Статыстыка</string>
-<string name="floatname">Парыць</string>
 <string name="date">Дата</string>
 <string name="day_back">Дзень назад</string>
 <string name="day_later">Праз дзень</string>
@@ -288,7 +240,6 @@
  <string name="enable_bluetooth">Уключыць Bluetooth</string>
  <string name="turn_on_location_permission">Уключыце дазвол на вызначэнне месцазнаходжання</string>
  <string name="bluetooth_is_turned_off">Bluetooth адключаны</string>
- <string name="allsentnoreceive">Калі ўсё адпраўляецца на хост, \"Атрымаць ад\" павінен быць выключаны.</string>
  <string name="nomirrorport">Нумар порта павінен адрознівацца ад люстранога порта</string>
  <string name="nohttpport">Нумар порта павінен адрознівацца ад порта http</string>
  <string name="ready_in">" гатовы у "</string>
@@ -296,20 +247,12 @@
  <string name="endstime">" заканчваецца ў гэты час"</string>
  <string name="triednothing">Нічога не спрабаваў</string>
  <string name="success">Поспех</string>
- <string name="resendwarning">Усе дадзеныя будуць адпраўлены зноў, што патрабуе часу і можа мець наступствы для Libreview і Kerfstok</string>
- <string name="parseip">Памылка аналізу IP</string>
- <string name="toomanyhosts">Перавышана максімальная колькасць хостаў</string>
- <string name="senthosts">Juggluco адпраўляе максімум 6 хостам</string>
- <string name="hostname">hostname</string>
  <string name="clampnow">Цяпер зацісніце</string>
  <string name="sendfrom">"Даслаць з: "</string>
  <string name="changestartbutton">Пачатак змены</string>
- <string name="floatjuggluco">Вышэй</string>
- <string name="uploader">Загрузнік</string>
  <string name="mmolL">mmol/L</string>
  <string name="mgdL">mg/dL</string>
  <string name="interval">Інтэрвал</string>
- <string name="off">Выкл</string>
  <string name="streamingenabled">" Паток уключаны"</string>
  <string name="streamingnotenabled">" Паток не ўключаны"</string>
  <string name="threshold">Threshold</string>

@@ -97,17 +97,6 @@
         android:text="@string/export" />
 
     <Button
-        android:id="@+id/mirror"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:layout_row="1"
-
-        android:layout_column="2"
-        android:layout_columnWeight="1"
-        android:layout_rowWeight="1"
-        android:text="@string/mirror" />
-
-    <Button
         android:id="@+id/newamount"
         android:layout_width="wrap_content"
         android:layout_height="0dp"

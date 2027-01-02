@@ -38,7 +38,7 @@ import static androidx.core.os.LocaleListCompat.getEmptyLocaleList;
 import static tk.glucodata.Applic.DynamicTheme;
 import static tk.glucodata.Applic.isWearable;
 import static tk.glucodata.Applic.usedlocale;
-import static tk.glucodata.Backup.getnumedit;
+import static tk.glucodata.util.getnumedit;
 import static tk.glucodata.Layout.getMargins;
 import static tk.glucodata.Log.doLog;
 import static tk.glucodata.MainActivity.canRotate;
@@ -110,7 +110,6 @@ import java.util.Arrays;
 import java.util.List;
 
 import tk.glucodata.Applic;
-import tk.glucodata.Backup;
 import tk.glucodata.BooleanSupplier;
 import tk.glucodata.BuildConfig;
 import tk.glucodata.CheckDirectionBox;
@@ -1630,8 +1629,6 @@ static private void exchanges(MainActivity context, View parent) {
    if(BuildConfig.libreVersion!=3 || Build.VERSION.SDK_INT<26) emulator.setVisibility(GONE);
 
    */
-   var mirrorview=getbutton(context,R.string.mirror);
-   mirrorview.setOnClickListener(v ->{ (new Backup()).realmkbackupview(context,false); });
     Layout[] thelayout = {null};
    var ok = getbutton(context, R.string.closename);
     if(!useclose)
@@ -1645,7 +1642,7 @@ static private void exchanges(MainActivity context, View parent) {
         lay = new Layout(context, (l, w, h) -> {
             int[] ret = {w, h};
             return ret;
-        },new View[]{mirrorview}, /*new View[]{emulator},*/ new View[]{ok});
+        },/*new View[]{emulator},*/ new View[]{ok});
 
    final var density=tk.glucodata.GlucoseCurve.metrics.density;
         lay.setPadding((int)(density*8.0),(int)(density*25.0),(int)(density*8.0),(int)(density*2.0));
@@ -1702,11 +1699,11 @@ static private void exchanges(MainActivity context, View parent) {
         lay = new Layout(context, (l, w, h) -> {
             int[] ret = {w, h};
             return ret;
-        }, Build.VERSION.SDK_INT >= 28 ?new View[]{healthconnect,activities,clarity,libreview}:new View[]{clarity,libreview}, new View[]{webserver,exportview,mirrorview} ,                /*new View[]{emulator},*/new View[]{help,meters, ok})
+        }, Build.VERSION.SDK_INT >= 28 ?new View[]{healthconnect,activities,clarity,libreview}:new View[]{clarity,libreview}, new View[]{webserver,exportview} ,                /*new View[]{emulator},*/new View[]{help,meters, ok})
             .portraitLayout(
                 new View[]{webserver},new View[]{clarity,libreview},
                 (Build.VERSION.SDK_INT >= 28)?new View[]{healthconnect,activities}:null,
-                new View[]{exportview,mirrorview},/*new View[]{emulator},*/new View[]{help,meters},new View[]{ok});
+                new View[]{exportview},/*new View[]{emulator},*/new View[]{help,meters},new View[]{ok});
 
     final   int pad=(int)(tk.glucodata.GlucoseCurve.metrics.density*10.0);
     final   int bottompad=(int)(tk.glucodata.GlucoseCurve.metrics.density*5.0);

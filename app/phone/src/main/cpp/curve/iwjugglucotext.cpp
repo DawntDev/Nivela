@@ -113,7 +113,6 @@ jugglucotext iwtext {
 },
 .menustr1={
 "יְצוּא",
-"מַרְאָה",
 iwtext.newamount,
 "רשימה",
 "סטָטִיסטִיקָה",

@@ -7,13 +7,9 @@
     <string name="ok">OK</string>
     <string name="cancel">Annuleren</string>
 
-    <string name="garmin_initialization_error">"Init Garmin connect SDK mislukt: "</string>
-
     <string name="error_nfc_device_not_supported">Scanning onmogelijk, geen NFC</string>
 
     <string name="error_nfc_disabled">NFC staat uit, je kunt het aanzetten in Androids Instellingen.</string>
-
-
 
     <string name="numalarm_description">Herinnering</string>
     <string name="notification_description">Meldt huidige glucose waarde.</string>
@@ -32,29 +28,15 @@
     <string name="mealsname">Maaltijden</string>
     <string name="closename">Sluiten</string>
     <string name="exporthelp">Slaat op tot de laatste waarde die op het scherm wordt weergegeven. Het begin is het aantal opgegeven dagen terug in de tijd.</string>
-    <string name="detect">Detecteer</string>
-    <string name="testip">Test IP</string>
-    <string name="testlabel">Test Label</string>
-    <string name="passiveonly">Passive only</string>
-    <string name="activeonly">Active only</string>
-    <string name="both">Beide</string>
-    <string name="receivefrom">Ontvang van</string>
-    <string name="datapresentuntil">"Data aanwezig op ontvanger tot: "</string>
     <string name="visible">Tonen</string>
     <string name="password">Wachtwoord</string>
     <string name="delete">Verwijderen</string>
-    <string name="specifyreceiveordata">Geeft \'Ontvang van\' aan of de data die naar ander apparaat gezonden moet worden.</string>
-    <string name="specifyip">Je moet een IP aangeven</string>
     <string name="portrange">Poort moet een nummer zijn tussen 1024 en 65535</string>
-    <string name="start">Begin</string>
     <string name="now">Nu</string>
     <string name="dontchangeamounts">Kloon stuurt hoeveelheden</string>
-    <string name="thishost">Deze:</string>
     <string name="dozemode">Doze mode?</string>
-    <string name="sync">Sync</string>
     <string name="alarms">Alarmen</string>
     <string name="save">Opslaan</string>
- <string name="addconnectionbutton">Verbinding toevoegen</string>
  <string name="glucosestatusbar">Glucosemelding</string>
  <string name="lowglucosealarm">Laag glucose alarm</string>
  <string name="numlabel">"Label: "</string>
@@ -83,7 +65,6 @@
  <string name="colors">Kleuren</string>
  <string name="remindersname">Herinneren</string>
  <string name="display">Weergave</string>
- <string name="shutcuts">Shortcuts</string>
  <string name="advanced">Gevorderd</string>
  <string name="newname">Nieuw</string>
  <string name="deletelast">Verwijder laatste</string>
@@ -103,9 +84,6 @@
  <string name="glucose_value">Glucose waarde</string>
  <string name="info">Info</string>
  <string name="dozeupdate">Update in doze mode</string>
- <string name="sendqueue">Zend queue</string>
- <string name="reinit">Reinit</string>
- <string name="watchappinstalled">Horloge app geïnstalleerd op horloge</string>
  <string name="error">Fout</string>
  <string name="additem">Component toevoegen</string>
  <string name="round">"Afronden "</string>
@@ -130,21 +108,17 @@
  <string name="unknown">Onbekend</string>
  <string name="showzero">Toon nul</string>
  <string name="compositionof100gram">Samenstelling van 100 gram</string>
- <string name="status">Status</string>
  <string name="config">Config</string>
  <string name="initwatchapp">Init horloge app</string>
  <string name="nowatchesfound">Geen horloges gevonden</string>
- <string name="getkerfstok">Krijg horloge app Kerfstok</string>
  <string name="mealname">Maaltijd</string>
  <string name="deletequestion">Verwijderen?</string>
  <string name="soundname">Geluid</string>
  <string name="play">Play</string>
  <string name="defaultname">Standaard</string>
  <string name="flash">Flits</string>
- <string name="shortcut">Shortcut</string>
- <string name="value">Waarde</string>
+
  <string name="nextpage">Volgende pagina</string>
- <string name="ips">IPs:</string>
  <string name="port">Poort</string>
  <string name="saved">"opgeslagen"</string>
  <string name="savefailed">Opslaan mislukt</string>
@@ -160,9 +134,6 @@
  <string name="cantextract">Kan %s niet uit apk halen, probeer een andere apk</string>
 <string name="connectwithsensor">Actief v. sensorverbinding</string>
 <string name="exchangedata">Actief voor dataconnectie</string>
- <string name="nonewvalue">"Geen nieuwe waarde since "</string>
- <string name="sendto">Zend naar</string>
- <string name="resenddata">Herzend data</string>
  <string name="minimum">Minimum</string>
  <string name="minuteddeactivated">Minuten non-actief:</string>
  <string name="duractionsec">Duur (sec):</string>
@@ -184,21 +155,11 @@
  <string name="resendmessage">Zorg ervoor dat je geen overlappende gegevens naar Libreview zend.</string>
  <string name="getaccountidquestion">Haal Account ID van Libreview?</string>
  <string name="getaccountidmessage">De Account ID is noodzakelijk om Libre3 sensoren te gebruiken die geactiveerd zijn door Abbott\'s Libre3 app met dit Libreview account.</string>
- <string name="deleteconnection">Verwijder verbinding?</string>
- <string name="xdripbroadcast">xDrip broadcast</string>
- <string name="floatglucose">Zwevende glucose</string>
-<string name="fontsize">Lettergrootte</string>
-  <string name="fonttoolarge">Lettergrootte te groot: max=</string>
-  <string name="foreground">Voorgrond</string>
-  <string name="background">Achtergrond</string>
-  <string name="transparent">Doorzichtig</string>
-  <string name="touchable">Tastbaar</string>
-  <string name="overlaypermission">Toestemming geven:</string>
+ 
   <string name="deletereminder">Herinnering verwijderen?</string>
   <string name="deletelabel">Label verwijderen?</string>
   <string name="finish">Beëindig</string>
   <string name="finishsensormessage">Deze sensor niet meer gebruiken voor streaming?</string> 
-
 
  <string name="email">E-mail:</string>
  <string name="getaccountid">Account-ID ophalen</string>
@@ -211,7 +172,6 @@
  <string name="manual">Handmatig</string>
  <string name="noaccountidspecified">Geen account-ID opgegeven </string>
  <string name="wrongformat">Verkeerde opmaak </string>
-<string name="noapplisteningto">"Geen app luistert naar "</string>
 <string name="secret">api_secret</string>
 <string name="withoutsaving">Weg gaan zonder op te slaan?</string>
 <string name="active">Actief</string>
@@ -234,7 +194,6 @@
   <string name="changeinsulin">"Verander insulinetype naar "</string>
      <string name="type">"Type: "</string>
     <string name="dosesprior">Voeg enkel doses toe van na:</string>
-    <string name="modify">Wijzig</string>
 <string name="notsynced">Niet gesynchroniseerd</string>
   <string name="lossdata">Instellen op standaardwaarden kan leiden tot gegevensverlies.</string>
   <string name="defaults">Standaardwaarden</string>
@@ -244,7 +203,6 @@
   <string name="talker">Spreker</string>
   <string name="secondsbetween">Seconden er tussen</string>
   <string name="test">Test</string>
- <string name="novalue">Geen waarde</string>
 
  <string name="menus">Menu\'s</string>
 
@@ -254,12 +212,10 @@
 <string name="settings">Instellingen</string>
 <string name="aboutname">About</string>
 <string name="export">Export</string>
-<string name="mirror">Kloon</string>
 <string name="new_amount">Hoeveelheid</string>
 <string name="list">Lijst</string>
 <string name="statistics">Statistiek</string>
 <string name="talk">Praat</string>
-<string name="floatname">Zweef        </string>
 <string name="date">Datum</string>
 <string name="day_back">Dag terug</string>
 <string name="day_later">Dag later</string>
@@ -284,27 +240,19 @@
      <string name="enable_bluetooth">Zet Bluetooth aan</string>
   <string name="turn_on_location_permission">Schakel locatietoestemming in</string>
   <string name="bluetooth_is_turned_off">Bluetooth is uitgeschakeld</string>
-  <string name="allsentnoreceive">Als alles naar een host wordt verzonden, moet \"Ontvang van\" uitgeschakeld zijn.</string>
   <string name="nomirrorport">Het poortnummer moet verschillen van de kloonpoort</string>
   <string name="nohttpport">Het poortnummer moet verschillen van de http-poort</string>
 <string name="ready_in">" klaar in "</string>
 <string name="ready_for_use">Sensor klaar voor gebruik</string>
 <string name="endstime">" eindigt op dit moment"</string>
 <string name="triednothing">Niets geprobeerd</string>
-<string name="resendwarning">Alle gegevens worden opnieuw verzonden, wat tijd kost en gevolgen kan hebben voor Libreview en Kerfstok</string>
-<string name="parseip">Fout bij interpreteren van IP</string>
-<string name="toomanyhosts">Maximumaantal hosts overschreden</string>
-<string name="senthosts">Juggluco zendt naar maximaal 6 hosts</string>
    <string name="clampnow">Vast nu</string>
     <string name="sendfrom">Zend vanaf:</string>
  <string name="changestartbutton">Begin wijzigen</string>
- <string name="floatjuggluco">Boven</string>
  <string name="threshold">Drempel</string>
- <string name="untouchablequestion">Zwevende glucose ontastbaar maken?</string>
 
 <string name="hour12">12u</string>
 <string name="complications">Complicaties</string>
-   <string name="notalldata">LETOP: “Ontvang van” niet aangevinkt, zonder alle data te zenden.</string>
 <string name="libresetalllabels">Je kunt ‘Zend hoeveelheden’ pas aanvinken nadat je voor elk label hebt aangegeven wat ermee moet gebeuren.</string>
    <string name="photo">Foto</string>
 <string name="photomessage">Scan data matrix van een Dexcom G7/ONE+ of Sibionics GS1 sensor of de kloon QR code</string>
@@ -315,13 +263,8 @@
    <string name="filesize">Bestandsgrootte</string> 
    <string name="logging">Loggen</string> 
     <string name="not">Niet</string>
-    <string name="datapresent">"Gegevens aanwezig: "</string>
-<string name="overwrite">Overschrijven?</string>
 
     <string name="usedweight">LETOP: gewicht (%.1f) groter dan 0</string>
-
-
-
 
  <string name="verylowglucosealarm">Zeer lage glucose alarm</string>
  <string name="veryhighglucosealarm">Zeer hoge glucose alarm</string>
@@ -334,8 +277,6 @@
  <string name="valuenotification">Waarde aanwezig</string>
 <string name="scantranstitle">TRANSMITTER datamatrix scannen</string>
 <string name="scantransmessage">Sibionics 2 sensor datamatrix succesvol gescand. \nScan nu de transmitter datamatrix."</string>
- <string name="mirrorscansucces">Verbinding toevoegt aan linker midden menu → Kloon</string>
- <string name="nolibrelink">Gebruik in plaats hiervan EverSense Broadcast. Zie help.</string>
  <string name="calibration">Kalibratie</string>
 <string name="exclude">Sluit uit</string>
 <string name="calibratepast">Toepassen op verleden</string>
@@ -363,7 +304,6 @@
 <string name="directsensor">Directe sensor-</string>
 <string name="enternums">Voer hoeveelheden in op</string>
  <string name="connectionl">verbinding</string>
- <string name="ICElabeltooshort">FOUT: ICE label moet minimaal 16 bytes groot zijn</string>
 
 <string name="divorcename">Ontkoppelen</string>
 
@@ -376,7 +316,6 @@
 <string name="warmup">Opwarmen {0}</string>
 
 <string name="releasingsensor">Sensor vrijgeven</string>
-
 
 <string name="timedout">Time-out</string>
 <string name="unpairing">"Ontkoppelen "</string>
@@ -449,106 +388,8 @@
 
 <string name="rotateText">Tekst draaien</string>
 
-   <string name="homenet">Lokaal</string>
-    <string name="mirror_transport">Verbindingsmethode:</string>
-    <string name="transport_automatic">Automatisch</string>
-    <string name="transport_tcp">TCP/IP</string>
-    <string name="transport_bluetooth">Directe Bluetooth</string>
-    <string name="transport_messages">Messages</string>
-    <string name="transport_needs_label">Label noodzakelijk bij directe Bluetooth en messages</string>
-<string name="transport_needs_password">Watchwoord noodzakelijk bij directe Bluetooth</string>
-
-<string name="use_for_numbers">Nummers</string>
-<string name="garmin_watch_app_id">Garmin Watch app ID:</string>
-<string name="garmin_id_length">De ID moet 32 tekens lang zijn (nu %1$d)</string>
-<string name="garmin_id_change_failed">Het wijzigen van de ID is mislukt</string>
-<string name="garmin_select_device">Selecteer eerst een Garmin-apparaat</string>
-<string name="garmin_change_numbers_title">Nummers-apparaat wijzigen?</string>
-<string name="garmin_change_numbers_message">Het Nummers-apparaat wijzigen van %1$s naar %2$s?\n\nDit kan een grote synchronisatie van opgeslagen nummers veroorzaken. Nummerwijzigingen op het vorige apparaat worden niet langer geïmporteerd.</string>
-<string name="garmin_change">Wijziging</string>
-<string name="garmin_no_device">Geen Garmin-apparaat</string>
-<string name="garmin_none">Geen</string>
-<string name="garmin_connection_status">%1$s</string>
-<string name="garmin_kerfstok_status">Kerfstok: %1$s</string>
-<string name="garmin_last_confirmed_reply">Laatst bevestigde antwoord: %1$s</string>
-<string name="garmin_glucose_confirmed">Glucose bevestigd: %1$s</string>
-<string name="garmin_glucose_sample">Glucosemonster: %1$s</string>
-<string name="garmin_glucose_ack">Glucose ACK: %1$s</string>
-<string name="garmin_ack_timestamped">Tijdstempel</string>
-<string name="garmin_ack_legacy">Oude versie</string>
-<string name="garmin_last_sent">Laatst verzonden: %1$s</string>
-<string name="garmin_last_received">Laatst ontvangen: %1$s</string>
-<string name="garmin_transport_result">Transportresultaat: %1$s</string>
-<string name="garmin_last_error">Laatste fout: %1$s</string>
-<string name="garmin_status_unknown">Onbekende communicatiestatus</string>
-<string name="garmin_status_closed">Kerfstok gesloten</string>
-<string name="garmin_status_recovering">Communicatie herstellen</string>
-<string name="garmin_status_error">Communicatiefout</string>
-<string name="garmin_status_connecting">Verbinden</string>
-<string name="garmin_status_waiting_start">Wachten op Kerfstok START</string>
-<string name="garmin_status_not_ready">Verbonden; Kerfstok nog niet gereed</string>
-<string name="garmin_status_waiting_glucose">Wachten op glucosebevestiging</string>
-<string name="garmin_status_waiting_history">Wachten op bevestiging van de geschiedenis</string>
-<string name="garmin_status_confirmed">Tweewegcommunicatie bevestigd</string>
-<string name="garmin_status_receiving">Ontvangst; antwoorden nog niet bevestigd</string>
-<string name="garmin_status_sending">Verzenden; antwoorden nog niet bevestigd</string>
-<string name="garmin_status_unconfirmed">Verbonden; Communicatie nog niet bevestigd</string>
-<string name="garmin_transfer_failed">Overdracht mislukt</string>
-<string name="garmin_invalid_device">Ongeldig apparaat</string>
-<string name="garmin_invalid_format">Ongeldig berichtformaat</string>
-<string name="garmin_message_too_large">Bericht te groot</string>
-<string name="garmin_unsupported_type">Niet-ondersteund berichttype</string>
-<string name="garmin_unknown_failure">Onbekende fout</string>
-<string name="garmin_no_start_ack">Geen Kerfstok START-bevestiging</string>
-<string name="garmin_no_glucose_ack">Geen glucosebevestiging</string>
-
-<string name="garmin_libre3_no_active_sensor">Geen actieve Libre 3-sensor</string>
-<string name="garmin_libre3_multiple_sensors">Er is meer dan één Libre 3-sensor actief</string>
-<string name="garmin_libre3_not_authorized">Libre 3 is nog niet volledig geautoriseerd</string>
-<string name="garmin_libre3_find_failed">Kan de actieve Libre 3-sensor niet vinden</string>
-
-<string name="garmin_libre3_backfill_send_failed">Kan Libre 3-backfillgegevens niet naar Garmin verzenden</string>
-
 <string name="delay_can_t_be_negative">"Uitstel kan niet negatief zijn: "</string>
 <string name="too_large_maximum_4095">" te groot, maximum=4095, "</string>
-<string name="garmin_alarm_alert">Alert</string>
-<string name="garmin_alarm_sound_update">Update Kerfstok op dit horloge om alarmgeluiden te gebruiken. Trilinstellingen kunnen nog steeds worden opgeslagen.</string>
-<string name="garmin_alarm_sound_unavailable">Dit horloge ondersteunt geen alarmgeluiden.</string>
-<string name="garmin_alarm_sound_supported">Geluid kan onafhankelijk van trilling worden ingeschakeld.</string>
-<string name="garmin_alarm_sound_unknown">Open Libre3 Kerfstok op het verbonden horloge om de geluidsondersteuning te controleren.  Geluidsinstellingen kunnen nu worden opgeslagen.</string>
-<string name="garmin_alarm_tone">Toon</string>
-<string name="garmin_alarm_outputs_update">Update Kerfstok op dit horloge voor onafhankelijke trillingsinstellingen en alarmen bij elke nieuwe glucosewaarde wanneer het aantal gedeactiveerde minuten op 0 staat.</string>
-<string name="garmin_alarm_vibration_unavailable">Dit horloge ondersteunt geen trillingen.</string>
-<string name="garmin_alarm_vibration_supported">Trillingen kunnen onafhankelijk van geluid worden ingeschakeld.</string>
-<string name="garmin_alarm_vibration_unknown">Open Libre3 Kerfstok op het verbonden horloge om te controleren of trillingen worden ondersteund. Instellingen kunnen nu worden opgeslagen.</string>
-
-<string-array name="garmin_alarm_tones">
-<item>Toets</item>
-<item>Start</item>
-<item>Stop</item>
-<item>Bericht</item>
-<item>Waarschuwing: hoog</item>
-<item>Waarschuwing: laag</item>
-<item>Luide piep</item>
-<item>Intervalwaarschuwing</item>
-<item>Alarm</item>
-<item>Reset</item>
-<item>Ronde</item>
-<item>Kanarie</item>
-<item>Tijdwaarschuwing</item>
-<item>Afstandswaarschuwing</item>
-<item>Mislukt</item>
-<item>Gelukt</item>
-<item>Voeding</item>
-<item>Batterij bijna leeg</item>
-<item>Fout</item>
-</string-array>
-<string name="garmin_alarm_saved">Opgeslagen op horloge</string>
-<string name="garmin_alarm_waiting">Opgeslagen op telefoon; wacht op horloge</string>
-<string name="garmin_alarm_open">Open de bijgewerkte Libre3 Kerfstok-app om deze instellingen toe te passen.</string>
-<string name="garmin_alarm_save_failed">Kon alarminstellingen niet opslaan. Probeer het opnieuw.</string>
-<string name="garmin_alarm_invalid">Controleer de waarden: de lage waarde moet lager zijn dan de hoge waarde; vertraging bij ontbrekende waarde 1–4095 minuten, herhaling 0–4095 minuten, duur 0–65535 seconden.</string>
-<string name="garmin_alarm_newer">Het horloge bevat nieuwere alarminstellingen. Als je deze hier opslaat, worden ze overschreven.</string>
 
 <string name="clarity_login_instructions">Meld je aan op de pagina van Dexcom met het e-mailadres of de gebruikersnaam en het wachtwoord van je account.</string>
 <string name="clarity_login_country">Landcode van 2 letters</string>

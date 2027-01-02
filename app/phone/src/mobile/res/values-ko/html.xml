@@ -74,40 +74,6 @@ To modify, change the html files in https://github.com/j-kaltes/Jugglucohelp -->
 </p>
 ]]>
 </string>
-<string name="NightPost" >
-<![CDATA[
-<p><a href="https://www.juggluco.nl/Jugglucohelp/ko/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/ar/NightPost.html">ar</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/az/NightPost.html">az</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/be/NightPost.html">be</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/NightPost.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/es/NightPost.html">es</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fa/NightPost.html">fa</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fr/NightPost.html">fr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/hi/NightPost.html">hi</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/it/NightPost.html">it</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ja/NightPost.html">ja</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ko/NightPost.html">ko</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/NightPost.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pl/NightPost.html">pl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ru/NightPost.html">ru</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/sv/NightPost.html">sv</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/tr/NightPost.html">tr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uk/NightPost.html">uk</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uz/NightPost.html">uz</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/zh/NightPost.html">zh</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/NightPost.html?lang=en">en</a>&emsp;&emsp;</p><h1>Nightscout 서버로 업로드</h1>
-<p>대부분의 경우 Juggluco의 <a href="https://www.juggluco.nl/Jugglucohelp/Nightscouthelp.html">웹 서버</a> 또는 <a href="https://www.juggluco.nl/Juggluco/cmdline">juggluco-server</a>도 사용할 수 있습니다. Nightscout 웹 페이지만 표시하는 일부 앱에만 <a href="https://github.com/nightscout/cgm-remote-monitor">cgm-remote-monitor</a>가 필요합니다. Juggluco 7.4.1부터는 Juggluco의 웹 서버를 AAPS 및 AAPSClient와 함께 사용할 수도 있습니다.</p>
-<p>모든 스트림 값은 도착하는 즉시 Nightscout 서버로 업로드됩니다. 여러 센서를 사용하면 각 센서의 모든 값이 업로드됩니다. 일부 Garmin 워치 앱/워치 페이스/위젯은 값의 간격이 5분이라고 가정합니다. 1분 간격의 혈당 값을 받으면 곡선의 마지막 5분의 1만 표시합니다. 따라서 Juggluco에 내장된 웹 서버는 "interval=secs"가 더 작은 값으로 설정되지 않은 한 값을 5분 간격으로 제공합니다.</p>
-<p><b>URL</b>: URL은 https://호스트이름:포트 형식이어야 합니다. 예: https://myname.herokuapp.com:6789</p>
-<p><b>활성</b>: 업로더를 켭니다.</p>
-<p><b>V3 테스트</b>: Juggluco가 api/v3를 사용하여 Nightscout에 업로드하게 합니다. 이전에 V1 업로드를 받은 Nightscout 서버에는 사용하지 말고, 이전에 V3 업로드를 받은 Nightscout 서버에는 V1 업로드를 보내지 마십시오. api_secret 대신 다음을 지정해야 합니다: <i>액세스 토큰</i> 치료와 entries를 업로드할 권한이 있어야 합니다. Nightscout 웹 인터페이스의 Admin Tools에서 만들 수 있습니다. ("<i>테스트</i>"라고 부르는 이유는 다른 V3 업로더가 없기 때문입니다. 일반적으로 V1을 사용합니다.)</p>
-<p><b>입력값 제공</b>: 입력값도 treatments로 Nightscout에 보냅니다. 확인란을 누르면 각 레이블이 Nightscout에서 무엇을 의미하는지 지정하는 대화상자가 열립니다. 이 설정은 Juggluco의 웹 서버(<a href="https://www.juggluco.nl/Jugglucohelp/Nightscouthelp.html">왼쪽 메뉴→설정→데이터 교환→웹 서버</a>)와 공유됩니다. 모든 레이블에 대한 처리가 지정된 경우에만 "<i>입력값 제공</i>"을 선택할 수 있습니다. 나중에 새 레이블을 추가하면 그 레이블을 어떻게 처리할지 직접 지정해야 한다는 점을 기억해야 합니다. <span lang="en-US">다음의 버그 때문에 <a href="https://github.com/nightscout/cgm-remote-monitor">Nightscout</a>과거 시간대에 삽입하거나 삭제한 항목은 새로운 시간의 항목이 추가된 뒤에야 표시됩니다. 따라서 Nightscout로 보내는 빈도를 낮추는 편이 좋습니다. 현재는 사용자가 화면을 끄거나 다른 앱으로 이동하여 Juggluco를 벗어날 때마다 전송합니다.</span></p>
-<p><b>데이터 다시 보내기</b>: 모든 데이터를 Nightscout 서버로 다시 업로드합니다.</p>
-<p><b>지금 보내기</b>: 일반적으로 데이터는 센서 또는 미러 연결에서 도착하는 즉시 전송됩니다. 이전 전송 시도가 어떤 이유로 실패했을 때 이 버튼을 누르십시오.</p>
-<p>WearOS용 Juggluco 4.15.0 이상도 혈당 값을 Nightscout에 업로드할 수 있습니다. 거의 모든 경우 휴대폰이나 태블릿의 Juggluco 또는 컴퓨터의 Juggluco server를 통해 보내는 편이 낫습니다. 특히 Nightscout 서버에 연결할 수 없을 때 배터리가 많이 소모되므로 신뢰할 수 있는 연결이 없으면
-<i>활성</i> 을 끄는 것이 좋습니다.</p>
-<h2>오류</h2>
-<p style="line-height: 100%; margin-bottom: 0cm">두 가지 오류 메시지가 자주 혼동을 일으킵니다.</p>
-<p style="line-height: 100%; margin-bottom: 0cm">오류 메시지가 "<b>upload failure:</b>"이고 콜론 뒤에 아무것도 없으면 가능한 원인은 다음과 같습니다:</p>
-<ul>
-<li><p style="line-height: 100%; margin-bottom: 0cm">네트워크 연결이 꺼져 있습니다;</p></li>
-<li><p style="line-height: 100%; margin-bottom: 0cm">호스트 이름의 철자가 틀렸습니다.</p></li>
-</ul>
-<p style="line-height: 100%; margin-bottom: 0cm"><b>upload failure: java.io.FileNotFoundException</b>: NIGHTSCOUTURL/api/v1/entries</p>
-<p style="line-height: 100%; margin-bottom: 0cm">여기서 NIGHTSCOUTURL은 "Nightscout URL" 뒤에 입력한 서버 URL을 뜻합니다.</p>
-<p style="line-height: 100%; margin-bottom: 0cm">다음 중 하나가 원인입니다:</p>
-<ul>
-<li><p style="line-height: 100%; margin-bottom: 0cm">URL이 잘못된 사이트를 가리킵니다. 예를 들어 호스트 이름 뒤의 포트가 빠져 Juggluco가 일반 웹 서버에 연결하는 경우입니다;</p></li>
-<li><p style="line-height: 100%; margin-bottom: 0cm">api_secret이 잘못되었습니다;</p></li>
-<li><p style="line-height: 100%; margin-bottom: 0cm"><span lang="en-US">NIGHTSCOUTURL에 없어야 할 경로가 들어 있습니다. 예를 들어 Nightscout URL이 <a href="https://ahost.org:8887/">https://ahost.org:8887</a>
-	인데</span> <span lang="en-US"><a href="https://ahost.org:8887/extra">https://ahost.org:8887/extra</a>를 입력한 경우입니다.</span></p></li>
-</ul>
-<p><br/>
-<br/>
-</p>
-]]>
-</string>
 <string name="Nightscouthelp" >
 <![CDATA[
 <p><a href="https://www.juggluco.nl/Jugglucohelp/ko/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/ar/Nightscouthelp.html">ar</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/az/Nightscouthelp.html">az</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/be/Nightscouthelp.html">be</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/Nightscouthelp.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/es/Nightscouthelp.html">es</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fa/Nightscouthelp.html">fa</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fr/Nightscouthelp.html">fr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/hi/Nightscouthelp.html">hi</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/it/Nightscouthelp.html">it</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ja/Nightscouthelp.html">ja</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ko/Nightscouthelp.html">ko</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/Nightscouthelp.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pl/Nightscouthelp.html">pl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ru/Nightscouthelp.html">ru</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/sv/Nightscouthelp.html">sv</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/tr/Nightscouthelp.html">tr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uk/Nightscouthelp.html">uk</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uz/Nightscouthelp.html">uz</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/zh/Nightscouthelp.html">zh</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/Nightscouthelp.html?lang=en">en</a>&emsp;&emsp;</p><h1 class="western">웹 서버</h1>
@@ -188,19 +154,6 @@ To modify, change the html files in https://github.com/j-kaltes/Jugglucohelp -->
 </p>
 ]]>
 </string>
-<string name="QRmirror" >
-<![CDATA[
-<p><a href="https://www.juggluco.nl/Jugglucohelp/ko/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/ar/QRmirror.html">ar</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/az/QRmirror.html">az</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/QRmirror.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/es/QRmirror.html">es</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fa/QRmirror.html">fa</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/hi/QRmirror.html">hi</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/it/QRmirror.html">it</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ja/QRmirror.html">ja</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ko/QRmirror.html">ko</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/QRmirror.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pl/QRmirror.html">pl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ru/QRmirror.html">ru</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/tr/QRmirror.html">tr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uk/QRmirror.html">uk</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uz/QRmirror.html">uz</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/QRmirror.html?lang=en">en</a>&emsp;&emsp;</p><h1>QR 미러</h1>
-<p style="line-height: 100%; margin-bottom: 0cm">다른 휴대전화에서 왼쪽 메뉴→사진으로 QR 코드를 스캔하여 미러 연결의 반대쪽을 구성할 수 있습니다.</p>
-<p style="line-height: 100%; margin-bottom: 0cm">왼쪽 가운데 메뉴→미러→자동 QR을 사용하면 연결의 양쪽이 자동으로 생성됩니다. 이 휴대전화의 모든 데이터를 다른 휴대전화로 보내는 데 사용할 수 있습니다.</p>
-<p style="line-height: 100%; margin-bottom: 0cm">이 방법을 사용하다 보면 실수로 연결이 많이 만들어질 수 있습니다. 연결을 눌러 <i>수정</i> 을 누른 다음 <i>삭제</i>를 눌러 삭제할 수 있습니다.</p>
-<p style="line-height: 100%; margin-bottom: 0cm">왼쪽 가운데 메뉴→미러→연결 추가→QR을 사용하면 한 휴대전화에서 연결 한쪽을 수동으로 구성하고, 다른 쪽 휴대전화에서는 QR 코드를 스캔해 반대쪽을 구성할 수 있습니다.</p>
-<p style="line-height: 100%; margin-bottom: 0cm"><br/>
-</p>
-<p style="line-height: 100%; margin-bottom: 0cm"><br/>
-</p>
-]]>
-</string>
 <string name="SibionicsServer" >
 <![CDATA[
 <p><a href="https://www.juggluco.nl/Jugglucohelp/ko/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/az/SibionicsServer.html">az</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/SibionicsServer.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fa/SibionicsServer.html">fa</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/it/SibionicsServer.html">it</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ko/SibionicsServer.html">ko</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/SibionicsServer.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ru/SibionicsServer.html">ru</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uk/SibionicsServer.html">uk</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/SibionicsServer.html?lang=en">en</a>&emsp;&emsp;</p><h1 class="western">
@@ -246,42 +199,6 @@ To modify, change the html files in https://github.com/j-kaltes/Jugglucohelp -->
 <p><br/></p>
 <p><br/></p>
 </p>]]>
-</string>
-<string name="addconnection" >
-<![CDATA[
-<p><a href="https://www.juggluco.nl/Jugglucohelp/ko/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/ar/addconnection.html">ar</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/az/addconnection.html">az</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/be/addconnection.html">be</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/addconnection.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/es/addconnection.html">es</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fa/addconnection.html">fa</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fr/addconnection.html">fr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/hi/addconnection.html">hi</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/it/addconnection.html">it</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ja/addconnection.html">ja</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ko/addconnection.html">ko</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/addconnection.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pl/addconnection.html">pl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pt/addconnection.html">pt</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ru/addconnection.html">ru</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/sv/addconnection.html">sv</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/tr/addconnection.html">tr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uk/addconnection.html">uk</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uz/addconnection.html">uz</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/zh/addconnection.html">zh</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/addconnection.html?lang=en">en</a>&emsp;&emsp;</p>
-<h1>연결 추가</h1>
-<p style="line-height:100%; margin-bottom:0cm">다른 Juggluco 인스턴스와의 연결을 지정합니다. 한 기기의 Juggluco는 IP/TCP를 통해 다른 기기의 Juggluco로 데이터를 보냅니다. 연결을 만들려면 한쪽 Juggluco가 포트에서 연결을 기다리고 다른 쪽이 그 포트로 접속해야 합니다. 이 Juggluco가 연결을 기다리는 포트는 이전 화면(왼쪽 가운데 메뉴→<a href="https://www.juggluco.nl/Jugglucohelp/connectionoverview.html">미러</a>)에 표시되어 있습니다. 여기에서는 이 Juggluco가 능동적으로 접속할 때 접속할 상대방의 포트를 지정합니다. 이 Juggluco가 포트에서 연결을 기다릴 수 없으면 “<b>능동 전용</b>”을 선택하십시오. 상대방이 포트에서 연결을 기다릴 수 없으면 “<b>수동 전용</b>”을 선택하고, 그렇지 않으면 “<b>둘 다</b>”를 선택한 상태로 두십시오. 여기에서 <i>능동 전용</i>을 선택했다면 상대방 Juggluco에서는 <i>수동 전용</i>을, 여기에서 <i>수동 전용</i>을 선택했다면 상대방에서는 <i>능동 전용</i>을, 여기에서 <i>둘 다</i>를 선택했다면 상대방에서도 <i>둘 다</i>를 지정해야 합니다.</p>
-<p style="line-height:100%; margin-bottom:0cm">이 Juggluco가 능동적으로 접속하는 경우에는 접속할 IP 주소를 지정해야 합니다. 상대 호스트에 여러 IP 주소가 있으면 둘 이상을 지정할 수 있습니다. 예를 들어 두 기기가 때로는 가정 네트워크로 연결되고 때로는 휴대용 핫스팟으로 직접 연결되는 경우입니다.</p>
-<p style="line-height:100%; margin-bottom:0cm"><b>경고: 서로 다른 여러 기기의 IP 주소를 함께 지정하지 마십시오. 그렇게 하면 각 기기가 데이터의 일부만 받게 됩니다.</b></p>
-<p style="line-height:100%; margin-bottom:0cm"><b>호스트 이름</b>: IP 주소 대신 하나의 호스트 이름을 지정합니다. 이 경우 연결이 네임서버에 의존하므로 더 느려지고 네임서버 연결 장애의 영향을 받습니다. 고정 IP를 설정할 수 없고 동적 IP에 호스트 이름이 자동으로 할당되는 경우에만 켜십시오. ‘능동 전용’을 제외한 모든 경우에는 ‘<b>감지</b>’를 선택할 수 있습니다. 그러면 Juggluco는 처음 접속한 IP 주소를 상대방의 IP 주소로 저장합니다. 올바른 기기가 접속했는지는 두 가지 방법으로 확인할 수 있습니다. ‘<b>IP 테스트</b>’를 선택하면 IP를 검사합니다. <b>레이블 테스트</b>를 선택하면 양쪽에 같은 레이블이 지정된 경우에만 연결됩니다.</p>
-<p style="line-height:100%; margin-bottom:0cm">이 앱을 미러 앱으로 사용하려면 <b>수신</b>을 선택하십시오.</p>
-<p style="line-height:100%; margin-bottom:0cm">이 기기를 데이터 <b>송신자</b>로 사용하려면 어떤 데이터를 보낼지 지정해야 합니다.</p>
-<p style="line-height:100%; margin-bottom:0cm"><b>입력값</b>: 사용자가 입력한 투여량, 음식 및 운동 데이터입니다.</p>
-<p style="line-height:100%; margin-bottom:0cm"><b>스캔</b>: 센서를 스캔하여 받은 데이터입니다. Libre 2에서는 스캔 및 기록 데이터이고, Libre 3에서는 Bluetooth로 센서에 접근하는 데 필요한 데이터만 해당합니다.</p>
-<p style="line-height:100%; margin-bottom:0cm"><b>스트림</b>: Bluetooth로 받은 데이터입니다. Libre 3에서는 기록 데이터도 포함됩니다.</p>
-<p style="line-height:100%; margin-bottom:0cm">수신 기기에 이미 일부 데이터가 있는 경우가 있습니다. 데이터가 어느 시점까지 이미 있는지 지정할 수 있습니다.</p>
-<p style="line-height:100%; margin-bottom:0cm"><i>시작:</i> 데이터가 없음</p>
-<p style="line-height:100%; margin-bottom:0cm"><i>현재:</i> 모든 데이터가 있음</p>
-<p style="line-height:100%; margin-bottom:0cm">또는 화면의 시작 위치로 정해지는 특정 날짜를 지정할 수 있습니다.</p>
-<p style="line-height:100%; margin-bottom:0cm">기존 연결에 새로운 데이터 소스를 추가하면 시작 날짜는 새로 추가된 데이터 소스에만 적용됩니다. 예를 들어 스캔과 스트림이 이미 호스트로 전송되고 있고 입력값을 새로 추가했다면, 시작 날짜는 전송할 입력값에만 적용됩니다.</p>
-<p style="line-height:100%; margin-bottom:0cm">두 기기가 안전하지 않은 연결을 통해 통신하는 경우, 양쪽 연결에 동일한 최대 16자의 <b>비밀번호</b>를 지정하여 데이터에 서명하고 암호화할 수 있습니다. 지정한 내용을 저장하려면 <b>저장</b>을 선택하십시오. <b>삭제</b>는 이 연결 설정을 삭제합니다.</p>
-<p><a href="https://www.juggluco.nl/Jugglucohelp/QRmirror.html"><b>QR</b></a>: QR 코드를 스캔하여 연결의 반대쪽 설정을 만듭니다.</p>
-<p style="line-height:100%; margin-bottom:0cm">가장 단순한 경우에는 모든 연결이 가정 네트워크 안에 있으므로 로컬 IP 주소를 사용할 수 있습니다. Wi-Fi를 통해 인터넷으로 연결할 수도 있습니다. 이 경우 외부 포트를 가정 네트워크의 IP 주소와 포트로 전달하는 방법은 모뎀 설명서를 참조하십시오.</p>
-<p style="line-height:100%; margin-bottom:0cm">모바일 데이터로 인터넷에 연결된 두 스마트폰은 둘 중 하나가 네트워크 포트에서 연결을 기다릴 수 있다면 서로 직접 연결할 수 있습니다. 둘 다 그럴 수 없다면(예: 둘 다 개별 공인 IP가 없는 경우) 제3의 기기를 통해 서로 통신할 수 있습니다. 한 가지 방법은 집에서 모뎀을 통해 인터넷에 연결된 Android 기기(최소 Android 4.4)에서 Juggluco를 실행하는 것입니다. 다른 방법은 컴퓨터(예: PC 또는 Amazon AWS)에서 Juggluco에 포함된 명령줄 프로그램을 실행하는 것입니다: <a href="https://www.juggluco.nl/Juggluco/cmdline/index.html">https://www.juggluco.nl/Juggluco/cmdline/index.html</a></p>
-<p style="line-height:100%; margin-bottom:0cm">포트 포워딩 설명:</p>
-<p style="line-height:100%; margin-bottom:0cm"><a href="https://portforward.com/how-to-port-forward/">https://portforward.com/how-to-port-forward/</a></p>
-<p style="line-height:100%; margin-bottom:0cm"><a href="https://stevessmarthomeguide.com/understanding-port-forwarding/">https://stevessmarthomeguide.com/understanding-port-forwarding/</a></p>
-<p style="line-height:100%; margin-bottom:0cm">NFC가 없는 기기에서도 Bluetooth를 통해 혈당값을 받을 수 있습니다(<a href="https://www.juggluco.nl/Juggluco/mirror">https://www.juggluco.nl/Juggluco/mirror</a> 참조). NFC가 있는 기기에서 NFC로 센서를 초기화한 뒤 스캔 및 스트림 데이터를 NFC가 없는 기기로 보내십시오. 그 다음 스트림 데이터에 대한 연결 방향을 반대로 하고, NFC 기기에서는 센서와의 Bluetooth 연결을 끄고 NFC가 없는 기기에서는 켜십시오. 또한 NFC 기기에서는 “Bluetooth로 센서 연결”을 끄고 NFC가 없는 기기에서는 켜십시오. 이렇게 하면 한 기기로 스캔하고 다른 기기에서 Bluetooth로 혈당값을 받을 수 있습니다. 그러나 모든 기기에는 모든 센서 데이터가 있어야 합니다. 기기들이 데이터를 교환한다면 항상 스캔 데이터와 스트림 데이터를 둘 다 받아야 합니다. 따라서 스트림 데이터는 항상 NFC 기기로 다시 보내고, 스캔 데이터는 NFC가 없는 기기로 다시 보내야 합니다. 그렇지 않으면 데이터 동기화가 어긋나 오래된 인증 데이터가 사용되거나 새 데이터가 오래된 데이터로 덮어써질 수 있습니다.</p>
-<p style="line-height:100%; margin-bottom:0cm">입력값 데이터는 이와 완전히 독립적입니다.</p>
-<h2>ICE</h2>
-<p>연결을 만드는 완전히 다른 방법으로 ICE(Interactive Connectivity Establishment)가 있습니다. 포트 포워딩을 설정하지 않고도 두 Juggluco 인스턴스 사이에 연결을 만들 수 있습니다. 대부분의 경우 두 휴대전화가 중간 서버 없이 직접 연결됩니다. 어떤 경우에는 직접 연결이 불가능하여 TURN 서버가 필요합니다. TURN 서버는 왼쪽 가운데 메뉴→미러→<a href="https://www.juggluco.nl/Jugglucohelp/turnservers.html">TURN 서버</a>에서 지정할 수 있습니다. 다른 경우에는 두 휴대전화를 서로 찾아 연결시키는 데에만 서버가 필요합니다. 이를 위해서는 연결의 양쪽만 공유하고 다른 Juggluco 사용자는 사용하지 않는 “<b>ICE 레이블</b>”을 지정해야 합니다. 연결의 한쪽은 <b>0</b>, 다른 쪽은 <b>1</b>을 지정해야 합니다. 또한 양쪽이 같은 <b>레이블</b>을 사용해야 하지만, 이 레이블은 해당 휴대전화들 안에서만 고유하면 됩니다. 여기에서 모든 항목을 직접 지정하는 대신 왼쪽 가운데 메뉴→미러→<a href="https://www.juggluco.nl/Jugglucohelp/autoqrmessage.html">자동 QR</a>을 사용하여 연결을 자동으로 만들고 반대쪽 휴대전화로 QR 코드를 스캔할 수 있습니다.</p>
-<h2>네트워크 문제</h2>
-<p>연결 양쪽의 설정은 정확히 서로 보완되도록 지정해야 합니다. 항목 하나만 빠져도 데이터 전송이 불가능해질 수 있습니다.</p>
-<p>연결이 멈추면 Wi-Fi를 껐다 켜거나 동기화를 눌러 다시 설정해야 할 수 있습니다. 또한 <i>능동 전용-수동 전용</i> 연결을 <i>둘 다</i>로 바꾸거나 그 반대로 바꾸면 해결되는 경우도 있습니다.</p>
-<p>연결 방식이 바뀌면 IP 주소도 바뀔 수 있다는 점을 고려해야 합니다. 예를 들어 가정 네트워크에서 사용하는 IP 주소와 휴대용 핫스팟을 통해 연결할 때 사용하는 IP 주소는 서로 다릅니다.</p>
-<p><br/><br/></p>
-]]>
 </string>
 <string name="advancedAlarmshelp" >
 <![CDATA[
@@ -334,20 +251,6 @@ To modify, change the html files in https://github.com/j-kaltes/Jugglucohelp -->
 <h3 class="western"><br/>
 <br/>
 </h3>
-]]>
-</string>
-<string name="autoqrmessage" >
-<![CDATA[
-<p><a href="https://www.juggluco.nl/Jugglucohelp/ko/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/ar/autoqrmessage.html">ar</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/az/autoqrmessage.html">az</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/autoqrmessage.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/es/autoqrmessage.html">es</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fa/autoqrmessage.html">fa</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/hi/autoqrmessage.html">hi</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/it/autoqrmessage.html">it</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ja/autoqrmessage.html">ja</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ko/autoqrmessage.html">ko</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/autoqrmessage.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pl/autoqrmessage.html">pl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ru/autoqrmessage.html">ru</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/tr/autoqrmessage.html">tr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uk/autoqrmessage.html">uk</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uz/autoqrmessage.html">uz</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/autoqrmessage.html?lang=en">en</a>&emsp;&emsp;</p><h1>자동 QR</h1>
-<p>이 휴대전화에 연결을 만들고 다른 Android 기기에서 스캔할 수 있는 QR 코드를 표시합니다. 다른 휴대전화에서 왼쪽 메뉴→사진으로 QR 코드를 스캔하면 연결이 생성되고, 그 연결을 통해 이 휴대전화와 모든 데이터를 주고받습니다.</p>
-<p style="line-height: 100%; margin-bottom: 0cm"><b>보내기</b>: 이 휴대전화에서 다른 휴대전화로 보냅니다. 데이터는 이 휴대전화에 있으며 QR을 스캔한 휴대전화가 이 연결을 통해 데이터를 받습니다.</p>
-<p style="line-height: 100%; margin-bottom: 0cm"><b>수신</b>: 현재 휴대전화가 QR 코드를 스캔한 다른 휴대전화의 데이터를 받습니다.</p>
-<p style="line-height: 100%; margin-bottom: 0cm"><b>홈 네트워크</b>: 두 휴대전화가 현재 모뎀에 연결되어 있을 때만 사용할 수 있는 연결을 만듭니다.</p>
-<p style="line-height: 100%; margin-bottom: 0cm"><span lang="en-US"><b>인터넷</b></span><span lang="en-US">: 인터넷에서도 사용할 수 있는 연결을 만듭니다. ICE(Interactive Connectivity Establishment)를 사용합니다. 직접 연결할 수 없는 경우에는 TURN 서버를 사용합니다. TURN 서버는 왼쪽 가운데 메뉴→미러→<a href="https://www.juggluco.nl/Jugglucohelp/turnservers.html">TURN 서버</a>에서 지정할 수 있습니다.</span></p>
-<p style="line-height: 100%; margin-bottom: 0cm"><br/>
-</p>
-<p style="line-height: 100%; margin-bottom: 0cm"><br/>
-</p>
 ]]>
 </string>
 <string name="battery" >
@@ -438,33 +341,6 @@ b 값은 보정으로 결정됩니다. 이 설정을 사용할 때는 높은 혈
 <p>Wear OS 버전에서는 뒤로 가기 키가 있는 워치가 필요합니다. 뒤로 스와이프하는 동작은 사용할 수 없습니다.</p>
 ]]>
 </string>
-<string name="connectionoverview" >
-<![CDATA[
-<p><a href="https://www.juggluco.nl/Jugglucohelp/ko/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/ar/connectionoverview.html">ar</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/az/connectionoverview.html">az</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/be/connectionoverview.html">be</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/connectionoverview.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/es/connectionoverview.html">es</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fa/connectionoverview.html">fa</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fr/connectionoverview.html">fr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/hi/connectionoverview.html">hi</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/it/connectionoverview.html">it</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ja/connectionoverview.html">ja</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ko/connectionoverview.html">ko</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/connectionoverview.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pl/connectionoverview.html">pl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pt/connectionoverview.html">pt</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ru/connectionoverview.html">ru</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/sv/connectionoverview.html">sv</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/tr/connectionoverview.html">tr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uk/connectionoverview.html">uk</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uz/connectionoverview.html">uz</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/zh/connectionoverview.html">zh</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/connectionoverview.html?lang=en">en</a>&emsp;&emsp;</p>
-<h1>미러</h1>
-<p style="margin-bottom:0cm; line-height:100%">다른 기기로 데이터를 보내거나 다른 기기에서 데이터를 받습니다. Juggluco가 실행 중인 Android 기기와 연결하여 이 기기와 같은 방식으로 데이터를 표시할 수 있습니다. 미러 기기는 스캔 데이터를 받은 뒤 센서에 Bluetooth로 직접 연결할 수도 있습니다. 한 번에 한 기기만 센서와 통신하도록 하기 위해 IP/TCP를 통해 스트림 값이 들어오면 “<i>왼쪽 메뉴→센서→Bluetooth 사용</i>”이 자동으로 꺼집니다.</p>
-<p style="line-height:100%; margin-bottom:0cm">이 화면에서 “WLAN” 뒤에는 이 기기의 로컬 Wi-Fi IP 주소가 표시됩니다. 가정 네트워크에서 연결할 다른 기기(또는 원격으로 연결하는 경우 모뎀)에 이 주소를 입력하십시오.</p>
-<p style="line-height:100%; margin-bottom:0cm"><i>포트</i> 뒤에서는 이 앱이 연결을 기다리는 TCP 포트를 변경할 수 있습니다.</p>
-<p style="line-height:100%; margin-bottom:0cm"><a href="https://www.juggluco.nl/Jugglucohelp/addconnection.html"><i><b>연결 추가</b></i></a>를 누르면 연결할 호스트와 연결 방법을 지정할 수 있습니다.</p>
-<p style="line-height:100%; margin-bottom:0cm">Android에서는 여러 종류의 배터리 최적화와 백그라운드 제한 때문에 안정적인 네트워크 연결이 끊길 수 있습니다. <a href="https://www.juggluco.nl/Jugglucohelp/battery.html"><b>절전 모드</b></a>를 누르면 이를 변경하는 데 도움이 되는 화면이 열립니다.</p>
-<p style="line-height:100%; margin-bottom:0cm"><b>미러가 입력값 전송:</b> 이 앱이 다른 기기에서 실행 중인 Juggluco로부터 약물, 음식 및 활동 입력값을 받는다면 여기에서는 입력값을 추가하거나 수정하면 안 됩니다. 이 옵션을 선택하면 여기에서 입력값을 추가하거나 수정할 수 없게 됩니다.</p>
-<p style="line-height:100%; margin-bottom:0cm"><b>동기화</b>는 전송할 새 데이터가 있으면 연결된 기기로 보내고, 그렇지 않으면 새 데이터를 요청합니다.</p>
-<p style="line-height:100%; margin-bottom:0cm"><b>재초기화</b>: 기존 연결을 닫고 새 연결을 만듭니다.</p>
-<p><a href="https://www.juggluco.nl/Jugglucohelp/QRmirror.html"><b>자동 QR</b></a>: 이 휴대전화의 모든 데이터를 다른 기기의 Juggluco로 보내는 연결을 생성합니다. 다른 휴대전화에서 왼쪽 메뉴→사진을 사용하여 QR 코드를 스캔해야 합니다.</p>
-<p style="line-height:100%; margin-bottom:0cm"><b>Wi-Fi</b>(Wear OS에서만): 선택하지 않으면 Wear OS가 배터리를 절약하기 위해 일정 시간이 지난 뒤 Wi-Fi를 자동으로 끄고, Juggluco는 휴대전화와 워치 사이의 연결에 Bluetooth를 사용하도록 전환합니다. 이 옵션을 켜면 Juggluco가 Wear OS에 Wi-Fi를 계속 켜 두도록 요청하여 꺼지기까지 더 오래 걸리지만 그래도 꺼질 수 있습니다. 보통은 이 옵션이 필요하지 않으며, Wear OS 개발자들은 Wi-Fi를 계속 켜 두면 배터리 사용량이 크게 증가할 수 있다고 봅니다.</p>
-<p style="line-height:100%; margin-bottom:0cm">기존 연결은 목록으로 표시되며, 레이블, IP 포트, 마지막으로 성공한 동기화의 월·일·시간이 표시됩니다.</p>
-<p style="line-height:100%; margin-bottom:0cm">연결의 사용 방식은 다음과 같이 약어로 표시됩니다.</p>
-<p style="line-height:100%; margin-bottom:0cm">n: 입력값(numbers)</p>
-<p style="line-height:100%; margin-bottom:0cm">s: 스캔</p>
-<p style="line-height:100%; margin-bottom:0cm">b: 스트림(Bluetooth)</p>
-<p style="line-height:100%; margin-bottom:0cm">r: 수신</p>
-<p style="line-height:100%; margin-bottom:0cm"><br/></p>
-<p style="line-height:100%; margin-bottom:0cm">미러 연결에 대한 자세한 내용은 “<a href="https://www.juggluco.nl/Jugglucohelp/addconnection.html"><i>연결 추가</i></a>”의 도움말과 <a href="https://www.juggluco.nl/Juggluco/index.html#mirror">https://www.juggluco.nl/Juggluco/index.html#mirror</a>를 참조하십시오.</p>
-<h1>데스크톱 컴퓨터</h1>
-<p>Android 에뮬레이터(예: <a href="https://www.genymotion.com/">Genymotion</a>)를 사용하면 Windows, Macintosh 또는 Linux 컴퓨터에서 Android용 Juggluco 앱을 실행할 수 있습니다. Linux를 사용하는 경우(MS Windows에서 Ubuntu를 실행하는 경우 포함) <a href="https://docs.waydro.id/">Waydroid</a>도 사용할 수 있습니다. 에뮬레이터의 Juggluco는 센서에 연결된 Android 휴대전화에서 미러 연결을 통해 데이터를 받습니다. Android Studio의 Android 에뮬레이터와 Genymotion에서는 Control 키를 누른 채 마우스 포인터를 움직이면 핀치 동작(두 손가락을 서로 가까이 또는 멀리 움직이는 동작)을 흉내낼 수 있습니다. Waydroid는 이를 지원하지 않지만 Juggluco 자체에서 이 동작을 구현합니다.</p>
-<p style="line-height:100%; margin-bottom:0cm"><br/></p>
-]]>
-</string>
 <string name="displayhelp" >
 <![CDATA[
 <p><a href="https://www.juggluco.nl/Jugglucohelp/ko/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/ar/displayhelp.html">ar</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/az/displayhelp.html">az</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/displayhelp.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/es/displayhelp.html">es</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fa/displayhelp.html">fa</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/hi/displayhelp.html">hi</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/it/displayhelp.html">it</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ja/displayhelp.html">ja</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ko/displayhelp.html">ko</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/displayhelp.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ru/displayhelp.html">ru</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/tr/displayhelp.html">tr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uk/displayhelp.html">uk</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uz/displayhelp.html">uz</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/displayhelp.html?lang=en">en</a>&emsp;&emsp;</p><h1>표시 설정</h1>
@@ -522,67 +398,12 @@ b 값은 보정으로 결정됩니다. 이 설정을 사용할 때는 높은 혈
 <p>1분 간격의 혈당 값을 <a href="https://play.google.com/store/apps/details?id=com.google.android.apps.healthdata">Health Connect</a>로 보냅니다. 다른 앱(예: <a href="https://play.google.com/store/apps/details?id=com.google.android.apps.fitness">Google Fit</a>)에 이 혈당 값에 대한 접근 권한을 줄 수 있습니다. 다른 앱은 다시 <a href="https://play.google.com/store/apps/details?id=com.google.android.apps.fitness">Google Fit</a>에서 이 데이터에 접근할 수 있습니다.</p>
 <h2 class="western"><a href="https://www.juggluco.nl/Jugglucohelp/libreview.html">LibreView</a></h2>
 <p>LibreView에 연결하여 FreeStyle Libre 2 및 3의 혈당 값과 입력값을 LibreView로 보내고, FreeStyle Libre 3 센서 활성화 중 사용되는 계정 ID를 가져옵니다. 눌러서 설정을 변경합니다.</p>
-<h2 class="western">Patched Libre</h2>
-<p>패치된 Libre 브로드캐스트 자체에는 문제가 없지만 xDrip은 패치된 Libre 브로드캐스트에서 값을 받을 때 이를 수정합니다. 사용자는 이 브로드캐스트를 사실상 이 방식으로만 사용하기 때문에 이 브로드캐스트를 제거할 계획이었습니다.</p>
-<p>xDrip은 EverSense 브로드캐스트에서 혈당 값을 받거나 Juggluco의 웹 서버를 Nightscout 데이터 소스로 사용할 때는 값을 수정하지 않습니다.</p>
-<h2 class="western"><a name="eversense"></a>EverSense</h2>
-<p>또 다른 혈당 브로드캐스트입니다. 매분 혈당 값을 xDrip으로 보내는 데 사용할 수 있습니다. xDrip에서 "<i>640G/EverSense</i>"를 <i>Hardware Data Source</i>로 설정해야 합니다. 
-</p>
-<p>xDrip은 5분에 한 값만 허용하려 하기 때문에 거의 모든 값을 무시합니다. xDrip 소스 코드를 편집하여 이 제한을 없앨 수 있습니다. 다음을 <i>4 * 60 * 1000</i> 에서 <i>55 * 1000</i>
-으로 변경하십시오:
-<a href="https://github.com/NightscoutFoundation/xDrip/blob/645e8b4cb8fa3ad7b280f598d6f2f6bdb84ce392/app/src/main/java/com/eveningoutpost/dexdrip/models/BgReading.java#L969">app/src/main/java/com/eveningoutpost/dexdrip/models/BgReading.java</a>그러면 다음과 같이 됩니다:</p>
-<p>public static BgReading readingNearTimeStamp(long startTime) {<br/>
-         long margin = (55 * 1000);<br/>
-         return readingNearTimeStamp(startTime, margin);<br/>
-         }</p>
-<p>패치된 Libre 브로드캐스트와 비교한 장점은 xDrip이 혈당 값을 알 수 없는 방식으로 변환하지 않는다는 것입니다.</p>
-<h2 class="western">xDrip 브로드캐스트</h2>
-<p>xDrip의 "설정 → 앱 간 설정 → 로컬로 브로드캐스트"와 같은 브로드캐스트를 보냅니다. AndroidAPS 같은 앱이 이를 수신합니다. 원래 xDrip 브로드캐스트는 5분마다 전송되지만, 센서가 1분마다 혈당 값을 보낼 때 Juggluco는 이 브로드캐스트를 매분 전송합니다.</p>
-<h2 class="western">Glucodata 브로드캐스트</h2>
-<p>xDrip 브로드캐스트와 같은 기능을 하는 새로운 브로드캐스트입니다. 받은 혈당 값을 logcat에 기록하는 간단한 예제 앱은 여기에서 찾을 수 있습니다: <a href="https://www.juggluco.nl/Juggluco/glucosebroadcast.html">혈당 브로드캐스트</a>. G-Watch에서 Juggluco를 데이터 소스로 지정하려면 이 브로드캐스트를 켜야 합니다.</p>
-<p>이 브로드캐스트를 수신하는 앱이 표시됩니다. 브로드캐스트를 보낼 앱을 선택하십시오.</p>
 <h2 class="western"><a href="https://www.juggluco.nl/Jugglucohelp/Nightscouthelp.html">웹 서버</a></h2>
 <p>xDrip 워치와 일부 Nightscout 앱에서 사용할 수 있는 웹 서버입니다. 이전 명칭은 xDrip webserver였습니다.</p>
-<h2 class="western"><a href="https://www.juggluco.nl/Jugglucohelp/NightPost.html">업로더</a></h2>
-<p>Nightscout 서버로 업로드합니다.</p>
-<h2 class="western"><a href="https://www.juggluco.nl/Jugglucohelp/connectionoverview.html">미러/복제</a></h2>
-<p style="line-height: 100%; margin-bottom: 0cm">인터넷 연결을 통해 모든 데이터를 다른 Juggluco 인스턴스로 보내 다른 기기에 Juggluco의 복제본을 만듭니다. 기존 데이터는 덮어씁니다.</p>
 <h2 class="western"><a href="https://www.juggluco.nl/Jugglucohelp/helpexport.html">내보내기</a></h2>
 <p>데이터를 파일에 저장합니다.</p>
 <p><br/>
 <br/>
-</p>
-]]>
-</string>
-<string name="floatingconfig" >
-<![CDATA[
-<p><a href="https://www.juggluco.nl/Jugglucohelp/ko/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/ar/floatingconfig.html">ar</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/az/floatingconfig.html">az</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/be/floatingconfig.html">be</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/floatingconfig.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/es/floatingconfig.html">es</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fa/floatingconfig.html">fa</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fr/floatingconfig.html">fr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/hi/floatingconfig.html">hi</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/it/floatingconfig.html">it</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ja/floatingconfig.html">ja</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ko/floatingconfig.html">ko</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/floatingconfig.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pl/floatingconfig.html">pl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ru/floatingconfig.html">ru</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/tr/floatingconfig.html">tr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uk/floatingconfig.html">uk</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uz/floatingconfig.html">uz</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/zh/floatingconfig.html">zh</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/floatingconfig.html?lang=en">en</a>&emsp;&emsp;</p><h1 class="western">플로팅 혈당</h1>
-<p>여기에서 플로팅 혈당의 글꼴 크기와 전경색 및 배경색을 설정할 수 있습니다. 
-</p>
-<p><b>터치 가능</b>: 설정하면 손가락으로 플로팅 혈당을 이동할 수 있고, 움직이지 않은 채 길게 눌러 작게 만들 수 있습니다. 터치 가능을 해제하면 터치 입력이 플로팅 혈당 아래의 창으로 전달되어 그 아래 앱을 사용할 수 있습니다. 플로팅 혈당을 <b>두 번 탭</b> 하여 터치할 수 없게 만들 수도 있습니다.</p>
-<p><b>투명:</b> 배경을 보이지 않게 합니다.</p>
-<p><b>위에 표시</b>: Juggluco가 전경에 있어도 플로팅 혈당을 계속 표시합니다.</p>
-<p><b>시간</b>: 혈당값의 타임스탬프.</p>
-<p><b>활성</b>: 켭니다.</p>
-<p>왼쪽 가운데 메뉴→플로팅에서 플로팅 혈당을 켜고 끌 수 있습니다. 
-</p>
-<p>플로팅 혈당의 <b>화살표 쪽</b> 을 탭하면 Juggluco로 전환합니다. 혈당값 쪽을 두 번 탭하면 플로팅 혈당을 터치할 수 없게 됩니다. <b>길게 누르면</b> 혈당값이 작은 값만 표시되도록 바뀌어 그 아래를 조작할 수 있습니다. 작은 표시를 탭하면 다시 커집니다. 혈당값 쪽을 누른 채 움직이면 플로팅 혈당이
-<b>이동</b> 합니다.</p>
-<p>다른 앱 위에 표시하려면 Juggluco에 특별한 권한이 필요합니다. Wear OS 및 Android Automotive에서는 adb로 이 권한을 부여해야 합니다:</p>
-<p style="margin-bottom: 0in"><b>adb shell pm grant tk.glucodata android.permission.SYSTEM_ALERT_WINDOW</b></p>
-<p style="background: transparent">일부 워치(예: TicWatch Pro)에서는 Android/Wear OS 설정→앱 및 알림→앱 정보→Juggluco→고급→다른 앱 위에 표시에서도 허용할 수 있습니다.</p>
-]]>
-</string>
-<string name="garminconfig" >
-<![CDATA[
-<p><a href="https://www.juggluco.nl/Jugglucohelp/ko/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/ar/garminconfig.html">ar</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/az/garminconfig.html">az</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/be/garminconfig.html">be</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/garminconfig.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/es/garminconfig.html">es</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fa/garminconfig.html">fa</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fr/garminconfig.html">fr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/hi/garminconfig.html">hi</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/it/garminconfig.html">it</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ja/garminconfig.html">ja</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ko/garminconfig.html">ko</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/garminconfig.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pl/garminconfig.html">pl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pt/garminconfig.html">pt</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ru/garminconfig.html">ru</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/tr/garminconfig.html">tr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uk/garminconfig.html">uk</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uz/garminconfig.html">uz</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/zh/garminconfig.html">zh</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/garminconfig.html?lang=en">en</a>&emsp;&emsp;</p><h1>Kerfstok 설정</h1>
-<p style="line-height: 100%; margin-bottom: 0in">Kerfstok의 <b>소스</b> 는
-<a href="https://www.juggluco.nl/Kerfstok/Kerfstok-source.html">https://www.juggluco.nl/Kerfstok/Kerfstok-source.html</a>에서 받을 수 있습니다. 사용자는 자유롭게 수정할 수 있습니다. 각 워치 앱에는 고유 식별자가 있습니다. 식별자가 기본값과 다르면 Juggluco가 워치 앱과 통신할 수 있도록 그 식별자를 알아야 합니다. 다른 식별자를 지정하려면 <b>ID</b> 를 누르고 32자의 16진수 문자열을 입력하십시오. 한 기기의 Juggluco는 한 워치의 워치 앱 하나에만 연결할 수 있습니다. 이를 변경하면 데이터가 손실됩니다.</p>
-<h2 class="western"><a href="https://www.juggluco.nl/Jugglucohelp/shortcuthelp.html">바로가기</a></h2>
-<p style="line-height: 100%; margin-bottom: 0in">특정 값을 쉽게 입력할 수 있도록 바로가기를 Garmin 워치 앱 Kerfstok으로 보냅니다.</p>
-<h2 class="western">다크 모드</h2>
-<p style="line-height: 100%; margin-bottom: 0in">Kerfstok을 흰 바탕의 검은 글자 대신 검은 바탕의 흰 글자로 표시할지 지정합니다.</p>
-<p style="line-height: 100%; margin-bottom: 0in"><br/>
 </p>
 ]]>
 </string>
@@ -660,51 +481,6 @@ b 값은 보정으로 결정됩니다. 이 설정을 사용할 때는 높은 혈
 <p style="line-height: 115%; margin-bottom: 0cm"><span class="browsermenu"><tt class="menurow"><span class="menulabel"><font color="#ffff6d">시스템&nbsp;UI</font></span><span class="androidpad"><font color="#ffff6d">&#12288;&#12288;&#8201;</font></span><span class="menucheck"><font color="#ffff6d">[&nbsp;]</font></span></tt><br/><big>&#8203;</big><br/><tt class="menurow"><span class="menulabel"><font color="#ffff6d">메뉴</font></span><span class="androidpad"><font color="#ffff6d">&#12288;&#12288;&#12288;&#12288;&#12288;</font></span><span class="menucheck"><font color="#ffff6d">[&nbsp;]</font></span></tt><br/><big>&#8203;</big><br/><tt class="menurow"><span class="menulabel"><font color="#ffff6d"><a href="https://www.juggluco.nl/Jugglucohelp/watchinfo.html">워치</a></font></span></tt><br/><big>&#8203;</big><br/><tt class="menurow"><span class="menulabel"><font color="#ffff6d"><a href="https://www.juggluco.nl/Jugglucohelp/sensorhelp.html">센서</a></font></span></tt><br/><big>&#8203;</big><br/><tt class="menurow"><span class="menulabel"><font color="#ffff6d"><a href="https://www.juggluco.nl/Jugglucohelp/settinghelp.html" onclick="location.href=this.href+\'?unit=\'+unitstr;return false;">설정</a></font></span></tt><br/><big>&#8203;</big><br/><tt class="menurow"><span class="menulabel"><font color="#ffff6d">사진</font></span></tt><br/><big>&#8203;</big><br/><tt class="menurow"><span class="menulabel"><font color="#ffff6d">닫기</font></span></tt><br/><big>&#8203;</big><br/></span></p>
 <p><b>왼쪽 메뉴</b>에는 <b>설정</b>이 있습니다. 여기에서 혈당 단위를 mmol/L 또는 mg/dL로 설정하고, <a href="https://www.juggluco.nl/Jugglucohelp/labelhelp.html">레이블</a>을 지정하고, <a href="https://www.juggluco.nl/Jugglucohelp/alarmhelp.html">혈당 알람</a>과 <a href="https://www.juggluco.nl/Jugglucohelp/reminders.html">약 복용 알림</a>을 설정하고, 표시 범위를 지정할 수 있습니다. 시스템 UI는 Android의 조작 버튼과 상태 표시줄을 표시할지 결정합니다. <b>워치</b>에서는 Juggluco가 여러 종류의 스마트워치로 데이터를 보내도록 설정할 수 있습니다. <b>센서</b>에서는 센서와의 연결 상태를 확인할 수 있습니다. <b>메뉴</b>를 터치하면 네 개의 메뉴를 한 번에 표시하여 TalkBack이 읽을 수 있는 레이아웃으로 보여 줍니다. <b>닫기</b>를 사용하면 Juggluco를 종료할 수 있습니다.</p>
 <p><br/><br/></p>
-]]>
-</string>
-<string name="kerfstok" >
-<![CDATA[
-<p><a href="https://www.juggluco.nl/Jugglucohelp/ko/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/ar/kerfstok.html">ar</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/az/kerfstok.html">az</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/be/kerfstok.html">be</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/kerfstok.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/es/kerfstok.html">es</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fa/kerfstok.html">fa</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fr/kerfstok.html">fr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/hi/kerfstok.html">hi</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/it/kerfstok.html">it</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ja/kerfstok.html">ja</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ko/kerfstok.html">ko</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/kerfstok.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pl/kerfstok.html">pl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pt/kerfstok.html">pt</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ru/kerfstok.html">ru</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/tr/kerfstok.html">tr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uk/kerfstok.html">uk</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uz/kerfstok.html">uz</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/zh/kerfstok.html">zh</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/kerfstok.html?lang=en">en</a>&emsp;&emsp;</p><h1 class="western">Kerfstok</h1>
-<p style="line-height: 100%; margin-bottom: 0cm">Kerfstok (<a href="https://apps.garmin.com/en-US/apps/b6348ccc-86d8-4780-8013-d9e19fed5260">https://apps.garmin.com/en-US/apps/b6348ccc-86d8-4780-8013-d9e19fed5260</a>
-(참조: <a href="https://www.juggluco.nl/Kerfstok/index.html">https://www.juggluco.nl/Kerfstok/index.html</a>)는 타사 앱을 허용하는 Garmin 스포츠 워치용 앱입니다. 1.6.0부터는 터치스크린이 없는 워치도 지원합니다. Kerfstok의 용도는 다음과 같습니다:</p>
-<ul>
-<li><p style="line-height: 100%; margin-bottom: 0cm">숫자를 입력하고 Juggluco와 교환;</p></li>
-<li><p style="line-height: 100%; margin-bottom: 0cm">Juggluco에서 받은 스트림 혈당 값 표시;</p></li>
-<li><p style="line-height: 100%; margin-bottom: 0cm">운동 중 속도와 거리와 함께 이 혈당 값을 표시합니다. 활동은 기록되며 Garmin Connect 앱에서 볼 수 있습니다.</p></li>
-</ul>
-<p style="line-height: 100%; margin-bottom: 0cm">이 워치 앱은 Bluetooth로 Juggluco에 연결하여 입력값을 교환하고 현재 혈당 값을 계속 표시할 수 있습니다. 
-</p>
-<p style="line-height: 100%; margin-bottom: 0cm"><b>문제 해결</b>:</p>
-<p style="line-height: 100%; margin-bottom: 0cm">먼저 워치 이름에 "<i>연결됨</i>"이 표시되어야 합니다. 그렇지 않으면 Garmin Connect 앱에서 문제를 해결하십시오. 둘째, 워치에서 Kerfstok이 실행 중이어야 합니다. 
-</p>
-<p style="line-height: 100%; margin-bottom: 0cm">때로는 워치와 휴대폰 사이의 연결이 끊어집니다. 
-</p>
-<p style="line-height: 100%; margin-bottom: 0cm">전송 상태가 FAILURE_DURING_TRANSFER이면 다음 중 하나 이상을 수행할 수 있습니다:</p>
-<p style="line-height: 100%; margin-bottom: 0cm">- Bluetooth를 껐다 켠 다음 <i>재초기화</i>를 누릅니다;</p>
-<p style="line-height: 100%; margin-bottom: 0cm">- 워치를 재부팅합니다(거의 항상 성공하지만 여러 번 해야 할 때도 있음);</p>
-<p style="line-height: 100%; margin-bottom: 0cm">- 휴대폰을 재부팅합니다(마지막 방법).</p>
-<p style="line-height: 100%; margin-bottom: 0cm">다른 문제에는 Garmin Connect 앱을 강제 종료하고 다시 시작한 뒤 재초기화를 누르는 것이 도움이 될 수 있습니다.</p>
-<p style="line-height: 100%; margin-bottom: 0cm">연결은 정상인데 어떤 이유로 워치와 휴대폰의 입력값이 동기화되지 않았다면 <b>동기화, </b>를 눌러 아직 보내지 않은 숫자를 서로 보내게 할 수 있습니다.</p>
-<p style="line-height: 100%; margin-bottom: 0cm">가끔 "<b>전송 대기열"</b> 이라는 버튼이 표시됩니다. 이는 워치로 아직 보내지 않은 메시지가 있다는 뜻입니다. 보통은 시간이 지나면 자동으로 전송되지만 간혹 중단될 수 있으며 <i>전송 대기열</i> 을 누르면 전송을 계속합니다. 다만 연결이 끊겨 전송되지 않은 경우에는 거의 도움이 되지 않습니다. 진행 중인 전송 중에 <i>전송 대기열 </i>을 누르면 연결이 끊어질 수 있습니다.</p>
-<p style="line-height: 100%; margin-bottom: 0cm">때로 "<i>전송 대기열</i>"이 나타날 때 휴대폰에서 워치로만 메시지가 흐르고 반대 방향으로는 흐르지 않는 연결 문제가 있습니다. "<i>수신</i>" 뒤의 시간이 "<i>전송</i>" 뒤의 시간보다 오래되었다면 이 경우입니다. 해결하려면 다음 중 하나 이상을 한 번 또는 여러 번 수행하십시오:</p>
-<ul>
-<li><p style="line-height: 100%; margin-bottom: 0cm">재초기화를 누릅니다;</p></li>
-<li><p style="line-height: 100%; margin-bottom: 0cm">Garmin Connect 앱을 강제 종료하고 다시 시작한 다음 재초기화를 누릅니다;</p></li>
-<li><p style="line-height: 100%; margin-bottom: 0cm">Bluetooth를 껐다 켭니다;</p></li>
-<li><p style="line-height: 100%; margin-bottom: 0cm">워치를 재부팅합니다;</p></li>
-<li><p style="line-height: 100%; margin-bottom: 0cm">휴대폰을 재부팅합니다.</p></li>
-</ul>
-<p>위 방법을 모두 수행해도 연결 문제가 남은 적이 몇 번 있었고, <b>Garmin Connect
-</b>를 다시 설치하거나 Garmin Connect의 앱 정보에서 저장공간을 지운 뒤 다시 열어 해결했습니다. Garmin Connect는 데이터를 인터넷 서버에 저장하므로 데이터를 잃지 않고 다시 설치할 수 있습니다. 데이터를 지운 뒤에는 다시 로그인할 필요조차 없었고 많은 권한만 다시 허용하면 됐습니다.</p>
-<p style="line-height: 100%; margin-bottom: 0cm"><b>새로고침</b>
-새 정보(예: 재초기화나 동기화 후)로 이 대화상자를 다시 표시합니다.</p>
-<p style="line-height: 100%; margin-bottom: 0cm">"<b>혈당"</b>
-을 선택하면 혈당 값을 워치로 보낼지 결정합니다.</p>
-<p style="line-height: 100%; margin-bottom: 0cm"><a href="https://www.juggluco.nl/Jugglucohelp/garminconfig.html"><b>구성</b></a>: 다크 모드, 바로가기 및 ID를 설정합니다.</p>
-<p style="line-height: 100%; margin-bottom: 0cm"><b>경고: Juggluco는 Kerfstok 하나와만 사용할 수 있습니다. 여러 워치의 Kerfstok이나 워치와 자전거 컴퓨터의 Kerfstok에 동시에 Juggluco를 연결할 수 없습니다. </b>
-</p>
-<p style="line-height: 100%; margin-bottom: 0cm"><br/>
-</p>
 ]]>
 </string>
 <string name="labelhelp" >
@@ -1091,22 +867,7 @@ b 값은 보정으로 결정됩니다. 이 설정을 사용할 때는 높은 혈
 </p>
 ]]>
 </string>
-<string name="shortcuthelp" >
-<![CDATA[
-<p><a href="https://www.juggluco.nl/Jugglucohelp/ko/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/ar/shortcuthelp.html">ar</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/az/shortcuthelp.html">az</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/be/shortcuthelp.html">be</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/shortcuthelp.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/es/shortcuthelp.html">es</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fa/shortcuthelp.html">fa</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fr/shortcuthelp.html">fr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/hi/shortcuthelp.html">hi</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/it/shortcuthelp.html">it</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ja/shortcuthelp.html">ja</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ko/shortcuthelp.html">ko</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/shortcuthelp.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pl/shortcuthelp.html">pl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pt/shortcuthelp.html">pt</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ru/shortcuthelp.html">ru</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/tr/shortcuthelp.html">tr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uk/shortcuthelp.html">uk</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uz/shortcuthelp.html">uz</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/zh/shortcuthelp.html">zh</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/shortcuthelp.html?lang=en">en</a>&emsp;&emsp;</p><p style="margin-bottom: 0.14in"><font color="#365f91"><font face="Cambria, serif"><font size="4" style="font-size: 14pt"><b>바로가기</b></font></font></font>
-는 Kerfstok에서 사용할 수 있습니다.</p>
-<p style="margin-bottom: 0.14in">워치의 숫자 입력 화면에서 바로가기 화면으로 이동할 수 있습니다(제 Vivoactive 3에서는 왼쪽으로 스와이프). 여기에는 레이블 목록이 표시되며 하나를 누르면 해당 값이 숫자 화면에 삽입됩니다. 값은 숫자일 수도 있고 숫자와 산술 연산자를 조합한 것일 수도 있습니다. 예: *0.5는 0.5를 곱합니다.</p>
-<p style="margin-bottom: 0.14in">이 설정 메뉴에서 바로가기를 만들고 삭제하고 편집할 수 있습니다.</p>
-<p style="margin-bottom: 0.14in">기존 바로가기 <font color="#4f81bd"><font face="Cambria, serif"><font size="3" style="font-size: 13pt"><b>목록</b></font></font></font>
-이 왼쪽에 표시됩니다. 하나를 누르면 바로가기를 삭제하거나 레이블 또는 값을 변경할 수 있는 화면이 나타납니다.</p>
-<p style="margin-bottom: 0.14in">새 바로가기는 <font color="#4f81bd"><font face="Cambria, serif"><font size="3" style="font-size: 13pt"><b>새로 만들기</b></font></font></font>로 만듭니다.</p>
-<p style="margin-bottom: 0.14in">변경 사항은 <font color="#4f81bd"><font face="Cambria, serif"><font size="3" style="font-size: 13pt"><b>저장</b></font></font></font>
-버튼을 눌러야 저장됩니다.</p>
-<p style="margin-bottom: 0.14in"><br/>
-<br/>
-</p>
-]]>
-</string>
+
 <string name="stathelp" >
 <![CDATA[
 <p><a href="https://www.juggluco.nl/Jugglucohelp/ko/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/ar/stathelp.html">ar</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/az/stathelp.html">az</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/be/stathelp.html">be</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/stathelp.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/es/stathelp.html">es</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fa/stathelp.html">fa</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fr/stathelp.html">fr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/hi/stathelp.html">hi</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/it/stathelp.html">it</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ja/stathelp.html">ja</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ko/stathelp.html">ko</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/stathelp.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pl/stathelp.html">pl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pt/stathelp.html">pt</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ru/stathelp.html">ru</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/tr/stathelp.html">tr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uk/stathelp.html">uk</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uz/stathelp.html">uz</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/zh/stathelp.html">zh</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/stathelp.html?lang=en">en</a>&emsp;&emsp;</p><h1 class="western">통계</h1>
@@ -1213,32 +974,6 @@ b 값은 보정으로 결정됩니다. 이 설정을 사용할 때는 높은 혈
 </p>
 ]]>
 </string>
-<string name="turnservers" >
-<![CDATA[
-<p><a href="https://www.juggluco.nl/Jugglucohelp/ko/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/ar/turnservers.html">ar</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/az/turnservers.html">az</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/turnservers.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/es/turnservers.html">es</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fa/turnservers.html">fa</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/hi/turnservers.html">hi</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/it/turnservers.html">it</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ja/turnservers.html">ja</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ko/turnservers.html">ko</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/turnservers.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ru/turnservers.html">ru</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uk/turnservers.html">uk</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uz/turnservers.html">uz</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/turnservers.html?lang=en">en</a>&emsp;&emsp;</p><p align="center" style="line-height: 100%; margin-top: 0.17in; margin-bottom: 0.08in; page-break-after: avoid">
-<font face="Liberation Sans, sans-serif"><font size="6" style="font-size: 28pt"><b>TURN 서버</b></font></font></p>
-<p style="line-height: 100%; margin-bottom: 0in">인터넷을 통한 자동 QR 연결을 만들거나 연결을 수동으로 지정하면서 ICE를 설정하면 ICE 연결이 사용됩니다. 
-</p>
-<p style="line-height: 100%; margin-bottom: 0in">ICE(Interactive Connectivity Establishment)가 두 Juggluco 인스턴스 사이에 직접 연결을 만들지 못하면 TURN 서버를 사용해 두 기기 사이의 트래픽을 중계할 수 있습니다. 
-</p>
-<p style="line-height: 100%; margin-bottom: 0in">이 화면에서 그러한 TURN 서버를 지정할 수 있습니다. 아무것도 지정하지 않으면 몇몇 기본 서버가 사용되지만, 모든 트래픽을 처리하지 못할 수 있고 허용되는 전체 트래픽 양에도 제한이 있습니다. 빠르고 안정적인 연결을 확실히 하려면 다른 TURN 서버를 지정하는 편이 좋습니다.</p>
-<p style="line-height: 100%; margin-bottom: 0in"><br/>
-</p>
-<p style="line-height: 100%; margin-bottom: 0in">무료 TURN 서버:</p>
-<p style="line-height: 100%; margin-bottom: 0in"><a href="https://www.metered.ca/tools/openrelay/">https://www.metered.ca/tools/openrelay</a></p>
-<p style="line-height: 100%; margin-bottom: 0in"><a href="https://www.expressturn.com/">https://www.expressturn.com</a></p>
-<p style="line-height: 100%; margin-bottom: 0in"><a href="https://xirsys.com/">https://xirsys.com</a></p>
-<p style="line-height: 100%; margin-bottom: 0in"><a href="https://www.twilio.com/en-us/stun-turn">https://www.twilio.com/en-us/stun-turn</a></p>
-<p style="line-height: 100%; margin-bottom: 0in"><br/>
-</p>
-<p style="line-height: 100%; margin-bottom: 0in"><br/>
-</p>
-<p style="line-height: 100%; margin-bottom: 0in"><br/>
-</p>
-<p style="line-height: 100%; margin-bottom: 0in"><br/>
-</p>
-]]>
-</string>
 <string name="watchinfo" >
 <![CDATA[
 <p><a href="https://www.juggluco.nl/Jugglucohelp/ko/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/ar/watchinfo.html">ar</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/az/watchinfo.html">az</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/be/watchinfo.html">be</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/watchinfo.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/es/watchinfo.html">es</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fa/watchinfo.html">fa</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fr/watchinfo.html">fr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/hi/watchinfo.html">hi</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/it/watchinfo.html">it</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ja/watchinfo.html">ja</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ko/watchinfo.html">ko</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/watchinfo.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pl/watchinfo.html">pl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pt/watchinfo.html">pt</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ru/watchinfo.html">ru</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/tr/watchinfo.html">tr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uk/watchinfo.html">uk</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uz/watchinfo.html">uz</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/zh/watchinfo.html">zh</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/watchinfo.html?lang=en">en</a>&emsp;&emsp;</p><h1>워치</h1>
@@ -1252,13 +987,6 @@ b 값은 보정으로 결정됩니다. 이 설정을 사용할 때는 높은 혈
 <h2 class="western">GadgetBridge</h2>
 <p><a href="https://gadgetbridge.org/">GadgetBridge</a> 를 사용하면 MiBand/Amazfit 워치에 날씨 정보를 표시할 수 있습니다. GadgetBridge 옵션을 켜면 Juggluco가 혈당 값을 날씨 정보인 것처럼 GadgetBridge로 보냅니다. Watchdrip보다 훨씬 빠르다는 장점이 있지만 표시되는 정보가 적다는 단점이 있습니다. Juggluco는 혈당 값과 방향 화살표를 날씨 위치에 넣습니다. 이 위치는 워치의 Weather 아래에 표시됩니다. 이 위치를 표시하는 워치 페이스는 찾지 못했습니다. 다음은 <b>mmol/L</b>에만 해당합니다. 소수점 앞의 값은 최고 기온에, 소수점 뒤의 값은 최저 기온에 넣습니다. <b>mg/dL</b> 값은 기온으로 쓰기에는 너무 크므로 마지막 숫자를 최저 기온에, 그 앞의 숫자를 최고 기온에 넣습니다. 따라서 106 mg/dL은 최고 기온 10, 최저 기온 6이 됩니다.</p>
 <p>변화 방향에 따라 날씨 아이콘도 정해집니다. 눈은 혈당 하락, 비는 혈당 상승을 의미합니다. 변화율은 현재 기온에도 넣습니다. 0보다 크면 상승, 0보다 작으면 하락입니다.</p>
-<h2 class="western"><a href="https://www.juggluco.nl/Jugglucohelp/kerfstok.html">Kerfstok</a></h2>
-<p style="line-height: 100%; margin-bottom: 0cm"><span lang="en-US">Kerfstok은 </span><span lang="en-US">숫자를 입력할 수 있는 </span><span lang="en-US">워치 앱 </span><span lang="en-US">이며</span><span lang="en-US">
-인슐린 투여량 같은 숫자를 입력할 수 있고,</span> <span lang="en-US">현재 혈당 값도 표시합니다. 새 혈당 값이 도착하면 Juggluco가 즉시 Kerfstok으로 보내므로 Kerfstok에는 항상 가장 최근 혈당 값이 표시됩니다. Kerfstok은 Garmin에서 지원하는 모든 활동을 기록할 수 있으며 속도와 거리도 표시할 수 있습니다. 워치→Kerfstok 상태→도움말 및 다음을 참조하십시오:
-<a href="https://www.juggluco.nl/Kerfstok">https://www.juggluco.nl/Kerfstok</a></span></p>
-<h2 class="western"><a href="https://www.juggluco.nl/Juggluco/glucosebroadcast.html">브로드캐스트</a></h2>
-<p style="line-height: 100%; margin-bottom: 0cm">앱은 Juggluco가 보내는 혈당 브로드캐스트 중 하나에서 혈당 값을 받아 워치로 보낼 수 있습니다. 예를 들어 G-Watch(<a href="https://play.google.com/store/apps/details?id=sk.trupici.g_watch">TizenOS</a>
-또는 <a href="https://play.google.com/store/apps/details?id=sk.trupici.gwatch.wear">WearOS</a>)는 Glucodata 브로드캐스트에서 혈당 값을 받을 수 있습니다(왼쪽 메뉴→설정→<a href="https://www.juggluco.nl/Jugglucohelp/exchangehelp.html">데이터 교환</a>).</p>
 <h2 class="western"><a href="https://www.juggluco.nl/Jugglucohelp/Nightscouthelp.html">xDrip 워치 앱</a></h2>
 <p style="line-height: 100%; margin-bottom: 0cm"><span lang="en-US">Juggluco에는 xDrip/Nightscout</span> <span lang="en-US">웹 서버가 내장되어 있어 xDrip 워치 앱을 Juggluco와 직접 사용할 수 있습니다. xDrip은 5분마다 새 혈당 값을 표시하지만 Juggluco는 매분 새 값을 표시합니다. Juggluco는 xDrip 워치 앱에도 가장 최근 혈당 값을 보냅니다. 혈당 값은 워치 앱이 요청할 때만 보내므로 표시되는 값의 오래된 정도는 워치 앱이 언제 요청하는지에 따라 달라집니다. 예를 들어 Garmin 워치의 워치 페이스와 데이터 필드는 5분마다 한 번만 혈당 값을 요청합니다. xDrip을 통하면 혈당 값이 10분이나 오래된 경우가 많았습니다. Juggluco에 직접 연결하면 이런 워치 페이스에는 최대 약 6분 지난 값이 표시됩니다. </span><span lang="en-US"><b>Garmin</b></span><span lang="en-US">에서 Kerfstok을 사용할 수 없다면 최근 혈당 값을 정기적으로 받는 방법은 다음과 같습니다. xDrip 위젯(<a href="https://apps.garmin.com/en-US/apps/73115e04-dc9f-4765-ad88-e7ae283ce995">https://apps.garmin.com/en-US/apps/73115e04-dc9f-4765-ad88-e7ae283ce995</a>)은 활동 기록 중에도 사용할 수 있습니다. 따라서 손이 자유롭다면 표준 Garmin 스포츠 앱으로 활동을 기록하면서 이 xDrip 위젯으로 전환할 수 있습니다. 혈당 값을 정기적으로 갱신하는 xDrip 스포츠 앱도 있습니다:
 <a href="https://apps.garmin.com/en-US/apps/aaf6533b-bca1-4365-9131-9f882f6f148c">https://apps.garmin.com/en-US/apps/aaf6533b-bca1-4365-9131-9f882f6f148c</a>. 혈당 값을 사용할 수 있게 된 직후 요청하도록 시작 시점을 맞춰 볼 수 있습니다. 데이터 필드와 워치 페이스가 이상적인 해결책이겠지만 Garmin의 제한 때문에 유용성이 낮습니다. </span>

@@ -3028,8 +3028,6 @@ float                JCurve::getboxwidth(const float x) {
 
 
 
-    extern int updateMirrorSides();
-    int updateMirrorSides();
 
 float JCurve::drawText(NVGcontext* avg,float x,float y,const char *start,const char *end) {
 

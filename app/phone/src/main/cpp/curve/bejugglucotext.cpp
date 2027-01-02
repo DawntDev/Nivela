@@ -94,7 +94,6 @@ jugglucotext betext {
 		},
 	.menustr1={
 		"Экспарт",
-        "Клон",
 		betext.newamount,
 		"Спіс",
 #else

@@ -8,12 +8,8 @@
 <string name="ok">OK</string>
 <string name="cancel">Cancelar</string>
 
-<string name="garmin_initialization_error">"Falha ao iniciar o Garmin Connect SDK: "</string>
-
 <string name="error_nfc_device_not_supported">Digitalização impossível, sem NFC neste dispositivo</string>
 <string name="error_nfc_disabled">O NFC está desativado, você pode ativá-lo nas configurações do dispositivo.</string>
-
-
 
 <string name="numalarm_description">Lembrete para tomar, comer ou fazer exercícios</string>
 <string name="notification_description">Notifica o valor atual da glicose</string>
@@ -31,29 +27,15 @@
 <string name="mealsname">Refeições</string>
 <string name="closename">Fechar</string>
 <string name="exporthelp">Refeições guardadas em html\nDescanso em .tsv (valores separados por tabulações)</string>
-<string name="detect">Detetar</string>
-<string name="testip">Testar IP</string>
-<string name="testlabel">Etiqueta de teste</string>
-<string name="passiveonly">Apenas passivo</string>
-<string name="activeonly"> Apenas ativo</string>
-<string name="both">Ambos</string>
-<string name="receivefrom">Receber de</string>
-<string name="datapresentuntil">"Dados presentes no recetor até: "</string>
 <string name="visible">Visível</string>
 <string name="password">Senha</string>
 <string name="delete">Excluir</string>
-<string name="specifyreceiveordata">Especificar \'Receber de\' ou dados para enviar para outro dispositivo</string>
-<string name="specifyip">Deve especificar um IP</string>
 <string name="portrange">A porta deve estar entre 1024 e 65535</string>
-<string name="start">Iniciar</string>
 <string name="now">Agora</string>
 <string name="dontchangeamounts">Não alterar os valores</string>
-<string name="thishost">Este hospedeiro:</string>
 <string name="dozemode">Modo suspensão</string>
-<string name="sync">Sincronizar</string>
 <string name="alarms">Alarmes</string>
 <string name="save">Guardar</string>
-<string name="addconnectionbutton">Adicionar conexão</string>
 <string name="glucosestatusbar">Glicose na barra de notificações do Android</string>
 <string name="lowglucosealarm">Alarme de glicose baixa</string>
 <string name="numlabel">"Etiqueta: "</string>
@@ -82,7 +64,6 @@
 <string name="colors">Cores</string>
 <string name="remindersname">Lembretes</string>
 <string name="display">Exibir</string>
-<string name="shutcuts">Atalhos</string>
 <string name="advanced">Avançado</string>
 <string name="newname">Novo</string>
 <string name="deletelast">Excluir o último</string>
@@ -102,9 +83,6 @@
 <string name="glucose_value">Valor da glicose</string>
 <string name="info">Informações</string>
 <string name="dozeupdate">Atualizar no modo suspensão</string>
-<string name="sendqueue">Enviar fila</string>
-<string name="reinit">Reiniciar</string>
-<string name="watchappinstalled">Aplicação do relógio instalada no relógio</string>
 <string name="error">Erro</string>
 <string name="additem">Adicionar item</string>
 <string name="round">"Arredondar "</string>
@@ -129,21 +107,17 @@
 <string name="unknown">Desconhecido</string>
 <string name="showzero">Mostrar zero</string>
 <string name="compositionof100gram">Composição de 100 gramas</string>
-<string name="status">Estado</string>
 <string name="config">Configuração</string>
 <string name="initwatchapp">Iniciar aplicação de monitorização</string>
 <string name="nowatchesfound">Relógio não encontrado</string>
-<string name="getkerfstok">Obtenha a aplicação de relógio Kerfstok</string>
 <string name="mealname">Refeição</string>
 <string name="deletequestion">Excluir?</string>
 <string name="soundname">Som</string>
 <string name="play">Tocar</string>
 <string name="defaultname">Padrão</string>
 <string name="flash">Flash</string>
-<string name="shortcut">Atalho</string>
-<string name="value">Valor</string>
+
 <string name="nextpage">Próxima página</string>
-<string name="ips">IPs:</string>
 <string name="port">Porta</string>
 <string name="saved">"Guardado "</string>
 <string name="savefailed">Falha ao guardar</string>
@@ -159,9 +133,6 @@
 <string name="cantextract">Não é possível extrair %s, tente um apk diferente</string>
 <string name="connectwithsensor">Conetar com o sensor</string>
 <string name="exchangedata">Para trocar dados</string>
-<string name="nonewvalue">"Sem valor novo desde "</string>
-<string name="sendto">Enviar para</string>
-<string name="resenddata">Reenviar dados</string>
 <string name="minimum">Mínimo</string>
 <string name="minuteddeactivated">Minutos desativados:</string>
 <string name="duractionsec">Duração (seg):</string>
@@ -186,8 +157,6 @@
 <string name="resendmessage">Use \"Reenviar dados\" somente depois de mudar para uma conta diferente do Libreview ou depois de remover o dispositivo já usado do Libreview (Configurações da conta->Meus dispositivos).</string>
 <string name="getaccountidquestion">Obter ID da conta do Libreview?</string>
 <string name="getaccountidmessage">O ID da conta é necessário para usar os sensores Libre3 que são ativados com a aplicação Abbotts Libre3 com esta conta Libreview.</string>
-<string name="deleteconnection">Excluir conexão?</string>
-<string name="wifi">Wi-Fi</string>
 
 <string name="system_ui">UI do Sistema</string>
 <string name="watches">Relógio</string>
@@ -195,12 +164,10 @@
 <string name="settings">Definições</string>
 <string name="aboutname">Sobre</string>
 <string name="export">Exportar</string>
-<string name="mirror">Espelhar</string>
 <string name="new_amount">Novo valor</string>
 <string name="list">Listagem</string>
 <string name="statistics">Estatísticas</string>
 <string name="talk">Talk</string>
-<string name="floatname">Float</string>
 <string name="date">Data</string>
 <string name="day_back">Dia anterior</string>
 <string name="day_later">Dia seguinte</string>
@@ -233,5 +200,4 @@
     <string name="webdirectoryempty">Este diretório está vazio</string>
     <string name="webdirectoryentry">[diretório] %1$s</string>
 </resources>
-
 

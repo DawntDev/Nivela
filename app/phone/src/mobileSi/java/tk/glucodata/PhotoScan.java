@@ -26,7 +26,7 @@ import static tk.glucodata.Applic.Toaster;
 import static tk.glucodata.Applic.isWearable;
 import static tk.glucodata.Applic.scheduler;
 import static tk.glucodata.Applic.useZXing;
-import static tk.glucodata.Backup.getedit;
+import static tk.glucodata.util.getedit;
 import static tk.glucodata.GS3ID.GS3IDstatus;
 import static tk.glucodata.Log.doLog;
 import static tk.glucodata.MainActivity.REQUEST_BARCODE;
@@ -200,11 +200,7 @@ static void connectSensor(final String scantag,MainActivity act,int request,long
      if(!isWearable) {
         switch(request) {
             case REQUEST_BARCODE:{
-                if(scantag.endsWith("MirrorJuggluco")) {
-                    MirrorString.makeMirror(scantag,act);
-                    return;
-                    }
-                 else {
+                {
                     int[] indexptr={-1};
                     String name=Natives.addSIscangetName(scantag,indexptr);
                     if(name!=null&&name.length()>0)  {

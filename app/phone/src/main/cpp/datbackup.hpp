@@ -48,7 +48,6 @@ inline int mytag() {
    }
 
 extern void    sendstartsensors(int startpos);
-extern void  startReceiverThread(int i);
 extern void setBlueMessage(int ident,bool val);
 constexpr const char defaultport[]{
 #ifdef MIRRORPORT
@@ -863,7 +862,6 @@ void setactivereceive(int allindex,passhost_t *ph,bool startthread=true) {
        }
 
 
-int changeICEhost(const char *ICElabel,int index,const bool sendnums,const bool sendstream,const bool sendscans,const bool receive,string_view pass,uint32_t starttime,const char *label,bool side,bool startthreads=true,int transport=passhost_t::transport_automatic,int bleclient=0);
 int changehost(int index,JNIEnv *env,jobjectArray jnames,int nr,bool detect,string_view port,const bool sendnums,const bool sendstream,const bool sendscans,const bool restore,const bool receive,const bool activeonly,string_view pass,uint32_t starttime,bool passiveonly,const char *label=nullptr,const bool testip=true,bool startthreads=true,bool hashostname=false,int transport=-1,int bleclient=-1) {
     const int hostnr=getupdatedata()->hostnr;
     LOGGER("hostnr=%d changehost(%d,sendnums=%d,sendstream=%d,sendscans=%d,receive=%d,activeonly=%d,passiveonly=%d,label=%s port=%s nr=%d hashostname=%d\n",hostnr,index,sendnums,sendstream,sendscans,receive,activeonly,passiveonly,label,port.data(),nr,hashostname);
@@ -961,13 +959,8 @@ int changehost(int index,JNIEnv *env,jobjectArray jnames,int nr,bool detect,stri
         }
     if(!newhost) {  
         if(auto con=getconnection(index)) {
-            if(!thehost.ICE) {
-                con->setindex( index);
-                goto keepTCP;
-                }
-            con->finish=true;
-            con->endConnection();
-            sleep(1);
+            con->setindex( index);
+            goto keepTCP;
             }
         }
 
@@ -1193,8 +1186,6 @@ void deactivateHost(int index,bool deactive) {
         if(host.activereceive) {
             setactivereceive(index,&host);
                }
-       if(host.ICE)
-            startReceiverThread(index);
         }
     }
 void notupdatedsettings() {
@@ -1586,9 +1577,6 @@ static void startbackup(std::string_view globalbasedir) {
             auto &host=backup->getupdatedata()->allhosts[i];
             int index=host.index;
             LOGGER("index=%d\n",index);
-            if(host.ICE&&!host.deactivated) {
-                startReceiverThread(i);
-                }
             if(index>=maxsend) {
                 LOGGER("allhosts[i].index %d >= %d sendnr\n",index,maxsend);
                 host.index=-1;
@@ -1608,9 +1596,6 @@ static void startbackup(std::string_view globalbasedir) {
                     }
                 }
             }
-
-extern void showbackup() ;
-      showbackup();
         }
     
     }

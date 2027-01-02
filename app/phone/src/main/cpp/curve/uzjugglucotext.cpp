@@ -115,7 +115,6 @@ const jugglucotext uztext {
 		},
 	.menustr1={
 		"Eksport",
-		"Mirror",
 		uztext.newamount,
 		"Ro'yxat", 
 #else

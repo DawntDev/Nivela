@@ -6,12 +6,8 @@
 <string name="ok">OK</string>
 <string name="cancel">Annuler</string>
 
-<string name="garmin_initialization_error">"Echec initialisation connexion Garmin SDK: "</string>
-
 <string name="error_nfc_device_not_supported">Impossible de scanner: pas de NFC sur cet appareil</string>
 <string name="error_nfc_disabled">NFC est désactivé, vous pouvez l\'activer dans les paramètres de l\'appareil.</string>
-
-
 
 <string name="numalarm_description">Rappel pour injection, manger ou exercice</string>
 <string name="notification_description">Notifie la valeur de glucose actuelle</string>
@@ -29,29 +25,15 @@
 <string name="mealsname">Repas</string>
 <string name="closename">Fermer</string>
 <string name="exporthelp">Repas sauvés dans html\nRest en .tsv (tab-separated values)</string>
-<string name="detect">Détecter</string>
-<string name="testip">Tester IP</string>
-<string name="testlabel">Tester Etiquette</string>
-<string name="passiveonly">Passif seulement</string>
-<string name="activeonly">Actif seulement</string>
-<string name="both">Les deux</string>
-<string name="receivefrom">Recevoir de</string>
-<string name="datapresentuntil">"Données présentes sur le récepteur depuis: "</string>
 <string name="visible">Visible</string>
 <string name="password">Mot de passe</string>
 <string name="delete">Effacer</string>
-<string name="specifyreceiveordata">Specifier \'Recevoir de\' ou données à envoyer à l\'autre appareil</string>
-<string name="specifyip">Vous devez spécifier une IP</string>
 <string name="portrange">Les ports réseau doivent être entre 1024 et 65535</string>
-<string name="start">Démarrer</string>
 <string name="now">Maintenant</string>
 <string name="dontchangeamounts">Qtés. reçues du miroir</string>
-<string name="thishost">Cet hôte:</string>
 <string name="dozemode">Mode sommeil ?</string>
-<string name="sync">Sync</string>
 <string name="alarms">Alarmes</string>
 <string name="save">Sauver</string>
-<string name="addconnectionbutton">Ajouter Connexion</string>
 <string name="glucosestatusbar">Glucose dans la barre d\'état android</string>
 <string name="lowglucosealarm">Alarme glucose bas</string>
 <string name="numlabel">"Etiquette: "</string>
@@ -69,7 +51,6 @@
 <string name="unit">"Unité: "</string>
 <string name="glucoseaxisleft">Axe du glucose à GAUCHE</string>
 <string name="startsapp">Scanner démarre l\'appli</string>
-<string name="patchedlibrebroadcast">Broadcast Libre Patché</string>
 <string name="disablecamerakey">Désactiver la clé caméra</string>
 <string name="invertscreen">Inverser l\'écran</string>
 <string name="nfcsound">Son NFC</string>
@@ -81,7 +62,6 @@
 <string name="colors">Couleurs</string>
 <string name="remindersname">Rappels</string>
 <string name="display">Affichage</string>
-<string name="shutcuts">Raccourcis</string>
 <string name="advanced">Avancé</string>
 <string name="newname">Nouveau</string>
 <string name="deletelast">Effacer le dernier</string>
@@ -101,9 +81,6 @@
 <string name="glucose_value">Valeur de glucose</string>
 <string name="info">Info</string>
 <string name="dozeupdate">Mise à jour en mode sommeil</string>
-<string name="sendqueue">Envoyer données en attente</string>
-<string name="reinit">Réinit</string>
-<string name="watchappinstalled">Appli montre installée sur la montre</string>
 <string name="error">Erreur</string>
 <string name="additem">Ajouter entrée</string>
 <string name="round">"Arrondi "</string>
@@ -128,21 +105,17 @@
 <string name="unknown">Inconnu</string>
 <string name="showzero">Afficher zéro</string>
 <string name="compositionof100gram">Quantité par 100 grammes</string>
-<string name="status">Etat</string>
 <string name="config">Config</string>
 <string name="initwatchapp">Initialiser appli montre</string>
 <string name="nowatchesfound">Pas de montre trouvée</string>
-<string name="getkerfstok">Obtenir appli montre Kerfstok</string>
 <string name="mealname">Repas</string>
 <string name="deletequestion">Effacer?</string>
 <string name="soundname">Son</string>
 <string name="play">Jouer</string>
 <string name="defaultname">Défaut</string>
 <string name="flash">Flasher</string>
-<string name="shortcut">Raccourci</string>
-<string name="value">Valeur</string>
+
 <string name="nextpage">Page suivante</string>
-<string name="ips">IPs:</string>
 <string name="port">Port</string>
 <string name="saved">"sauvé"</string>
 <string name="savefailed">Erreur lors de la sauvegarde</string>
@@ -158,9 +131,6 @@
 <string name="cantextract">Ne peut extraire %s, essayez un autre apk</string>
 <string name="connectwithsensor">Connexion requise avec le capteur</string>
 <string name="exchangedata">Données à échanger</string>
-<string name="nonewvalue">"Pas de nouvelle valeur depuis "</string>
-<string name="sendto">Envoyer à</string>
-<string name="resenddata">Renvoyer données</string>
 <string name="minimum">Minimum</string>
 <string name="minuteddeactivated">Inhiber durant x minutes:</string>
 <string name="duractionsec">Durée (sec):</string>
@@ -185,18 +155,7 @@
 <string name="resendmessage">Utilisez \"Renvoyez les données\" seulement après changement vers un autre compte Libreview ou après avoir d\'abord enlevé l\'appareil déjà couplé à Libreview (dans Paramètres du compte->Mes appareils).</string>
 <string name="getaccountidquestion">Récupérer l\'ID du compte de Libreview?</string>
 <string name="getaccountidmessage">L\'ID du compte est nécessaire pour les capteurs Libre3 qui ont été activés avec l\'appli Abbott Libre3 et ce compte Libreview.</string>
-<string name="deleteconnection">Supprimer la connexion ?</string>
-<string name="wifi">Wifi</string>
-<string name="xdripbroadcast">Broadcast xDrip</string>
-<string name="floatglucose">Glucose flottant</string>
-<string name="fontsize">Taille de police</string>
-<string name="fonttoolarge">Police trop grande: max=</string>
-<string name="foreground">Avant-plan</string>
-<string name="background">Arrière-plan</string>
-<string name="transparent">Transparent</string>
-<string name="touchable">Touchable</string>
 
-<string name="overlaypermission">Autorisation requise:</string>
 <string name="deletereminder">Supprimer le rappel ?</string>
 <string name="deletelabel">Supprimer l\'étiquette ?</string>
 
@@ -214,7 +173,6 @@
 <string name="manual">Manuellement</string>
 <string name="noaccountidspecified">"Pas d\'ID de compte spécifié"</string>
 <string name="wrongformat">"Format incorrect "</string>
-<string name="noapplisteningto">"Aucune appli à l\'écoute "</string>
 <string name="secret">api_secret</string>
 <string name="withoutsaving">Quitter sans sauver ?</string>
 <string name="active">Actif</string>
@@ -237,7 +195,6 @@
 <string name="changeinsulin">"Changer le type d\'insuline en "</string>
 <string name="type">"Type: "</string>
 <string name="dosesprior">N\'ajouter les doses qu\'après:</string>
-<string name="modify">Modifier</string>
 <string name="notsynced">Non synchronisé</string>
 <string name="lossdata">Recharger les valeurs par défaut peut provoquer une perte de données.</string>
 <string name="defaults">Défauts</string>
@@ -255,12 +212,10 @@
 <string name="settings">Paramètres</string>
 <string name="aboutname">A propos</string>
 <string name="export">Exporter</string>
-<string name="mirror">Miroir</string>
 <string name="new_amount">Nouvelle quantité</string>
 <string name="list">Liste</string>
 <string name="statistics">Statistiques</string>
 <string name="talk">Parler</string>
-<string name="floatname">Flotter</string>
 <string name="date">Date</string>
 <string name="day_back">Jour avant</string>
 <string name="day_later">Jour après</string>

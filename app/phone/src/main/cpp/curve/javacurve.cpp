@@ -819,44 +819,6 @@ extern "C" JNIEXPORT jboolean JNICALL fromjava(speakalarms)(JNIEnv *env, jclass 
  }
 //extern const SensorGlucoseData *getlaststream(const uint32_t nu);
 extern std::pair<const SensorGlucoseData *,int> getlaststream(const uint32_t nu) ;
-extern "C" JNIEXPORT jlong JNICALL fromjava(saylastglucose)(JNIEnv *env, jclass thiz) {
- if(speakout) {
- LOGAR("saylastglucose start");
- const uint32_t nu=time(nullptr);        
- const auto [hist,_]=getlaststream(nu);
- if(!hist)  {
- LOGAR("getlaststream(nu)=null");
- return 0;
- }
- const ScanData *poll=hist->lastValidStream();
- if(!poll) {
- LOGAR("no stream");
- return 0L;
- }
- if(poll->gettime()<(nu-maxbluetoothage)) {
- LOGGER("old value %d\n",poll->gettime());
- return poll->gettime()*1000L;
- }
- 
- const auto nonconvert= poll->g;
- if(!nonconvert)  {
- LOGAR("glucose = 0");
- return 0L;
- }
- constexpr const int maxvalue=120;
- char value[maxvalue];
- //auto trend=usedtext->trends[poll->tr];
- const auto trend=usedtext->getTrendName(poll->tr);
- memcpy(value,trend.data(),trend.size());
- char *ptr=value+trend.size();
- *ptr++='\n';
- const float glucosevalue= gconvert(nonconvert*10);
- snprintf(ptr,maxvalue+value-ptr,gformat,glucosevalue);
- LOGGER("saylastglucose %s\n",value);
- speak(value);
- }
- return -1L;
- }
 #endif
 #ifndef WEAROS
 //MENUS functions:

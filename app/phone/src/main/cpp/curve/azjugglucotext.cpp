@@ -84,7 +84,7 @@ const jugglucotext aztext {
         "Bağla", "Siqnalı dayandır"
     },
     .menustr1={
-        "İxrac et", "Güzgü", aztext.newamount, "Siyahı",
+        "İxrac et", aztext.newamount, "Siyahı",
 #else
     .statistics=
 #endif // INJUGGLUCO

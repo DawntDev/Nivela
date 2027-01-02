@@ -141,8 +141,6 @@ public static native String getDeviceAddress(long dataptr,boolean getnew);
     public static native long  processTooth(long dataptr, byte[] bluetoothdata);
  //   public static native boolean    iswaiting(long dataptr);
 //    public static native void    setwaiting(long dataptr,boolean val);
-    public static native String lastsensorname();
-	public static native long laststarttime();
 
     public static native String[] activeSensors();
     public static native byte[] bluetoothOnKey(byte[] sensorident, byte[] patchinfo);
@@ -159,20 +157,14 @@ public static native String getDeviceAddress(long dataptr,boolean getnew);
     public static native void saveNumpos(long ptr,int pos,long time,float value,int type,int mealptr);
     public static native void removeNum(long ptr,int pos);
     public static native item getNumitem(long ptr, int pos);
-    public static native int getfirstNum(long ptr);
     public static native int getlastNum(long ptr);
     public static native int getlastpolledNum(long ptr);
     public static native void setlastpolledNum(long ptr,int pos);
-    public static native int getchangedNum(long ptr);
-    public static native int getonechangeNum(long ptr);
  public static native boolean receivedbackup(long ptr);
 
-public static native boolean isreceiving( );
 //    public static native void setfirstNum(long ptr,int pos); //unused
     public static native void setlastNum(long ptr,int pos); //unused
 
-    public static native void setchangedNumLater(long ptr,int pos);
-    public static native void setchangedNum(long ptr,int pos);
     public static native void updatedNum(long ptr,int pos);
 	public static native void updatedNumstartend(long ptr,int start,int end);
   	public static native int getNumindex(long ptr);	
@@ -195,7 +187,6 @@ public static native boolean isreceiving( );
 
     
 public static native ArrayList<String> getLabels();
-public static native float getPrecision(int i);
 
 //public static native void setranges(float glow, float ghigh, float tlow, float thigh);
 public static native void setGraphRange(float glow,float ghigh);
@@ -209,7 +200,6 @@ public static native void setunit(int unit);
 public static native boolean setlabel(int pos,String label, float prec,float weight);
 public static native void setnrlabel(int nr);
 public static native boolean shouldsendlabels();
-public static native void setshouldsendlabels(boolean val);
 public static native int getunit();
 public static native float graphlow( );
 public static native float graphhigh( );
@@ -223,7 +213,6 @@ public static native boolean hasalarmloss( );
 public static native boolean hasvaluealarm( );
 //public static native boolean toCalendarApp();
 public static native float getweight(int pos);
-public static native float getprec(int pos);
 public static native void log(String mess);
 public static native void dolog(boolean val);
 public static native boolean islogging( );
@@ -255,19 +244,12 @@ public static native String getLibraryName();
 
 public static native long sensorends();
 public static native String getserial(byte[] uid,byte[] info);
-public static native ArrayList<ArrayList<Object>> getShortcuts();
-public static native int setShortcut(int index,String name,String value);
-public static native void setnrshortcuts(int nr);
-public static native boolean sendcuts();
-public static native void setsendcuts(boolean val);
 public static native void setnodebug(boolean val);
 public static native void sethaslibrary(boolean val);
 //public static native void sethaslib(boolean val);
 public static native boolean gethaslibrary( );
 public static native int getScreenOrientation( );
 public static native void setScreenOrientation(int val);
-public static native boolean gethasgarmin( );
-public static native void sethasgarmin(boolean val);
 public static native void setusebluetooth(boolean val);
 public static native boolean getusebluetooth( );
 public static native boolean streamingAllowed();
@@ -275,16 +257,11 @@ public static native boolean streamingAllowed();
 public static native boolean getsystemUI();
 //public static native void startbackup();
 
-public static native boolean backuphasrestore( );
 public static native int backuphostNr( );
-public static native String[] getbackupIPs(int pos);
-public static native boolean getbackupHasHostname(int pos);
 
-public static native String getbackuphostport(int pos);
 public static native String getbackuppassword(int pos);
 public static native boolean isWearOS(int pos);
 
-public static native int changebackuphost(int pos,String[] names,int nr,boolean detect,String port,boolean nums,boolean stream,boolean scans,boolean recover,boolean receive,boolean activeonly,boolean passiveonly,String pass,long starttime,String label,boolean testip,boolean hasname,String ICElabel,boolean side,int transport,boolean bleclient);
 public static native int getbackuptransport(int pos);
 public static native boolean getbackupside(int pos);
 public static native boolean getbackupbleclient(int pos);
@@ -309,17 +286,8 @@ public static native byte[] getMirrorAddresses(int localIndex);
 public static native boolean setMirrorAddresses(int localIndex,byte[] data);
 
 
-public static native boolean detectIP(int pos);
-public static native long lastuptodate(int pos);
 
 //public static native int addbackuphost(String name,String port,boolean nums,boolean stream,boolean scans );
-public static native boolean getbackuphostnums(int pos);
-public static native boolean getbackuphoststream(int pos);
-public static native boolean getbackuphostscans(int pos);
-public static native int getbackuphostreceive(int pos);
-public static native boolean getbackuphostactive(int pos);
-public static native boolean getbackuphostpassive(int pos);
-public static native boolean getbackuptestip(int pos);
 public static native String getbackuplabel(int pos);
 
 
@@ -329,14 +297,11 @@ public static native void wakestreamsender( );
 public static native void wakebackup( );
 public static native void wakestreamhereonly();
 public static native void wakehereonly( );
-public static native void resetbackuphost(int pos);
 
 
 
-public static native void deletebackuphost(int pos);
 public static native boolean resetbylabel(String label,boolean galaxy);
 
-public static native void setreceiveport(String port);
 public static native String getreceiveport( );
 public static native void networkpresent( );
 public static native void networkabsent();
@@ -347,7 +312,6 @@ public static native void setpaused(GlucoseCurve val);
 
 //public static native boolean usemeal();
 public static native boolean staticnum();
-public static native void setstaticnum(boolean val);
 public static native int[] numAlarmEvents( );
 
 public static native long firstAlarm( );
@@ -398,7 +362,6 @@ public static native void setfixatey(boolean val);
 
 public static native void pressedback();
 //public static native String chmod(String filename,int mode);
-//public static native void resendtowatch();
 public static native void saveingredient(int pos,String name,String unit,float carb);
 public static native void deleteingredient(int pos);
 public static native boolean ingredientdeleteable(int pos);
@@ -447,9 +410,6 @@ public static native int getlastcolor();
 public static native void summarygraph(boolean val);
 public static native boolean analysedays(int days,boolean history);
 public static native void endstats( );
-public static native boolean setgarminid(String id);
-public static native String getgarminid( );
-public static native String getdefaultid( );
 
 public static native boolean getuseflash( );
 public static native void setuseflash(boolean val);
@@ -462,9 +422,7 @@ public static native void setscreenwidthcm(float val);
 public static native boolean nfcsound();
 public static native void setnfcsound(boolean val);
 //public static native void setxinfuus(boolean val);
-public static native boolean getxbroadcast();
 //public static native void setxbroadcast(boolean val);
-public static native boolean getJugglucobroadcast();
 //public static native void setJugglucobroadcast(boolean val);
 
 
@@ -485,8 +443,6 @@ public static native boolean turnoffalarm( );
 public static native void maintenance( );
 public static native boolean shouldwakesender();
 
-public static native boolean getusegarmin( );
-public static native void setusegarmin(boolean val);
 public static native boolean getusexdripwebserver( );
 public static native void setusexdripwebserver(boolean val);
 //public static native void startwatchserver( );
@@ -498,8 +454,6 @@ public static native boolean abbottinit();
 public static native boolean abbottreinit();
 public static native byte[] getstreamingAuthenticationData(long dataptr);
 //public static native boolean hasIndependentLibre2();
-//public static native byte[] garminLibre2Setup(long dataptr, int unit);
-//public static native long garminLibre2Frame(long dataptr, byte[] frame, int receivedSeconds);
 //public static native boolean garminLibre2Counter(String serial, int nextCounter);
 public static native byte[] getsensorident(long dataptr);
 public static native int getLibre2sensorgen(long dataptr);
@@ -547,8 +501,6 @@ public static native void setuseWearos(boolean val);
 //public static native byte[] glucose2bytearray( Glucose val);
 //public static native Glucose bytearray2glucose( byte[] in);
 
-public static native boolean hasstreamed( );
-public static native boolean hasscans( );
 
 public static native void setXdripServerLocal(boolean val);
 public static native boolean getXdripServerLocal( );
@@ -647,7 +599,6 @@ public static native void initjuggluco(String filesdir);
 public static native boolean getpriority( );
 public static native void setpriority(boolean val);
 public static native boolean stopWifi();
-public static native void setWifi(boolean val);
 public static native boolean getWifi( );
 public static native void showbytes(String mess,byte[] ar);
 //public static native boolean loadECDHCrypto( );
@@ -667,7 +618,6 @@ static native byte[] libre3EncryptChallengeReply(long securityContext, byte[] no
 static native byte[] libre3DecryptChallengeResponse(long securityContext, byte[] nonce, byte[] ciphertext);
 static native byte[] libre3EmulatorDecryptReply(long context, byte[] nonce, byte[] ciphertext);
 static native byte[] libre3EmulatorEncryptResponse(long context, byte[] nonce, byte[] plaintext);
-static native byte[] libre3ExportChallengeContext(long securityContext);
 static native byte[] libre3ExportSavedAuthorization(long securityContext);
 
 
@@ -675,7 +625,6 @@ public static native boolean getShownintro( );
 public static native void setShownintro(boolean val);
 public static native void saveDevice(String mani,String model,String product,int SDK_INT);
 public static native String getxDripTrendName(float rate);
-public static native boolean getkerfstokblack( );
 public static native void setkerfstokblack(boolean val);
 public static native long initcrypt(long prev,byte[] key,byte[] iv);
 public static native void endcrypt(long jptr);
@@ -694,36 +643,14 @@ public static native boolean getwakelock( );
 public static native boolean hasRootcheck( );
 public static native void setheartrate(boolean val);
 public static native boolean getheartrate( );
-public static native String[] librelinkRecepters( );
-public static native void setlibrelinkRecepters( String[] jnames);
-public static native boolean getlibrelinkused();
-public static native String[] everSenseRecepters();
-public static native boolean geteverSensebroadcast();
 
-public static native void seteverSenseRecepters( String[] jnames);
 
-public static native String[] xdripRecepters( );
-public static native void setxdripRecepters( String[] jnames);
-public static native String[] glucodataRecepters( );
-public static native void setglucodataRecepters( String[] jnames);
 public static native void setinitVersion(int val);
 public static native int getinitVersion( );
 
-public static native void setfloatglucose(boolean val);
-public static native boolean getfloatglucose( );
-public static native void setfloatingFontsize(int val);
-public static native int getfloatingFontsize( );
-public static native void setfloatingbackground(int val);
-public static native int getfloatingbackground( );
-public static native void setfloatingforeground(int val);
-public static native int getfloatingforeground( );
 
         
-public static native void setfloatingTouchable(boolean val);
-public static native boolean getfloatingTouchable( );
 
-public static native void setfloatingPos(int val);
-public static native int getfloatingPos( );
 public static native void finishSensor(long dataptr);
 
 public static native long manualLibreAccountIDnumber( );
@@ -740,12 +667,6 @@ public static native int gethttpport( );
 
 public static native void setGiveAmounts(boolean val);
 public static native boolean getGiveAmounts( );
-public static native boolean getuseuploader( );
-public static native String getnightuploadurl( );
-public static native String getnightuploadsecret( );
-public static native void setNightUploader(String jurl,String Secret,boolean active,boolean v3);
-public static native void wakeuploader( );
-public static native void resetuploader( );
 public static native void setAndroid13(boolean val);
 public static native boolean getAndroid13( );
 public static native long[] getlastGlucose( );
@@ -766,7 +687,6 @@ public static native boolean oldnovopenvalue(long referencetime,String serial,by
 
 public static native void setnovopenttimeandtype(long time,int type,String serial);
 
-public static native String mirrorStatus(int allindex);
 public static native void setWearosdefaults(String jident,boolean galaxy);
 public static native void setSeparate(boolean val);
 public static native boolean getSeparate( );
@@ -809,7 +729,6 @@ public static native boolean getsystemui( );
 public static native void setsystemui(boolean val);
 public static native void settonow();
 public static native boolean showlastscan( );
-public static native long saylastglucose();
 public static native void setspeakmessages(boolean val);
 
 public static native boolean speakmessages( );
@@ -821,11 +740,8 @@ public static native void setLibreCountry(int val);
 public static native void setinterval(int val);
 public static native int getinterval( );
 
-public static native boolean getpostTreatments( );
-public static native void setpostTreatments(boolean val);
 public static native long getSensorStartmsec(long dataptr);
 //public static native void setnightscoutV3(boolean val);
-public static native boolean getnightscoutV3( );
 public static native long streamfromSensorptr(long sensorptr,int pos);
 public static native int healthConnectfromSensorptr(long sensorptr);
 public static native void healthConnectWritten(long sensorptr,int pos);
@@ -835,16 +751,10 @@ public static native void healthConnectReset();
 public static native boolean setIOB(boolean val);
 public static native boolean getIOB( );
 public static native float getIOBvalue(long time);
-public static native String serverError();
 public static native String nightError();
 public static native void setcurrentRelative(boolean val);
 public static native boolean getcurrentRelative( );
-public static native void setfloattime(boolean val);
-public static native boolean getfloattime( );
-public static native void sethidefloatinJuggluco(boolean val);
-public static native boolean gethidefloatinJuggluco( );
 public static native boolean getHostDeactivated(int pos);
-public static native void setHostDeactivated(int pos,boolean val);
 
 //public static native long makeSIdataptr(String gegs);
 //public static native int getSIindex(long dataptr);
@@ -915,11 +825,6 @@ public static native int getSiSubtype(long dataptr);
 public static native void setSiSubtype(long dataptr,int type);
 
 public static native byte[] getSIResetBytes( );
-public static native String getbackJson(int pos);
-public static native int makeHomeSender( );
-public static native int makeHomeReceiver( );
-public static native int makeICESender( );
-public static native int makeICEReceiver( );
 
 
 
@@ -1036,20 +941,9 @@ public static native boolean getDisconnectSensor( );
 public static native long getSensorEndData(String sensor);
 
 public static native String getICElabel(int pos);
-public static native boolean getICEside(int pos);
 
 
-public static native void deleteTurnServer(int pos);
-public static native String getTurnHost(int pos);
-public static native String getTurnUser(int pos);
-public static native String getTurnPassword(int pos);
-public static native int getTurnPort(int pos);
-public static native void setTurnHost(int pos,String jhost);
-public static native void setTurnUser(int pos,String juser);
-public static native void setTurnPassword(int pos,String jpassword);
-public static native void setTurnPort(int pos,int port);
 
-public static native int TurnServerNR();
 
 public static native long airProcessData(long dataptr,byte[] value,long[] msecptr);
 public static native void airSetNumberNew(long dataptr,int nr);

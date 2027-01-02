@@ -1232,15 +1232,6 @@ extern "C" JNIEXPORT void JNICALL   fromjava(backupstream)(JNIEnv *envin, jclass
     backup->updatestream(sdata->hist);
     }
     */
-extern "C" JNIEXPORT jstring JNICALL   fromjava(lastsensorname)(JNIEnv *envin, jclass cl) {
-    if(const auto *name=sensors->shortsensorname()->data() ) {
-        return envin->NewStringUTF(name);
-        }
-    return nullptr;
-    }
-extern "C" JNIEXPORT jlong JNICALL   fromjava(laststarttime)(JNIEnv *envin, jclass cl) {
-    return sensors->laststarttime();
-    }
 
 extern void setusedsensors() ;
 /*
@@ -1794,16 +1785,6 @@ extern "C" JNIEXPORT jboolean  JNICALL   fromjava(switchgen2)(JNIEnv *env, jclas
     return true;
     }
 
-extern "C" JNIEXPORT jboolean  JNICALL   fromjava(hasstreamed)(JNIEnv *env, jclass _cl) {
-    if(sensors)
-        return sensors->hasstream();
-    return false;
-    }
-extern "C" JNIEXPORT jboolean  JNICALL   fromjava(hasscans)(JNIEnv *env, jclass _cl) {
-    if(sensors)
-        return sensors->hasscans();
-    return false;
-    }
 
 extern std::string_view getdeltaname(float rate);
 extern "C" JNIEXPORT jstring JNICALL   fromjava(getxDripTrendName)(JNIEnv *envin, jclass cl,jfloat rate) {

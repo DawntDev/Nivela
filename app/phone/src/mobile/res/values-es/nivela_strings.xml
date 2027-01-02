@@ -357,7 +357,7 @@
     <string name="nivela_warn_battery">Android puede cerrar Nivela de noche y dejarte sin alarmas.</string>
     <string name="nivela_warn_bluetooth">Sin Bluetooth no hay lecturas del sensor.</string>
     <string name="nivela_advanced">Avanzado</string>
-    <string name="nivela_advanced_note">Predicción, compatibilidad, respaldo y créditos</string>
+    <string name="nivela_advanced_note">Predicción, respaldo, pantalla clásica y créditos</string>
     <string name="nivela_personal_forecast">Predicción con tu historial</string>
     <string name="nivela_personal_forecast_note">Aprende de tus últimos 30 días. Línea a 1 hora y margen hasta 2. Cambia también en tu servidor, pero no en las alarmas</string>
     <string name="nivela_backup">Respaldo</string>

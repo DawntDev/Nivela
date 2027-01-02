@@ -22,8 +22,8 @@
 package tk.glucodata;
 
 import static android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
-import static tk.glucodata.Backup.getedit;
-import static tk.glucodata.Backup.getnumedit;
+import static tk.glucodata.util.getedit;
+import static tk.glucodata.util.getnumedit;
 import static tk.glucodata.MainActivity.CHAIN_REQUEST;
 import static tk.glucodata.MainActivity.PRIVATE_REQUEST;
 import static tk.glucodata.MainActivity.doonback;

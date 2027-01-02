@@ -124,7 +124,6 @@ const jugglucotext jatext {
 		},
 	.menustr1={
 		"エクスポート",
-		"ミラー",
 		jatext.newamount,
 		"一覧", 
 #else

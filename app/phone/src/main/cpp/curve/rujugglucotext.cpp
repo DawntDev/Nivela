@@ -124,7 +124,6 @@ jugglucotext rutext {
 		},
 	.menustr1={
 		"Экспорт",
-		"Зеркало",
 		 rutext.newamount,
 		"Список",
 #else

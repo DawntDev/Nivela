@@ -49,10 +49,6 @@ extern "C" JNIEXPORT void JNICALL fromjava(saveNumpos)(JNIEnv *env, jclass thiz,
 	numdata->numsavepos(pos,time,value,type,meal);
 
 	}
-extern "C" JNIEXPORT jint JNICALL fromjava(getfirstNum)(JNIEnv *env, jclass thiz,jlong ptr) {
-	Numdata *numdata=reinterpret_cast<Numdata *>(ptr);
-	return  numdata->getfirstpos();
-	 }
 extern "C" JNIEXPORT void JNICALL fromjava(setfirstNum)(JNIEnv *env, jclass thiz,jlong ptr,jint pos) {
 	Numdata *numdata=reinterpret_cast<Numdata *>(ptr);
 	 numdata->setfirstpos(pos);
@@ -84,29 +80,7 @@ extern "C" JNIEXPORT void JNICALL fromjava(updatedNumstartend)(JNIEnv *env, jcla
 	LOGGER("updatedNumstartend %d %d\n",start,end);
 	 numdata->updated(start,end);
 	 }
-extern "C" JNIEXPORT jint JNICALL fromjava(getchangedNum)(JNIEnv *env, jclass thiz,jlong ptr) {
-	Numdata *numdata=reinterpret_cast<Numdata *>(ptr);
-	 return numdata->getchangedpos();
-	 }
-extern "C" JNIEXPORT void JNICALL fromjava(setchangedNum)(JNIEnv *env, jclass thiz,jlong ptr,jint pos) {
-	Numdata *numdata=reinterpret_cast<Numdata *>(ptr);
-        numdata->getchangedpos()=pos;
-        }
-extern "C" JNIEXPORT jint JNICALL fromjava(getonechangeNum)(JNIEnv *env, jclass thiz,jlong ptr) {
-	Numdata *numdata=reinterpret_cast<Numdata *>(ptr);
-	 return numdata->getonechange();
-	 }
 
-extern "C" JNIEXPORT void JNICALL fromjava(setchangedNumLater)(JNIEnv *env, jclass thiz,jlong ptr,jint pos) {
-	Numdata *numdata=reinterpret_cast<Numdata *>(ptr);
-	if(pos>numdata->getchangedpos()) {
-		 numdata->getchangedpos()=pos;
-		if(pos>=numdata->getlastpos())
-			numdata->receivedbackup()=false;
-		}
-	numdata->getonechange()=0;
-
-	 }
 extern "C" JNIEXPORT void JNICALL fromjava(removeNum)(JNIEnv *env, jclass thiz,jlong ptr,jint pos) {
 	Numdata *numdata=reinterpret_cast<Numdata *>(ptr);
 	 numdata->numremove(pos) ;

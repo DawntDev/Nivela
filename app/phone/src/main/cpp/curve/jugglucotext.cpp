@@ -117,7 +117,6 @@ const jugglucotext engtext {
 		},
 	.menustr1={
 		"Export",
-		"Mirror",
 		engtext.newamount,
 		"List", 
 #else

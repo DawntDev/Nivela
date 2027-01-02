@@ -40,7 +40,9 @@ import android.content.Context;
 import android.graphics.Color;
 import android.os.Build;
 import android.text.method.LinkMovementMethod;
+import android.text.InputType;
 import android.widget.Button;
+import android.widget.EditText;
 
 import android.widget.TextView;
 
@@ -52,6 +54,7 @@ import static android.text.Html.TO_HTML_PARAGRAPH_LINES_CONSECUTIVE;
 import static android.text.Html.fromHtml;
 
 import static tk.glucodata.Log.doLog;
+import static tk.glucodata.settings.Settings.editoptions;
 
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.content.ContextCompat;
@@ -99,6 +102,24 @@ public static Button getbutton(Context act, int res) {
 
 	}
 	@SuppressWarnings("deprecation")
+static public  EditText getedit(Context act, String text) {
+   EditText label=new EditText(act);
+        label.setInputType(InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
+        label.setImeOptions(editoptions);
+        label.setMinEms(6);
+   label.setText(text);
+   return label;
+   }
+
+static public  EditText getnumedit(Context act, String text) {
+   EditText label=new EditText(act);
+   label.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+   label.setImeOptions(editoptions);
+   label.setMinEms(3);
+   label.setText(text);
+   return label;
+   }
+
 static void sethtml(TextView view, String text) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
         view.setText(fromHtml(text,TO_HTML_PARAGRAPH_LINES_CONSECUTIVE));

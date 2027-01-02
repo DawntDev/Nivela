@@ -119,7 +119,6 @@ static jugglucotext ittext {
 		},
 	.menustr1={
 		"Esporta",
-		"Mirror",
 		ittext.newamount,
 		"Lista", 
 #else

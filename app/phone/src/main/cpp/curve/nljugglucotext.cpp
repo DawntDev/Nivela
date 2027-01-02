@@ -113,7 +113,6 @@ static jugglucotext nltext {
 		},
 	.menustr1={
 		"Export",
-		"Kloon",
 		nltext.newamount,
 		"Lijst", 
 #else

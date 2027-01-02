@@ -36,72 +36,6 @@ To modify, change the html files in https://github.com/j-kaltes/Jugglucohelp -->
 <p style="line-height: 100%; margin-bottom: 0cm">در بعضی دستگاه‌های Huawei باید اجازهٔ اجرای خودکار برنامه هنگام روشن‌شدن دستگاه را بدهید. به «تنظیمات Android ← باتری ← راه‌اندازی برنامه» بروید و برای Juggluco «مدیریت دستی» را انتخاب کنید تا «راه‌اندازی خودکار» و «اجرا در پس‌زمینه» فعال شوند. این تنظیم برای هشدار قطع سیگنال پس از راه‌اندازی مجدد نیز لازم است.</p>
 ]]>
 </string>
-<string name="connectionoverview" >
-<![CDATA[
-<p><a href="https://www.juggluco.nl/Jugglucohelp/fa/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/ar/connectionoverview.html">ar</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/az/connectionoverview.html">az</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/be/connectionoverview.html">be</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/connectionoverview.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/es/connectionoverview.html">es</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fa/connectionoverview.html">fa</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fr/connectionoverview.html">fr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/hi/connectionoverview.html">hi</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/it/connectionoverview.html">it</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ja/connectionoverview.html">ja</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ko/connectionoverview.html">ko</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/connectionoverview.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pl/connectionoverview.html">pl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pt/connectionoverview.html">pt</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ru/connectionoverview.html">ru</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/sv/connectionoverview.html">sv</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/tr/connectionoverview.html">tr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uk/connectionoverview.html">uk</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uz/connectionoverview.html">uz</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/zh/connectionoverview.html">zh</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/connectionoverview.html?lang=en">en</a>&emsp;&emsp;</p><h1>آینه‌سازی</h1>
-<p style="margin-bottom: 0cm; line-height: 100%">داده‌ها را به دستگاه دیگری بفرستید یا از آن دریافت کنید. می‌توانید به دستگاه Android دیگری که Juggluco روی آن اجرا می‌شود متصل شوید تا داده‌ها در آن نیز به همان صورت نمایش داده شوند. دستگاه آینه پس از دریافت داده‌های «اسکن‌ها» می‌تواند خودش نیز از طریق بلوتوث به حسگر متصل شود. برای اطمینان از اینکه فقط یکی از دستگاه‌ها با حسگر ارتباط دارد، وقتی مقدارهای «داده‌های پیوسته» از طریق IP/TCP می‌رسند، «منوی چپ ← حسگر ← استفاده از بلوتوث» خودکار خاموش می‌شود.</p>
-<p style="line-height: 100%; margin-bottom: 0cm">در این صفحه، روبه‌روی «WLAN» نشانی IP محلی وای‌فای دستگاه نوشته شده است. برای اتصال در شبکهٔ خانگی، این نشانی را در دستگاه دیگر وارد کنید؛ اگر از راه دور متصل می‌شوید، تنظیمات مربوط را در مودم انجام دهید.</p>
-<p style="line-height: 100%; margin-bottom: 0cm">در قسمت «درگاه»، می‌توانید درگاه TCP را تغییر دهید که این نسخهٔ Juggluco برای اتصال‌های ورودی روی آن گوش می‌دهد.</p>
-<p style="line-height: 100%; margin-bottom: 0cm"><a href="https://www.juggluco.nl/Jugglucohelp/addconnection.html">افزودن اتصال</a></p>
-<p style="margin-bottom: 0cm; line-height: 100%">در Android، بهینه‌سازی‌های باتری و محدودیت‌های اجرای پس‌زمینه می‌توانند اتصال‌های شبکه‌ای پایدار را مختل کنند. گزینهٔ «حالت Doze» برای اصلاح این تنظیمات راهنما ارائه می‌دهد. (<a href="https://www.juggluco.nl/Jugglucohelp/battery.html">حالت Doze و باتری</a>)</p>
-<p style="margin-bottom: 0cm; line-height: 100%">«آینه مقدارها را می‌فرستد»: اگر این نسخهٔ Juggluco مقدارهای دارو، غذا و فعالیت را از دستگاه دیگر دریافت می‌کند، نباید در این دستگاه مقدار جدیدی اضافه یا مقدارهای موجود را ویرایش کنید. فعال‌کردن این گزینه، این تغییرها را غیرفعال می‌کند.</p>
-<p style="line-height: 100%; margin-bottom: 0cm">«همگام‌سازی» در صورت امکان داده‌های جدید را به دستگاه متصل می‌فرستد یا داده‌های جدید را از آن درخواست می‌کند.</p>
-<p style="line-height: 100%; margin-bottom: 0cm">«راه‌اندازی مجدد اتصال»: اتصال موجود را می‌بندد و اتصال جدیدی ایجاد می‌کند.</p>
-<p>«QR خودکار»: اتصالی برای ارسال همهٔ داده‌ها از این تلفن به Juggluco دستگاه دیگر می‌سازد. در تلفن دوم باید کد QR را با «منوی چپ ← عکس» اسکن کنید. (<a href="https://www.juggluco.nl/Jugglucohelp/QRmirror.html">کد QR اتصال</a>)</p>
-<p style="line-height: 100%; margin-bottom: 0cm">«وای‌فای» (فقط در Wear OS): اگر خاموش باشد، Wear OS برای صرفه‌جویی باتری پس از مدتی وای‌فای را خودکار خاموش می‌کند و Juggluco برای ارتباط ساعت و تلفن به بلوتوث تغییر مسیر می‌دهد. اگر روشن باشد، از Wear OS خواسته می‌شود وای‌فای را مدت بیشتری روشن نگه دارد، هرچند ممکن است باز هم خاموش شود. معمولاً به این گزینه نیازی نیست و توسعه‌دهندگان Wear OS معتقدند روشن‌ماندن وای‌فای مصرف باتری را به‌شدت افزایش می‌دهد.</p>
-<p style="line-height: 100%; margin-bottom: 0cm">اتصال‌های موجود در یک فهرست نمایش داده می‌شوند. برای هر اتصال، برچسب، درگاه IP و ماه، روز و زمان آخرین همگام‌سازی موفق نشان داده می‌شود.</p>
-<p style="line-height: 100%; margin-bottom: 0cm">کارکرد هر اتصال با حرف‌های زیر خلاصه می‌شود:</p>
-<p style="line-height: 100%; margin-bottom: 0cm"><bdi>n</bdi>: مقدارها (عددهای ثبت‌شده)</p>
-<p style="line-height: 100%; margin-bottom: 0cm"><bdi>s</bdi>: اسکن‌ها</p>
-<p style="line-height: 100%; margin-bottom: 0cm"><bdi>b</bdi>: داده‌های پیوسته (بلوتوث)</p>
-<p style="line-height: 100%; margin-bottom: 0cm"><bdi>r</bdi>: دریافت</p>
-<p style="line-height: 100%; margin-bottom: 0cm"><br/>
-</p>
-<p style="line-height: 100%; margin-bottom: 0cm">برای اطلاعات بیشتر دربارهٔ اتصال‌های «آینه‌سازی»، راهنمای «افزودن اتصال» و <a href="https://www.juggluco.nl/Juggluco/index.html#mirror">توضیحات وب‌سایت Juggluco</a> را بخوانید. (<a href="https://www.juggluco.nl/Jugglucohelp/addconnection.html">افزودن اتصال</a>)</p>
-<h1>رایانهٔ رومیزی</h1>
-<p>می‌توانید نسخهٔ Android برنامهٔ Juggluco را با کمک شبیه‌ساز Android، مانند Genymotion، روی رایانهٔ Windows، macOS یا Linux اجرا کنید. در Linux (حتی Ubuntu زیر Windows) می‌توانید از Waydroid نیز استفاده کنید. Juggluco در شبیه‌ساز داده‌ها را از طریق اتصال «آینه‌سازی» از تلفن Android متصل به حسگر دریافت می‌کند. در شبیه‌ساز Android Studio و Genymotion می‌توانید حرکت دو انگشتی برای بزرگ‌نمایی یا کوچک‌نمایی را با نگه‌داشتن کلید Ctrl و حرکت‌دادن ماوس شبیه‌سازی کنید. Waydroid این رفتار را پشتیبانی نمی‌کند، اما Juggluco آن را برای خودش پیاده‌سازی کرده است. (<a href="https://www.genymotion.com/">Genymotion</a>) (<a href="https://docs.waydro.id/">Waydroid</a>)</p>
-<p style="line-height: 100%; margin-bottom: 0cm"><br/>
-</p>
-]]>
-</string>
-<string name="addconnection" >
-<![CDATA[
-<p><a href="https://www.juggluco.nl/Jugglucohelp/fa/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/ar/addconnection.html">ar</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/az/addconnection.html">az</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/be/addconnection.html">be</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/addconnection.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/es/addconnection.html">es</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fa/addconnection.html">fa</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fr/addconnection.html">fr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/hi/addconnection.html">hi</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/it/addconnection.html">it</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ja/addconnection.html">ja</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ko/addconnection.html">ko</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/addconnection.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pl/addconnection.html">pl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pt/addconnection.html">pt</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ru/addconnection.html">ru</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/sv/addconnection.html">sv</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/tr/addconnection.html">tr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uk/addconnection.html">uk</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uz/addconnection.html">uz</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/zh/addconnection.html">zh</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/addconnection.html?lang=en">en</a>&emsp;&emsp;</p><h1>افزودن اتصال</h1>
-<p style="line-height: 100%; margin-bottom: 0cm">اتصالی با نمونهٔ دیگری از Juggluco تعریف کنید. Juggluco در یک دستگاه، داده‌ها را از طریق IP/TCP برای Juggluco در دستگاه دیگر می‌فرستد. برای برقراری اتصال، یکی از دو دستگاه باید روی درگاهی به اتصال ورودی گوش دهد و دیگری به آن درگاه متصل شود. درگاهِ شنودِ این نسخهٔ Juggluco در صفحهٔ قبل («منوی میانی سمت چپ ← آینه‌سازی») تعیین شده است. در این صفحه درگاهی را مشخص می‌کنید که این نسخه هنگام اتصال فعال به آن وصل می‌شود. اگر این دستگاه نمی‌تواند روی درگاهی گوش دهد، «فقط فعال» را انتخاب کنید. اگر دستگاه مقابل نمی‌تواند گوش دهد، «فقط غیرفعال» را انتخاب کنید. در غیر این صورت «هر دو» را فعال نگه دارید. تنظیم دستگاه مقابل باید مکمل این یکی باشد: در برابر «فقط فعال»، گزینهٔ «فقط غیرفعال»؛ در برابر «فقط غیرفعال»، «فقط فعال»؛ و در برابر «هر دو»، همان «هر دو» را انتخاب کنید. (<a href="https://www.juggluco.nl/Jugglucohelp/connectionoverview.html">آینه‌سازی</a>)</p>
-<p style="line-height: 100%; margin-bottom: 0cm">اگر این نسخهٔ Juggluco اتصال را فعالانه آغاز می‌کند، باید نشانی IP مقصد را مشخص کنید. اگر میزبان چند نشانی دارد، می‌توانید بیش از یک IP وارد کنید؛ مثلاً وقتی دو دستگاه گاهی از طریق شبکهٔ خانگی و گاهی از طریق نقطهٔ اتصال همراه به یکدیگر وصل می‌شوند.</p>
-<p style="line-height: 100%; margin-bottom: 0cm"><strong>هشدار:</strong> هرگز نشانی‌های IP چند دستگاه متفاوت را در یک اتصال وارد نکنید؛ در این صورت هر دستگاه فقط بخشی از داده‌ها را دریافت خواهد کرد.</p>
-<p style="margin-bottom: 0cm; line-height: 100%">«نام میزبان»: به‌جای نشانی‌های IP، یک نام میزبان وارد کنید. در این حالت اتصال به سرور نام (DNS) وابسته می‌شود، بنابراین می‌تواند کندتر باشد و از اختلال‌های DNS اثر بپذیرد. فقط زمانی از آن استفاده کنید که نمی‌توانید IP ثابت تنظیم کنید و نام میزبان به‌صورت خودکار به IP متغیر اختصاص می‌یابد. در همهٔ حالت‌ها به‌جز «فقط فعال» می‌توانید «شناسایی» را انتخاب کنید؛ Juggluco در این صورت نخستین IP دستگاهی را که تماس می‌گیرد به‌عنوان IP طرف مقابل ذخیره می‌کند. برای اطمینان از اینکه دستگاه درست متصل شده است دو راه وجود دارد: «آزمایش IP» نشانی را بررسی می‌کند و «آزمایش برچسب» فقط وقتی اتصال را می‌پذیرد که برچسب دو طرف یکسان باشد.</p>
-<p style="line-height: 100%; margin-bottom: 0cm">اگر می‌خواهید این برنامه نسخهٔ آینهٔ داده‌های دستگاه دیگر باشد، «دریافت از» را انتخاب کنید.</p>
-<p style="line-height: 100%; margin-bottom: 0cm">اگر می‌خواهید این دستگاه فرستندهٔ داده باشد، مشخص کنید کدام داده‌ها ارسال شوند.</p>
-<p style="line-height: 100%; margin-bottom: 0cm">«مقدارها»: عددهای ثبت‌شدهٔ مربوط به دوز دارو، غذا و فعالیت ورزشی.</p>
-<p style="line-height: 100%; margin-bottom: 0cm">«اسکن‌ها»: داده‌های دریافت‌شده با اسکن حسگر؛ در Libre 2 شامل اسکن‌ها و «تاریخچه» است، ولی در Libre 3 فقط داده‌های لازم برای دسترسی بلوتوث به حسگر را در بر می‌گیرد.</p>
-<p style="line-height: 100%; margin-bottom: 0cm">«داده‌های پیوسته»: داده‌های دریافتی از بلوتوث. در Libre 3، مقدارهای «تاریخچه» نیز در این گروه قرار می‌گیرند.</p>
-<p style="line-height: 100%; margin-bottom: 0cm">گاهی دستگاه دریافت‌کننده از پیش بخشی از داده‌ها را دارد. می‌توانید مشخص کنید تا چه زمانی داده‌ها در آن موجود بوده‌اند:</p>
-<p style="line-height: 100%; margin-bottom: 0cm">«شروع»: هیچ داده‌ای موجود نیست.</p>
-<p style="line-height: 100%; margin-bottom: 0cm">«اکنون»: همهٔ داده‌ها موجودند.</p>
-<p style="line-height: 100%; margin-bottom: 0cm">یا یک تاریخ مشخص را با جابه‌جایی نقطهٔ شروع در صفحه تعیین کنید.</p>
-<p style="margin-bottom: 0cm; line-height: 100%">اگر منبع دادهٔ تازه‌ای به اتصال موجود اضافه شود، تاریخ شروع فقط به همان منبع تازه اعمال می‌شود. برای مثال، اگر «اسکن‌ها» و «داده‌های پیوسته» قبلاً به میزبان ارسال می‌شده‌اند و اکنون «مقدارها» را اضافه کنید، تاریخ شروع فقط مشخص می‌کند از چه زمانی «مقدارها» فرستاده شوند.</p>
-<p style="line-height: 100%; margin-bottom: 0cm">اگر دو دستگاه از طریق اتصالی ناامن با هم ارتباط دارند، می‌توان داده‌ها را با تعیین گذرواژهٔ یکسان در دو طرف امضا و رمزگذاری کرد. گذرواژه حداکثر ۱۶ نویسه دارد. برای ثبت تنظیمات «ذخیره» را بزنید.</p>
-<p style="line-height: 100%; margin-bottom: 0in">«روش اتصال»: در شبکهٔ خانگی می‌توانید از روش‌های TCP/IP، پیام‌ها و بلوتوث مستقیم انتخاب کنید. «پیام‌ها» ویژهٔ ارتباط تلفن و Wear OS است و به‌طور غیرمستقیم از بلوتوث، از طریق Google Play Services و برنامهٔ همراه ساعت، استفاده می‌کند. در حالت «خودکار»، روش‌ها به‌ترتیب زیر امتحان می‌شوند: TCP/IP، پیام‌ها، بلوتوث مستقیم.</p>
-<p><bdi>TCP/IP</bdi></p>
-<p><a href="https://www.juggluco.nl/Jugglucohelp/QRmirror.html">کد QR اتصال</a></p>
-<p style="margin-bottom: 0cm; line-height: 100%">بلوتوث مستقیم</p>
-<p style="line-height: 100%; margin-bottom: 0cm"><a href="https://www.juggluco.nl/Juggluco/cmdline/index.html">https://www.juggluco.nl/Juggluco/cmdline/index.html</a></p>
-<p style="line-height: 100%; margin-bottom: 0cm">«QR»: با اسکن کد QR، تنظیمات طرف دیگر اتصال را ایجاد می‌کند.</p>
-<p style="line-height: 100%; margin-bottom: 0cm">در ساده‌ترین حالت، همهٔ دستگاه‌ها به شبکهٔ خانگی متصل‌اند و می‌توانید از نشانی‌های IP محلی استفاده کنید. اتصال از راه اینترنت با وای‌فای نیز ممکن است. در این صورت برای هدایت درگاه خارجی به یک IP و درگاه در شبکهٔ خانگی، به راهنمای مودم خود مراجعه کنید. (<a href="https://portforward.com/how-to-port-forward/">https://portforward.com/how-to-port-forward/</a>)</p>
-<p style="line-height: 100%; margin-bottom: 0cm">دو تلفن هوشمند با اینترنت سیم‌کارت می‌توانند مستقیم به هم متصل شوند، به شرطی که یکی بتواند روی درگاهی به اتصال ورودی گوش دهد. اگر هیچ‌کدام نتوانند (مثلاً IP عمومی اختصاصی نداشته باشند)، ارتباط همچنان از طریق دستگاه سوم ممکن است. یک راه، اجرای Juggluco روی دستگاه Android خانگی (حداقل Android 4.4) است که با مودم به اینترنت وصل باشد. راه دیگر، اجرای برنامهٔ خط فرمان همراه Juggluco روی رایانه، مثلاً رایانهٔ شخصی یا سرور Amazon AWS است: <a href="https://www.juggluco.nl/Juggluco/cmdline/index.html">راهنمای نسخهٔ خط فرمان</a>. (<a href="https://stevessmarthomeguide.com/understanding-port-forwarding/">https://stevessmarthomeguide.com/understanding-port-forwarding/</a>)</p>
-<p style="line-height: 100%; margin-bottom: 0cm"><a href="https://www.juggluco.nl/Juggluco/mirror">https://www.juggluco.nl/Juggluco/mirror</a></p>
-<p style="line-height: 100%; margin-bottom: 0cm"><a href="https://portforward.com/how-to-port-forward/">راهنمای PortForward</a></p>
-<h2 class="western">ICE</h2>
-<p><a href="https://stevessmarthomeguide.com/understanding-port-forwarding/">توضیح هدایت درگاه</a> (<a href="https://www.juggluco.nl/Jugglucohelp/turnservers.html">TURN
-server</a>) (<a href="https://www.juggluco.nl/Jugglucohelp/autoqrmessage.html">AutoQR</a>)</p>
-<h2 class="western">مشکلات شبکه</h2>
-<p>دریافت گلوکز از راه بلوتوث روی دستگاهی بدون NFC نیز ممکن است. ابتدا حسگر را از طریق NFC در دستگاه دارای NFC راه‌اندازی کنید و سپس داده‌های «اسکن‌ها» و «داده‌های پیوسته» را به دستگاه بدون NFC بفرستید. پس از آن جهت اتصال «داده‌های پیوسته» را برعکس کنید و اتصال بلوتوث به حسگر و گزینهٔ «حسگر از طریق بلوتوث» را در دستگاه دارای NFC خاموش و در دستگاه بدون NFC روشن کنید. به این ترتیب، با یک دستگاه اسکن می‌کنید و روی دستگاه دیگری مقدارهای گلوکز را از طریق بلوتوث می‌گیرید. بااین‌حال همهٔ دستگاه‌ها باید تمامی داده‌های حسگر را داشته باشند. هنگام تبادل داده، هر دو طرف باید هم «اسکن‌ها» و هم «داده‌های پیوسته» را دریافت کنند. بنابراین همیشه داده‌های پیوسته را به دستگاه دارای NFC و داده‌های اسکن را به دستگاه بدون NFC برگردانید؛ وگرنه همگام‌نبودن داده‌ها ممکن است به استفاده از اطلاعات احراز هویت قدیمی یا بازنویسی داده‌های جدید با داده‌های قدیمی بینجامد. اطلاعات بیشتر: <a href="https://www.juggluco.nl/Juggluco/mirror">آینه‌سازی در Juggluco</a>.</p>
-<p>داده‌های «مقدارها» کاملاً مستقل‌اند.</p>
-<p><strong>ICE</strong> روش کاملاً متفاوتی برای برقراری اتصال است (<bdi>Interactive Connectivity Establishment</bdi>). با ICE می‌توانید دو نسخهٔ Juggluco را بدون تنظیم هدایت درگاه به هم وصل کنید. در بیشتر موارد دو تلفن مستقیماً و بدون سرور واسط متصل می‌شوند. گاهی این کار ممکن نیست و به سرور TURN نیاز است؛ نشانی آن را در «منوی میانی چپ ← آینه‌سازی ← سرور TURN» تعیین کنید. در وضعیت‌های دیگر، سرورها فقط برای پیداکردن دو دستگاه به کار می‌روند. باید «برچسب ICE» را مشخص کنید که فقط میان همین دو طرف مشترک باشد و هیچ کاربر دیگری از Juggluco از آن استفاده نکند. یک طرف عدد ۰ و طرف دیگر عدد ۱ را وارد می‌کند. همچنین باید یک برچسب عادی مشترک تعیین کنید که کافی است فقط در همین دستگاه‌ها یکتا باشد. به‌جای تنظیم دستی همهٔ موارد، می‌توانید با «منوی میانی چپ ← آینه‌سازی ← QR خودکار» اتصال را خودکار بسازید و کد QR را با دستگاه مقابل اسکن کنید.</p>
-<p><strong>مشکلات شبکه</strong>: تنظیمات دو طرف اتصال باید دقیقاً با هم سازگار باشند؛ حتی یک گزینهٔ جاافتاده می‌تواند مانع انتقال داده شود. گاهی اتصال متوقف می‌شود و لازم است با روشن‌وخـاموش‌کردن وای‌فای یا زدن «همگام‌سازی» دوباره راه‌اندازی شود. تغییر حالت «فقط فعال / فقط غیرفعال» به «هر دو» یا برعکس نیز ممکن است مؤثر باشد. همچنین تغییر IP بر اثر عوض‌شدن شبکه را در نظر بگیرید؛ برای نمونه نشانی IP شبکهٔ خانگی با نشانی IP نقطهٔ اتصال همراه متفاوت است.</p>
-]]>
-</string>
 <string name="locationpermission" >
 <![CDATA[
 <p><a href="https://www.juggluco.nl/Jugglucohelp/fa/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/ar/locationpermission.html">ar</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/az/locationpermission.html">az</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/be/locationpermission.html">be</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/locationpermission.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/es/locationpermission.html">es</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fa/locationpermission.html">fa</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fr/locationpermission.html">fr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/hi/locationpermission.html">hi</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/it/locationpermission.html">it</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ja/locationpermission.html">ja</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ko/locationpermission.html">ko</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/locationpermission.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pl/locationpermission.html">pl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pt/locationpermission.html">pt</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ru/locationpermission.html">ru</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/tr/locationpermission.html">tr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uk/locationpermission.html">uk</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uz/locationpermission.html">uz</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/zh/locationpermission.html">zh</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/locationpermission.html?lang=en">en</a>&emsp;&emsp;</p><h1>مجوز مکان</h1>
@@ -199,19 +133,7 @@ server</a>) (<a href="https://www.juggluco.nl/Jugglucohelp/autoqrmessage.html">A
 <p style="line-height: 115%; margin-bottom: 0cm">در «تنظیمات ← برچسب‌های مقدارها» می‌توان برچسبی برای وعده‌های غذایی انتخاب کرد. در «مقدار جدید» هنگام انتخاب آن برچسب، دکمهٔ «وعدهٔ غذایی» دیده می‌شود. با این دکمه می‌توان غذا را از مواد تشکیل‌دهنده ساخت. اگر در همین صفحهٔ جست‌وجو آن برچسب را انتخاب کنید، کادری در بالای صفحه می‌آید تا بر اساس مادهٔ غذایی و حداقل مقدار آن جست‌وجو کنید.</p>
 ]]>
 </string>
-<string name="shortcuthelp" >
-<![CDATA[
-<p><a href="https://www.juggluco.nl/Jugglucohelp/fa/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/ar/shortcuthelp.html">ar</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/az/shortcuthelp.html">az</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/be/shortcuthelp.html">be</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/shortcuthelp.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/es/shortcuthelp.html">es</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fa/shortcuthelp.html">fa</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fr/shortcuthelp.html">fr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/hi/shortcuthelp.html">hi</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/it/shortcuthelp.html">it</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ja/shortcuthelp.html">ja</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ko/shortcuthelp.html">ko</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/shortcuthelp.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pl/shortcuthelp.html">pl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pt/shortcuthelp.html">pt</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ru/shortcuthelp.html">ru</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/tr/shortcuthelp.html">tr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uk/shortcuthelp.html">uk</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uz/shortcuthelp.html">uz</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/zh/shortcuthelp.html">zh</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/shortcuthelp.html?lang=en">en</a>&emsp;&emsp;</p><p style="margin-bottom: 0.14in">از میان‌برها می‌توان در برنامهٔ ساعت Kerfstok استفاده کرد.</p>
-<p style="margin-bottom: 0.14in">در صفحهٔ واردکردن عدد روی ساعت، می‌توانید به صفحهٔ میان‌برها بروید (برای مثال در Vivoactive 3 با کشیدن انگشت به چپ). فهرستی از نام میان‌برها نمایش داده می‌شود. با انتخاب هر مورد، مقدار متناظر آن در ورودی عدد درج می‌شود. این مقدار می‌تواند یک عدد یا ترکیبی از عملگر و عدد باشد؛ مثلاً <bdi dir="ltr">*0.5</bdi> یعنی ضرب در ۰٫۵.</p>
-<p style="margin-bottom: 0.14in">از این بخش تنظیمات می‌توانید میان‌برها را ایجاد، حذف یا ویرایش کنید.</p>
-<p style="margin-bottom: 0.14in">فهرست میان‌برهای موجود در سمت چپ است؛ با لمس هر مورد، صفحه‌ای برای حذف میان‌بر یا تغییر نام و مقدار آن باز می‌شود.</p>
-<p style="margin-bottom: 0.14in">برای ساخت میان‌بر تازه، «جدید» را انتخاب کنید.</p>
-<p style="margin-bottom: 0.14in">تغییرها فقط پس از زدن «ذخیره» ثبت می‌شوند.</p>
-<p style="margin-bottom: 0.14in"><br/>
-<br/>
-</p>
-]]>
-</string>
+
 <string name="labelhelp" >
 <![CDATA[
 <p><a href="https://www.juggluco.nl/Jugglucohelp/fa/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/ar/labelhelp.html">ar</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/az/labelhelp.html">az</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/be/labelhelp.html">be</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/labelhelp.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/es/labelhelp.html">es</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fa/labelhelp.html">fa</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fr/labelhelp.html">fr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/hi/labelhelp.html">hi</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/it/labelhelp.html">it</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ja/labelhelp.html">ja</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ko/labelhelp.html">ko</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/labelhelp.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pl/labelhelp.html">pl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pt/labelhelp.html">pt</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ru/labelhelp.html">ru</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/tr/labelhelp.html">tr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uk/labelhelp.html">uk</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uz/labelhelp.html">uz</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/zh/labelhelp.html">zh</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/labelhelp.html?lang=en">en</a>&emsp;&emsp;</p><h1>برچسب‌های مقدارها</h1>
@@ -294,42 +216,6 @@ code scanner</a>) (<a href="https://github.com/zxing/zxing">zXing</a>)</p>
 <p style="border: none; padding: 0cm"><br/>
 <br/>
 </p>
-]]>
-</string>
-<string name="kerfstok" >
-<![CDATA[
-<p><a href="https://www.juggluco.nl/Jugglucohelp/fa/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/ar/kerfstok.html">ar</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/az/kerfstok.html">az</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/be/kerfstok.html">be</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/kerfstok.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/es/kerfstok.html">es</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fa/kerfstok.html">fa</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fr/kerfstok.html">fr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/hi/kerfstok.html">hi</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/it/kerfstok.html">it</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ja/kerfstok.html">ja</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ko/kerfstok.html">ko</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/kerfstok.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pl/kerfstok.html">pl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pt/kerfstok.html">pt</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ru/kerfstok.html">ru</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/tr/kerfstok.html">tr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uk/kerfstok.html">uk</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uz/kerfstok.html">uz</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/zh/kerfstok.html">zh</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/kerfstok.html?lang=en">en</a>&emsp;&emsp;</p><h1 class="western">Kerfstok</h1>
-<p><a href="https://apps.garmin.com/en-US/apps/b6348ccc-86d8-4780-8013-d9e19fed5260">Kerfstok</a> (<a href="https://www.juggluco.nl/Kerfstok/index.html">اطلاعات بیشتر</a>) برنامه‌ای برای ساعت‌های ورزشی Garmin با پشتیبانی از برنامه‌های شخص ثالث است. از نسخهٔ 1.6.0، روی ساعت‌های بدون صفحهٔ لمسی هم کار می‌کند. کاربردهای آن عبارت‌اند از:</p>
-<ul>
-<li><p>واردکردن عددها و تبادل آن‌ها با Juggluco؛</p></li>
-<li><p>نمایش مقدار گلوکز «داده‌های پیوسته» دریافتی از Juggluco؛</p></li>
-<li><p>نمایش گلوکز هنگام ورزش همراه سرعت و مسافت، و ثبت فعالیت برای نمایش بعدی در Garmin Connect.</p></li>
-</ul>
-<p>این برنامهٔ ساعت می‌تواند از طریق بلوتوث به Juggluco وصل شود، مقدارها را تبادل کند و گلوکز فعلی را پیوسته نشان دهد.</p>
-<p>«فعال»: اتصال این ساعت به Juggluco را فعال کنید.</p>
-<p>«عددها»: مقدارها را روی ساعت وارد کنید و با Juggluco مبادله کنید. چند ساعت Kerfstok می‌توانند هم‌زمان گلوکز فعلی را دریافت کنند، اما فقط یکی از آن‌ها می‌تواند مقدارها را نمایش دهد و ثبت کند.</p>
-<p>«گلوکز»: تعیین می‌کند مقدارهای گلوکز به ساعت فرستاده شوند یا نه.</p>
-<p>«روش اتصال»: روش ارتباط با ساعت را تعیین کنید:</p>
-<ul>
-<li><p>«Garmin Connect»: اتصال از طریق برنامهٔ Garmin Connect.</p></li>
-<li><p>«بلوتوث کم‌مصرف مستقیم» (Direct BLE): بدون عبور از Garmin Connect مستقیماً با بلوتوث کم‌مصرف به ساعت متصل می‌شود. این روش حتی بدون نصب Garmin Connect هم کار می‌کند و هنگام اجرای آن نیز قابل استفاده است. می‌توانید ساعت را از تنظیمات بلوتوث Android جفت کنید و هرگز از Garmin Connect استفاده نکنید.</p></li>
-<li><p>«خودکار»: ابتدا Garmin Connect را امتحان می‌کند و اگر موفق نشد، به Direct BLE می‌رود. روشِ واقعاً استفاده‌شده در بالای «روش اتصال» نمایش داده می‌شود.</p></li>
-</ul>
-<p>«اتصال مستقیم حسگر به تلفن/ساعت (Libre 3)»: این گزینه وقتی وجود دارد که Libre 3 Kerfstok روی ساعت Garmin اجرا شود. با انتخاب «ساعت»، Kerfstok مستقیماً به حسگر Libre 3 متصل می‌شود و برای نمایش گلوکز دیگر نیازی به همراه‌داشتن تلفن نیست.</p>
-<p>«تنظیمات»: حالت تیره، میان‌برها، شناسهٔ ID و هشدارها را (برای Libre 3 Kerfstok) تنظیم کنید. (<a href="https://www.juggluco.nl/Jugglucohelp/garminconfig.html">Config</a>)</p>
-<p>«همگام‌سازی»: داده‌ها را به ساعت بفرستید و داده‌های ساعت را دریافت کنید.</p>
-<p>«راه‌اندازی مجدد اتصال»: اتصال را دوباره مقداردهی اولیه می‌کند.</p>
-<h1 class="western">رفع اشکال</h1>
-<p>اگر اتصال ساعت کار نمی‌کند، چند مورد از راه‌های زیر را امتحان کنید:</p>
-<ul>
-<li><p>«راه‌اندازی مجدد اتصال» را بزنید؛</p></li>
-<li><p>بلوتوث تلفن را خاموش و روشن کنید؛</p></li>
-<li><p>بلوتوث ساعت را خاموش و روشن کنید؛</p></li>
-<li><p>«روش اتصال» را عوض کنید و در صورت نیاز بعداً برگردانید؛</p></li>
-<li><p>ساعت را راه‌اندازی مجدد کنید؛</p></li>
-<li><p>تلفن را راه‌اندازی مجدد کنید؛</p></li>
-<li><p>در نسخه‌های قدیمی گاهی لازم بود Garmin Connect را اجرا کنید، به‌اجبار متوقف کنید و دوباره باز کنید؛ یا حتی داده‌های آن را پاک یا برنامه را دوباره نصب کنید. از Juggluco 11.0.0 به بعد معمولاً نیازی به این کارها نیست، اما ممکن است اکنون اتصال در حالت بسته‌بودن Garmin Connect بهتر باشد.</p></li>
-</ul>
 ]]>
 </string>
 <string name="newlabelhelp" >
@@ -463,11 +349,6 @@ menu-&gt;Settings-&gt;Display</a>)</p>
 <h2 class="western">Gadgetbridge</h2>
 <p>Gadgetbridge می‌تواند اطلاعات هواشناسی را روی ساعت‌های MiBand/Amazfit نشان دهد. با روشن‌کردن گزینهٔ «Gadgetbridge»، Juggluco مقدار گلوکز را به‌جای اطلاعات هواشناسی به Gadgetbridge می‌فرستد. این روش از Watchdrip سریع‌تر است، اما اطلاعات کمتری نشان می‌دهد. مقدار گلوکز و پیکان روند در محل نام مکان هواشناسی قرار می‌گیرند و در بخش Weather ساعت قابل مشاهده‌اند. نویسنده صفحهٔ ساعتی پیدا نکرده که خود آن محل را نمایش دهد. در حالت mmol/L، رقم‌های پیش از ممیز در «بیشینهٔ دما» و رقم‌های پس از ممیز در «کمینهٔ دما» قرار می‌گیرند. برای mg/dL که مقدارها برای دما بزرگ‌اند، آخرین رقم در کمینه و بقیه در بیشینه قرار می‌گیرند؛ مثلاً ۱۰۶ mg/dL به بیشینهٔ ۱۰ و کمینهٔ ۶ تبدیل می‌شود. (<a href="https://gadgetbridge.org/">GadgetBridge</a>)</p>
 <p>جهت تغییر گلوکز نماد هواشناسی را تعیین می‌کند: برف به‌معنای کاهش گلوکز و باران به‌معنای افزایش آن است. جهت تغییر در دمای کنونی نیز کد می‌شود: عدد مثبت برای افزایش و عدد منفی برای کاهش.</p>
-<h2 class="western"><a href="https://www.juggluco.nl/Jugglucohelp/kerfstok.html">Kerfstok</a></h2>
-<p style="line-height: 100%; margin-bottom: 0cm">Kerfstok برنامه‌ای برای ساعت Garmin است که علاوه بر واردکردن مقدارها (مثلاً دوز انسولین)، گلوکز فعلی را نشان می‌دهد. Juggluco هر مقدار تازه را فوراً به Kerfstok می‌فرستد تا جدیدترین مقدار همیشه نمایش داده شود. Kerfstok فعالیت‌های پشتیبانی‌شدهٔ Garmin را نیز ثبت می‌کند و سرعت و مسافت را نشان می‌دهد. به «ساعت ← وضعیت Kerfstok ← راهنما» و <a href="https://www.juggluco.nl/Kerfstok">وب‌سایت Kerfstok</a> مراجعه کنید.</p>
-<h2 class="western"><a href="https://www.juggluco.nl/Juggluco/glucosebroadcast.html">انتشار داده</a></h2>
-<p style="line-height: 100%; margin-bottom: 0cm">برنامه‌های دیگر می‌توانند یکی از انتشارهای گلوکز Juggluco را دریافت و آن را به ساعت منتقل کنند؛ مثلاً G-Watch در TizenOS یا Wear OS می‌تواند «Glucodata Broadcast» را دریافت کند. مسیر تنظیم: «منوی چپ ← تنظیمات ← تبادل داده». (<a href="https://play.google.com/store/apps/details?id=sk.trupici.g_watch">TizenOS</a>) (<a href="https://play.google.com/store/apps/details?id=sk.trupici.gwatch.wear">WearOS</a>) (<a href="https://www.juggluco.nl/Jugglucohelp/exchangehelp.html">Exchange
-data</a>)</p>
 <h2 class="western"><a href="https://www.juggluco.nl/Jugglucohelp/Nightscouthelp.html">برنامه‌های ساعت xDrip</a></h2>
 <p style="line-height: 100%; margin-bottom: 0cm">Juggluco وب‌سرور xDrip/Nightscout دارد و برنامه‌های ساعت xDrip می‌توانند مستقیم از آن استفاده کنند. xDrip معمولاً هر پنج دقیقه مقدار تازه نمایش می‌دهد، در حالی که Juggluco هر دقیقه به‌روز می‌شود؛ Juggluco آخرین مقدار موجود را در پاسخ به درخواست می‌فرستد. تازگی مقدار روی ساعت به فاصلهٔ درخواست‌های برنامهٔ ساعت بستگی دارد. بسیاری از صفحه‌ها و فیلدهای اطلاعات Garmin هر پنج دقیقه درخواست می‌کنند؛ از طریق xDrip مقدار گاهی ۱۰ دقیقه قدیمی می‌شد، اما از Juggluco مستقیم معمولاً حداکثر حدود ۶ دقیقه قدیمی است. اگر Kerfstok قابل استفاده نیست، می‌توانید <a href="https://apps.garmin.com/en-US/apps/73115e04-dc9f-4765-ad88-e7ae283ce995">ابزارک xDrip</a> را هنگام ثبت فعالیت ورزشی باز کنید یا از <a href="https://apps.garmin.com/en-US/apps/aaf6533b-bca1-4365-9131-9f882f6f148c">برنامهٔ ورزشی xDrip</a> استفاده کنید که مرتب گلوکز را تازه می‌کند. زمان آغاز برنامه را می‌توان طوری انتخاب کرد که درخواست کمی پس از دریافت خوانش جدید ارسال شود. صفحه‌های ساعت و فیلدهای اطلاعات ایده‌آل بودند، اما محدودیت‌های Garmin کارایی آن‌ها را کم می‌کنند.</p>
 <p style="line-height: 100%; margin-bottom: 0cm">در گذشته امکان استفاده از وب‌سرور Juggluco با صفحهٔ ساعت Fitbit مانند <a href="https://glancewatchface.com">Glance</a> وجود داشت. از میانهٔ ۲۰۲۴ نصب برنامه‌های شخص ثالث روی ساعت‌های Fitbit در اتحادیهٔ اروپا محدود شد (<a href="https://www.techradar.com/health-fitness/fitbit-watches-in-the-eu-will-lose-third-party-apps-and-watch-faces-heres-why">اطلاعات بیشتر</a>). نویسنده احتمال می‌دهد این تصمیم به مقررات اتحادیهٔ اروپا مربوط باشد. برخی کاربران می‌گویند با تغییر منطقه به آمریکا و VPN دوباره امکان نصب این برنامه‌ها را پیدا کرده‌اند. (<a href="https://glancewatchface.com/">https://glancewatchface.com</a>)</p>
@@ -615,22 +496,6 @@ server</a>)</p>
 </p>
 ]]>
 </string>
-<string name="garminconfig" >
-<![CDATA[
-<p><a href="https://www.juggluco.nl/Jugglucohelp/fa/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/ar/garminconfig.html">ar</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/az/garminconfig.html">az</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/be/garminconfig.html">be</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/garminconfig.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/es/garminconfig.html">es</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fa/garminconfig.html">fa</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fr/garminconfig.html">fr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/hi/garminconfig.html">hi</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/it/garminconfig.html">it</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ja/garminconfig.html">ja</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ko/garminconfig.html">ko</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/garminconfig.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pl/garminconfig.html">pl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pt/garminconfig.html">pt</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ru/garminconfig.html">ru</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/tr/garminconfig.html">tr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uk/garminconfig.html">uk</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uz/garminconfig.html">uz</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/zh/garminconfig.html">zh</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/garminconfig.html?lang=en">en</a>&emsp;&emsp;</p><h1>تنظیمات Kerfstok</h1>
-<p style="line-height: 100%; margin-bottom: 0cm">کد منبع Kerfstok را می‌توان از <a href="https://www.juggluco.nl/Kerfstok/Kerfstok-source.html">وب‌سایت Juggluco</a> دریافت و آزادانه تغییر داد. هر برنامهٔ ساعت یک شناسهٔ یکتا دارد. اگر شناسه را نسبت به نسخهٔ اصلی عوض کنید، باید Juggluco را از آن آگاه کنید تا بتواند با برنامهٔ ساعت ارتباط بگیرد. «ID» را بزنید و شناسهٔ شانزده‌شانزدهی ۳۲ نویسه‌ای را وارد کنید. Juggluco روی یک دستگاه فقط می‌تواند به یک برنامهٔ ساعت روی یک ساعت وصل شود. تغییر شناسه ممکن است باعث ازدست‌رفتن داده‌ها شود.</p>
-<h2 class="western"><a href="https://www.juggluco.nl/Jugglucohelp/shortcuthelp.html">میان‌برها</a></h2>
-<p style="line-height: 100%; margin-bottom: 0cm">میان‌برها به برنامهٔ Kerfstok روی ساعت Garmin فرستاده می‌شوند تا واردکردن مقدارهای تکراری آسان‌تر باشد.</p>
-<p style="line-height: 100%; margin-bottom: 0cm"><br/>
-</p>
-<h2 class="western">هشدارها</h2>
-<p>اگر روی ساعت Garmin برنامهٔ Libre 3 Kerfstok اجرا می‌شود، هشدارهای گلوکز ساعت را در اینجا تنظیم کنید.</p>
-<h2 class="western">حالت تیره</h2>
-<p style="line-height: 100%; margin-bottom: 0cm">تعیین کنید Kerfstok متن روشن روی پس‌زمینهٔ تیره نمایش دهد یا متن تیره روی زمینهٔ روشن.</p>
-<p style="line-height: 100%; margin-bottom: 0cm"><br/>
-</p>
-]]>
-</string>
 <string name="librenumhelp" >
 <![CDATA[
 <p><a href="https://www.juggluco.nl/Jugglucohelp/fa/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/ar/librenumhelp.html">ar</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/az/librenumhelp.html">az</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/be/librenumhelp.html">be</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/librenumhelp.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/es/librenumhelp.html">es</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fa/librenumhelp.html">fa</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fr/librenumhelp.html">fr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/hi/librenumhelp.html">hi</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/it/librenumhelp.html">it</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ja/librenumhelp.html">ja</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ko/librenumhelp.html">ko</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/librenumhelp.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pl/librenumhelp.html">pl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pt/librenumhelp.html">pt</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ru/librenumhelp.html">ru</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/tr/librenumhelp.html">tr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uk/librenumhelp.html">uk</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uz/librenumhelp.html">uz</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/zh/librenumhelp.html">zh</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/librenumhelp.html?lang=en">en</a>&emsp;&emsp;</p><p>برای فرستادن «مقدارها» به LibreView، گزینهٔ «ارسال مقدارها» را فعال کنید. پیش از فعال‌سازی باید مشخص شود مقدارهای هر برچسب با کدام دسته در LibreView فرستاده شوند. ساخت، تغییر و حذف برچسب‌ها در «منوی چپ ← تنظیمات ← برچسب‌های مقدارها» انجام می‌شود. (<a href="https://www.juggluco.nl/Jugglucohelp/setlibrenumtype.html">every label</a>) (<a href="https://www.juggluco.nl/Jugglucohelp/labelhelp.html">Number Labels</a>)</p>
@@ -649,22 +514,6 @@ server</a>)</p>
 <p><br/>
 <br/>
 </p>
-]]>
-</string>
-<string name="floatingconfig" >
-<![CDATA[
-<p><a href="https://www.juggluco.nl/Jugglucohelp/fa/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/ar/floatingconfig.html">ar</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/az/floatingconfig.html">az</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/be/floatingconfig.html">be</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/floatingconfig.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/es/floatingconfig.html">es</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fa/floatingconfig.html">fa</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fr/floatingconfig.html">fr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/hi/floatingconfig.html">hi</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/it/floatingconfig.html">it</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ja/floatingconfig.html">ja</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ko/floatingconfig.html">ko</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/floatingconfig.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pl/floatingconfig.html">pl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ru/floatingconfig.html">ru</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/tr/floatingconfig.html">tr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uk/floatingconfig.html">uk</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uz/floatingconfig.html">uz</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/zh/floatingconfig.html">zh</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/floatingconfig.html?lang=en">en</a>&emsp;&emsp;</p><h1 class="western">نمایش شناور گلوکز</h1>
-<p>در این صفحه اندازهٔ قلم و رنگ نوشته و پس‌زمینهٔ «نمایش شناور گلوکز» را تنظیم می‌کنید.</p>
-<p>«قابل لمس»: وقتی فعال باشد، می‌توانید نمایش شناور را با انگشت جابه‌جا کنید یا با لمس طولانی بدون حرکت، آن را کوچک کنید. وقتی خاموش باشد، لمس از نمایش شناور عبور می‌کند و برنامهٔ زیر آن قابل استفاده است. با دو بار لمس نمایش شناور نیز می‌توان حالت غیرقابل‌لمس را فعال کرد.</p>
-<p>«شفاف»: پس‌زمینه دیده نمی‌شود.</p>
-<p>«روی برنامه»: نمایش شناور حتی وقتی Juggluco در پیش‌زمینه است نیز دیده شود.</p>
-<p>«زمان»: زمان مربوط به مقدار گلوکز را نمایش بده.</p>
-<p>«فعال»: نمایش شناور را روشن کنید.</p>
-<p>با «منوی میانی سمت چپ ← نمایش شناور» می‌توانید آن را روشن یا خاموش کنید.</p>
-<p>با لمس طرفِ پیکانِ نمایش شناور به Juggluco برمی‌گردید. دو بار لمس طرفِ عدد گلوکز، نمایش شناور را غیرقابل‌لمس می‌کند. لمس طولانی عدد گلوکز آن را کوچک می‌کند تا بتوانید با برنامهٔ زیرش کار کنید؛ با لمس نمایش کوچک دوباره بزرگ می‌شود. با لمس و کشیدن طرفِ عدد گلوکز می‌توانید نمایش شناور را جابه‌جا کنید.</p>
-<p>برای نمایش روی سایر برنامه‌ها، Juggluco به مجوز ویژه‌ای نیاز دارد. در Wear OS و Android Automotive باید آن را با دستور adb بدهید:</p>
-<p style="margin-bottom: 0in"><code>adb shell pm grant tk.glucodata android.permission.SYSTEM_ALERT_WINDOW</code></p>
-<p style="background: transparent">در بعضی ساعت‌ها (مانند TicWatch Pro) از این مسیر هم می‌توان مجوز داد: «تنظیمات Android/Wear OS ← برنامه‌ها و اعلان‌ها ← اطلاعات برنامه ← Juggluco ← پیشرفته ← نمایش روی سایر برنامه‌ها».</p>
 ]]>
 </string>
 <string name="getaccountidhelp" >
@@ -735,40 +584,6 @@ token</a>)</p>
 <p style="line-height: 100%; margin-bottom: 0cm">«فعال»: وب‌سرور در حال اجراست.</p>
 <p style="line-height: 100%; margin-bottom: 0cm">برای اطلاعات بیشتر دربارهٔ فرمان‌های پیاده‌سازی‌شده در وب‌سرور Nightscout/xDrip برنامهٔ Juggluco، <a href="https://www.juggluco.nl/Juggluco/webserver.html">مستندات وب‌سرور</a> را ببینید.</p>
 <p style="line-height: 100%; margin-bottom: 0cm"><br/>
-</p>
-]]>
-</string>
-<string name="NightPost" >
-<![CDATA[
-<p><a href="https://www.juggluco.nl/Jugglucohelp/fa/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/ar/NightPost.html">ar</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/az/NightPost.html">az</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/be/NightPost.html">be</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/NightPost.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/es/NightPost.html">es</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fa/NightPost.html">fa</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fr/NightPost.html">fr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/hi/NightPost.html">hi</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/it/NightPost.html">it</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ja/NightPost.html">ja</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ko/NightPost.html">ko</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/NightPost.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pl/NightPost.html">pl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ru/NightPost.html">ru</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/sv/NightPost.html">sv</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/tr/NightPost.html">tr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uk/NightPost.html">uk</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uz/NightPost.html">uz</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/zh/NightPost.html">zh</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/NightPost.html?lang=en">en</a>&emsp;&emsp;</p><h1>بارگذاری در سرور Nightscout</h1>
-<p>در بیشتر موارد می‌توانید از وب‌سرور داخلی Juggluco یا juggluco-server استفاده کنید. فقط برخی برنامه‌ها که صرفاً صفحهٔ وب Nightscout را نمایش می‌دهند به cgm-remote-monitor نیاز دارند. AAPS و AAPSClient نیز از Juggluco 7.4.1 می‌توانند با وب‌سرور داخلی Juggluco کار کنند. (<a href="https://www.juggluco.nl/Jugglucohelp/Nightscouthelp.html">web
-server in Juggluco</a>) (<a href="https://www.juggluco.nl/Juggluco/cmdline">juggluco-server</a>) (<a href="https://github.com/nightscout/cgm-remote-monitor">cgm-remote-monitor</a>)</p>
-<p>همهٔ مقدارهای پیوسته به‌محض دریافت به سرور Nightscout بارگذاری می‌شوند. اگر چند حسگر هم‌زمان فعال باشند، داده‌های همهٔ آن‌ها فرستاده می‌شود. برخی برنامه‌ها و صفحه‌های ساعت Garmin فرض می‌کنند خوانش‌ها پنج دقیقه فاصله دارند و در صورت دریافت داده‌های یک‌دقیقه‌ای فقط یک‌پنجم انتهایی منحنی را نشان می‌دهند. به همین دلیل وب‌سرور داخلی Juggluco به‌طور پیش‌فرض مقدارها را با فاصلهٔ پنج دقیقه ارائه می‌کند، مگر اینکه <code>interval=secs</code> روی فاصلهٔ کوتاه‌تری تنظیم شود.</p>
-<p>«URL»: نشانی سرور باید به‌شکل <bdi dir="ltr">https://hostname:port</bdi> باشد؛ مثلاً <bdi dir="ltr">https://myname.herokuapp.com:6789</bdi>.</p>
-<p>«فعال»: بارگذاری‌کننده را روشن کنید.</p>
-<p>«آزمایش V3»: برای بارگذاری در Nightscout از <code>api/v3</code> استفاده می‌کند. داده‌های V3 را به سروری که قبلاً V1 دریافت کرده نفرستید و برعکس. به‌جای <code>api_secret</code> باید توکن دسترسی با مجوز بارگذاری treatments و entries وارد کنید؛ آن را در وب‌سایت Nightscout و بخش Admin Tools بسازید. این گزینه «آزمایش» نام دارد چون بارگذاری‌کنندهٔ دیگری برای V3 وجود ندارد؛ معمولاً V1 به کار می‌رود.</p>
-<p>«ارسال مقدارها»: مقدارهای ثبت‌شده را به‌صورت treatments به Nightscout نیز بفرستید. با لمس این گزینه، پنجره‌ای برای تعیین معنای هر برچسب در Nightscout باز می‌شود. این دسته‌بندی با «تنظیمات ← تبادل داده ← وب‌سرور» مشترک است. تا وقتی معنای همهٔ برچسب‌ها تعیین نشده باشد نمی‌توان «ارسال مقدارها» را فعال کرد. اگر بعداً برچسب تازه‌ای اضافه کردید باید دسته‌بندی آن را هم تعیین کنید. به‌دلیل اشکالی در Nightscout، درج یا حذف مقدارهای قدیمی تنها پس از اضافه‌شدن موردی با زمان جدید دیده می‌شود؛ ازاین‌رو بهتر است ارسال مقدارها دفعات کمتری داشته باشد. اکنون این کار هنگامی انجام می‌شود که کاربر صفحه را خاموش کند یا از Juggluco به برنامهٔ دیگری برود. (<a href="https://www.juggluco.nl/Jugglucohelp/Nightscouthelp.html">Left
-menu→Settings→ Exchange data→ Web server</a>) (<a href="https://github.com/nightscout/cgm-remote-monitor">Nightscout</a>)</p>
-<p>«ارسال دوبارهٔ داده‌ها»: همهٔ داده‌ها را دوباره در سرور Nightscout بارگذاری می‌کند.</p>
-<p>«ارسال اکنون»: داده‌ها معمولاً هنگام دریافت از حسگر یا اتصال آینه‌سازی فوراً فرستاده می‌شوند. اگر تلاش قبلی ناموفق بوده، این دکمه را بزنید.</p>
-<p>نسخهٔ Wear OS برنامهٔ Juggluco از 4.15.0 به بعد نیز می‌تواند گلوکز را به Nightscout بفرستد؛ اما در تقریباً همهٔ شرایط بهتر است این کار را از طریق Juggluco روی تلفن/تبلت یا juggluco-server روی رایانه انجام دهید. ارسال از ساعت، به‌ویژه وقتی تماس با سرور برقرار نمی‌شود، باتری زیادی مصرف می‌کند. در صورت نبود اتصال مطمئن، «فعال» را خاموش کنید.</p>
-<h2>خطاها</h2>
-<p style="line-height: 100%; margin-bottom: 0cm">دو پیام خطا اغلب باعث سوءبرداشت می‌شوند.</p>
-<p style="line-height: 100%; margin-bottom: 0cm">اگر پیام خطا فقط <code>upload failure:</code> باشد و پس از دو‌نقطه توضیحی نیاید، علت‌های ممکن عبارت‌اند از:</p>
-<ul>
-<li><p style="line-height: 100%; margin-bottom: 0cm">– اتصال شبکه خاموش است؛</p></li>
-<li><p style="line-height: 100%; margin-bottom: 0cm">– نام میزبان را اشتباه نوشته‌اید.</p></li>
-</ul>
-<p style="line-height: 100%; margin-bottom: 0cm"><code>upload failure: java.io.FileNotFoundException: NIGHTSCOUTURL/api/v1/entries</code></p>
-<p style="line-height: 100%; margin-bottom: 0cm">در این پیام <code>NIGHTSCOUTURL</code> همان نشانی سروری است که در بخش «Nightscout URL» وارد کرده‌اید.</p>
-<p style="line-height: 100%; margin-bottom: 0cm">این خطا ممکن است یکی از علت‌های زیر را داشته باشد:</p>
-<ul>
-<li><p style="line-height: 100%; margin-bottom: 0cm">– نشانی URL به وب‌سایت اشتباهی اشاره می‌کند؛ مثلاً درگاه حذف شده و Juggluco به وب‌سرور معمولی وصل می‌شود؛</p></li>
-<li><p style="line-height: 100%; margin-bottom: 0cm">– مقدار <code>api_secret</code> نادرست است؛</p></li>
-<li><p style="line-height: 100%; margin-bottom: 0cm">– نشانی Nightscout مسیر اضافی دارد؛ برای نمونه به‌جای <bdi dir="ltr">https://ahost.org:8887</bdi>، نشانی <bdi dir="ltr">https://ahost.org:8887/extra</bdi> وارد شده است. (<a href="https://ahost.org:8887/">https://ahost.org:8887</a>) (<a href="https://ahost.org:8887/extra">https://ahost.org:8887/extra</a>)</p></li>
-</ul>
-<p><br/>
-<br/>
 </p>
 ]]>
 </string>
@@ -942,29 +757,8 @@ Fit</a>)</p>
 <p>Juggluco را برای خواندن داده‌های فعالیت از Health Connect پیکربندی کنید.</p>
 <h2 class="western"><a href="https://www.juggluco.nl/Jugglucohelp/libreview.html">Libreview</a></h2>
 <p>ارتباط با LibreView را برای ارسال مقدارهای گلوکز و «مقدارها» از حسگرهای FreeStyle Libre 2 و 3 و دریافت شناسهٔ حسابی که هنگام فعال‌سازی Libre 3 استفاده شده است تنظیم کنید. برای تغییر تنظیمات، این گزینه را لمس کنید.</p>
-<h2 class="western">انتشار پیام Patched Libre</h2>
-<p>خود پیام انتشار Patched Libre مشکلی ندارد؛ اما xDrip هنگام دریافت مقدارهای آن، گلوکز را تغییر می‌دهد. چون معمولاً کاربران فقط برای این کاربرد از آن استفاده می‌کنند، قصد داشتم این نوع انتشار را حذف کنم.</p>
-<p>xDrip مقدارهای دریافتی از انتشار EverSense یا وب‌سرور Juggluco که به‌عنوان منبع Nightscout تنظیم شده باشد را تغییر نمی‌دهد.</p>
-<h2 class="western">انتشار پیام EverSense</h2>
-<p>نوع دیگری از انتشار پیام گلوکز است که می‌تواند هر دقیقه مقداری را به xDrip بفرستد. در xDrip باید منبع دادهٔ سخت‌افزاری را روی «640G/EverSense» قرار دهید.</p>
-<p>xDrip تقریباً همهٔ این مقدارها را نادیده می‌گیرد، چون اصرار دارد فقط یک مقدار در هر ۵ دقیقه بپذیرد. با تغییر کد منبع xDrip می‌توانید این محدودیت را بردارید: در فایل <bdi>app/src/main/java/com/eveningoutpost/dexdrip/models/BgReading.java</bdi> عبارت <code>4 * 60 * 1000</code> را به <code>55 * 1000</code> تغییر دهید تا کد زیر به دست آید: (<a href="https://github.com/NightscoutFoundation/xDrip/blob/645e8b4cb8fa3ad7b280f598d6f2f6bdb84ce392/app/src/main/java/com/eveningoutpost/dexdrip/models/BgReading.java#L969">app/src/main/java/com/eveningoutpost/dexdrip/models/BgReading.java</a>)</p>
-<p><pre><code>public static BgReading readingNearTimeStamp(long startTime) {
-    long margin = (55 * 1000);
-    return readingNearTimeStamp(startTime, margin);
-}</code></pre></p>
-<p>مزیت این روش نسبت به Patched Libre این است که xDrip مقدارهای گلوکز را به روشی نامشخص تغییر نمی‌دهد.</p>
-<h2 class="western">انتشار پیام xDrip</h2>
-<p>همان پیام انتشار xDrip در مسیر «Settings ← Inter-app settings ← Broadcast locally» را می‌فرستد. برنامه‌هایی مانند AndroidAPS آن را دریافت می‌کنند. برخلاف انتشار اصلی xDrip که هر ۵ دقیقه انجام می‌شد، Juggluco وقتی حسگر هر دقیقه مقدار می‌فرستد، این پیام را هم هر دقیقه منتشر می‌کند.</p>
-<h2 class="western">انتشار پیام Glucodata</h2>
-<p>نوع جدیدی از انتشار پیام با کارکردی همانند انتشار xDrip است. نمونه‌برنامهٔ ساده‌ای که مقدارهای دریافتی گلوکز را در logcat می‌نویسد در بخش «انتشار پیام‌های گلوکز» قرار دارد. اگر در G-Watch منبع داده را Juggluco تعیین کرده‌اید، باید این انتشار را روشن کنید. (<a href="https://www.juggluco.nl/Juggluco/glucosebroadcast.html">Glucose
-broadcasts</a>)</p>
-<p>برنامه‌هایی که به این پیام انتشار گوش می‌دهند نشان داده می‌شوند. برنامه‌های مقصدی را که می‌خواهید داده‌ها را دریافت کنند انتخاب کنید.</p>
 <h2 class="western"><a href="https://www.juggluco.nl/Jugglucohelp/Nightscouthelp.html">وب‌سرور</a></h2>
 <p>وب‌سروری که برای ساعت‌های xDrip و بعضی برنامه‌های Nightscout قابل استفاده است. نام پیشین آن «وب‌سرور xDrip» بود.</p>
-<h2 class="western"><a href="https://www.juggluco.nl/Jugglucohelp/NightPost.html">بارگذار</a></h2>
-<p>ارسال داده‌ها به سرور Nightscout.</p>
-<h2 class="western"><a href="https://www.juggluco.nl/Jugglucohelp/connectionoverview.html">آینه‌سازی/همسان‌سازی</a></h2>
-<p style="line-height: 100%; margin-bottom: 0cm">همهٔ داده‌ها را از طریق اینترنت به نمونهٔ دیگری از Juggluco ارسال می‌کند تا یک نسخهٔ آینه‌ای از داده‌ها در دستگاه دیگر ساخته شود. داده‌های موجود بازنویسی خواهند شد.</p>
 <h2 class="western"><a href="https://www.juggluco.nl/Jugglucohelp/helpexport.html">خروجی</a></h2>
 <p>داده‌ها را در فایل ذخیره می‌کند.</p>
 <p><br/>
@@ -1060,19 +854,6 @@ menu→Watch→WearOS config</a>)</p>
 </p>
 <p><br/>
 <br/>
-</p>
-]]>
-</string>
-<string name="QRmirror" >
-<![CDATA[
-<p><a href="https://www.juggluco.nl/Jugglucohelp/fa/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/ar/QRmirror.html">ar</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/az/QRmirror.html">az</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/QRmirror.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/es/QRmirror.html">es</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fa/QRmirror.html">fa</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/hi/QRmirror.html">hi</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/it/QRmirror.html">it</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ja/QRmirror.html">ja</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ko/QRmirror.html">ko</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/QRmirror.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pl/QRmirror.html">pl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ru/QRmirror.html">ru</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/tr/QRmirror.html">tr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uk/QRmirror.html">uk</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uz/QRmirror.html">uz</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/QRmirror.html?lang=en">en</a>&emsp;&emsp;</p><h1>آینه‌سازی با کد QR</h1>
-<p style="line-height: 100%; margin-bottom: 0cm">می‌توانید تنظیمات طرف دیگر اتصال آینه‌سازی را با اسکن یک کد QR از طریق «منوی چپ ← عکس» روی تلفن دوم بسازید.</p>
-<p style="line-height: 100%; margin-bottom: 0cm">در «منوی میانی سمت چپ ← آینه‌سازی ← QR خودکار» تنظیمات هر دو طرف خودکار ایجاد می‌شود. مثلاً می‌توانید همهٔ داده‌های این تلفن را به تلفن دیگر بفرستید.</p>
-<p style="line-height: 100%; margin-bottom: 0cm">با این روش ممکن است ناخواسته اتصال‌های زیادی ساخته شوند. برای حذف هر اتصال، روی آن بزنید، «ویرایش» و سپس «حذف» را انتخاب کنید.</p>
-<p style="line-height: 100%; margin-bottom: 0cm">برای تنظیم دستی یک طرف، در تلفن اول به «منوی میانی سمت چپ ← آینه‌سازی ← افزودن اتصال ← QR» بروید؛ طرف دوم را با اسکن کد QR روی تلفن دیگر تنظیم کنید.</p>
-<p style="line-height: 100%; margin-bottom: 0cm"><br/>
-</p>
-<p style="line-height: 100%; margin-bottom: 0cm"><br/>
 </p>
 ]]>
 </string>
@@ -1190,44 +971,6 @@ amount</a>)</p>
 <p>برای Contour Next ONE همچنین می‌توانید به‌جای انتخاب آن از فهرست، کد ماتریسی روی دستگاه را با «منوی چپ ← عکس» اسکن کنید.</p>
 ]]>
 </string>
-<string name="turnservers" >
-<![CDATA[
-<p><a href="https://www.juggluco.nl/Jugglucohelp/fa/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/ar/turnservers.html">ar</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/az/turnservers.html">az</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/turnservers.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/es/turnservers.html">es</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fa/turnservers.html">fa</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/hi/turnservers.html">hi</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/it/turnservers.html">it</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ja/turnservers.html">ja</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ko/turnservers.html">ko</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/turnservers.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ru/turnservers.html">ru</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uk/turnservers.html">uk</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uz/turnservers.html">uz</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/turnservers.html?lang=en">en</a>&emsp;&emsp;</p><p align="center" style="line-height: 100%; margin-top: 0.17in; margin-bottom: 0.08in; page-break-after: avoid">سرور TURN</p>
-<p style="line-height: 100%; margin-bottom: 0in">اتصال ICE هنگام ساخت اتصال اینترنتی با «QR خودکار» یا با انتخاب دستی ICE در تنظیمات اتصال به کار می‌رود.</p>
-<p style="line-height: 100%; margin-bottom: 0in">اگر روش ICE (Interactive Connectivity Establishment) نتواند میان دو نسخهٔ Juggluco اتصال مستقیم برقرار کند، سرور TURN می‌تواند داده‌ها را بین آن‌ها منتقل کند.</p>
-<p style="line-height: 100%; margin-bottom: 0in">در این صفحه می‌توانید سرور TURN را تعیین کنید. اگر چیزی وارد نکنید، از سرورهای پیش‌فرض استفاده می‌شود؛ اما ظرفیت و حجم انتقال مجاز آن‌ها ممکن است محدود باشد. برای داشتن اتصالی سریع‌تر و مطمئن‌تر می‌توانید سرور TURN دیگری مشخص کنید.</p>
-<p style="line-height: 100%; margin-bottom: 0in"><br/>
-</p>
-<p style="line-height: 100%; margin-bottom: 0in">سرورهای TURN با امکان استفادهٔ رایگان:</p>
-<p style="line-height: 100%; margin-bottom: 0in"><a href="https://www.metered.ca/tools/openrelay">https://www.metered.ca/tools/openrelay</a> (<a href="https://www.metered.ca/tools/openrelay/">https://www.metered.ca/tools/openrelay</a>)</p>
-<p style="line-height: 100%; margin-bottom: 0in"><a href="https://www.expressturn.com">https://www.expressturn.com</a> (<a href="https://www.expressturn.com/">https://www.expressturn.com</a>)</p>
-<p style="line-height: 100%; margin-bottom: 0in"><a href="https://xirsys.com">https://xirsys.com</a> (<a href="https://xirsys.com/">https://xirsys.com</a>)</p>
-<p style="line-height: 100%; margin-bottom: 0in"><a href="https://www.twilio.com/en-us/stun-turn">https://www.twilio.com/en-us/stun-turn</a></p>
-<p style="line-height: 100%; margin-bottom: 0in"><br/>
-</p>
-<p style="line-height: 100%; margin-bottom: 0in"><br/>
-</p>
-<p style="line-height: 100%; margin-bottom: 0in"><br/>
-</p>
-<p style="line-height: 100%; margin-bottom: 0in"><br/>
-</p>
-]]>
-</string>
-<string name="autoqrmessage" >
-<![CDATA[
-<p><a href="https://www.juggluco.nl/Jugglucohelp/fa/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/ar/autoqrmessage.html">ar</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/az/autoqrmessage.html">az</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/autoqrmessage.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/es/autoqrmessage.html">es</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fa/autoqrmessage.html">fa</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/hi/autoqrmessage.html">hi</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/it/autoqrmessage.html">it</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ja/autoqrmessage.html">ja</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ko/autoqrmessage.html">ko</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/autoqrmessage.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pl/autoqrmessage.html">pl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ru/autoqrmessage.html">ru</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/tr/autoqrmessage.html">tr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uk/autoqrmessage.html">uk</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uz/autoqrmessage.html">uz</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/autoqrmessage.html?lang=en">en</a>&emsp;&emsp;</p><h1>QR خودکار</h1>
-<p>روی این تلفن اتصالی می‌سازد و یک کد QR نشان می‌دهد. با اسکن کد در دستگاه Android دیگر از طریق «منوی چپ ← عکس»، اتصال متناظر ساخته می‌شود تا همهٔ داده‌ها بین دو دستگاه ارسال یا دریافت شوند.</p>
-<p style="line-height: 100%; margin-bottom: 0cm">«ارسال به»: داده‌ها از این تلفن به تلفن دیگری فرستاده می‌شوند؛ تلفنی که کد QR را اسکن می‌کند گیرنده خواهد بود.</p>
-<p style="line-height: 100%; margin-bottom: 0cm">«دریافت از»: این تلفن داده‌ها را از تلفنی دریافت می‌کند که کد QR را اسکن می‌کند.</p>
-<p style="line-height: 100%; margin-bottom: 0cm">«شبکهٔ محلی»: اتصالی می‌سازد که فقط در نزدیکی یکدیگر کار می‌کند. اگر هر دو تلفن در شبکهٔ خانگی یا نقطهٔ اتصال همراه باشند، از TCP/IP استفاده می‌شود. هنگام اسکن QR نیز به‌دلیل حجم زیاد داده و سرعت بیشتر، TCP/IP لازم است. از Juggluco 11.0.0 به بعد اگر TCP/IP در دسترس نباشد، بلوتوث استفاده می‌شود.</p>
-<p style="line-height: 100%; margin-bottom: 0cm">«اینترنت»: اتصالی می‌سازد که از راه اینترنت نیز کار می‌کند. این روش از ICE (برقراری تعاملی اتصال) استفاده می‌کند. اگر اتصال مستقیم ممکن نباشد، سرور TURN واسطه می‌شود. نشانی سرور را در «منوی میانی سمت چپ ← آینه‌سازی ← سرور TURN» تنظیم کنید. (<a href="https://www.juggluco.nl/Jugglucohelp/turnservers.html">Turn
-server</a>)</p>
-<p style="line-height: 100%; margin-bottom: 0cm"><br/>
-</p>
-<p style="line-height: 100%; margin-bottom: 0cm"><br/>
-</p>
-]]>
-</string>
 <string name="sensorinfo" >
 <![CDATA[
 <p><a href="https://www.juggluco.nl/Jugglucohelp/fa/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/ar/sensorinfo.html">ar</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/az/sensorinfo.html">az</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/sensorinfo.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/es/sensorinfo.html">es</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fa/sensorinfo.html">fa</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/hi/sensorinfo.html">hi</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/it/sensorinfo.html">it</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ja/sensorinfo.html">ja</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ko/sensorinfo.html">ko</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/sensorinfo.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ru/sensorinfo.html">ru</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uk/sensorinfo.html">uk</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uz/sensorinfo.html">uz</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/sensorinfo.html?lang=en">en</a>&emsp;&emsp;</p><h1>اطلاعات حسگر</h1><p>این صفحه زمان شروع کار حسگر، آخرین دریافت «داده‌های پیوسته»، آخرین اسکن، و زمان پایان رسمی و پایان مورد انتظار حسگر را نشان می‌دهد.</p><p><b>زمان آماده‌شدن:</b> برای حسگرهای Sibionics و Linx، Lumiflex و AiDEX X می‌توانید مدت دورهٔ آماده‌شدن را به دقیقه تغییر دهید. داده‌های این دوره در همهٔ بخش‌های برنامه نادیده گرفته می‌شوند: نمودار روی صفحه، آمار، داده‌های موجود در فایل خروجی و داده‌های قابل مشاهده در وب‌سرور. این تغییر حتی بر داده‌های گذشته نیز اثر می‌گذارد.</p><p><b>پنهان‌کردن:</b> اگر این گزینه فعال شود، منحنی حسگر نمایش داده نمی‌شود. برای نمایش دوباره، تیک را بردارید یا «نمایش» را در پایینِ سمت راست صفحه بزنید.</p><p><b>واسنجی‌ها:</b> اگر در «منوی چپ ← تنظیمات ← واسنجی» برچسب قند خون را تعیین کرده‌اید و در «منوی میانی سمت چپ ← مقدار جدید» اندازه‌گیری‌های قند خون را ثبت کرده‌اید که «مستثنا» نشده‌اند، با زدن «واسنجی‌ها» فهرست واسنجی‌های انجام‌شده نمایش داده می‌شود. برای اطلاعات بیشتر <a href="https://www.juggluco.nl/Juggluco/index.html#calibration">راهنمای واسنجی</a> را ببینید.</p><p><b>فعال‌سازی:</b> دکمهٔ «فعال‌سازی» برای حسگرهایی که کارشان متوقف شده است نشان داده می‌شود. با آن می‌توانید حسگر را بدون اسکن دوبارهٔ کد ماتریسی بسته‌بندی به کار بگیرید. این گزینه برای حسگرهای Libre 2 و Libre 3 نیز وجود دارد؛ اما اگر حسگر را با Juggluco روی تلفن دیگری اسکن کرده‌اید، برای برگرداندن حسگر به این تلفن باید دوباره آن را با NFC اسکن کنید.</p>]]>
@@ -1275,22 +1018,6 @@ server</a>)</p>
 <p>«بالا» یا دکمهٔ بازگشت Android شما را به پوشهٔ مادر می‌برد.</p>
 <p>«حذف» یک فایل یا پوشه را همراه تمام محتویات آن پاک می‌کند.</p>
 <p>در نسخهٔ خط فرمان juggluco-server باید فایل‌ها را در پوشهٔ <code>additions</code> زیر <code>jugglucodata</code> قرار دهید.</p>
-]]>
-</string>
-<string name="garmin_alarms" >
-<![CDATA[
-<p><a href="https://www.juggluco.nl/Jugglucohelp/fa/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/az/garmin_alarms.html">az</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/garmin_alarms.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fa/garmin_alarms.html">fa</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/garmin_alarms.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/garmin_alarms.html?lang=en">en</a>&emsp;&emsp;</p><h1>هشدارها</h1><p>در این صفحه هشدارهای برنامهٔ Libre 3 Kerfstok برای ساعت Garmin را تنظیم می‌کنید: هشدار افت گلوکز، افزایش گلوکز و قطع سیگنال (وقتی ساعت تا چند دقیقه مقدار تازه‌ای دریافت نکند). پس از زدن «ذخیره»، تنظیمات به ساعت فرستاده می‌شوند. جزئیات هر هشدار را در «هشدار» تعیین کنید.</p>]]>
-</string>
-<string name="garmin_alert" >
-<![CDATA[
-<p><a href="https://www.juggluco.nl/Jugglucohelp/fa/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/az/garmin_alert.html">az</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/garmin_alert.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fa/garmin_alert.html">fa</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/garmin_alert.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/garmin_alert.html?lang=en">en</a>&emsp;&emsp;</p><h1>هشدار</h1>
-<p>«صدا»: پخش صدا برای هشدار را فعال کنید (فقط در برخی ساعت‌ها موجود است).</p>
-<p>«لرزش»: لرزش این هشدار را فعال کنید.</p>
-<p>«مدت»: پس از فعال‌شدن هشدار، صدا یا لرزش ساعت تا چه مدتی ادامه داشته باشد؟</p>
-<p>«دقایق غیرفعال»: بعد از هشدار، اگر وضعیت هشداردهنده همچنان برقرار بود، چند دقیقه تا تکرار هشدار صبر شود؟ مثلاً اگر هشدار افت گلوکز ساعت ۷:۳۰ پخش شود و عدد ۲۰ دقیقه تنظیم شده باشد، تا ۷:۵۰ دوباره هشدار داده نمی‌شود، حتی اگر گلوکز همچنان پایین باشد.</p>
-<p><br/>
-<br/>
-</p>
 ]]>
 </string>
 <string name="clarityhelp" >

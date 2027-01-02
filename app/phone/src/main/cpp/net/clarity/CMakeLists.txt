@@ -93,7 +93,7 @@ else()
         endif()
     endif()
     if(OpenSSL_FOUND AND Python3_FOUND AND OPENSSL_TEST_EXECUTABLE)
-        add_executable(clarity_https_test tests/https_logging_test.cpp ../ICE/ContextHTTPS.cpp)
+        add_executable(clarity_https_test tests/https_logging_test.cpp ../https/ContextHTTPS.cpp)
         target_include_directories(clarity_https_test PRIVATE "${JUGGLUCO_CPP}" "${JUGGLUCO_CPP}/share")
         target_link_libraries(clarity_https_test PRIVATE clarity_core OpenSSL::SSL OpenSSL::Crypto)
         add_test(NAME clarity_https_logging COMMAND "${Python3_EXECUTABLE}"

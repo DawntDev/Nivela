@@ -362,11 +362,6 @@ static private void showNow(MainActivity act) {
 		     }
 
 	}); 
-        var mirrorview=view.findViewById(R.id.mirror);mirrorview.setOnClickListener(v ->{
-		     removeContentView(view);
-			(new Backup()).mkbackupview(act);
-
-	}); 
         var newamountview=view.findViewById(R.id.newamount);newamountview.setOnClickListener(v ->{
 					if(Natives.staticnum()) {
         					help.help(R.string.staticnum,act);

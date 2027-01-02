@@ -67,7 +67,6 @@ jugglucotext zhtext {
     },
     .menustr1 = {
         "导出",
-        "镜像",
         zhtext.newamount,
         "列表", 
 #else

@@ -6,12 +6,8 @@
     <string name="ok">Tamam</string>
     <string name="cancel">İptal</string>
 
-    <string name="garmin_initialization_error">"Init Garmin SDK: Bağlantı Başarısız: "</string>
-
     <string name="error_nfc_device_not_supported">Tarama mümkün değil, bu cihazda NFC yok.</string>
     <string name="error_nfc_disabled">NFC devre dışı, cihaz ayarlarından etkinleştirebilirsiniz.</string>
-
-
 
     <string name="numalarm_description">Hatırlatıcı: Doz, yemek veya egzersiz</string>
     <string name="notification_description">Mevcut glikoz değerini bildirir.</string>
@@ -29,29 +25,15 @@
     <string name="mealsname">Yemekler</string>
     <string name="closename">Kapat</string>
     <string name="exporthelp">Ekranda görünen son değere kadar kaydeder. Başlangıç, geçmişe doğru belirtilen gün kadardır.</string>
-    <string name="detect">Belirle</string>
-    <string name="testip">Test IP</string>
-    <string name="testlabel">Test Etiketi</string>
-    <string name="passiveonly">Sadece Pasif</string>
-    <string name="activeonly">Sadece Aktif</string>
-    <string name="both">Her ikisi</string>
-    <string name="receivefrom">Gelen</string>
-    <string name="datapresentuntil">"Şu ana kadar alıcıdaki mevcut veriler: "</string>
     <string name="visible">Görünür</string>
     <string name="password">Şifre</string>
     <string name="delete">Sil</string>
-    <string name="specifyreceiveordata">Belirt \'Gelen\' veya diğer cihaza gönderilecek veriler</string>
-    <string name="specifyip">Bir IP belirtmelisiniz.</string>
     <string name="portrange">Ağ bağlantı noktaları 1024 ile 65535 arasında olmalıdır.</string>
-    <string name="start">Başla</string>
     <string name="now">Şimdi</string>
     <string name="dontchangeamounts">Klon miktarları gönderir.</string>
-    <string name="thishost">Bu host:</string>
     <string name="dozemode">Uyku Modu?</string>
-    <string name="sync">Eşle</string>
     <string name="alarms">Alarmlar</string>
     <string name="save">Kaydet</string>
- <string name="addconnectionbutton">Bağlantı Ekle</string>
  <string name="glucosestatusbar">Glikoz Bildirimi</string>
  <string name="lowglucosealarm">Düşük Glikoz Alarmı</string>
  <string name="numlabel">"Etiket: "</string>
@@ -69,7 +51,6 @@
  <string name="unit">"Birim: "</string>
  <string name="glucoseaxisleft">Glikoz ekseni Solda</string>
  <string name="startsapp">Tarama, uygulamayı başlatır</string>
- <string name="patchedlibrebroadcast">Yamalı Libre</string>
  <string name="disablecamerakey">Kamera tuşu devre dışı</string>
  <string name="invertscreen">Ekranı Çevir</string>
  <string name="nfcsound">NFC sesi</string>
@@ -81,7 +62,6 @@
  <string name="colors">Renkler</string>
  <string name="remindersname">Hatırlatıcılar</string>
  <string name="display">Görüntü</string>
- <string name="shutcuts">Kısayollar</string>
  <string name="advanced">Gelişmiş</string>
  <string name="newname">Yeni</string>
  <string name="deletelast">Sonuncuyu sil</string>
@@ -101,9 +81,6 @@
  <string name="glucose_value">Glikoz Değeri</string>
  <string name="info">Bilgi</string>
  <string name="dozeupdate">Uyku Modunda güncelle</string>
- <string name="sendqueue">Kuyruğa gönder</string>
- <string name="reinit">Yeniden Başlat</string>
- <string name="watchappinstalled">Saat uygulaması yüklendi</string>
  <string name="error">Hata</string>
  <string name="additem">Öğe Ekle</string>
  <string name="round">"Yuvarlak "</string>
@@ -128,21 +105,17 @@
  <string name="unknown">Bilinmeyen</string>
  <string name="showzero">Sıfırı Göster</string>
  <string name="compositionof100gram">100 gramın bileşimi</string>
- <string name="status">Durum</string>
  <string name="config">Yapılandır</string>
  <string name="initwatchapp">Saat uygumasını başlat</string>
  <string name="nowatchesfound">Saat bulunamadı</string>
- <string name="getkerfstok">Kerfstok saat uygulamasını edinin</string>
  <string name="mealname">Yemek</string>
  <string name="deletequestion">Silinsin mi?</string>
  <string name="soundname">Ses</string>
  <string name="play">Oynat</string>
  <string name="defaultname">Varsayılan</string>
  <string name="flash">Flaş</string>
- <string name="shortcut">Kısayol</string>
- <string name="value">Değer</string>
+
  <string name="nextpage">Sonraki Sayfa</string>
- <string name="ips">IP ler:</string>
  <string name="port">Port</string>
  <string name="saved">"Kaydedildi"</string>
  <string name="savefailed">Kayıt başarısız</string>
@@ -158,9 +131,6 @@
  <string name="cantextract">%s ayıklanamıyor, farklı bir apk deneyin</string>
  <string name="connectwithsensor">Sensöre bağlanmaya çalışılıyor</string>
  <string name="exchangedata">Veri alışverişi için çalışıyor</string>
- <string name="nonewvalue">"Veri yok. Son veri zamanı:"</string>
- <string name="sendto">Gönder</string>
- <string name="resenddata">Verileri yeniden gönder</string>
  <string name="minimum">En az</string>
  <string name="minuteddeactivated">Dakika Devre Dışı:</string>
  <string name="duractionsec">Süre (san):</string>
@@ -185,20 +155,7 @@
  <string name="resendmessage">Libreview\'e çakışan veri göndermemeye dikkat edin.</string>
  <string name="getaccountidquestion">Libreview\'den Hesap Kimliği alınsın mı?</string>
  <string name="getaccountidmessage">Abbotts Libre 3 uygulamasıyla etkinleştirilen Libre 3 sensörlerini, bu Libreview hesabıyla kullanmak için Hesap Kimliği gereklidir.</string>
- <string name="deleteconnection">Bağlantı silinsin mi?</string>
- <string name="wifi">Wifi</string>
- <string name="xdripbroadcast">xDrip Yayını</string>
- <string name="floatglucose">Yüzen Glikoz</string>
 
- <string name="fontsize">Yazı Boyutu</string>
- <string name="fonttoolarge">Yazı boyutu çok büyük: max=</string>
- <string name="foreground">Ön Plan</string>
- <string name="background">Arka Plan</string>
-
- <string name="transparent">Şeffaf</string>
- <string name="touchable">Dokunulabilir</string>
-
- <string name="overlaypermission">İzin Gerekiyor</string>
  <string name="deletereminder">Hatırlatıcı silinsin mi?</string>
  <string name="deletelabel">Etiket silinsin mi?</string>
 
@@ -217,7 +174,6 @@
  <string name="manual">El ile</string>
 <string name="noaccountidspecified">"Hesap kimliği belirtilmedi "</string>
 <string name="wrongformat">"Yanlış biçim "</string>
-<string name="noapplisteningto">"Dinleyen uygulama yok "</string>
 <string name="secret">api_secret</string>
 <string name="withoutsaving">Kaydetmeden çıkılsın mı?</string>
 <string name="active">Etkin</string>
@@ -240,7 +196,6 @@
  <string name="changeinsulin">"İnsülin tipini değiştir "</string>
     <string name="type">"Tip: "</string>
     <string name="dosesprior">Sadece dozları ekleyin:</string>
-    <string name="modify">Değiştir</string>
     <string name="notsynced">Senkronize edilemedi</string>
  <string name="lossdata">Varsayılan ayarlara dönmek veri kaybına yol açabilir.</string>
  <string name="defaults">Varsayılan</string>
@@ -253,7 +208,6 @@
  <string name="test">Test</string>
  <string name="streamhistory">Bluetooth Geçmişi</string>
  <string name="libreisviewed">Casus görünümü</string>
- <string name="novalue">Veri yok</string>
  <string name="talk">Seslendirme</string>
  <string name="watches">Saat</string>
  <string name="menus">Menüler</string>
@@ -262,11 +216,9 @@
  <string name="settings">Ayarlar</string>
  <string name="aboutname">Hakkında</string>
  <string name="export">Dışa Aktar</string>
- <string name="mirror">Klon</string>
  <string name="new_amount">Yeni Miktar</string>
  <string name="list">Liste</string>
  <string name="statistics">İstatistikler</string>
- <string name="floatname">Yüzen Glikoz</string>
     <string name="date">Tarih</string>
  <string name="day_back">Önceki Gün</string>
  <string name="day_later">Sonraki Gün</string>
@@ -288,7 +240,6 @@
     <string name="enable_bluetooth">Bluetooth Etkin</string>
  <string name="turn_on_location_permission">Konum iznini açın</string>
  <string name="bluetooth_is_turned_off">Bluetooth kapatıldı</string>
- <string name="allsentnoreceive">Her şey bir ana bilgisayara gönderildiğinde, \"Şuradan al:\" kapatılmalıdır.</string>
  <string name="nomirrorport">Port numarası, klon(yansıtma) portundan farklı olmalıdır.</string>
  <string name="nohttpport">Port numarası, http portundan farklı olmalıdır.</string>
 <string name="ready_in">" hazır "</string>
@@ -296,29 +247,18 @@
 <string name="endstime">" bu saatte biter."</string>
 <string name="triednothing">Hiçbir şey denemedi.</string>
 <string name="success">Başarılı</string>
-<string name="resendwarning">Tüm verilerin tekrar gönderilmesi zaman alır. Libreview ve Kerfstok için sonuçları olabilir.</string>
-<string name="parseip">IP ayrıştırma hatası</string>
-<string name="toomanyhosts">Maksimum ana bilgisayar sayısı aşıldı.</string>
-<string name="senthosts">Juggluco en fazla 6 ana bilgisayara gönderir.</string>
-    <string name="hostname">Ana Bilgisayar Adı</string>
    <string name="clampnow">Ekranı Kilitle</string>
     <string name="sendfrom">"Gönderen: "</string>
  <string name="changestartbutton">Başlangıcı değiştir</string>
- <string name="floatjuggluco">Üstte</string>
- <string name="uploader">Karşıya Yükleyici</string>
- <string name="upload">Karşıya Yükle</string>
  <string name="mmolL">mmol/L</string>
  <string name="mgdL">mg/dL</string>
  <string name="interval">Aralık</string>
  <string name="streamingenabled">" Akış Etkin"</string>
  <string name="streamingnotenabled">" Akış Devre Dışı"</string>
-    <string name="everSensebroadcast">EverSense</string>
  <string name="threshold">Eşik</string>
- <string name="untouchablequestion">Yüzen glikoz dokunulmaz yapılsın mı?</string>
 
  <string name="hour12">12h</string>
 <string name="complications">Komplikasyonlar</string>
-   <string name="notalldata">UYARI: “Alıcı” işaretlenmemiş, bazı veri türleri gönderilmiyor.</string>
   <string name="libresetalllabels">Öncelikle her etiket için ne yapılması gerektiğini belirtin.</string>
    <string name="photo">Fotoğraf</string>
    <string name="photomessage">Dexcom G7 veya Sibionics (Çin) sensörünün veri matrisini (karekodunu) tarayın.</string>
@@ -337,9 +277,6 @@
     <string name="chsibionics">Chinese Sibionics - com.sisensing.sisensingcgm</string>
     <string name="hematonix">Hematonix - com.sisensing.rusibionics</string>
     <string name="sibionics2">Sibionics2 - com.sisensing.eco</string>
-    <string name="datapresent">"Veri Mevcut: "</string>
-    <string name="overwrite">Üzerine Yazılsın Mı?</string>
-    <string name="autoqr">Otomatik QR</string>
     
     <string name="googlescan">Google Tarama</string>
 

@@ -396,7 +396,13 @@ bool messagehaswlan(int index) {
 #endif
 
 
-extern void makepass(char *pass,int len);
+#include "net/makerandom.hpp"
+static void makepass(char *pass,int len) {
+    uint8_t ran[len];
+    makerandom(ran,len);
+    for(int i=0;i<len;i++)
+        pass[i]=ran[i]%95+32;
+    }
 // Password acknowledgements belong to one mirror row. A single global flag
 // allowed watch A's acknowledgement to be consumed while constructing the
 // /netinfo reply for watch B.
@@ -1254,7 +1260,7 @@ extern "C" JNIEXPORT jbyteArray JNICALL fromjava(getMirrorAddresses)(JNIEnv *env
     if(!backup||localIndex<0||localIndex>=backup->gethostnr()||localIndex>=maxallhosts)
         return nullptr;
     const auto &host=getBackupHosts()[localIndex];
-    if(host.deactivated||host.ICE)
+    if(host.deactivated)
         return nullptr;
 
     std::array<sockaddr_in6,passhost_t::maxip-1> ips{};
@@ -1384,7 +1390,7 @@ extern "C" JNIEXPORT jboolean JNICALL fromjava(setMirrorAddresses)(JNIEnv *env,j
         if(!backup||localIndex<0||localIndex>=backup->gethostnr())
             return false;
         auto &host=backup->getupdatedata()->allhosts[localIndex];
-        if(host.deactivated||host.ICE) {
+        if(host.deactivated) {
             setMirrorCurrentPeerAddresses(localIndex,nullptr,0);
             return false;
             }

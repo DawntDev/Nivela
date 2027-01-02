@@ -4,7 +4,6 @@
   <string name="app_name">Juggluco</string>
   <string name="ok">OK</string>
   <string name="cancel">Avbryt</string>
-  <string name="garmin_initialization_error">"Misslyckades med att starta Garmin Connect SDK: "</string>
   <string name="error_nfc_device_not_supported">Det går inte att skanna, då det inte finns någon NFC på den här enheten.</string>
   <string name="error_nfc_disabled">NFC är avstängt, men du kan aktivera det i enhetens inställningar.</string>
   <string name="numalarm_description">Påminnelse om att ta insulin, äta eller träna</string>
@@ -24,29 +23,15 @@
   <string name="mealsname">Måltider</string>
   <string name="closename">Stäng</string>
   <string name="exporthelp">Sparar från angivet dagar tillbaka i tiden tills det senaste värdet som visas på skärmen</string>
-  <string name="detect">Upptäck</string>
-  <string name="testip">Testa IP</string>
-  <string name="testlabel">Testa etikett</string>
-  <string name="passiveonly">Endast passiv</string>
-  <string name="activeonly">Endast aktiv</string>
-  <string name="both">Båda</string>
-  <string name="receivefrom">Ta emot från</string>
-  <string name="datapresentuntil">"Data finns hos mottagaren tills: "</string>
   <string name="visible">Synlig</string>
   <string name="password">Lösenord</string>
   <string name="delete">Radera</string>
-  <string name="specifyreceiveordata">Ange \'Ta emot från\' eller data som ska skickas till den andra enheten.</string>
-  <string name="specifyip">Du måste ange en IP-adress.</string>
   <string name="portrange">Nätverksport måste vara mellan 1024 och 65535.</string>
-  <string name="start">Starta</string>
   <string name="now">Nu</string>
   <string name="dontchangeamounts">Spegeln skickar värden</string>
-  <string name="thishost">Denna värd:</string>
   <string name="dozemode">Slumra?</string>
-  <string name="sync">Synkronisera</string>
   <string name="alarms">Larm</string>
   <string name="save">Spara</string>
-  <string name="addconnectionbutton">Lägg till anslutning</string>
   <string name="glucosestatusbar">Glukos-avisering</string>
   <string name="lowglucosealarm">Lågt glukoslarm</string>
   <string name="numlabel">"Etikett: "</string>
@@ -64,7 +49,6 @@
   <string name="unit">"Enhet: "</string>
   <string name="glucoseaxisleft">Glukos-axel till vänster</string>
   <string name="startsapp">Skanning startar appen</string>
-  <string name="patchedlibrebroadcast">Patchad Libre</string>
   <string name="disablecamerakey">Inaktivera kamera-knapp</string>
   <string name="invertscreen">Vänd skärmen</string>
   <string name="nfcsound">NFC ljud</string>
@@ -76,7 +60,6 @@
   <string name="colors">Färger</string>
   <string name="remindersname">Påminnelser</string>
   <string name="display">Visa</string>
-  <string name="shutcuts">Genvägar</string>
   <string name="advanced">Avancerat</string>
   <string name="newname">Ny</string>
   <string name="deletelast">Radera senaste</string>
@@ -96,9 +79,6 @@
   <string name="glucose_value">Glukosvärde</string>
   <string name="info">Info</string>
   <string name="dozeupdate">Uppdatera i slumraläge</string>
-  <string name="sendqueue">Skicka kö</string>
-  <string name="reinit">Återinitiera</string>
-  <string name="watchappinstalled">Klock-appen är installerad på klockan</string>
   <string name="error">Fel</string>
   <string name="additem">Lägg till</string>
   <string name="round">"Avrunda "</string>
@@ -123,21 +103,17 @@
   <string name="unknown">Okänd</string>
   <string name="showzero">Visa noll</string>
   <string name="compositionof100gram">Sammansättning per 100 gram</string>
-  <string name="status">Status</string>
   <string name="config">Konfiguration</string>
   <string name="initwatchapp">Initialisera klockappen</string>
   <string name="nowatchesfound">Ingen klocka hittades</string>
-  <string name="getkerfstok">Skaffa klockappen Kerfstok</string>
   <string name="mealname">Måltid</string>
   <string name="deletequestion">Radera?</string>
   <string name="soundname">Ljud</string>
   <string name="play">Spela</string>
   <string name="defaultname">Standard</string>
   <string name="flash">Blinka</string>
-  <string name="shortcut">Genväg</string>
-  <string name="value">Värde</string>
+
   <string name="nextpage">Nästa sida</string>
-  <string name="ips">IPs:</string>
   <string name="port">Port</string>
   <string name="saved">"sparad"</string>
   <string name="savefailed">Det gick inte att spara</string>
@@ -153,9 +129,6 @@
   <string name="cantextract">Kan inte extrahera %s. Prova en annan apk.</string>
   <string name="connectwithsensor">För att ansluta till sensorn</string>
   <string name="exchangedata">Utbyta data</string>
-  <string name="nonewvalue">"Inget nytt värde sedan "</string>
-  <string name="sendto">Skicka till</string>
-  <string name="resenddata">Skicka data igen</string>
   <string name="minimum">Minimum</string>
   <string name="minuteddeactivated">Ignorera i minuter:</string>
   <string name="duractionsec">Varaktighet (sekunder):</string>
@@ -180,18 +153,7 @@
   <string name="resendmessage">Var noga med att inte skicka överlappande data till Libreview.</string>
   <string name="getaccountidquestion">Hämta konto-ID från Libreview?</string>
   <string name="getaccountidmessage">Konto-ID behövs för att använda Libre3-sensorer som aktiveras med Abbotts Libre3-appen med detta Libreview-konto.</string>
-  <string name="deleteconnection">Ta bort anslutning?</string>
-  <string name="wifi">Wifi</string>
-  <string name="xdripbroadcast">xDrip broadcast</string>
-  <string name="floatglucose">Flytande glukosvärde</string>
-  <string name="floatglucoseshort">@string/floatglucose</string>
-  <string name="fontsize">Fontstorlek</string>
-  <string name="fonttoolarge">Fontstorleken är för stor: max=</string>
-  <string name="foreground">Förgrund</string>
-  <string name="background">Bakgrund</string>
-  <string name="transparent">Transparent</string>
-  <string name="touchable">Pekbar</string>
-  <string name="overlaypermission">För att ge tillstånd:</string>
+  
   <string name="deletereminder">Ta bort påminnelse?</string>
   <string name="deletelabel">Ta bort etikett?</string>
   <string name="finish">Avsluta</string>
@@ -206,7 +168,6 @@
   <string name="manual">Manuellt</string>
   <string name="noaccountidspecified">"Inget konto-id har angetts "</string>
   <string name="wrongformat">"Fel format "</string>
-  <string name="noapplisteningto">"Ingen app lyssnar på "</string>
   <string name="secret">api nyckel</string>
   <string name="withoutsaving">Lämna utan att spara?</string>
   <string name="active">Aktiv</string>
@@ -228,7 +189,6 @@
   <string name="changeinsulin">"Ändra insulintyp till "</string>
   <string name="type">"Typ: "</string>
   <string name="dosesprior">Lägg bara till doser från och med:</string>
-  <string name="modify">Ändra</string>
   <string name="notsynced">Inte synkroniserat</string>
   <string name="lossdata">Inställning till standardvärden kan resultera i förlust av data.</string>
   <string name="defaults">Standardvärden</string>
@@ -241,7 +201,6 @@
   <string name="test">Test</string>
   <string name="streamhistory">Bluetooth Historik</string>
   <string name="libreisviewed">Spionera</string>
-  <string name="novalue">Inget värde</string>
   <string name="talk">Prata</string>
   <string name="watches">Klocka</string>
   <string name="menus">Menyer</string>
@@ -250,11 +209,9 @@
   <string name="settings">Inställningar</string>
   <string name="aboutname">Om</string>
   <string name="export">Exportera</string>
-  <string name="mirror">Spegling</string>
   <string name="new_amount">Nytt värde</string>
   <string name="list">Lista</string>
   <string name="statistics">Statistik</string>
-  <string name="floatname">Flytande</string>
   <string name="date">Datum</string>
   <string name="day_back">Dag tidigare</string>
   <string name="day_later">Dag senare</string>
@@ -276,7 +233,6 @@
   <string name="enable_bluetooth">Aktivera Bluetooth</string>
   <string name="turn_on_location_permission">Aktivera behörigheten PLATS</string>
   <string name="bluetooth_is_turned_off">Bluetooth är avstängt</string>
-  <string name="allsentnoreceive">När allt skickas till en värd bör \"Ta emot från\" stängas av.</string>
   <string name="nomirrorport">Portnumret bör skilja sig från speglingsporten</string>
   <string name="nohttpport">Portnumret bör skilja sig från http-porten</string>
   <string name="ready_in">" klar om "</string>
@@ -284,25 +240,15 @@
   <string name="endstime">" slutar vid denna tidpunkt"</string>
   <string name="triednothing">Försökte ingenting</string>
   <string name="success">Lyckat</string>
-  <string name="resendwarning">All data kommer att skickas igen vilket tar tid och kan få konsekvenser för Libreview och Kerfstok</string>
-  <string name="parseip">Felaktig ip-adress</string>
-  <string name="toomanyhosts">Maximalt antal värdar har överskridits</string>
-  <string name="senthosts">Juggluco skickar till maximalt 6 värdar</string>
-  <string name="hostname">värdnamn</string>
   <string name="clampnow">Lås nutid</string>
   <string name="sendfrom">"Skicka från: "</string>
   <string name="changestartbutton">Ändra start</string>
-  <string name="floatjuggluco">Flytande</string>
-  <string name="uploader">Uploader</string>
   <string name="mmolL">mmol/L</string>
   <string name="mgdL">mg/dL</string>
   <string name="interval">Intervall</string>
-  <string name="off">Av</string>
   <string name="streamingenabled">" Strömmande aktiverat"</string>
   <string name="streamingnotenabled">" Strömmande avstängt"</string>
-  <string name="everSensebroadcast">EverSense</string>
   <string name="threshold">Tröskel</string>
-  <string name="untouchablequestion">Gör flytande glukos opekbar?</string>
 
 <string name="phone">telefon</string>
 <string name="watch">klocka</string>

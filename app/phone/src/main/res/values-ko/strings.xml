@@ -6,12 +6,8 @@
     <string name="ok">확인</string>
     <string name="cancel">취소</string>
 
-    <string name="garmin_initialization_error">"Garmin Connect SDK 초기화 실패: "</string>
-
     <string name="error_nfc_device_not_supported">이 기기에는 NFC가 없어 스캔할 수 없습니다</string>
     <string name="error_nfc_disabled">NFC가 꺼져 있습니다. 기기 설정에서 켤 수 있습니다.</string>
-
-
 
     <string name="numalarm_description">투여, 식사 또는 운동 알림</string>
     <string name="notification_description">현재 혈당값을 알림</string>
@@ -30,29 +26,15 @@
     <string name="mealsname">식사</string>
     <string name="closename">닫기</string>
     <string name="exporthelp">화면에 표시된 마지막 값까지 저장합니다. 시작 시점은 지정한 일수만큼 과거입니다.</string>
-    <string name="detect">감지</string>
-    <string name="testip">IP 테스트</string>
-    <string name="testlabel">레이블 테스트</string>
-    <string name="passiveonly">수동 전용</string>
-    <string name="activeonly">능동 전용</string>
-    <string name="both">둘 다</string>
-    <string name="receivefrom">수신</string>
-    <string name="datapresentuntil">"수신기에 데이터가 존재하는 시점까지: "</string>
     <string name="visible">표시</string>
     <string name="password">비밀번호</string>
     <string name="delete">삭제</string>
-    <string name="specifyreceiveordata">\'수신\' 또는 다른 기기로 보낼 데이터를 지정하십시오</string>
-    <string name="specifyip">IP를 지정해야 합니다</string>
     <string name="portrange">네트워크 포트는 1024에서 65535 사이여야 합니다</string>
-    <string name="start">시작</string>
     <string name="now">지금</string>
     <string name="dontchangeamounts">미러가 입력값을 보냄</string>
-    <string name="thishost">이 호스트:</string>
     <string name="dozemode">절전 모드?</string>
-    <string name="sync">동기화</string>
     <string name="alarms">알람</string>
     <string name="save">저장</string>
- <string name="addconnectionbutton">연결 추가</string>
  <string name="glucosestatusbar">혈당 알림</string>
  <string name="lowglucosealarm">저혈당 알람</string>
  <string name="numlabel">"레이블: "</string>
@@ -70,7 +52,6 @@
  <string name="unit">"단위: "</string>
  <string name="glucoseaxisleft">혈당 축 왼쪽</string>
  <string name="startsapp">스캔 시 앱 시작</string>
- <string name="patchedlibrebroadcast">패치된 Libre</string>
  <string name="disablecamerakey">카메라 키 사용 안 함</string>
  <string name="invertscreen">180° 회전</string>
  <string name="nfcsound">NFC 소리</string>
@@ -82,7 +63,6 @@
  <string name="colors">색상</string>
  <string name="remindersname">알림</string>
  <string name="display">표시</string>
- <string name="shutcuts">바로가기</string>
  <string name="advanced">고급</string>
  <string name="newname">새로 만들기</string>
  <string name="deletelast">마지막 삭제</string>
@@ -102,9 +82,6 @@
  <string name="glucose_value">혈당값</string>
  <string name="info">정보</string>
  <string name="dozeupdate">절전 모드에서 업데이트</string>
- <string name="sendqueue">전송 대기열</string>
- <string name="reinit">재초기화</string>
- <string name="watchappinstalled">워치에 워치 앱 설치됨</string>
  <string name="error">오류</string>
  <string name="additem">항목 추가</string>
  <string name="round">"반올림 "</string>
@@ -129,21 +106,17 @@
  <string name="unknown">알 수 없음</string>
  <string name="showzero">0 표시</string>
  <string name="compositionof100gram">100g 구성</string>
- <string name="status">상태</string>
  <string name="config">설정</string>
  <string name="initwatchapp">워치 앱 초기화</string>
  <string name="nowatchesfound">워치를 찾지 못했습니다</string>
- <string name="getkerfstok">워치 앱 Kerfstok 받기</string>
  <string name="mealname">식사</string>
  <string name="deletequestion">삭제할까요?</string>
  <string name="soundname">소리</string>
  <string name="play">재생</string>
  <string name="defaultname">기본값</string>
  <string name="flash">플래시</string>
- <string name="shortcut">바로가기</string>
- <string name="value">값</string>
+
  <string name="nextpage">다음 페이지</string>
- <string name="ips">IP:</string>
  <string name="port">포트</string>
  <string name="saved">"저장됨"</string>
  <string name="savefailed">저장 실패</string>
@@ -159,9 +132,6 @@
  <string name="cantextract">%s을(를) 추출할 수 없습니다. 다른 apk를 사용해 보십시오</string>
  <string name="connectwithsensor">센서 연결에 사용</string>
  <string name="exchangedata">데이터 교환에 사용</string>
- <string name="nonewvalue">"다음 시점 이후 새 값 없음: "</string>
- <string name="sendto">보내기</string>
- <string name="resenddata">데이터 다시 보내기</string>
  <string name="minimum">최소</string>
  <string name="minuteddeactivated">비활성화 시간(분):</string>
  <string name="duractionsec">지속 시간(초):</string>
@@ -186,21 +156,7 @@
  <string name="resendmessage">LibreView에 겹치는 데이터를 보내지 않도록 주의하십시오.</string>
  <string name="getaccountidquestion">LibreView에서 계정 ID를 가져올까요?</string>
  <string name="getaccountidmessage">이 LibreView 계정의 Abbott Libre 3 앱으로 활성화한 Libre 3 센서를 사용하려면 계정 ID가 필요합니다.</string>
- <string name="deleteconnection">연결을 삭제할까요?</string>
- <string name="wifi">Wi-Fi</string>
- <string name="xdripbroadcast">xDrip 브로드캐스트</string>
- <string name="floatglucose">플로팅 혈당</string>
- <string name="floatglucoseshort">@string/floatglucose</string>
 
- <string name="fontsize">글꼴 크기</string>
- <string name="fonttoolarge">글꼴 크기가 너무 큽니다. 최대=</string>
- <string name="foreground">전경</string>
- <string name="background">배경</string>
-
- <string name="transparent">투명</string>
- <string name="touchable">터치 가능</string>
-
- <string name="overlaypermission">권한 필요</string>
  <string name="deletereminder">알림을 삭제할까요?</string>
  <string name="deletelabel">레이블을 삭제할까요?</string>
 
@@ -218,7 +174,6 @@
  <string name="manual">수동</string>
 <string name="noaccountidspecified">"계정 ID가 지정되지 않음 "</string>
 <string name="wrongformat">"잘못된 형식 "</string>
-<string name="noapplisteningto">"다음을 수신하는 앱 없음: "</string>
 <string name="secret">api_secret</string>
 <string name="withoutsaving">저장하지 않고 나갈까요?</string>
 <string name="active">활성</string>
@@ -241,7 +196,6 @@
  <string name="changeinsulin">"인슐린 종류 변경: "</string>
     <string name="type">"종류: "</string>
     <string name="dosesprior">다음 시점 이후의 투여량만 추가:</string>
-    <string name="modify">수정</string>
     <string name="notsynced">동기화되지 않음</string>
  <string name="lossdata">기본값으로 설정하면 데이터가 손실될 수 있습니다.</string>
  <string name="defaults">기본값</string>
@@ -253,7 +207,6 @@
  <string name="test">테스트</string>
  <string name="streamhistory">Bluetooth 기록</string>
  <string name="libreisviewed">Spy 보기</string>
- <string name="novalue">값 없음</string>
  <string name="talk">말하기</string>
  <string name="watches">워치</string>
  <string name="menus">메뉴</string>
@@ -262,11 +215,9 @@
  <string name="settings">설정</string>
  <string name="aboutname">정보</string>
  <string name="export">내보내기</string>
- <string name="mirror">미러</string>
  <string name="new_amount">새 입력값</string>
  <string name="list">목록</string>
  <string name="statistics">통계</string>
- <string name="floatname">플로팅</string>
     <string name="date">날짜</string>
  <string name="day_back">하루 전</string>
  <string name="day_later">하루 후</string>
@@ -288,7 +239,6 @@
     <string name="enable_bluetooth">Bluetooth 켜기</string>
  <string name="turn_on_location_permission">위치 권한을 켜십시오</string>
  <string name="bluetooth_is_turned_off">Bluetooth가 꺼져 있습니다</string>
- <string name="allsentnoreceive">모든 데이터를 호스트로 보내는 경우 "수신"을 꺼야 합니다.</string>
  <string name="nomirrorport">포트 번호는 미러 포트와 달라야 합니다</string>
  <string name="nohttpport">포트 번호는 HTTP 포트와 달라야 합니다</string>
  <string name="httpportxdripwarning">HTTP 포트가 17580일 때만 웹 서버가 xDrip 워치 앱과 작동합니다.</string>
@@ -297,33 +247,19 @@
 <string name="endstime">" 이 시간에 종료"</string>
 <string name="triednothing">시도하지 않음</string>
 <string name="success">성공</string>
-<string name="resendwarning">모든 데이터를 다시 보내므로 시간이 걸리며 LibreView와 Kerfstok에 영향을 줄 수 있습니다</string>
-<string name="parseip">IP 해석 오류</string>
-<string name="toomanyhosts">최대 호스트 수를 초과했습니다</string>
-<string name="senthosts">Juggluco는 최대 6개 호스트로 전송합니다</string>
-    <string name="hostname">호스트 이름</string>
    <string name="clampnow">현재로 제한</string>
     <string name="sendfrom">"전송 시작: "</string>
  <string name="changestartbutton">시작 변경</string>
- <string name="floatjuggluco">위에 표시</string>
- <string name="uploader">업로더</string>
- <string name="upload">업로드</string>
  <string name="mmolL">mmol/L</string>
  <string name="mgdL">mg/dL</string>
  <string name="interval">간격</string>
- <string name="off">끔</string>
- <string name="shortoff">끔</string>
  <string name="streamingenabled">" 스트리밍 사용"</string>
  <string name="streamingnotenabled">" 스트리밍 사용 안 함"</string>
-    <string name="everSensebroadcast">Eversense 브로드캐스트</string>
  <string name="threshold">임계값</string>
- <string name="untouchablequestion">플로팅 혈당을 터치할 수 없게 할까요?</string>
 
  <string name="hour12">12시간제</string>
 <string name="complications">컴플리케이션</string>
 
-
-   <string name="notalldata">경고: “수신”이 설정되지 않았지만 일부 데이터 종류가 전송되지 않습니다.</string>
   <string name="libresetalllabels">먼저 각 레이블에 대해 어떻게 처리할지 지정하십시오.</string>
    <string name="photo">사진</string>
    <string name="photomessage">Dexcom G7/ONE+ 또는 Sibionics GS1 센서의 데이터 매트릭스나 미러 QR 코드를 스캔하십시오.</string>
@@ -346,15 +282,9 @@
     <string name="chsibionics">중국 Sibionics - com.sisensing.sisensingcgm</string>
     <string name="hematonix">Hematonix - com.sisensing.rusibionics</string>
     <string name="sibionics2">Sibionics 2/Split - com.sisensing.eco</string>
-    <string name="datapresent">"데이터 존재: "</string>
-    <string name="overwrite">덮어쓸까요?</string>
-    <string name="autoqr">자동 QR</string>
     
     <string name="googlescan">Google 스캔</string>
     <string name="usedweight">경고: 가중치(%.1f)가 0이 아님</string>
-
-
-
 
  <string name="verylowglucosealarm">매우 낮은 혈당 알람</string>
  <string name="veryhighglucosealarm">매우 높은 혈당 알람</string>
@@ -368,10 +298,8 @@
  <string name="nothing"></string>
  <string name="scantranstitle">송신기 데이터 매트릭스 스캔</string>
  <string name="scantransmessage">Sibionics 2 센서 데이터 매트릭스를 성공적으로 스캔했습니다. \n이제 송신기 데이터 매트릭스를 스캔하십시오.</string>
- <string name="mirrorscansucces">왼쪽 가운데 메뉴→미러에 연결을 성공적으로 추가했습니다.</string>
  <string name="resettitle">재설정</string>
  <string name="resetmessage">송신기 메모리를 지웁니다. 이미 사용한 송신기에 새 센서를 사용할 때 먼저 눌러야 합니다.</string>
- <string name="nolibrelink">대신 Eversense 브로드캐스트를 사용하십시오. 도움말을 참조하십시오.</string>
  <string name="calibration">보정</string>
  <string name="exclude">제외</string>
  <string name="calibratepast">과거에도 적용</string>
@@ -400,15 +328,6 @@
 <string name="enternums">입력값 입력 위치</string>
 <string name="connectionl">연결</string>
 <string name="disconnectsensor">버그</string>
-<string name="internet">인터넷</string>
-<string name="homenet">홈 네트워크</string>
-<string name="ICE">ICE</string>
-<string name="zero">0</string>
-<string name="one">1</string>
-<string name="icelabel">ICE 레이블</string>
-<string name="username">사용자 이름</string>
-<string name="turnserver">TURN 서버</string>
- <string name="ICElabeltooshort">오류: ICE 레이블은 최소 16바이트여야 합니다.</string>
     <string name="divorcename">페어링 해제</string>
     <string name="divorcemessage">이 센서가 이 기기 대신 다른 휴대전화나 워치에 연결되도록 허용할까요?</string>
     <string name="unpairsuccess">" 페어링 해제 성공"</string>

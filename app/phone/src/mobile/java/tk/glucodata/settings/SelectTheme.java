@@ -40,7 +40,6 @@ import android.widget.TextView;
 import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 
-import tk.glucodata.Backup;
 import tk.glucodata.Consumer;
 import tk.glucodata.DynamicThemeUtils;
 import tk.glucodata.GlucoseCurve;
@@ -406,7 +405,7 @@ private static class ReselectSpinner extends Spinner {
             updatePreviewWindow(act, root, themeName,  themesLabel, shapelabel, radiusLabel, radiusSeekBar, rectButton, ovalButton, lightSpinner, darkSpinner);
         };
         Object[] tests={test1};
-        Backup.setradiotest(new RadioButton[]{rectButton,ovalButton},tests);
+        setradiotest(new RadioButton[]{rectButton,ovalButton},tests);
 
         updatePreviewWindow(act, root, themeName,  themesLabel, shapelabel, radiusLabel, radiusSeekBar, rectButton, ovalButton, lightSpinner, darkSpinner);
 
@@ -847,4 +846,19 @@ private static Drawable getDrawableFromTheme(Context context, int attrResId) {
     }
    }
 */
+    public static void setradiotest(RadioButton[] radios,Object[] ap) {
+       for(var but:radios) {
+       but.setOnCheckedChangeListener( (buttonView,  isChecked) -> {
+          if(isChecked) {
+             for(var o:ap) {
+               var a = (Consumer<View>) o;
+                a.accept(buttonView);
+             }
+          for(var b:radios)
+              if(b!=buttonView)
+             b.setChecked(false);
+             }
+          });
+       }
+      }
 }

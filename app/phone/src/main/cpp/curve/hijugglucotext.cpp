@@ -120,7 +120,6 @@ const jugglucotext hitext {
 		},
 	.menustr1={
 		"एक्सपोर्ट",
-		"मिरर",
 		hitext.newamount,
 		"सूची", 
 #else

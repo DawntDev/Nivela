@@ -227,8 +227,8 @@ static public void show(MainActivity context,View parent) {
                                 defaults.setEnabled(false);
                           };
                         Object[] switcher={switched}; 
-                        Backup.setradiotest(nswitch,switcher);
-                        Backup.setradiotest(sswitch,switcher);
+                        tk.glucodata.settings.SelectTheme.setradiotest(nswitch,switcher);
+                        tk.glucodata.settings.SelectTheme.setradiotest(sswitch,switcher);
                         }
                     }
                 }

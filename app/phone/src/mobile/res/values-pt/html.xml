@@ -45,125 +45,7 @@ Delfosse.</span></span></span></font></span></font></font></p>
 </p>
 ]]>
 </string>
-<string name="addconnection" >
-<![CDATA[
-<p><a href="https://www.juggluco.nl/Jugglucohelp/pt/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/ar/addconnection.html">ar</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/az/addconnection.html">az</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/be/addconnection.html">be</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/addconnection.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/es/addconnection.html">es</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fa/addconnection.html">fa</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fr/addconnection.html">fr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/hi/addconnection.html">hi</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/it/addconnection.html">it</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ja/addconnection.html">ja</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ko/addconnection.html">ko</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/addconnection.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pl/addconnection.html">pl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pt/addconnection.html">pt</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ru/addconnection.html">ru</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/sv/addconnection.html">sv</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/tr/addconnection.html">tr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uk/addconnection.html">uk</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uz/addconnection.html">uz</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/zh/addconnection.html">zh</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/addconnection.html?lang=en">en</a>&emsp;&emsp;</p><h1 class="western">
-Adicionar conexão</h1>
-<p>Especifique uma conexão com outra instância de
-Juggluco.&nbsp;Juggluco em um dispositivo envia via IP/TCP dados para
-um Juggluco em outro dispositivo.&nbsp;Para estabelecer uma conexão,
-um dos Juggluco deve fazer contato numa porta e o outro deve fazer
-contato com essa porta.&nbsp;A porta em que esta instância do
-Juggluco está escutando foi fornecida na tela anterior (menu do meio
-esquerdo-&gt; Espelho).&nbsp;Aqui  especifica a porta para a qual
-esta instância de Juggluco contata se ela fizer contato
-ativamente.&nbsp;Se esta instância do Juggluco não puder contatar
-numa porta, selecione &quot;&nbsp;Somente ativo&nbsp;&quot;.&nbsp;Se
-o outro lado não puder contatar numa porta, selecione &quot;&nbsp;Apenas
-passivo&nbsp;&quot;, caso contrário, deixe &quot;&nbsp;Ambos&nbsp;&quot;
-marcado.e&nbsp;Ativo somente&nbsp;se  selecionar
-aqui&nbsp;Somente&nbsp;passivo&nbsp;e&nbsp;Ambos&nbsp;se  selecionar
-aqui&nbsp;Ambos&nbsp;.</p>
-<p>Se esta instância do Juggluco entrar em contato ativamente,  deve
-especificar o(s) IP(s) com o qual ela deve entrar em contato.&nbsp;Se
-esse host tiver vários IPs, especifique mais de um;&nbsp;por
-exemplo, quando dois dispositivos às vezes são conectados por meio
-de uma rede doméstica e, às vezes, diretamente como ponto de acesso
-portátil.&nbsp;Nunca especifique os IPs de vários dispositivos,
-nesse caso cada um receberá apenas parte dos dados.</p>
-<p>Em todos os casos, exceto \'Somente ativo\',  pode selecionar
-\'&nbsp;Detectar&nbsp;\';&nbsp;neste caso Juggluco salva o primeiro IP
-contatando Juggluco como o IP do outro lado.&nbsp;Verificar se o
-dispositivo certo está fazendo contato pode ser feito de duas
-maneiras: Selecione \'&nbsp;Testar IP&nbsp;\' para testar o IP.&nbsp;Se
- selecionar&nbsp;Rótulo de teste&nbsp;, um contato só será
-estabelecido se ambos os lados tiverem especificado o mesmo rótulo.</p>
-<p>Selecione&nbsp;receber de&nbsp;se quiser que este aplicativo
-funcione como um aplicativo espelho.</p>
-<p>Se  deseja que este dispositivo seja o&nbsp;remetente&nbsp;de
-dados,  deve especificar quais dados enviar.</p>
-<p>Quantidades&nbsp;: dados de dose, alimentos e desportos que
-especificou.</p>
-<p>Scan: dados recebidos pela varredura do sensor (scan e histórico).</p>
-<p>Stream&nbsp;: os dados recebidos por Bluetooth.</p>
-<p>Às vezes, alguns dados já estão presentes no dispositivo
-receptor.&nbsp; pode especificar até quando esses dados estão
-presentes:</p>
-<p>Iniciar:&nbsp;sem dados presentes</p>
-<p>Agora:&nbsp;todos os dados presentes</p>
-<p>Ou uma data específica determinada pela posição inicial da
-tela.</p>
-<p>Quando uma fonte de dados é adicionada a uma conexão existente,
-a data de início determina apenas a fonte de dados adicionada.&nbsp;Por
-exemplo, se Scans e Streams já foram enviados para o hospedeiro e os
-valores agora são adicionados, a data de início determina apenas os
-valores enviados.</p>
-<p>Caso dois dispositivos estejam conectados por meio de uma conexão
-insegura, os dados podem ser assinados e criptografados especificando
-a mesma&nbsp;senha&nbsp;(no máximo) de 16 caracteres em ambos os
-lados da conexão.&nbsp;Selecione&nbsp;Guardar&nbsp;para salvar o que
- especificou.&nbsp;Excluir&nbsp;excluirá esta especificação de
-conexão.</p>
-<p>Na situação mais simples, todas as conexões pertencem à sua
-rede doméstica, portanto,  pode usar IPs locais.&nbsp; também pode
-se conectar pela internet via Wi-Fi, nesse caso  deve consultar o
-manual do seu modem sobre como encaminhar uma porta externa para um
-IP e porta na sua rede doméstica.</p>
-<p>Dois telemóveis conectados por meio de uma conexão de dados
-móveis pela Internet podem se conectar diretamente um ao outro, se
-um deles puder escutar em uma porta de rede.&nbsp;Se ambos não
-puderem (por exemplo, se nenhum tiver um IP individual), eles ainda
-poderão se comunicar por meio de um terceiro dispositivo.&nbsp;Uma
-possibilidade é executar o Juggluco em um dispositivo Android (no
-mínimo Android 4.4) em casa conectado à internet por meio de um
-modem.&nbsp;Outra possibilidade é executar um programa de linha de
-comando pertencente ao Juggluco em um computador (por exemplo, seu PC
-ou Amazon
-AWS):&nbsp;<a href="https://www.juggluco.nl/Juggluco/cmdline/index.html">https://www.juggluco.nl/Juggluco/cmdline/index.html</a></p>
-<p>Tutoriais de encaminhamento de porta:</p>
-<p><a href="https://portforward.com/how-to-port-forward/">https://portforward.com/how-to-port-forward/</a></p>
-<p><a href="https://stevessmarthomeguide.com/understanding-port-forwarding/">https://stevessmarthomeguide.com/understanding-port-forwarding/</a></p>
-<p>É possível receber valores de glicose via Bluetooth em um
-dispositivo sem NFC
-(consulte&nbsp;<a href="https://www.juggluco.nl/Juggluco/mirror">https://www.juggluco.nl/Juggluco/mirror</a>):
-Inicialize o sensor via NFC no dispositivo NFC e, em seguida, envie
-os dados de digitalização e fluxo para o dispositivo não NFC. A
-seguir, inverta a conexão para a data do fluxo e desligue a conexão
-Bluetooth no dispositivo NFC e ligue-a no sem NFC dispositivo e
-também desligue o &quot;sensor via Bluetooth&quot; no dispositivo
-NFC e ligue-o no dispositivo não NFC.&nbsp;Assim, você pode fazer
-scan com um dispositivo e obter valores de glicose via Bluetooth em
-outro dispositivo.&nbsp;Mas em todos os dispositivos todos os dados
-do sensor devem estar disponíveis.&nbsp;Se os dispositivos trocarem
-dados, eles sempre devem receber dados de varredura e
-fluxo.&nbsp;Portanto, você deve sempre enviar os dados do Stream de
-volta para o dispositivo NFC e os dados de digitalização de volta
-para o dispositivo não NFC.&nbsp;Caso contrário, os dados ficarão
-fora de sincronia, fazendo com que dados de autenticação antigos
-sejam usados ​​ou novos dados sejam substituídos por dados
-antigos.</p>
-<p>Os dados de Quantias são totalmente independentes.</p>
-<h2 class="western">problemas de rede</h2>
-<p>É necessária uma especificação complementar estrita em ambos
-os lados da conexão.&nbsp;Uma simples omissão pode impossibilitar a
-transmissão de dados.</p>
-<p>É possível que a conexão pare e precise ser redefinida ligando
-ou desligando o WIFI ou pressionando Sincronizar.&nbsp;Além disso,
-alternar uma conexão&nbsp;ativa-somente-passiva-somente&nbsp;para&nbsp;ambos&nbsp;ou
-o contrário pode fazer a diferença.</p>
-<p>Por exemplo, uma conexão relógio-telemóvel usando TCP sobre
-Bluetooth só funciona se o relógio estiver apenas ativo e o
-telemóvel apenas passivo.&nbsp;Sobre WIFI funciona em ambas as
-direções.</p>
-<p>Você também deve considerar a mudança de IPs com mudança de
-conexão.&nbsp;Por exemplo, IPs diferentes devem ser usados ​​na
-rede doméstica e em um ponto de acesso portátil.</p>
-<p><br/>
-<br/>
 
-</p>
-]]>
-</string>
 <string name="alarmhelp" >
 <![CDATA[
 <p><a href="https://www.juggluco.nl/Jugglucohelp/pt/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/ar/alarmhelp.html">ar</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/az/alarmhelp.html">az</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/be/alarmhelp.html">be</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/alarmhelp.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/es/alarmhelp.html">es</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fa/alarmhelp.html">fa</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fr/alarmhelp.html">fr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/hi/alarmhelp.html">hi</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/it/alarmhelp.html">it</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ja/alarmhelp.html">ja</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ko/alarmhelp.html">ko</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/alarmhelp.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pl/alarmhelp.html">pl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pt/alarmhelp.html">pt</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ru/alarmhelp.html">ru</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/sv/alarmhelp.html">sv</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/tr/alarmhelp.html">tr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uk/alarmhelp.html">uk</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uz/alarmhelp.html">uz</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/zh/alarmhelp.html">zh</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/alarmhelp.html?lang=en">en</a>&emsp;&emsp;</p><h1 class="western" style="font-variant: normal; letter-spacing: normal; font-style: normal; font-weight: normal; orphans: 2; widows: 2">
@@ -304,105 +186,7 @@ deslizar para trás não funcionará.</p>
 </p>
 ]]>
 </string>
-<string name="connectionoverview" >
-<![CDATA[
-<p><a href="https://www.juggluco.nl/Jugglucohelp/pt/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/ar/connectionoverview.html">ar</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/az/connectionoverview.html">az</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/be/connectionoverview.html">be</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/connectionoverview.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/es/connectionoverview.html">es</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fa/connectionoverview.html">fa</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fr/connectionoverview.html">fr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/hi/connectionoverview.html">hi</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/it/connectionoverview.html">it</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ja/connectionoverview.html">ja</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ko/connectionoverview.html">ko</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/connectionoverview.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pl/connectionoverview.html">pl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pt/connectionoverview.html">pt</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ru/connectionoverview.html">ru</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/sv/connectionoverview.html">sv</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/tr/connectionoverview.html">tr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uk/connectionoverview.html">uk</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uz/connectionoverview.html">uz</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/zh/connectionoverview.html">zh</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/connectionoverview.html?lang=en">en</a>&emsp;&emsp;</p><h1 class="western" style="font-variant: normal; letter-spacing: normal; font-style: normal; font-weight: normal; orphans: 2; widows: 2">
-<font face="Times">Espelhar</font></h1>
-<p style="font-variant: normal; letter-spacing: normal; font-style: normal; font-weight: normal; line-height: 0.14in; orphans: 2; widows: 2; margin-bottom: 0in; background: transparent">
-<font face="Times"><font size="4" style="font-size: 14pt"><span lang="en-US">Envie
-ou receba dados de outro dispositivo.&nbsp;Você pode se conectar a
-um dispositivo Android executando o Juggluco&nbsp;para exibir os
-dados da mesma forma que aqui.&nbsp;Depois de receber os dados de
-digitalização, o dispositivo espelho também pode entrar em contato
-com o sensor via Bluetooth.&nbsp;Para garantir que apenas um dos
-dispositivos entre em contato com o sensor, o &quot;&nbsp;</span><span lang="en-US"><i>Sensor
-via Bluetooth</i></span>&nbsp;<span lang="en-US">&quot; é desligado
-automaticamente quando os valores do Stream chegam via IP/TCP.</span></font></font></p>
-<p style="font-variant: normal; letter-spacing: normal; font-style: normal; font-weight: normal; line-height: 0.14in; orphans: 2; widows: 2; margin-bottom: 0in; background: transparent">
-<font face="Times"><font size="4" style="font-size: 14pt">Nesta tela,
-após&nbsp;<i>wlan&nbsp;,</i>&nbsp;o IP local wlan deste dispositivo
-é mostrado, você deve especificar isso no outro dispositivo em sua
-rede doméstica que você está conectando (ou seu modem se estiver
-conectando remotamente).</font></font></p>
-<p style="font-variant: normal; letter-spacing: normal; font-style: normal; font-weight: normal; line-height: 0.14in; orphans: 2; widows: 2; margin-bottom: 0in; background: transparent">
-<font face="Times"><font size="4" style="font-size: 14pt">Depois&nbsp;<i>de
-Porta,</i>&nbsp;você pode alterar a porta TCP em que este aplicativo
-está escutando as conexões.</font></font></p>
-<p style="font-variant: normal; letter-spacing: normal; font-style: normal; font-weight: normal; line-height: 0.14in; orphans: 2; widows: 2; margin-bottom: 0in; background: transparent">
-<font face="Times"><font size="4" style="font-size: 14pt">Ao clicar
-em&nbsp;<i><b>Adicionar conexão,</b></i>&nbsp;você pode especificar
-com quais hosts se conectar e como se conectar.</font></font></p>
-<p style="font-variant: normal; letter-spacing: normal; font-style: normal; font-weight: normal; line-height: 0.14in; orphans: 2; widows: 2; margin-bottom: 0in; background: transparent">
-<font face="Times"><font size="4" style="font-size: 14pt">Uma conexão
-de rede confiável no Android é interrompida por todos os tipos de
-otimizações de bateria e restrições de fundo. Pressionar o&nbsp;M<b>odo
-suspensão</b>&nbsp;ajuda a mudar isso.</font></font></p>
-<p style="font-variant: normal; letter-spacing: normal; font-style: normal; font-weight: normal; line-height: 0.14in; orphans: 2; widows: 2; margin-bottom: 0in; background: transparent">
-<font face="Times"><font size="4" style="font-size: 14pt">Se Juggluco
-funcionar como um aplicativo Espelho (recebendo valores de glicose de
-outro dispositivo executando Juggluco), você pode
-pressionar&nbsp;<b>Alarmes</b>&nbsp;para acessar uma caixa de diálogo
-onde pode especificar alarmes de glicose baixa e alta e notificações
-relacionadas.</font></font></p>
-<p style="font-variant: normal; letter-spacing: normal; font-style: normal; font-weight: normal; line-height: 0.14in; orphans: 2; widows: 2; margin-bottom: 0in; background: transparent">
-<font face="Times"><font size="4" style="font-size: 14pt"><b>Não
-altere as quantidades:</b>&nbsp;se o aplicativo receber quantidades
-de dados de medicamentos, alimentos e desportos deste aplicativo
-executado em outro dispositivo, você não deve adicionar ou
-modificar essas mesmas informações aqui.&nbsp;Verificar isso torna
-isso impossível.</font></font></p>
-<p style="font-variant: normal; letter-spacing: normal; font-style: normal; font-weight: normal; line-height: 0.14in; orphans: 2; widows: 2; margin-bottom: 0in; background: transparent">
-<font face="Times"><font size="4" style="font-size: 14pt"><b>A
-sincronização</b>&nbsp;envia novos dados para um dispositivo
-conectado, se disponível, ou solicita novos dados.</font></font></p>
-<p style="font-variant: normal; letter-spacing: normal; font-style: normal; font-weight: normal; line-height: 0.14in; orphans: 2; widows: 2; margin-bottom: 0in; background: transparent">
-<font face="Times"><font size="4" style="font-size: 14pt"><b>Reinic</b>&nbsp;:
-Fecha o existente e cria uma nova conexão.</font></font></p>
-<p style="font-variant: normal; letter-spacing: normal; font-style: normal; font-weight: normal; line-height: 0.14in; orphans: 2; widows: 2; margin-bottom: 0in; background: transparent">
-<font face="Times"><font size="4" style="font-size: 14pt"><b>Wifi</b>&nbsp;(somente
-no WearOS): Use WIFI em vez de TCP sobre Bluetooth para a conexão
-entre o telemóvel e o relógio.&nbsp;Isso normalmente não é
-necessário quando o telemóvel possui uma conexão externa (WIFI ou
-dados móveis).&nbsp;Essa opção pode ser usada nas raras
-circunstâncias em que o telemóvel não possui uma conexão externa
-e há um ponto de acesso portátil no telemóvel ao qual o relógio
-está conectado.&nbsp;Os fabricantes do WearOS acham que ativar o
-WIFI levará a um grande aumento no uso da bateria;&nbsp;Eu não
-posso fundamentar isso.&nbsp;De qualquer forma, a conexão entre o
-telemóvel e o relógio é muito mais estável quando o telefone tem
-uma conexão externa e o WIFI do relógio está desligado.</font></font></p>
-<p style="font-variant: normal; letter-spacing: normal; font-style: normal; font-weight: normal; line-height: 0.14in; orphans: 2; widows: 2; margin-bottom: 0in; background: transparent">
-<font face="Times"><font size="4" style="font-size: 14pt">As conexões
-existentes são mostradas em uma lista, o rótulo, a porta IP e mês,
-dia e hora da última sincronização bem sucedida são mostrados.</font></font></p>
-<p style="font-variant: normal; letter-spacing: normal; font-style: normal; font-weight: normal; line-height: 0.14in; orphans: 2; widows: 2; margin-bottom: 0in; background: transparent">
-<font face="Times"><font size="4" style="font-size: 14pt">Como a
-conexão é usada é abreviado da seguinte forma:</font></font></p>
-<p style="font-variant: normal; letter-spacing: normal; font-style: normal; font-weight: normal; line-height: 0.14in; orphans: 2; widows: 2; margin-bottom: 0in; background: transparent">
-<font face="Times"><font size="4" style="font-size: 14pt">n: Valores
-(números)</font></font></p>
-<p style="font-variant: normal; letter-spacing: normal; font-style: normal; font-weight: normal; line-height: 0.14in; orphans: 2; widows: 2; margin-bottom: 0in; background: transparent">
-<font face="Times"><font size="4" style="font-size: 14pt">s: Scans</font></font></p>
-<p style="font-variant: normal; letter-spacing: normal; font-style: normal; font-weight: normal; line-height: 0.14in; orphans: 2; widows: 2; margin-bottom: 0in; background: transparent">
-<font face="Times"><font size="4" style="font-size: 14pt">b: Stream
-(bluetooth)</font></font></p>
-<p style="font-variant: normal; letter-spacing: normal; font-style: normal; font-weight: normal; line-height: 0.14in; orphans: 2; widows: 2; margin-bottom: 0in; background: transparent">
-<font face="Times"><font size="4" style="font-size: 14pt">r: receber</font></font></p>
-<p style="line-height: 0.14in; orphans: 2; widows: 2; margin-bottom: 0in; background: transparent">
-<br/>
 
-</p>
-<p style="line-height: 0.14in; orphans: 2; widows: 2; margin-bottom: 0in; background: transparent">
-<span style="font-variant: normal"><font face="Times"><font size="4" style="font-size: 14pt"><span style="letter-spacing: normal"><span style="font-style: normal"><span style="font-weight: normal">Para
-obter mais informações sobre conexões de espelho, leia a ajuda em
-&quot;&nbsp;</span></span></span></font></font></span><span style="font-variant: normal"><font face="Times"><font size="4" style="font-size: 14pt"><span style="letter-spacing: normal"><i><span style="font-weight: normal">Adicionar
-conexão</span></i></span></font></font></span><span style="font-variant: normal"><span style="letter-spacing: normal">&nbsp;</span></span><span style="font-variant: normal"><font face="Times"><font size="4" style="font-size: 14pt"><span style="letter-spacing: normal"><span style="font-style: normal"><span style="font-weight: normal">&quot;
-e consulte&nbsp;</span></span></span></font></font></span><a href="https://www.juggluco.nl/Juggluco/index.html#mirror">https://www.juggluco.nl/Juggluco/index.html#mirror</a></p>
-<p style="line-height: 100%; margin-bottom: 0in"><br/>
-
-</p>
-]]>
-</string>
 <string name="disturbhelp" >
 <![CDATA[
 <p><a href="https://www.juggluco.nl/Jugglucohelp/pt/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/ar/disturbhelp.html">ar</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/az/disturbhelp.html">az</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/be/disturbhelp.html">be</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/disturbhelp.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/es/disturbhelp.html">es</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fa/disturbhelp.html">fa</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fr/disturbhelp.html">fr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/hi/disturbhelp.html">hi</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/it/disturbhelp.html">it</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ja/disturbhelp.html">ja</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ko/disturbhelp.html">ko</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/disturbhelp.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pl/disturbhelp.html">pl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pt/disturbhelp.html">pt</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ru/disturbhelp.html">ru</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/tr/disturbhelp.html">tr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uk/disturbhelp.html">uk</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uz/disturbhelp.html">uz</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/zh/disturbhelp.html">zh</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/disturbhelp.html?lang=en">en</a>&emsp;&emsp;</p><h1 class="western" style="font-variant: normal; letter-spacing: normal; font-style: normal; font-weight: normal; orphans: 2; widows: 2">
@@ -426,35 +210,7 @@ ou não.</span></font></font></font></p>
 </p>
 ]]>
 </string>
-<string name="garminconfig" >
-<![CDATA[
-<p><a href="https://www.juggluco.nl/Jugglucohelp/pt/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/ar/garminconfig.html">ar</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/az/garminconfig.html">az</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/be/garminconfig.html">be</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/garminconfig.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/es/garminconfig.html">es</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fa/garminconfig.html">fa</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fr/garminconfig.html">fr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/hi/garminconfig.html">hi</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/it/garminconfig.html">it</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ja/garminconfig.html">ja</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ko/garminconfig.html">ko</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/garminconfig.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pl/garminconfig.html">pl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pt/garminconfig.html">pt</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ru/garminconfig.html">ru</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/tr/garminconfig.html">tr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uk/garminconfig.html">uk</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uz/garminconfig.html">uz</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/zh/garminconfig.html">zh</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/garminconfig.html?lang=en">en</a>&emsp;&emsp;</p><h1 class="western">Configuração de
-Kerfstok</h1>
-<p><span lang="pt-PT">A&nbsp;fonte</span>&nbsp;<span lang="pt-PT">de
-Kerfstok pode ser baixada
-em&nbsp;<a href="https://www.juggluco.nl/Kerfstok/Kerfstok-source.html">https://www.juggluco.nl/Kerfstok/Kerfstok-source.html</a></span>&nbsp;<span lang="pt-PT">).&nbsp;Os
-utilizadores</span> <span lang="pt-PT">são livres para
-modificá-lo.&nbsp;Cada aplicativo de relógio tem um identificador
-exclusivo.&nbsp;Se o identificador for diferente do padrão, o
-Juggluco precisa conhecê-lo para se comunicar com o aplicativo do
-relógio.&nbsp;Para especificar um identificador diferente,
-pressione&nbsp;ID</span>&nbsp;<span lang="pt-PT">e digite a string
-hexadecimal de 32 caracteres.&nbsp;Juggluco em um dispositivo só
-pode ser conectado a um aplicativo de relógio apenas em</span> <span lang="pt-PT">um
-relógio.&nbsp;As alterações levarão à perda de dados.</span></p>
-<h2 class="western">Atalhos</h2>
-<p>Os atalhos são enviados para o aplicativo de relógio Garmin
-Kerfstok para inserir facilmente determinados valores.</p>
-<h2 class="western">Modo escuro</h2>
-<p>Especifique se Kerfstok deve ser branco sobre preto em vez de
-preto sobre branco.</p>
-<p><br/>
-<br/>
-<br/>
 
-</p>
-]]>
-</string>
 <string name="getlib" >
 <![CDATA[
 <p><a href="https://www.juggluco.nl/Jugglucohelp/pt/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/ar/getlib.html">ar</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/be/getlib.html">be</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/getlib.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/es/getlib.html">es</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fr/getlib.html">fr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/hi/getlib.html">hi</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/it/getlib.html">it</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/getlib.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pl/getlib.html">pl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pt/getlib.html">pt</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ru/getlib.html">ru</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/tr/getlib.html">tr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uk/getlib.html">uk</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uz/getlib.html">uz</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/zh/getlib.html">zh</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/getlib.html?lang=en">en</a>&emsp;&emsp;</p><h1 class="western">Biblioteca Libre</h1>
@@ -1479,43 +1235,7 @@ cores das curvas, scans e números.</font></font></p>
 </p>
 ]]>
 </string>
-<string name="shortcuthelp" >
-<![CDATA[
-<p><a href="https://www.juggluco.nl/Jugglucohelp/pt/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/ar/shortcuthelp.html">ar</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/az/shortcuthelp.html">az</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/be/shortcuthelp.html">be</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/shortcuthelp.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/es/shortcuthelp.html">es</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fa/shortcuthelp.html">fa</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fr/shortcuthelp.html">fr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/hi/shortcuthelp.html">hi</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/it/shortcuthelp.html">it</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ja/shortcuthelp.html">ja</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ko/shortcuthelp.html">ko</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/shortcuthelp.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pl/shortcuthelp.html">pl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pt/shortcuthelp.html">pt</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ru/shortcuthelp.html">ru</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/tr/shortcuthelp.html">tr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uk/shortcuthelp.html">uk</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uz/shortcuthelp.html">uz</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/zh/shortcuthelp.html">zh</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/shortcuthelp.html?lang=en">en</a>&emsp;&emsp;</p><p align="left" style="font-variant: normal; letter-spacing: normal; font-style: normal; font-weight: normal; line-height: 0.16in; orphans: 2; widows: 2; margin-bottom: 0.14in">
-<font><font face="Times"><font size="4" style="font-size: 14pt"><span style="background: transparent"><font><font face="Cambria, serif"><b>Atalhos</b></font></font>&nbsp;podem
-ser usados ​​em Kerfstok.</span></font></font></font></p>
-<p align="left" style="font-variant: normal; letter-spacing: normal; font-style: normal; font-weight: normal; line-height: 0.16in; orphans: 2; widows: 2; margin-bottom: 0.14in">
-<font><font face="Times"><font size="4" style="font-size: 14pt"><span style="background: transparent">Na
-tela de entrada de número no relógio, pode aceder à tela de
-atalhos (no meu relógio Vivoactive 3, deslizando para a
-esquerda).&nbsp;Aqui vê uma lista de etiquetas;&nbsp;pressionando um
-deles insere um valor correspondente na tela do número.&nbsp;Os
-valores podem ser números ou operadores aritméticos em combinações
-com números, por exemplo, *0,5 para multiplicar por 0,5.</span></font></font></font></p>
-<p align="left" style="font-variant: normal; letter-spacing: normal; font-style: normal; font-weight: normal; line-height: 0.16in; orphans: 2; widows: 2; margin-bottom: 0.14in">
-<font><font face="Times"><font size="4" style="font-size: 14pt"><span style="background: transparent">Aqui
-no menu de configuração pode criar, remover e editar esses atalhos.</span></font></font></font></p>
-<p align="left" style="font-variant: normal; letter-spacing: normal; font-style: normal; font-weight: normal; line-height: 0.16in; orphans: 2; widows: 2; margin-bottom: 0.14in">
-<font><font face="Times"><font size="4" style="font-size: 14pt"><span style="background: transparent">Uma&nbsp;<font><font face="Cambria, serif"><font size="3" style="font-size: 13pt"><b>lista</b></font></font></font><font><font face="Cambria, serif"><font size="3" style="font-size: 13pt"><b>gem</b></font></font></font>&nbsp;de
-atalhos existentes é exibida à esquerda, após tocar em um deles,
-aparece uma tela onde pode excluir o atalho ou alterar a etiqueta ou
-o valor.</span></font></font></font></p>
-<p align="left" style="font-variant: normal; letter-spacing: normal; font-style: normal; font-weight: normal; line-height: 0.16in; orphans: 2; widows: 2; margin-bottom: 0.14in">
-<font><font face="Times"><font size="4" style="font-size: 14pt"><span style="background: transparent">Um
-novo atalho é criado com&nbsp;<font><font face="Cambria, serif"><font size="3" style="font-size: 13pt"><b>N</b></font></font></font><font><font face="Cambria, serif"><font size="3" style="font-size: 13pt"><b>ovo</b></font></font></font>&nbsp;.</span></font></font></font></p>
-<p align="left" style="font-variant: normal; letter-spacing: normal; font-style: normal; font-weight: normal; line-height: 0.16in; orphans: 2; widows: 2; margin-bottom: 0.14in">
-<font><font face="Times"><font size="4" style="font-size: 14pt"><span style="background: transparent">As
-alterações só são salvas após pressionar o botão&nbsp;<font><font face="Cambria, serif"><font size="3" style="font-size: 13pt"><b>Guardar</b></font></font></font>&nbsp;.</span></font></font></font></p>
-<p align="left" style="line-height: 0.16in; orphans: 2; widows: 2; margin-bottom: 0.14in">
-<br/>
-<br/>
 
-</p>
-<p style="line-height: 100%; margin-bottom: 0in"><br/>
-
-</p>
-]]>
-</string>
 <string name="stathelp" >
 <![CDATA[
 <p><a href="https://www.juggluco.nl/Jugglucohelp/pt/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/ar/stathelp.html">ar</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/az/stathelp.html">az</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/be/stathelp.html">be</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/stathelp.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/es/stathelp.html">es</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fa/stathelp.html">fa</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fr/stathelp.html">fr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/hi/stathelp.html">hi</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/it/stathelp.html">it</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ja/stathelp.html">ja</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ko/stathelp.html">ko</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/stathelp.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pl/stathelp.html">pl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pt/stathelp.html">pt</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ru/stathelp.html">ru</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/tr/stathelp.html">tr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uk/stathelp.html">uk</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uz/stathelp.html">uz</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/zh/stathelp.html">zh</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/stathelp.html?lang=en">en</a>&emsp;&emsp;</p><h1 class="western" style="font-variant: normal; letter-spacing: normal; font-style: normal; font-weight: normal; orphans: 2; widows: 2; margin-top: 0in; margin-bottom: 0.08in">
@@ -1616,112 +1336,7 @@ um para o outro ou um para o outro.</font></font></font></p>
 </p>
 ]]>
 </string>
-<string name="kerfstok" >
-<![CDATA[
-<p><a href="https://www.juggluco.nl/Jugglucohelp/pt/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/ar/kerfstok.html">ar</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/az/kerfstok.html">az</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/be/kerfstok.html">be</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/kerfstok.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/es/kerfstok.html">es</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fa/kerfstok.html">fa</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fr/kerfstok.html">fr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/hi/kerfstok.html">hi</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/it/kerfstok.html">it</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ja/kerfstok.html">ja</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ko/kerfstok.html">ko</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/kerfstok.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pl/kerfstok.html">pl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pt/kerfstok.html">pt</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ru/kerfstok.html">ru</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/tr/kerfstok.html">tr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uk/kerfstok.html">uk</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uz/kerfstok.html">uz</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/zh/kerfstok.html">zh</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/kerfstok.html?lang=en">en</a>&emsp;&emsp;</p><h1 class="western" style="font-variant: normal; letter-spacing: normal; font-style: normal; font-weight: normal; orphans: 2; widows: 2; margin-top: 0in; margin-bottom: 0.08in">
-<font><font face="Liberation Serif, serif"><span style="background: transparent">Kerfstok</span></font></font></h1>
-<p style="orphans: 2; widows: 2; margin-bottom: 0in; background: transparent">
-<span style="font-variant: normal"><font><font face="Times"><font size="4" style="font-size: 14pt"><span style="letter-spacing: normal"><span style="font-style: normal"><span style="font-weight: normal"><span style="background: transparent">Esta
-visualização é usada para resolver problemas de conexão com
-Kerfstok
-(&nbsp;</span></span></span></span></font></font></font></span><a href="https://apps.garmin.com/en-US/apps/b6348ccc-86d8-4780-8013-d9e19fed5260"><span style="background: transparent">https://apps.garmin.com/en-US/apps/b6348ccc-86d8-4780-8013-d9e19fed5260</span></a><span style="font-variant: normal"><font><font face="Times"><font size="4" style="font-size: 14pt"><span style="letter-spacing: normal"><span style="font-style: normal"><span style="font-weight: normal"><span style="background: transparent">&nbsp;(consulte
-também&nbsp;</span></span></span></span></font></font></font></span><a href="https://www.juggluco.nl/Kerfstok/index.html"><span style="background: transparent">https://www.juggluco.nl/Kerfstok
-/index.html</span></a><span style="font-variant: normal"><font><font face="Times"><font size="4" style="font-size: 14pt"><span style="letter-spacing: normal"><span style="font-style: normal"><span style="font-weight: normal"><span style="background: transparent">&nbsp;).
-Kerfstok é um aplicativo de relógio para smartwatches Garmin
-programáveis ​​com tela sensível ao toque. Kerfstok tem os
-seguintes usos:</span></span></span></span></font></font></font></span></p>
-<ul>
-	<li><p style="font-variant: normal; letter-spacing: normal; font-style: normal; font-weight: normal; line-height: 0.14in; orphans: 2; widows: 2; margin-bottom: 0in; background: transparent">
-	<font><font face="Times"><font size="4" style="font-size: 14pt"><span style="background: transparent">Digite
-	os números e troque-os com Juggluco;</span></font></font></font></p>
-	<li><p style="font-variant: normal; letter-spacing: normal; font-style: normal; font-weight: normal; line-height: 0.14in; orphans: 2; widows: 2; margin-bottom: 0in; background: transparent">
-	<font><font face="Times"><font size="4" style="font-size: 14pt"><span style="background: transparent">Exibe
-	o valor do stream de glicose recebido do Juggluco;</span></font></font></font></p>
-	<li><p style="font-variant: normal; letter-spacing: normal; font-style: normal; font-weight: normal; line-height: 0.14in; orphans: 2; widows: 2; margin-bottom: 0in; background: transparent">
-	<font><font face="Times"><font size="4" style="font-size: 14pt"><span style="background: transparent">Exibe
-	esse valor de glicose durante o desporto, além de mostrar a
-	velocidade e a distância.&nbsp;A atividade será gravada e pode ser
-	exibida no aplicativo Connect da Garmin.</span></font></font></font></p>
-</ul>
-<p style="font-variant: normal; letter-spacing: normal; font-style: normal; font-weight: normal; orphans: 2; widows: 2; margin-bottom: 0in; background: transparent">
-<font><font face="Times"><font size="4" style="font-size: 14pt"><span style="background: transparent">Este
-aplicativo de relógio pode se conectar via Bluetooth com Juggluco
-para trocar valores e exibir continuamente seu valor atual de
-glicose.</span></font></font></font></p>
-<p style="font-variant: normal; letter-spacing: normal; font-style: normal; font-weight: normal; orphans: 2; widows: 2; margin-bottom: 0in; background: transparent">
-<font><font face="Times"><font size="4" style="font-size: 14pt"><span style="background: transparent">Quando
-surge um problema, esta tela pode ajudar a encontrar sua causa:</span></font></font></font></p>
-<p style="font-variant: normal; letter-spacing: normal; font-style: normal; font-weight: normal; orphans: 2; widows: 2; margin-bottom: 0in; background: transparent">
-<font><font face="Times"><font size="4" style="font-size: 14pt"><span style="background: transparent">Primeiro,
-o nome do seu relógio deve ser mostrado &quot;&nbsp;<i>CONNECTED</i>&nbsp;&quot;.&nbsp;Caso
-contrário, resolva o problema no aplicativo Garmin\'s Connect.&nbsp;Em
-segundo lugar, o Kerfstok deve ser iniciado no seu relógio.</span></font></font></font></p>
-<p style="font-variant: normal; letter-spacing: normal; font-style: normal; font-weight: normal; orphans: 2; widows: 2; margin-bottom: 0in; background: transparent">
-<font><font face="Times"><font size="4" style="font-size: 14pt"><span style="background: transparent">Às
-vezes, a conexão entre o relógio e o telemóvel é interrompida.</span></font></font></font></p>
-<p style="font-variant: normal; letter-spacing: normal; font-style: normal; font-weight: normal; orphans: 2; widows: 2; margin-bottom: 0in; background: transparent">
-<font><font face="Times"><font size="4" style="font-size: 14pt"><span style="background: transparent">Se
-a indicação de envio for FAILURE_DURING_TRANSFER, pode fazer um ou
-todos os seguintes:</span></font></font></font></p>
-<p style="font-variant: normal; letter-spacing: normal; font-style: normal; font-weight: normal; orphans: 2; widows: 2; margin-bottom: 0in; background: transparent">
-<font><font face="Times"><font size="4" style="font-size: 14pt"><span style="background: transparent">-
-Desligue e ligue o Bluetooth e, em seguida, pressione&nbsp;<i>Reinit</i>&nbsp;;</span></font></font></font></p>
-<p style="font-variant: normal; letter-spacing: normal; font-style: normal; font-weight: normal; orphans: 2; widows: 2; margin-bottom: 0in; background: transparent">
-<font><font face="Times"><font size="4" style="font-size: 14pt"><span style="background: transparent">-
-Reinicie o relógio (quase sempre com sucesso, mas às vezes tem que
-ser feito várias vezes);</span></font></font></font></p>
-<p style="font-variant: normal; letter-spacing: normal; font-style: normal; font-weight: normal; orphans: 2; widows: 2; margin-bottom: 0in; background: transparent">
-<font><font face="Times"><font size="4" style="font-size: 14pt"><span style="background: transparent">-
-Reinicie o telemóvel (última opção).</span></font></font></font></p>
-<p style="font-variant: normal; letter-spacing: normal; font-style: normal; font-weight: normal; orphans: 2; widows: 2; margin-bottom: 0in; background: transparent">
-<font><font face="Times"><font size="4" style="font-size: 14pt"><span style="background: transparent">Para
-outros problemas, forçar a paragem do aplicativo Garmin connect,
-iniciá-lo novamente e pressionar reinit pode ser útil.</span></font></font></font></p>
-<p style="font-variant: normal; letter-spacing: normal; font-style: normal; font-weight: normal; orphans: 2; widows: 2; margin-bottom: 0in; background: transparent">
-<font><font face="Times"><font size="4" style="font-size: 14pt"><span style="background: transparent">Se
-houver uma conexão adequada e por algum motivo os valores no relógio
-e no telefone estiverem fora de sincronia, você pode
-pressionar&nbsp;<b>Sincronizar,</b>&nbsp;para que eles enviem os
-números que ainda não enviaram, um para o outro.</span></font></font></font></p>
-<p style="font-variant: normal; letter-spacing: normal; font-style: normal; font-weight: normal; orphans: 2; widows: 2; margin-bottom: 0in; background: transparent">
-<font><font face="Times"><font size="4" style="font-size: 14pt"><span style="background: transparent">Na
-inicialização do Juggluco, o&nbsp;<i>Sync</i>&nbsp;é chamado
-automaticamente.&nbsp;Isso significa que depois de reinstalar o
-Kerfstok, todos os números também serão removidos no Juggluco.&nbsp;A
-única maneira de manter esses números é fazer espelhar e enviá-lo
-de volta para Juggluco.&nbsp;Tenha cuidado porque o espelhar também
-é imediatamente sincronizado com o original.&nbsp;Para funcionar
-como backup, todas as conexões com o original devem ser
-interrompidas em algum momento.&nbsp;Também pode conectar o relógio
-a um dispositivo que seja um espelho (menu central
-esquerdo-&gt;Espelhar) do dispositivo no qual você inseriu os
-números.</span></font></font></font></p>
-<p style="font-variant: normal; letter-spacing: normal; font-style: normal; font-weight: normal; orphans: 2; widows: 2; margin-bottom: 0in; background: transparent">
-<font><font face="Times"><font size="4" style="font-size: 14pt"><span style="background: transparent"><b>Atualizar</b>&nbsp;reescreve
-esta caixa de diálogo com novas informações (por exemplo, após
-Reiniciar ou Sincronizar).</span></font></font></font></p>
-<p style="font-variant: normal; letter-spacing: normal; font-style: normal; font-weight: normal; orphans: 2; widows: 2; margin-bottom: 0in; background: transparent">
-<font><font face="Times"><font size="4" style="font-size: 14pt"><span style="background: transparent">Verificar
-&quot;&nbsp;<b>Glucose&nbsp;&quot;</b>&nbsp;determina se os valores
-de glicose são enviados para o relógio.</span></font></font></font></p>
-<p style="font-variant: normal; letter-spacing: normal; font-style: normal; font-weight: normal; orphans: 2; widows: 2; margin-bottom: 0in; background: transparent">
-<font><font face="Times"><font size="4" style="font-size: 14pt"><span style="background: transparent">Às
-vezes, um botão chamado &quot;&nbsp;<b>Enviar Fila&nbsp;&quot;</b>&nbsp;é
-exibido;&nbsp;isso significa que existem mensagens que ainda não
-foram enviadas para o relógio.&nbsp;Normalmente eles serão enviados
-automaticamente no devido tempo, mas às vezes isso foi interrompido
-e pressionando a&nbsp;<i>fila</i>&nbsp;de envio continuará o
-envio.&nbsp;Mas se não foi enviado por causa de uma conexão
-quebrada, isso traz muito pouco benefício.&nbsp;Pressionar&nbsp;<i>Send
-Queue</i>&nbsp;durante uma transação em andamento pode interromper
-a conexão.</span></font></font></font></p>
-<p><span style="background: transparent"><br/>
-</span><br/>
-<br/>
 
-</p>
-]]>
-</string>
 <string name="watchinfo" >
 <![CDATA[
 <p><a href="https://www.juggluco.nl/Jugglucohelp/pt/index.html">index</a></p><p><a href="https://www.juggluco.nl/Jugglucohelp/ar/watchinfo.html">ar</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/az/watchinfo.html">az</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/be/watchinfo.html">be</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/de/watchinfo.html">de</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/es/watchinfo.html">es</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fa/watchinfo.html">fa</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/fr/watchinfo.html">fr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/hi/watchinfo.html">hi</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/it/watchinfo.html">it</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ja/watchinfo.html">ja</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ko/watchinfo.html">ko</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/nl/watchinfo.html">nl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pl/watchinfo.html">pl</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/pt/watchinfo.html">pt</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/ru/watchinfo.html">ru</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/tr/watchinfo.html">tr</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uk/watchinfo.html">uk</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/uz/watchinfo.html">uz</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/zh/watchinfo.html">zh</a>&emsp;&emsp;<a href="https://www.juggluco.nl/Jugglucohelp/watchinfo.html?lang=en">en</a>&emsp;&emsp;</p><h1 class="western" style="font-variant: normal; letter-spacing: normal; font-style: normal; font-weight: normal; orphans: 2; widows: 2">
@@ -1742,20 +1357,6 @@ Garmin.&nbsp;Alguns aplicativos complementares de outros relógios
 não enviam essa notificação para o relógio, provavelmente porque
 é uma modificação de uma notificação que está constantemente
 presente, em vez de criar uma nova notificação.</font></font></font></p>
-<h2 class="western" style="font-variant: normal; letter-spacing: normal; font-style: normal; font-weight: normal; orphans: 2; widows: 2">
-<font><font face="Times">Kerfstok</font></font></h2>
-<p style="orphans: 2; widows: 2; margin-bottom: 0in; background: transparent">
-<span style="font-variant: normal"><font><font face="Times"><font size="4" style="font-size: 14pt"><span style="letter-spacing: normal"><span lang="pt-PT"><span style="font-style: normal"><span style="font-weight: normal">Kerfstok
-é um aplicativo de relógio pelo qual pode inserir números (como
-doses de insulina)&nbsp;,&nbsp;mas&nbsp;também&nbsp;exibe o valor
-atual da glicose.&nbsp;Assim que chega um novo valor de glicose,
-Juggluco o envia para Kerfstok.&nbsp;Portanto, Kerfstok exibe sempre
-o valor de glicose mais recente.&nbsp;Kerfstok também pode registar
-todas as atividades suportadas pelo Garmin e pode exibir velocidade e
-distância.&nbsp;Veja </span></span></span></span></font></font></font></span><span style="font-variant: normal"><font><font face="Times"><font size="4" style="font-size: 14pt"><span style="letter-spacing: normal"><span lang="pt-PT"><span style="font-style: normal"><span style="font-weight: normal">Relógio</span></span></span></span></font></font></font></span><span style="font-variant: normal"><font><font face="Times"><font size="4" style="font-size: 14pt"><span style="letter-spacing: normal"><span lang="pt-PT"><span style="font-style: normal"><span style="font-weight: normal">-&gt;Kerfstok
-</span></span></span></span></font></font></font></span><span style="font-variant: normal"><font><font face="Times"><font size="4" style="font-size: 14pt"><span style="letter-spacing: normal"><span lang="pt-PT"><span style="font-style: normal"><span style="font-weight: normal">Estado</span></span></span></span></font></font></font></span><span style="font-variant: normal"><font><font face="Times"><font size="4" style="font-size: 14pt"><span style="letter-spacing: normal"><span lang="pt-PT"><span style="font-style: normal"><span style="font-weight: normal">-&gt;
-</span></span></span></span></font></font></font></span><span style="font-variant: normal"><font><font face="Times"><font size="4" style="font-size: 14pt"><span style="letter-spacing: normal"><span lang="pt-PT"><span style="font-style: normal"><span style="font-weight: normal">Ajuda</span></span></span></span></font></font></font></span><span style="font-variant: normal"><font><font face="Times"><font size="4" style="font-size: 14pt"><span style="letter-spacing: normal"><span lang="pt-PT"><span style="font-style: normal"><span style="font-weight: normal">
-&nbsp;</span></span></span></span></font></font></font></span><a href="https://www.juggluco.nl/Kerfstok"><span lang="pt-PT">https://www.juggluco.nl/Kerfstok</span></a></p>
 <h2 class="western" style="font-variant: normal; letter-spacing: normal; font-style: normal; font-weight: normal; orphans: 2; widows: 2">
 <font><font face="Times">Aplicações de relógio
 xDrip</font></font></h2>

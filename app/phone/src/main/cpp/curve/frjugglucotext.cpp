@@ -118,7 +118,6 @@ jugglucotext frtext {
 		},
 	.menustr1={
 		"Exporter",
-		"Miroir",
 		frtext.newamount,
 		"Liste", 
 #else

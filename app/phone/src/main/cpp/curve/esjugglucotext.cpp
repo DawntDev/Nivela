@@ -119,7 +119,6 @@ const jugglucotext estext {
 		},
 	.menustr1={
 		"Exportar",
-		"Clon",
 		estext.newamount,
 		"Lista", 
 #else

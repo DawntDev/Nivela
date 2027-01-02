@@ -122,7 +122,6 @@ const jugglucotext artext {
 		},
 	.menustr1={
 		RTL(u8"تصدير"),
-		RTL(u8"استنساخ"),
 		artext.newamount,
 		RTL(u8"قائمة"), 
 #else

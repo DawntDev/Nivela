@@ -7,12 +7,8 @@
     <string name="ok">OK</string>
     <string name="cancel">キャンセル</string>
 
-    <string name="garmin_initialization_error">"Garmin Connect SDKの初期化に失敗: "</string>
-
     <string name="error_nfc_device_not_supported">このデバイスはNFCに対応していないためスキャンできません</string>
     <string name="error_nfc_disabled">NFCが無効です。デバイスの設定で有効にしてください。</string>
-
-
 
     <string name="numalarm_description">投薬・食事・運動のリマインダー</string>
     <string name="notification_description">現在の血糖値を通知</string>
@@ -31,29 +27,15 @@
     <string name="mealsname">食事</string>
     <string name="closename">閉じる</string>
     <string name="exporthelp">画面に表示されている最新の値までを保存します。開始位置は指定した日数だけ過去に遡った時点です。</string>
-    <string name="detect">検出</string>
-    <string name="testip">IPテスト</string>
-    <string name="testlabel">テストラベル</string>
-    <string name="passiveonly">パッシブのみ</string>
-    <string name="activeonly">アクティブのみ</string>
-    <string name="both">両方</string>
-    <string name="receivefrom">受信元</string>
-    <string name="datapresentuntil">"受信側のデータ保持期限: "</string>
     <string name="visible">表示</string>
     <string name="password">パスワード</string>
     <string name="delete">削除</string>
-    <string name="specifyreceiveordata">「受信元」または他のデバイスへ送信するデータを指定してください</string>
-    <string name="specifyip">IPを指定する必要があります</string>
     <string name="portrange">ネットワークポートは1024〜65535の範囲で指定してください</string>
-    <string name="start">開始</string>
     <string name="now">現在</string>
     <string name="dontchangeamounts">ミラーが記録を送信</string>
-    <string name="thishost">このホスト:</string>
     <string name="dozemode">ドーズモード?</string>
-    <string name="sync">同期</string>
     <string name="alarms">アラーム</string>
     <string name="save">保存</string>
- <string name="addconnectionbutton">接続を追加</string>
  <string name="glucosestatusbar">血糖値の通知</string>
  <string name="lowglucosealarm">低血糖アラーム</string>
  <string name="numlabel">"ラベル: "</string>
@@ -71,7 +53,6 @@
  <string name="unit">"単位: "</string>
  <string name="glucoseaxisleft">血糖軸を左に表示</string>
  <string name="startsapp">スキャンでアプリを起動</string>
- <string name="patchedlibrebroadcast">Patched Libre</string>
  <string name="disablecamerakey">カメラキーを無効化</string>
  <string name="invertscreen">画面を反転</string>
  <string name="nfcsound">NFC音</string>
@@ -83,7 +64,6 @@
  <string name="colors">色</string>
  <string name="remindersname">リマインダー</string>
  <string name="display">表示</string>
- <string name="shutcuts">ショートカット</string>
  <string name="advanced">詳細</string>
  <string name="newname">新規</string>
  <string name="deletelast">最後を削除</string>
@@ -103,9 +83,6 @@
  <string name="glucose_value">血糖値</string>
  <string name="info">情報</string>
  <string name="dozeupdate">ドーズモード時に更新</string>
- <string name="sendqueue">送信キュー</string>
- <string name="reinit">再初期化</string>
- <string name="watchappinstalled">ウォッチにアプリがインストール済み</string>
  <string name="error">エラー</string>
  <string name="additem">項目を追加</string>
  <string name="round">"丸め "</string>
@@ -130,21 +107,17 @@
  <string name="unknown">不明</string>
  <string name="showzero">ゼロも表示</string>
  <string name="compositionof100gram">100gあたりの成分</string>
- <string name="status">状態</string>
  <string name="config">設定</string>
  <string name="initwatchapp">ウォッチアプリを初期化</string>
  <string name="nowatchesfound">ウォッチが見つかりません</string>
- <string name="getkerfstok">ウォッチアプリKerfstokを入手</string>
  <string name="mealname">食事</string>
  <string name="deletequestion">削除しますか?</string>
  <string name="soundname">サウンド</string>
  <string name="play">再生</string>
  <string name="defaultname">デフォルト</string>
  <string name="flash">フラッシュ</string>
- <string name="shortcut">ショートカット</string>
- <string name="value">値</string>
+
  <string name="nextpage">次のページ</string>
- <string name="ips">IP一覧:</string>
  <string name="port">ポート</string>
  <string name="saved">"保存しました"</string>
  <string name="savefailed">保存に失敗しました</string>
@@ -160,9 +133,6 @@
  <string name="cantextract">%s を取り出せませんでした。別のapkを試してください</string>
  <string name="connectwithsensor">センサーへの接続のため実行中</string>
  <string name="exchangedata">データ交換のため実行中</string>
- <string name="nonewvalue">"新しい値がありません: "</string>
- <string name="sendto">送信先</string>
- <string name="resenddata">データ再送信</string>
  <string name="minimum">最小</string>
  <string name="minuteddeactivated">無効化された分数:</string>
  <string name="duractionsec">時間 (秒):</string>
@@ -187,21 +157,7 @@
  <string name="resendmessage">Libreviewに重複するデータを送信しないよう注意してください。</string>
  <string name="getaccountidquestion">LibreviewからアカウントIDを取得しますか?</string>
  <string name="getaccountidmessage">このLibreviewアカウントを使ってAbbottのLibre 3アプリで起動したLibre 3センサーをこのアプリで使うには、アカウントIDが必要です。</string>
- <string name="deleteconnection">接続を削除しますか?</string>
- <string name="wifi">Wi-Fi</string>
- <string name="xdripbroadcast">xDripブロードキャスト</string>
- <string name="floatglucose">フローティング血糖</string>
- <string name="floatglucoseshort">@string/floatglucose</string>
 
- <string name="fontsize">文字サイズ</string>
- <string name="fonttoolarge">文字サイズが大きすぎます。最大=</string>
- <string name="foreground">前景</string>
- <string name="background">背景</string>
-
- <string name="transparent">透明</string>
- <string name="touchable">タッチ可能</string>
-
- <string name="overlaypermission">権限が必要です</string>
  <string name="deletereminder">リマインダーを削除しますか?</string>
  <string name="deletelabel">ラベルを削除しますか?</string>
 
@@ -219,7 +175,6 @@
  <string name="manual">手動</string>
 <string name="noaccountidspecified">"アカウントIDが指定されていません "</string>
 <string name="wrongformat">"形式が正しくありません "</string>
-<string name="noapplisteningto">"次のアプリは受信していません: "</string>
 <string name="secret">api_secret</string>
 <string name="withoutsaving">保存せずに終了しますか?</string>
 <string name="active">有効</string>
@@ -242,7 +197,6 @@
  <string name="changeinsulin">"インスリン種別を変更: "</string>
     <string name="type">"種別: "</string>
     <string name="dosesprior">以下の日時以降の投与量のみ追加:</string>
-    <string name="modify">変更</string>
     <string name="notsynced">未同期</string>
  <string name="lossdata">デフォルトに戻すとデータが失われる可能性があります。</string>
  <string name="defaults">デフォルト</string>
@@ -255,7 +209,6 @@
  <string name="test">テスト</string>
  <string name="streamhistory">Bluetooth履歴</string>
  <string name="libreisviewed">監視ビュー</string>
- <string name="novalue">値なし</string>
  <string name="talk">音声</string>
  <string name="watches">ウォッチ</string>
  <string name="menus">メニュー</string>
@@ -264,11 +217,9 @@
  <string name="settings">設定</string>
  <string name="aboutname">情報</string>
  <string name="export">エクスポート</string>
- <string name="mirror">ミラー</string>
  <string name="new_amount">新規記録</string>
  <string name="list">一覧</string>
  <string name="statistics">統計</string>
- <string name="floatname">フロート</string>
     <string name="date">日付</string>
  <string name="day_back">1日前</string>
  <string name="day_later">1日後</string>
@@ -290,7 +241,6 @@
     <string name="enable_bluetooth">Bluetoothを有効化</string>
  <string name="turn_on_location_permission">位置情報の権限をオンにしてください</string>
  <string name="bluetooth_is_turned_off">Bluetoothがオフです</string>
- <string name="allsentnoreceive">すべてのデータをホストへ送信する場合は「受信元」をオフにしてください。</string>
  <string name="nomirrorport">ポート番号はミラーポートと異なる必要があります</string>
  <string name="nohttpport">ポート番号はhttpポートと異なる必要があります</string>
 <string name="ready_in">" 準備完了まで "</string>
@@ -298,33 +248,19 @@
 <string name="endstime">" がこの時刻に終了します"</string>
 <string name="triednothing">何も試していません</string>
 <string name="success">成功</string>
-<string name="resendwarning">すべてのデータが再送信されます。時間がかかり、LibreviewやKerfstokに影響を与える可能性があります</string>
-<string name="parseip">IPの解析エラー</string>
-<string name="toomanyhosts">ホスト数の上限を超えています</string>
-<string name="senthosts">Jugglucoは最大6ホストへ送信できます</string>
-    <string name="hostname">ホスト名</string>
    <string name="clampnow">現在の値で固定</string>
     <string name="sendfrom">"送信元: "</string>
  <string name="changestartbutton">開始日時を変更</string>
- <string name="floatjuggluco">前面表示</string>
- <string name="uploader">アップローダー</string>
- <string name="upload">アップロード</string>
  <string name="mmolL">mmol/L</string>
  <string name="mgdL">mg/dL</string>
  <string name="interval">間隔</string>
- <string name="off">オフ</string>
- <string name="shortoff">オフ</string>
  <string name="streamingenabled">" ストリーミング有効"</string>
  <string name="streamingnotenabled">" ストリーミング無効"</string>
-    <string name="everSensebroadcast">EverSenseブロードキャスト</string>
  <string name="threshold">しきい値</string>
- <string name="untouchablequestion">フローティング血糖をタッチ不可にしますか?</string>
 
  <string name="hour12">12時間制</string>
 <string name="complications">コンプリケーション</string>
 
-
-   <string name="notalldata">警告: 「受信元」が設定されていませんが、一部のデータ種別が送信されていません。</string>
   <string name="libresetalllabels">先に各ラベルで何をするかを指定してください。</string>
    <string name="photo">フォト</string>
    <string name="photomessage">Dexcom G7/ONE+またはSibionics GS1センサーのデータマトリクス、もしくはミラーのQRコードをスキャンしてください。</string>
@@ -347,15 +283,9 @@
     <string name="chsibionics">中国版 Sibionics - com.sisensing.sisensingcgm</string>
     <string name="hematonix">Hematonix - com.sisensing.rusibionics</string>
     <string name="sibionics2">Sibionics 2/分割版 - com.sisensing.eco</string>
-    <string name="datapresent">"データあり: "</string>
-    <string name="overwrite">上書きしますか?</string>
-    <string name="autoqr">自動QR</string>
     
     <string name="googlescan">Googleスキャン</string>
     <string name="usedweight">警告: 重み (%.1f) が0ではありません</string>
-
-
-
 
  <string name="verylowglucosealarm">重度の低血糖アラーム</string>
  <string name="veryhighglucosealarm">重度の高血糖アラーム</string>
@@ -369,10 +299,8 @@
  <string name="nothing"></string>
  <string name="scantranstitle">トランスミッターのデータマトリクスをスキャン</string>
  <string name="scantransmessage">Sibionics 2センサーのデータマトリクスのスキャンに成功しました。\n続いてトランスミッターのデータマトリクスをスキャンしてください。"</string>
- <string name="mirrorscansucces">中央左メニュー→ミラーへの接続を追加しました。</string>
  <string name="resettitle">リセット</string>
  <string name="resetmessage">トランスミッターのメモリを消去します。すでに使用したトランスミッターで新しいセンサーを使う前に押してください。</string>
- <string name="nolibrelink">代わりにEverSenseブロードキャストを使用してください。ヘルプを参照。</string>
  <string name="calibration">校正</string>
  <string name="exclude">除外</string>
  <string name="calibratepast">過去に適用</string>
@@ -401,15 +329,6 @@
 <string name="enternums">記録の入力先</string>
 <string name="connectionl">接続</string>
 <string name="disconnectsensor">バグ</string>
-<string name="internet">インターネット</string>
-<string name="homenet">ホームネット</string>
-<string name="ICE">ICE</string>
-<string name="zero">0</string>
-<string name="one">1</string>
-<string name="icelabel">ICEラベル</string>
-<string name="username">ユーザー名</string>
-<string name="turnserver">Turnサーバー</string>
- <string name="ICElabeltooshort">エラー: ICEラベルは最低16バイト必要です</string>
     <string name="divorcename">ペア解除</string>
     <string name="divorcemessage">このセンサーが他のスマートフォンやウォッチに接続できるようにしますか?</string>
     <string name="unpairsuccess">" ペア解除に成功"</string>
@@ -433,7 +352,6 @@
     <string name="messagewebserverneed">左メニュー→設定→データ交換→Webサーバーで有効化してください</string>
     <string name="nostreamvalues">ストリーム値なし</string>
     <string name="nohistoryvalues">履歴値なし</string>
-
 
     <!-- Web server additions file manager -->
     <string name="webuploadpages">ウェブページをアップロード</string>

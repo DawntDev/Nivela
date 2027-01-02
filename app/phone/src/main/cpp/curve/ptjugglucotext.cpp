@@ -124,7 +124,6 @@ jugglucotext pttext {
                 },
         .menustr1={
                 "Exportar",
-                "Espelhar",
                 pttext.newamount,
                 "Listagem", 
 #else

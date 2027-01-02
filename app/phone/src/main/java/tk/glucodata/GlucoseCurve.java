@@ -725,10 +725,7 @@ static private boolean startv1=true;
              case 1: {
                 switch(item&0xF) {
                                     case 0: dialogs.showexport(( MainActivity)getContext(),getWidth(),getHeight(),null); break;
-
-
-                   case 1: (new Backup()).mkbackupview(( MainActivity)getContext());break;
-                case 2: {
+                case 1: {
                        MainActivity activity = (MainActivity) getContext();
                     if(Natives.staticnum()) {
                   if(isWearable)
@@ -744,9 +741,9 @@ static private boolean startv1=true;
                             showkeyboard(activity);
                         }
                     }; break;
-                case 3: getnumcontrol((MainActivity) getContext());return true;
-                case 4: Stats.mkstats((MainActivity) getContext());break;
-                case 5: tk.glucodata.Talker.config((MainActivity) getContext());break;
+                case 2: getnumcontrol((MainActivity) getContext());return true;
+                case 3: Stats.mkstats((MainActivity) getContext());break;
+                case 4: tk.glucodata.Talker.config((MainActivity) getContext());break;
                 };
                 };break;
             case 2: {

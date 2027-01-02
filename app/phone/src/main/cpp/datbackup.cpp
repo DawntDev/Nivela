@@ -415,7 +415,7 @@ static void sendup(passhost_t *hostptr) {
          connect->shutdownReceiver();
          sleep(1);
         if(connect->makeconnection(hostptr,ctxptr,saysender(hostptr))>=0) {
-            if(!hostptr->ICE) {
+            {
                 int sock=static_cast<TCPConnect*>(connect.get())->getSenderSock();
                 sendtimeout(sock,60*5);
                 receivetimeout(sock,0);
@@ -428,7 +428,7 @@ static void sendup(passhost_t *hostptr) {
                 connect=getconnection(allindex);
                 LOGGER("%d: failure %d\n",agettid(),connect?connect->getSenderIdent():-1);    
                 }
-            if(!hostptr->ICE&&(connect=getconnection(allindex)))
+            if((connect=getconnection(allindex)))
                 connect->closeSenderConnection();
             }
             }
@@ -857,17 +857,41 @@ void setCalibrates(uint16_t sensorindex) {
 std::shared_ptr<Connect> connections[maxallhosts];
 
 
-#include "net/ICE/ICEConnect.hpp"
-Backup::Backup(std::string_view base): mapdata(base,backupdat,sizeof(struct updatedata)), con_vars((resetindices(),getupdatedata()->sendnr)) {
+/* The link between phones is gone: forget what was saved of it, otherwise it keeps
+   connecting without any screen to stop it. Runs before there are connections. */
+static void dropPhones(struct updatedata *data) {
+    const int sendnr=std::clamp<int>(data->sendnr,0,maxsendtohost);
+    const std::vector<updateone> wassend(data->tosend,data->tosend+sendnr);
+    int hosts=0,senders=0;
+    for(int i=0;i<data->hostnr;++i) {
+        passhost_t host=data->allhosts[i];
+        if(!host.wearos)
+            continue;
+        if(host.index>=0) {
+            if(host.index<sendnr) {
+                data->tosend[senders]=wassend[host.index];
+                data->tosend[senders].setindex(senders,hosts);
+                host.index=senders++;
+                }
+            else
+                host.index=-1;
+            }
+        data->allhosts[hosts]=host;
+        data->lastused[hosts++]=data->lastused[i];
+        }
+    if(hosts!=data->hostnr) {
+        LOGGER("dropPhones %d of %d hosts stay\n",hosts,data->hostnr);
+        data->hostnr=hosts;
+        data->sendnr=senders;
+        }
+    data->NRturnserver=0;
+    memset(data->turnserver,0,sizeof(data->turnserver));
+    settings->data()->nochangenum=false; // the switch to lock the amounts was on that screen
+    }
+Backup::Backup(std::string_view base): mapdata(base,backupdat,sizeof(struct updatedata)), con_vars((resetindices(),dropPhones(getupdatedata()),getupdatedata()->sendnr)) {
    const int len=getupdatedata()->hostnr;
-   auto *allhosts=getupdatedata()->allhosts;
-   for(int i=0;i<len;++i) {
-     auto *host= allhosts+i;
-      if(host->ICE)
-          setconnection(i,std::make_shared<ICEConnect>(i,*host));
-      else
-          setconnection(i,std::make_shared<TCPConnect>(i));
-      }
+   for(int i=0;i<len;++i)
+      setconnection(i,std::make_shared<TCPConnect>(i));
   // sendsocks.reserve(getupdatedata()->sendnr);
    crypts.reserve(getupdatedata()->sendnr);
    for(int i=0;i<getupdatedata()->sendnr;i++) {
@@ -909,7 +933,7 @@ Backup::Backup(std::string_view base): mapdata(base,backupdat,sizeof(struct upda
    backupbase(globalbasedir);
    for(int i=0;i<len;i++) {
        if(getupdatedata()->allhosts[i].usesnetworktransport()&&
-               !getupdatedata()->allhosts[i].ICE&&getupdatedata()->allhosts[i].passive()) {
+               getupdatedata()->allhosts[i].passive()) {
            startreceiver(false);
            break;
            }
@@ -918,153 +942,3 @@ Backup::Backup(std::string_view base): mapdata(base,backupdat,sizeof(struct upda
 
    shouldaskfordata=getshouldaskfordata();
    }
-
-extern void startICEReceiver(passhost_t *host,ICEConnect *con);
-int Backup::changeICEhost(const char *ICElabel,int index,const bool sendnums,const bool sendstream,const bool sendscans,const bool receive,string_view pass,uint32_t starttime,const char *label,bool side,bool startthreads,int transport,int bleclient) {
-    const int hostnr=getupdatedata()->hostnr;
-    LOGGER("hostnr=%d changeICEhost(%d,sendnums=%d,sendstream=%d,sendscans=%d,receive=%d,label=%s \n",hostnr,index,sendnums,sendstream,sendscans,receive,label);
-    if(index<0) 
-        index=hostnr;
-    if(index>=maxallhosts)  {
-        LOGAR("changeICEhost: index>=maxallhosts");
-        return -3;
-        }
-    struct oldnet {
-        bool wasnet=networkpresent;
-        oldnet() {
-            networkpresent=false;
-            }
-        ~oldnet() {
-            if(!networkpresent)
-                networkpresent=wasnet;
-            };
-        };
-    struct oldnet desnet;
-    const bool newhost=(index==hostnr);
-    const bool sendto= sendnums|| sendstream|| sendscans;
-    int tohost;
-    bool newthread=false;
-    auto &thehost=getupdatedata()->allhosts[index];
-    LOGGER("changeICEhost newhost=%d thehost.index=%d\n",newhost,thehost.index);
-    thehost.sendpassive=false;
-    thehost.hostname=false;
-    if(sendto) {
-        if(newhost||thehost.index==-1) {  //Fout??
-            tohost=getupdatedata()->sendnr;
-            if(tohost>=maxsendtohost) {
-                LOGGER("changeICEhost: tohost(%d)>=maxsendtohost(%d)\n",tohost,maxsendtohost);
-                return -4;
-                }
-            thehost.index=tohost;
-            newthread=true;
-            }
-        else  {
-            tohost=thehost.index;
-            }
-
-        changereceiver(index,tohost,sendnums,sendstream,sendscans,false,pass.size(),starttime);
-        }
-    else {
-        tohost=0;
-        int sendindex=thehost.index;
-        if(!newhost) {
-            if(sendindex>=0) {
-                deletestart(sendindex);
-                thehost.index=-1;
-                deleteend(sendindex); 
-                setindices(index);
-                }
-            }
-        thehost.index=-1;
-        }
-    thehost.side=side;
-    thehost.setname(label);
-    thehost.setICEname(ICElabel);
-    thehost.noip=true;
-    thehost.receivefrom=receive?3:1;
-    thehost.deactivated=false;
-    thehost.wearos=false;
-    const int selectedtransport=transport==passhost_t::transport_tcp?
-            passhost_t::transport_tcp:passhost_t::transport_automatic;
-    thehost.settransport(selectedtransport);
-    if(newhost)
-        thehost.blereverse=false;
-    thehost.bleclient=bleclient;
-    LOGGER("changeICEhost saved %s(%d): transport=%d bleclient=%d\n",
-            thehost.getnameif(),index,thehost.gettransport(),thehost.bleclient);
-    thehost.activereceive=0;
-
-    setpass( thehost.pass,pass);
-
-    LOGGER("changeICEhost receivefrom=%d\n", thehost.receivefrom);
-    std::shared_ptr<ICEConnect> con;
-    if(!newhost) {  
-        if(thehost.ICE) {
-            con=getconnectionas<ICEConnect>(index);
-            con->setindex(index);
-            con->side=side;
-            goto keepICE;
-            }
-        }
-    thehost.ICE=true;
-    con=std::make_shared<ICEConnect>(index,thehost);
-    setconnection(index,con);
-    keepICE:
-    lastuptodate[index]=0;
-    setConnectTime(index,0);
-    if(newhost)  {
-        ++(getupdatedata()->hostnr);
-        LOGGER("new host %s ++hostnr=%d\n",thehost.getnameif(),getupdatedata()->hostnr);
-        thehost.newconnection=true;
-        }
-    deupdated(); 
-    closesocksone(index);
-    if(startthreads) {
-        if(newthread)
-            startthread(index,tohost);
-        }
-    shouldaskfordata=getshouldaskfordata();
-    #ifdef WEAROS_MESSAGES
-    extern    void clearnetworkcache();
-    clearnetworkcache();
-    #endif
-    /*
-    if(!sendto) {
-        startICEReceiver(&thehost,con);
-        } */
-    startReceiverThread(index);
-    LOGGER("changeICEhost=%d\n",index);
-    return index;
-    }
-
-extern int updateMirrorSides();
-int updateMirrorSides() { 
-    if(!backup)
-        return 0;
-#ifndef TESTMENU
-    const std::lock_guard<std::mutex> lock(change_host_mutex);
-#endif
-    auto *data=backup->getupdatedata();
-    int changed=0;
-    for(int pos=0;pos<data->hostnr;++pos) {
-        passhost_t &host=data->allhosts[pos];
-        if(host.ICE||host.wearos)
-            continue;
-        const bool sendscans=host.index>=0&&host.index<data->sendnr&&
-                data->tosend[host.index].sendscans;
-        const bool oldclient=host.bleclient;
-        const bool newside=sendscans;
-        const bool newreverse=(oldclient==newside);
-        if(host.side!=newside||host.blereverse!=newreverse)
-            ++changed;
-        LOGGER("updateMirrorSides %s(%d): scans=%d side %d->%d preserveRole=%s blereverse %d->%d bleclient=%d\n",
-                host.getnameif(),pos,sendscans,host.side,newside,
-                oldclient?"client":"server",host.blereverse,newreverse,host.bleclient);
-        host.side=newside;
-        host.blereverse=newreverse;
-        // Deliberately do not modify host.bleclient: it is the proven local
-        // role from the pre-migration implementation and is also kept coherent
-        // after later successful direction learning.
-    }
-    return changed;
-    }

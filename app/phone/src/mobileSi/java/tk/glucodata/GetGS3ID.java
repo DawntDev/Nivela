@@ -25,7 +25,7 @@ import static tk.glucodata.Applic.Toaster;
 import static tk.glucodata.Applic.isWearable;
 import static tk.glucodata.Applic.scheduler;
 import static tk.glucodata.Applic.useZXing;
-import static tk.glucodata.Backup.getedit;
+import static tk.glucodata.util.getedit;
 import static tk.glucodata.GS3ID.GS3IDstatus;
 import static tk.glucodata.Log.doLog;
 import static tk.glucodata.MainActivity.REQUEST_BARCODE;

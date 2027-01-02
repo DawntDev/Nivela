@@ -520,8 +520,25 @@ static boolean possiblybluetooth(Context context) {
     return useblue;
     }
 public static boolean hasip() {
-    String[] ips=Backup.gethostnames();
-    return ips.length>0&&ips[ips.length-1]!=null;
+    try {
+        final var inter=java.net.NetworkInterface.getNetworkInterfaces();
+        while(inter!=null&&inter.hasMoreElements()) {
+            final var in=inter.nextElement();
+            final String name=in.getName();
+            final boolean p2p=name.startsWith("p2p");
+            if(!p2p&&(in.isVirtual()||!(name.startsWith("wlan")||name.startsWith("bt-pan"))))
+                continue;
+            for(final var addresses=in.getInetAddresses();addresses.hasMoreElements();) {
+                final String address=addresses.nextElement().getHostAddress();
+                if(address!=null&&(!p2p||address.startsWith("192.168.")))
+                    return true;
+                }
+            }
+        }
+    catch(Throwable e) {
+        Log.stack(LOG_ID,"hasip",e);
+        }
+    return false;
     }
 //@RequiresApi(api = Build.VERSION_CODES.M)
 private static boolean hasonAvailable=false;
