@@ -47,4 +47,6 @@ El teléfono, el reloj y la esfera llevan la misma clave, que está en `.secrets
 
 GitHub (`.github/workflows/app-release.yml`) pasa las pruebas, compila y firma las tres, y las publica en Releases. Solo publica si el commit ya está en `master`. La clave son los secretos `NIVELA_KEYSTORE_BASE64` y `NIVELA_KEYSTORE_PASSWORD`, los mismos de la Mesh.
 
+Las claves de Dexcom Clarity son el secreto `NIVELA_CLARITY_KEYS_BASE64`: el archivo `clarity.mat` en base64. Sin él, GitHub no compila los APK. Para compilar en tu computadora, pon el archivo en `phone/src/mobile/assets/clarity.mat`; git lo ignora.
+
 El repositorio no incluye las bibliotecas cerradas de los fabricantes que usa Juggluco para algunos sensores (`libcalibrate.so`, `libcalibrat2.so`, `libCALCULATION.so` y `libnative-*.so`). La app compila sin ellas. Salen del APK de Juggluco y van en `phone/src/main/jniLibs/<abi>/` las dos primeras y en `phone/src/mobileSi/jniLibs/<abi>/` las demás.

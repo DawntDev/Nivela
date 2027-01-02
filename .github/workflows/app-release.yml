@@ -96,6 +96,21 @@ jobs:
           printf '%s' "$KEYSTORE_B64" | base64 -d > .secrets/nivela.keystore
           printf 'storePassword=%s\nkeyAlias=nivela\n' "$PASSWORD" > .secrets/nivela-signing.properties
 
+      # Las claves de Dexcom Clarity nunca van al repositorio: la app las lee de sus assets
+      - name: Add the Clarity keys
+        env:
+          CLARITY_B64: ${{ secrets.NIVELA_CLARITY_KEYS_BASE64 }}
+        run: |
+          if [ -z "$CLARITY_B64" ]; then
+            echo "::error::The NIVELA_CLARITY_KEYS_BASE64 secret is missing" && exit 1
+          fi
+          umask 077
+          keys=app/phone/src/mobile/assets/clarity.mat
+          printf '%s' "$CLARITY_B64" | base64 -d > "$keys"
+          if [ "$(stat -c %s "$keys")" != 3368 ] || [ "$(head -c 7 "$keys")" != NVCLKEY ]; then
+            echo "::error::NIVELA_CLARITY_KEYS_BASE64 is not a clarity.mat file" && exit 1
+          fi
+
       - name: Build
         working-directory: app
         run: ./gradlew :phone:assembleMobileLibre3SiDexGoogleRelease :watch:assembleRelease :face:assembleRelease
@@ -116,6 +131,13 @@ jobs:
             echo "$apk"
             "$apksigner" verify --print-certs "$apk" | grep 0f340e3379e21e6b3ce492918d975675e36ce951210432d94ae781d5cbd23a44
           done
+
+      - name: Check that the phone APK has the Clarity keys
+        run: unzip -p dist/nivela-phone.apk assets/clarity.mat | cmp - app/phone/src/mobile/assets/clarity.mat
+
+      - name: Delete the Clarity keys
+        if: always()
+        run: rm -f app/phone/src/mobile/assets/clarity.mat
 
       - name: Upload the APKs
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

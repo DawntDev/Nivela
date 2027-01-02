@@ -35,6 +35,8 @@ mesh/android/.kotlin/
 .idea/
 *.swp
 
-# Claves de Dexcom: nunca al repositorio
-clarity.mat
+# Claves de Dexcom y de la firma: nunca al repositorio
+clarity.mat*
+/.secret/
+/.secrets/
 liblibre_receiver_skb.so
