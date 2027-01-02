@@ -12,7 +12,7 @@ import { SensorArt } from '../components/SensorArt';
 import { VideoTabs } from '../components/VideoTabs';
 import { WALKTHROUGHS } from '../data/nav';
 import { SENSOR_BRANDS } from '../data/sensors';
-import { MESH_RELEASE, VERSIONS, meshFile } from '../data/versions';
+import { APP_RELEASE, MESH_RELEASE, VERSIONS, appFile, meshFile } from '../data/versions';
 
 
 // Los colores siguen los de cada función en la app
@@ -28,7 +28,9 @@ const features = [
 ];
 
 const downloads = [
-  { name: 'App Android', note: `Versión ${VERSIONS.app}. El APK aún no está publicado`, href: '/descargas#app', action: 'Ver detalles' },
+  APP_RELEASE
+    ? { name: 'App Android', note: `Versión ${VERSIONS.app}. Android 8 o más nuevo`, href: appFile('nivela-phone.apk'), action: 'Descargar APK' }
+    : { name: 'App Android', note: `Versión ${VERSIONS.app}. El APK aún no está publicado`, href: '/descargas#app', action: 'Ver detalles' },
   { name: 'Mesh para Android', note: `Versión ${VERSIONS.mesh}. Para un teléfono viejo`, href: meshFile('nivela-mesh-android.apk'), action: 'Descargar APK' },
   { name: 'Mesh para PC y Raspberry Pi', note: `Versión ${VERSIONS.mesh}. Linux, Windows y macOS`, href: '/mesh#instalar', action: 'Instalar' },
   { name: 'Servidor y web', note: `Versión ${VERSIONS.server}. Con Docker, en un equipo tuyo`, href: '/servidor', action: 'Instalar' },

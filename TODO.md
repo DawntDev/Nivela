@@ -17,7 +17,7 @@
 | **Núcleo compartido (protocolos + métricas)** | `core/` | ✅ `nivela-core` (Rust + UniFFI Kotlin/Swift, **13 familias CGM portadas** + **servidor HTTP embebido en Rust**, cross-compilado a `arm64-v8a` y enlazado en `app/`) | **Rust (`nivela-core`) + UniFFI** | Modelos, deduplicación, métricas TIR/GMI/AGP, servidor embebido sin servidor propio y drivers BLE portados. Reutilizable en `back/`, Android, iOS, Linux y ESP32. |
 | **App móvil Android** | `app/` | ✅ `com.dawnt.nivela` en uso diario real (UI **100 % Nivela**: fuente de verdad clara, onboarding sensor-primero, QR embebido + dashboard web `:17580`, alimentos por país + OCR con *diff*, alarmas DND que abren la app, widgets `2×1`/`4×2`). Detrás de `NivelaBridge.kt` sigue el motor BLE/C++ heredado (~35–40 % pendiente de corte en Fase 4.5) | **Kotlin + Jetpack Compose + `nivela-core` (Rust)** *(corte final BLE/storage en Fase 4.5)* | Conserva todos los sensores hoy y permite sustituir el motor BLE/almacenamiento detrás de `NivelaBridge.kt` sin perder lecturas. |
 | **App móvil iOS (futuro)** | `ios/` | Hoy: **Nivela Web (PWA)** | **Swift + SwiftUI + `nivela-core` (Rust vía UniFFI)** | Mismo core BLE/cripto que Android sin duplicar lógica. |
-| **Nodos Mesh domésticos** | `mesh/` | ✅ Binarios nativos (`mesh-v0.2.3` en GitHub Releases: Windows `.exe`, Linux x86_64/ARM64, macOS, Android `.apk`) + diseño `esp-rs` | **Rust (`zbus`/BlueZ en Linux/Pi, `btleplug` en Windows/macOS, `esp-rs` en ESP32) + Kotlin (Android)** | PCs, laptops, Raspberry Pi, teléfonos Android viejos o ESP32 por toda la casa escuchando BLE y haciendo *relay* por Wi-Fi al backend central con deduplicación. |
+| **Nodos Mesh domésticos** | `mesh/` | ✅ Binarios nativos (`mesh-v0.2.6` en GitHub Releases: Windows `.exe`, Linux x86_64/ARM64, macOS, Android `.apk` y firmware para ESP32) | **Rust (`zbus`/BlueZ en Linux/Pi, `btleplug` en Windows/macOS, `esp-rs` en ESP32) + Kotlin (Android)** | PCs, laptops, Raspberry Pi, teléfonos Android viejos o ESP32 por toda la casa escuchando BLE y haciendo *relay* por Wi-Fi al backend central con deduplicación. |
 
 ### Flujo de datos objetivo
 
@@ -98,15 +98,15 @@
 - [x] Leer la glucosa de AiDEX X / LinX desde su anuncio, sin conectarse al sensor, en computadoras y Android.
 - [x] Comando `nivela` en cada nodo (`status` con PID, CPU, RAM y red, `log`, `capture`, `start`, `stop`, `restart`, `update`, `deactivate`) y botón **Actualizar** a distancia en la app y la web, con comprobación SHA-256.
 - [x] Revisión de seguridad de las PR en `mesh/` y `core/`: direcciones nuevas, programas que se ejecutan, dependencias, texto oculto, órdenes a asistentes de IA y conexiones fuera del servidor (`mesh_audit.py` y `mesh_network.py`).
-- [ ] Guardar la clave de firma en los secretos de GitHub (`NIVELA_KEYSTORE_BASE64` y `NIVELA_KEYSTORE_PASSWORD`) para el APK de Mesh. El workflow ya la usa y no publica sin ella. La próxima versión obliga a desinstalar una última vez: cambia el identificador a `com.dawnt.nivela.mesh`.
+- [x] Firmar el APK de Mesh siempre con la misma clave, guardada en los secretos de GitHub. La próxima versión obliga a desinstalar una última vez: cambia el identificador a `com.dawnt.nivela.mesh`.
 - [ ] **Que el nodo ESP32 se recupere solo si deja de oír por Bluetooth** (`mesh/esp32/src/main.rs`). El 2027-01-01 dejó de oír el sensor de 7:37 a 7:49 y hubo que apagarlo y prenderlo; a las 7:44 seguía mandando pulsos, así que el Wi-Fi iba bien. No se sabe la causa: el sensor estaba lejos (el teléfono y la laptop tampoco lo oían) o se paró la escucha. Hoy la placa no distingue una cosa de la otra.
   - [ ] Contar los anuncios de cualquier aparato Bluetooth. Si pasan varios minutos sin ninguno, reiniciar la escucha y, si no basta, la placa.
   - [ ] Mandar ese dato en el pulso, para que el panel y la app digan «sensor lejos» o «Bluetooth parado».
   - [ ] Probarlo con la placa por USB antes de publicar la versión de Mesh.
   - Ya descartado: si NimBLE se reinicia, avisa del fin del escaneo y el programa vuelve a escuchar.
 - [x] Actualizar a la 0.2.3 un Windows real con el botón **Actualizar**: volvió en línea y entrega lecturas.
-- [ ] Probar el arranque automático de la 0.2.3 tras reiniciar Windows, y la actualización en un Mac real.
-- [x] Explorar y documentar nodos dedicados de bajo costo en **ESP32 (`esp-rs`)** por habitación (`mesh/esp32/README.md`: BoM ESP32-C3/S3, pila NimBLE pasiva y puente LAN → HTTPS).
+- [ ] Probar en equipos reales: que el nodo arranque solo al reiniciar Windows, que siga oyendo tras suspenderlo, y la actualización en un Mac.
+- [x] Nodo dedicado de bajo costo en **ESP32** (`mesh/esp32/`): lee el AiDEX X, guarda lecturas sin red y se actualiza a distancia. Publicado en la 0.2.6.
 
 ### 📱 Fase 4 — Núcleo compartido (`core/` en Rust) y modernización de `app/` (Kotlin + Compose) *(en progreso avanzado)*
 > **Objetivo:** reemplazar progresivamente la UI antigua de Juggluco sin perder ningún sensor soportado.
@@ -122,10 +122,17 @@
   - [x] Separación estricta de 3 niveles de permisos en `back/`: Admin maestro (`NIVELA_API_SECRET`), Nodos Mesh (`role == "mesh-node"`) y Teléfonos vinculados (`role == "phone"`, solo lectura + lecturas/eventos; no pueden invitar dispositivos ni modificar nodos Mesh). Con `role == "phone-admin"`, que se elige al vincular y se puede revocar, sí pueden.
 - [ ] **Pendientes operativos de Fase 4:**
   - [ ] Verificar reconexión automática tras reinicio del teléfono (`BOOT_COMPLETED`) en `com.dawnt.nivela`.
-  - [ ] Validación en uso diario de alarmas (DND + apertura automática), widgets y flujo OCR de alimentos.
+  - [ ] **Mejorar las alarmas de glucosa** (`domain/Alarms.kt`, `alarm/NivelaAlarmEngine.kt`):
+    - [ ] Poner un margen para rearmarlas. Hoy la de baja suena por debajo de 70 y se detiene justo en 70: si la glucosa va 69 → 70 → 69 y nadie la silencia, vuelve a sonar cada vez.
+    - [ ] Avisar de una glucosa alta sostenida. Entre 180 y 250 no suena nada, aunque dure horas.
+    - [ ] Poder cambiar los límites. Hoy son fijos: 54, 70 y 250.
+    - [ ] Probar una alarma real en el teléfono: con No molestar, con la app cerrada y que se abra sola.
+  - [ ] Validar en uso diario los widgets y la lectura de etiquetas de alimentos con la cámara.
+  - [ ] Respaldo automático de la app (historial, ajustes y calibraciones). Hoy, al desinstalarla se pierde lo que solo está en el teléfono.
+  - [ ] Avisar en la app qué sensores no están completos: FreeStyle Libre 2, Sibionics GS1/GS2 y CareSens Air salen como compatibles, pero al APK le faltan las bibliotecas cerradas de sus fabricantes.
   - [x] Clave de firma propia para el teléfono, el reloj y la esfera (`app/signing.gradle`). La clave pública de Juggluco ya no está en el repo.
   - [x] Workflow de la app en GitHub Actions: la etiqueta `app-vX.Y.Z` publica el teléfono, el reloj y la esfera.
-  - [ ] Publicar la primera versión de la app.
+  - [x] Primera versión de la app publicada: `app-v0.1.0`.
   - [x] Alta, revocación y eliminación de nodos Mesh desde `Hogar` (clave admin guardada una vez, o la propia del servidor embebido), coordinador Mesh en el servidor embebido y apagado automático fuera de las redes Wi-Fi seguras.
   - [x] Usar las lecturas de un nodo en Hoy y en las alarmas cuando el teléfono pierde el sensor, y las del servidor de casa tras 5 minutos sin él. Al volver la conexión se rellenan los huecos.
   - [ ] Renombrado de nodos Mesh desde `Hogar`.
@@ -161,7 +168,10 @@
   - Servidor MCP de solo lectura sobre `/api/nivela/*` (en `back/` y, si cabe, en el servidor embebido), para usarlo con el asistente que cada quien elija. Nada sale del servidor sin que el usuario lo conecte.
   - Con *code mode*, la IA escribe código contra una API tipada en vez de pedir las lecturas una a una.
   - Funciones del chat anterior que valen como referencia: lecturas por intervalo, línea de tiempo con comidas e insulina, estadísticas, huecos sin lecturas, calibraciones, gráficas y archivos. El código sigue en el historial de git (`4c488315`, `app/Common/src/main/cpp/jgchat/src/tools.cpp`).
-- [ ] **App de reloj propia (Wear OS):** `app/watch/` recibe lecturas y alarmas del teléfono (cifra, gráfica y alarma) y registra comida, insulina y ejercicio; `app/face/` es su esfera, el aro de 12 horas. En el reloj real ya llegan las lecturas; falta probar allí alarmas, registros y esfera. Qué falta y en qué orden: `app/watch/README.md`. Las variantes de reloj de Juggluco (`wear` y `small`) ya se retiraron.
+- [ ] **App de reloj propia (Wear OS):** `app/watch/` muestra las lecturas y las alarmas del teléfono y registra comida, insulina y ejercicio; `app/face/` es su esfera, el aro de 12 horas. Las variantes de reloj de Juggluco ya se retiraron.
+  - [x] Lecturas y esfera en un reloj real.
+  - [ ] Comprobar en el reloj real que una alarma suena una sola vez y se silencia desde los dos lados, y que un registro llega al diario del teléfono y se puede deshacer.
+  - [ ] Página «Hoy» con el tiempo en rango y página para elegir la esfera. Detalle en `app/watch/README.md`.
 - [x] **Dexcom Clarity en Rust y Kotlin** (`core/src/clarity/`, `data/ClarityUploader.kt`, Ajustes → Avanzado). Las claves de la app Dexcom G7 van dentro del APK, como en Juggluco: se ponen en `app/phone/src/mobile/assets/clarity.mat` antes de compilar (git lo ignora, nunca van al repo). Sin ese archivo, la app lo pide.
 - [ ] **Poner las claves de Clarity en la app.** Falta el archivo `clarity.mat` (3 368 bytes). Se saca siguiendo la guía de las notas locales.
   1. Sacar `lib/arm64-v8a/liblibre_receiver_skb.so` del APK de Juggluco 11.5.6 (la 11.4.1 no la trae) y comprobar que su SHA-256 es el que da la guía.
